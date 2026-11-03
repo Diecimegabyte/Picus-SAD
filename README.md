@@ -11,11 +11,16 @@ Repository for the PICUS Software Architecture Design project.
 
 | Name and surname | GitHub account | Responsibility |
 |---|---|---|
-| TO BE COMPLETED | `@username` | TO BE COMPLETED |
+Matteo Navato | @Diecimegabyte |	Product Owner
+Biagio Landi |	@Biagio29 |	Developer
+Gagandeep Suman | 	@Gaggu097	| Scrum Master
+Marco Galasso |	@marcogalasso22	| Developer
+Mattia Tartaglia |	@n0tR3tr0-code |	Developer
+Giuseppe Boccia |	@pbcc2723 |	Developer
+Ciro Circolo | ---- | Developer
 
 ## Project description
-
-Briefly describe the solution proposed by the group.
+PICUS (Programma Integrativo Contro Urgenze Sociali) è un sistema informatico che aiuta il Banco (Centro Operativo Regionale) a coordinare le misure di accompagnamento rivolte alle persone e ai nuclei in difficoltà. Oggi il coordinamento passa da telefonate, e-mail, fogli di calcolo e moduli cartacei. PICUS lo porta in un unico sistema: circa 450 Organizzazioni Partner Territoriali (OPT) inviano richieste senza dati personali degli assistiti, il Banco le gestisce in ordine di arrivo e propone l’erogatore più adatto (OPT, operatore o Centro PICUS), e le OPT seguono lo stato di ogni pratica. Il sistema offre anche comunicazioni con conferma di lettura e la scheda di monitoraggio trimestrale, per ridurre i passaggi manuali verso la rendicontazione al Ministero. Il progetto parte come applicazione monolitica, con la possibilità di migrarla a microservizi, ed è sviluppato dal gruppo GR-04 con Scrum.
 
 ## Documentation
 
