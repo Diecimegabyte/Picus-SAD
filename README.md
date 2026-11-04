@@ -4,8 +4,8 @@ Repository for the PICUS Software Architecture Design project.
 
 ## Group
 
-- **Group number:** `GXX`
-- **Group name:** `TO BE COMPLETED`
+- **Group number:** `G04`
+- **Group name:** `NotSoSAD`
 
 ## Members
 
