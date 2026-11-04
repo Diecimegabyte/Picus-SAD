@@ -1,0 +1,14 @@
+# QS-03: Nessun dato identificativo degli assistiti
+
+> **Versione 0.2 del 3/11/2026** · Stato: **proposta da validare** nel Refinement del 4/11 · Fonti: appunti della lezione, risposte del committente, backlog v0.2. Nessuna misura è stata ancora osservata: gli scenari sono piani di verifica.
+
+**Area di qualità:** Privacy
+
+* **Storie collegate:** US-07.
+* **Esigenza PICUS:** il sistema non deve contenere dati personali identificativi degli assistiti.
+* **Sorgente:** operatore OPT che compila la richiesta.
+* **Stimolo:** inserisce per errore un codice fiscale, un nome o un indirizzo nel campo note.
+* **Ambiente:** uso da smartphone, normale operatività.
+* **Artefatto:** form di richiesta.
+* **Risposta:** il form non ha campi strutturati per dati identificativi. Nel testo libero il sistema riconosce i formati riconoscibili con certezza (es. codice fiscale) e blocca l'invio con un avviso. Il sistema avverte sempre l'operatore di non inserire dati personali.
+* **Misura:** **0** campi strutturati per dati identificativi nel modello dati. **100%** dei codici fiscali validi presenti in un insieme di test bloccati. Nomi e indirizzi nel testo libero **non** sono rilevabili in modo affidabile: il limite è dichiarato e la protezione si basa su minimizzazione e avviso.

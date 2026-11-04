@@ -1,12 +1,3 @@
-# Architecture
+# Architettura
 
-Keep the current architectural description here. Suggested contents:
-
-- system context;
-- container or deployment view;
-- module/package view;
-- runtime interactions for significant scenarios;
-- mapping between quality scenarios and architectural decisions;
-- known risks and technical debt.
-
-Store editable diagram sources in `diagrams/` whenever possible.
+Vuota in S1. Le scelte architetturali seguono i requisiti (Open Questions chiuse, MVP definito). Prima decisione attesa: monolite modulare con possibile migrazione ai microservizi.

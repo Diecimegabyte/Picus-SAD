@@ -1,0 +1,110 @@
+# Attività 1: Analisi del Contesto e degli Stakeholder
+
+> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata).
+
+> **Revisione del 3 novembre 2026:** riallineata agli appunti della lezione e alle risposte del committente (seconda tornata). Le questioni ancora aperte rimandano all'[Open Questions Log](06-open-questions-log.md) (`OQ-xx`).
+
+## 1.1 Introduzione e Contesto Operativo
+
+PICUS supporta un programma di aiuti e interventi sociali che comprende, oltre alla distribuzione di beni primari, un insieme articolato di **misure di accompagnamento**.
+
+Il modello organizzativo vede la presenza di:
+* **Banco (Centro Operativo Regionale):** ente centrale che coordina la rete, gestisce le regole operative e rendiconta al Ministero.
+* **Organizzazioni Partner Territoriali (OPT):** circa **450** enti territoriali che intercettano i bisogni delle persone e dei nuclei assistiti. Il documento del committente (`PICUS.pdf`) indica circa 200 OPT: il dato va confermato (contraddizione C1 del log). Per i volumi useremo 450.
+* **Operatori:** professionisti sanitari, sociali ed educativi che erogano le misure. Il committente li divide in **quattro tipi**:
+  1. interni, pagati dal Banco;
+  2. esterni sul territorio, pagati dal Banco;
+  3. esterni messi a disposizione da un'OPT (account unico per ogni OPT);
+  4. volontari e personale delle OPT (non sono operatori del programma).
+* **Centro PICUS:** struttura interna con **due psicologi** per le visite a distanza. È la soluzione di ripiego quando nessuno è disponibile in zona.
+
+Le misure di accompagnamento sono **11**, standardizzate dal Ministero, più la voce «Altro da definire» (il readme precedente ne indicava 12, C2). Sono eventualmente configurabili dall'amministratore:
+
+  1. Accoglienza e ascolto
+  2. Informazione, consulenza e orientamento
+  3. Accompagnamento ai servizi
+  4. Sostegno psicologico
+  5. Educativa alimentare
+  6. Gestione del bilancio familiare
+  7. Sostegno scolastico
+  8. Sostegno educativo agli adulti
+  9. Orientamento alla ricerca di lavoro
+  10. Prima assistenza medica
+  11. Tutela legale
+  12. Altro da definire
+
+## 1.2 Profilazione degli Stakeholder
+
+### A. Il Banco (Centro Operativo Regionale)
+* **Obiettivi:** coordinare la rete regionale, assegnare le richieste agli erogatori, rispettare le scadenze ministeriali.
+* **Responsabilità:**
+  * Gestione del catalogo misure, in autonomia.
+  * Gestione della coda delle richieste in ordine cronologico, assegnazione dell'erogatore e decisione finale. Il sistema suggerisce, il Banco decide.
+  * Invio di comunicazioni, avvisi e promemoria di scadenza a tutte le OPT, a gruppi di OPT, a tutti gli operatori o a gruppi di operatori.
+  * Consolidamento dei dati trimestrali e **inserimento manuale** nel portale del Ministero.
+* **Informazioni gestite:** vista globale su richieste e OPT, anagrafiche e qualifiche degli operatori, catalogo, comunicazioni e dati aggregati delle schede trimestrali.
+
+### B. Amministratore Account
+* **Ruolo:** ruolo dedicato, con soli permessi di creazione, lettura, modifica e cancellazione degli account di OPT e operatori. Nessuno modifica il database a mano.
+* **Responsabilità:** import degli account da un file CSV generato da SAP, creazione manuale, disattivazione, invio delle credenziali al di fuori dell'applicazione.
+* **Aperto:** chi ricopre questo ruolo (Banco o gruppo di sviluppo) e come vengono forniti i dati del CSV (OQ-05).
+
+### C. Le Organizzazioni Partner Territoriali (OPT)
+* **Obiettivi:** intercettare i bisogni del territorio, inviare richieste per i propri assistiti e rendere note le misure che possono erogare.
+* **Responsabilità:**
+  * Dichiarare le misure erogate e la **capacità di erogazione** (quando possono erogarle, dato obbligatorio).
+  * Inviare richieste di servizio al Banco, senza dati identificativi degli assistiti.
+  * Ricevere la notifica dell'esito delle richieste e rispondere alle proposte (accettare o rifiutare).
+  * Leggere le comunicazioni del Banco.
+  * Inserire i dati quantitativi di **Sezione 1** (numero di persone che hanno ricevuto ciascuna misura, per categoria). Sono compresi i volontari e il personale dell'OPT (come e quando: OQ-14).
+  * Gestire il contatto diretto con l'assistito.
+* **Modalità operativa e vincoli:** accesso da Web App. L'OPT vede solo le informazioni della propria organizzazione (isolamento dei dati). Ha un solo account per OPT.
+
+### D. Operatori pagati dal Banco (interni ed esterni sul territorio)
+* **Obiettivi:** erogare le prestazioni e rendicontare l'attività svolta.
+* **Responsabilità:**
+  * Compilare e inviare la **scheda trimestrale di monitoraggio** (dati anagrafici, contrattuali, ore, destinatari aggregati per categoria). Campi esatti da chiarire (OQ-06).
+  * Rispondere alle proposte di assegnazione (accettare o rifiutare). Giorno, data e ora dell'appuntamento li concordano direttamente l'operatore e l'OPT: PICUS fa solo da tramite e non li gestisce.
+* **Account:** hanno un account personale perché devono compilare la scheda.
+
+### E. Operatori messi a disposizione da un'OPT, volontari e personale delle OPT
+* **Operatori di tipo 3:** non hanno account. Sono profilati nel sistema con tipologia, misure, territorio, contatti (telefono ed email) e **OPT di appartenenza**. Come ricevono e rispondono a una proposta è da chiarire (OQ-01).
+* **Volontari e personale delle OPT:** non sono operatori del programma né utenti. Compaiono solo nei dati quantitativi di Sezione 1 dell'OPT.
+* **Non compilano** la scheda trimestrale.
+
+### F. Le Persone Assistite (beneficiari finali)
+* **Ruolo e confini:** non sono utenti dell'applicazione. Il sistema **non acquisisce in nessuna fase i loro dati personali** (nome, cognome, codice fiscale, indirizzo). Il rapporto con l'assistito resta all'OPT richiedente.
+
+### G. Sistemi esterni
+* **SAP del Banco:** esporta un file CSV con le anagrafiche di OPT e operatori. Nessuna integrazione diretta: l'import lo fa l'Amministratore Account.
+* **Portale del Ministero:** riceve i dati aggregati solo per **inserimento manuale**, campo per campo. Non accetta upload e probabilmente l'accesso è con SPID (OQ-15). Gestisce anche l'accreditamento delle OPT.
+* **Canale di notifica:** il canale verso OPT e operatori (in-app, SMS o email) è da decidere (OQ-04). La PEC è esclusa. Le credenziali vengono inviate fuori dall'applicazione.
+
+## 1.3 Confini del Sistema (System Boundary)
+
+Il **context diagram** mostra PICUS come scatola nera, con attori, sistemi esterni e informazioni scambiate. Non contiene scelte architetturali.
+
+* Diagramma in Lucid: [PICUS - Context Diagram v2](https://lucid.app/lucidchart/23bbb13e-83e3-46cd-b86e-f460e48edee3/edit)
+
+![Context diagram di PICUS](diagrams/context-diagram.png)
+
+### Cosa è dentro e cosa è fuori
+
+| Dentro PICUS | Fuori da PICUS |
+| --- | --- |
+| Account e ruoli, catalogo delle 11 misure, richieste con coda cronologica, assegnazione sequenziale degli erogatori, notifica dell'esito | Distribuzione dei beni primari |
+| Misure erogate e capacità di erogazione delle OPT, profili degli operatori | Rapporto con la persona assistita (resta all'OPT) |
+| Comunicazioni con conferma di lettura, gruppi di destinatari | Creazione dei dati in SAP e invio delle credenziali |
+| Scheda trimestrale, dati di Sezione 1, export di riepilogo | Compilazione sul portale del Ministero (manuale) |
+
+### Flussi principali
+| Da | A | Informazione |
+| --- | --- | --- |
+| Amministratore Account | PICUS | Import degli account da CSV, creazione manuale, disattivazione |
+| Operatore Banco | PICUS | Catalogo, coda richieste, comunicazioni, report |
+| Operatore OPT | PICUS | Richieste, accettazione e rifiuto, misure erogate, dati di Sezione 1, lettura delle comunicazioni |
+| Operatori pagati dal Banco | PICUS | Scheda trimestrale, disponibilità |
+| SAP | Amministratore | File CSV (fuori dal sistema) |
+| PICUS | Canale di notifica | Avviso di nuova comunicazione o proposta |
+| PICUS | Banco | Export del riepilogo trimestrale |
+| Banco | Portale Ministero | Inserimento manuale |

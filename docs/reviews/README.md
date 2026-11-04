@@ -1,11 +1,7 @@
-# Iteration reviews
+# Reviews e retrospettive
 
-For each iteration, add a short report containing:
+Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 
-- iteration goal;
-- completed and incomplete backlog items;
-- demonstrated increment;
-- feedback received during the review;
-- changes proposed for the Product Backlog;
-- technical or architectural risks;
-- links to relevant Issues, Pull Requests and evidence.
+| Sprint | Review | Burndown |
+| --- | --- | --- |
+| S1 | 5 novembre 2026 (da preparare) | da creare |
