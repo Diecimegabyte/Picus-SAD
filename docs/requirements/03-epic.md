@@ -1,0 +1,89 @@
+# ATTIVITÀ 4: Individuazione delle Funzionalità Principali (Epic)
+
+> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata).
+
+Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic principali** che riflettono i domini applicativi chiave del sistema, garantendo modularità, tracciabilità dei requisiti e una chiara separazione delle responsabilità tra gli attori coinvolti.
+
+---
+
+> **Avvertenza metodologica (Flessibilità del Backlog):** In conformità con i principi Agile e con le linee guida di progetto, **l'organizzazione iniziale in Epic non è considerata definitiva**. Rappresenta una prima suddivisione di alto livello destinata a evolvere, integrarsi, scindersi o riorganizzarsi nelle successive iterazioni di progettazione e sviluppo in base ai chiarimenti con il committente, al feedback del Product Owner e alle scelte architetturali.
+
+> **Revisione del 4 novembre 2026:** l'Epic *Catalogo delle Misure* (una sola storia, US-04) è stata accorpata in EPIC-01 e le Epic sono state rinumerate (da 7 a 6). Decisione del team, da validare nel Refinement.
+
+> **Revisione del 3 novembre 2026:** le Epic sono state riallineate agli appunti della lezione e alle risposte del committente (seconda tornata). I riferimenti `OQ-xx` rimandano all'Open Questions Log aggiornato (`open-questions-log.md`), che sostituisce la sezione 8.2.
+
+---
+
+## 4.1 Panoramica delle Epic
+
+```text
++-----------------------------------------------------------------------------------------+
+|                                    SISTEMA PICUS                                        |
++-----------------------------------------------------------------------------------------+
+|  [EPIC-01] Account, Ruoli e Catalogo delle Misure                                       |
+|  [EPIC-02] Disponibilità degli Erogatori e Mappatura Territoriale                       |
+|  [EPIC-03] Inoltro e Coordinamento delle Richieste di Servizio                          |
+|  [EPIC-04] Stato ed Esito delle Richieste                                                |
+|  [EPIC-05] Modulo Comunicazioni e Notifiche Centralizzate                               |
+|  [EPIC-06] Monitoraggio Trimestrale, Amministrazione e Reporting                        |
++-----------------------------------------------------------------------------------------+
+```
+
+---
+
+## 4.2 Dettaglio delle Epic
+
+### EPIC-01: Account, Ruoli e Catalogo delle Misure
+* **Descrizione:** Gestione dell'autenticazione, dei ruoli e degli account di OPT e operatori interni ed esterni pagati dal Banco, più la configurazione del catalogo delle misure da parte del Banco (US-04, accorpata qui perché da sola era una Epic con una sola storia).
+* **Copertura Requisiti:**
+  * Ruolo dedicato **Amministratore Account**, con soli permessi di creazione, lettura, modifica e cancellazione degli account di OPT e operatori. Nessuno modifica il database a mano.
+  * Import degli account da un file CSV generato da SAP (nessuna integrazione diretta).
+  * Un account per ciascuna OPT e uno per ciascun operatore **pagato dal Banco** (interno ed esterno sul territorio). Gli operatori messi a disposizione da un'OPT (tipo 3), i volontari e il personale delle OPT non hanno account.
+  * Invio delle credenziali al di fuori dell'applicazione, cambio password al primo accesso e recupero credenziali (interno all'app).
+  * Controllo degli accessi basato sui ruoli (Banco, OPT, Operatore, Amministratore Account) con isolamento dei dati tra OPT.
+  * Disattivazione degli account in caso di cessazione di un'OPT o di un operatore.
+  * Catalogo iniziale delle **11 misure standardizzate dal Ministero** (il readme precedente ne indicava 12: da confermare, C2), aggiornato in autonomia dal Banco senza intervento degli sviluppatori, con i dettagli descrittivi delle singole misure (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*).
+
+### EPIC-02: Disponibilità degli Erogatori e Mappatura Territoriale
+* **Descrizione:** Tracciamento di ciò che ciascun erogatore può fare: misure erogate, capacità di erogazione, tipologia e territorio di riferimento.
+* **Copertura Requisiti:**
+  * Registrazione da parte delle OPT delle misure effettivamente erogate presso la propria sede e della **capacità di erogazione** (quando l'OPT può erogarle: dato obbligatorio).
+  * Profilazione degli operatori in **tre tipologie** (interno pagato dal Banco, esterno sul territorio pagato dal Banco, esterno messo a disposizione da un'OPT con indicazione dell'OPT di appartenenza), con territorio, misure erogabili e contatti (telefono ed email).
+  * Centro PICUS con due psicologi interni per le visite a distanza, usato come soluzione quando nessuno è disponibile in zona.
+  * **Non coperto:** la disponibilità in tempo reale delle OPT esterne (non richiesta) e gli erogatori esterni al programma, come i centri antiviolenza (esclusi nel Refinement del 4/11).
+
+### EPIC-03: Inoltro e Coordinamento delle Richieste di Servizio
+* **Descrizione:** Inserimento delle richieste da parte delle OPT, coda cronologica e assegnazione sequenziale dell'erogatore, con decisione finale del Banco.
+* **Copertura Requisiti:**
+  * Invio delle richieste per persone singole o nuclei familiari, in totale assenza di dati personali identificativi dell'assistito.
+  * Gestione delle richieste in ordine cronologico (FIFO), senza priorità per urgenza. Il sistema garantisce la presa in carico, non la soddisfazione.
+  * Suggerimento al Banco dell'ordine dei candidati secondo i criteri del committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
+  * **Ciclo sequenziale:** la disponibilità si chiede a un candidato per volta. Il candidato accetta o rifiuta e, in caso di rifiuto, si passa al successivo.
+  * Fallback sul Centro PICUS in modalità remota. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT richiedente, che può inviarne una nuova.
+
+### EPIC-04: Stato ed Esito delle Richieste
+* **Descrizione:** Stato della richiesta visibile all'OPT e notifica dell'esito (accettata o rifiutata). PICUS fa da tramite tra operatori e OPT: giorno, data e ora dell'appuntamento non sono gestiti dal sistema.
+* **Copertura Requisiti:**
+  * Stato della richiesta visibile all'OPT, anche quello intermedio (esito del Refinement del 4/11). Stati proposti: *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco*.
+  * Notifica all'OPT quando un candidato accetta e quando il Banco rifiuta la richiesta, con motivazione sintetica. Una richiesta rifiutata si chiude: l'OPT ne invia una nuova.
+
+### EPIC-05: Modulo Comunicazioni e Notifiche Centralizzate
+
+* **Descrizione:** Canale di comunicazione unico del Banco verso OPT e operatori, per avvisi, circolari, promemoria di scadenza e materiale informativo.
+* **Copertura Requisiti:**
+  * Destinatari scelti di volta in volta tra tutte le OPT, un gruppo di OPT, tutti gli operatori o un gruppo di operatori, con gruppi definiti dal Banco.
+  * Stesso meccanismo per le comunicazioni generali e per i promemoria di scadenza della scheda trimestrale.
+  * Gestione e trasmissione di allegati.
+  * **Conferma di lettura** come prova di ricezione (rilevante per le scadenze ministeriali), con elenco di chi non ha letto e notifica persistente fino alla lettura.
+  * Canale di notifica (in-app, SMS o email) da decidere (OQ-04).
+
+### EPIC-06: Monitoraggio Trimestrale, Amministrazione e Reporting
+
+* **Descrizione:** Compilazione delle schede di monitoraggio trimestrale da parte degli operatori pagati dal Banco, inserimento dei dati quantitativi delle OPT (Sezione 1) e strumenti di supporto alla rendicontazione ministeriale.
+* **Copertura Requisiti:**
+  * Compilazione digitale della scheda trimestrale da parte degli **operatori pagati dal Banco** (interni ed esterni sul territorio). Volontari e personale delle OPT non la compilano.
+  * Inserimento da parte delle OPT dei dati quantitativi di Sezione 1: numero di persone che hanno ricevuto la misura, per categoria.
+  * Protezione dei dati personali e contrattuali degli operatori contenuti nelle schede.
+  * Dashboard di controllo, reportistica ed export per facilitare l'**inserimento manuale** dei dati nel portale ministeriale da parte del Banco (il portale non accetta upload).
+
+---

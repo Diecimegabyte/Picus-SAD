@@ -1,0 +1,16 @@
+# QS-07: Disponibilità in orario di lavoro
+
+> **Versione 0.2 del 3/11/2026** · Stato: **proposta da validare** nel Refinement del 4/11 · Fonti: appunti della lezione, risposte del committente, backlog v0.2. Nessuna misura è stata ancora osservata: gli scenari sono piani di verifica.
+
+**Area di qualità:** Availability
+
+* **Storie collegate:** tutte le storie operative, in particolare US-09 e US-12.
+* **Esigenza PICUS:** il Banco usa la piattaforma in orario lavorativo. Il committente tollera un fermo notturno, festivo o occasionale di poche ore.
+* **Sorgente:** guasto dell'applicazione o dell'infrastruttura.
+* **Stimolo:** interruzione imprevista del servizio.
+* **Ambiente:** orario di lavoro (lunedì-venerdì, 08:00-18:00, da confermare).
+* **Artefatto:** applicazione e infrastruttura.
+* **Risposta:** il servizio viene ripristinato senza perdita dei dati già salvati.
+* **Misura (ipotesi):** disponibilità in orario di lavoro **≥ 99,5%**, tempo di ripristino **inferiore a 15 minuti**, **0** dati salvati persi.
+* **Stato delle soglie:** Il fermo tollerato è una fonte (il committente accetta poche ore di fermo fuori orario). 99,5% e 15 minuti sono ipotesi del team.
+* **Metodo di verifica previsto:** Monitoraggio della disponibilità in orario di lavoro e prova di interruzione e ripristino su un ambiente di prova.
