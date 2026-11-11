@@ -28,7 +28,7 @@ Nessun dato è ancora **concordato**: le risposte alle domande aperte non sono a
 | [07-mvp.md](requirements/07-mvp.md) | Proposta di MVP | Corretto |
 | [08-matrice-tracciabilita.md](requirements/08-matrice-tracciabilita.md) | Matrice storie, QS, domande aperte, MVP | Nuovo |
 
-I diagrammi (Lucid) sono esportati in `requirements/diagrams/`.
+I diagrammi sono blocchi Mermaid dentro i documenti di `requirements/` (context diagram in 01, processi e stato della richiesta in 02). Il file Lucid e i PNG in `Diagrams/` sono alla versione precedente al Refinement del 4/11: fa fede il Mermaid.
 
 ## Altre cartelle
 

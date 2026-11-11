@@ -86,7 +86,34 @@ Il **context diagram** mostra PICUS come scatola nera, con attori, sistemi ester
 
 * Diagramma in Lucid: [PICUS - Context Diagram v2](https://lucid.app/lucidchart/23bbb13e-83e3-46cd-b86e-f460e48edee3/edit)
 
-![Context diagram di PICUS](diagrams/context-diagram.png)
+> Il file Lucid e i PNG in `docs/Diagrams/` sono alla versione precedente al Refinement del 4/11 (mostrano ancora un erogatore esterno e gli appuntamenti). Fa fede il diagramma in questa pagina, derivato dalla tabella "Flussi principali" qui sotto. Linea continua: interazione diretta con PICUS. Tratteggiata: passaggio manuale, fuori dal sistema o da decidere.
+
+```mermaid
+flowchart LR
+  SAP[("SAP del Banco<br/>anagrafica OPT e operatori")]
+  ADM["Amministratore Account"]
+  BANCO["Operatore Banco"]
+  OPT["Operatore OPT"]
+  PAG["Operatore pagato dal Banco<br/>interno o esterno sul territorio"]
+  T3["Operatore di tipo 3<br/>senza account, contatto da definire (OQ-01)"]
+  CAN["Canale di notifica<br/>da decidere (OQ-04)"]
+  MIN[("Portale Ministero")]
+  ASS["Persone assistite<br/>non utenti, nessun dato nel sistema"]
+  PICUS["SISTEMA PICUS<br/>account, catalogo 11 misure, richieste,<br/>comunicazioni, scheda trimestrale"]
+
+  SAP -.->|"file CSV, fuori dal sistema"| ADM
+  ADM -->|"import, creazione, disattivazione account"| PICUS
+  BANCO <-->|"catalogo, coda richieste, comunicazioni, report"| PICUS
+  OPT <-->|"richieste, accettazione e rifiuto, misure erogate, Sezione 1, comunicazioni"| PICUS
+  PAG <-->|"scheda trimestrale, disponibilità"| PICUS
+  PICUS -.->|"avviso di nuova comunicazione o proposta"| CAN
+  CAN -.-> OPT
+  CAN -.-> PAG
+  OPT -.->|"mette a disposizione"| T3
+  PICUS -->|"export del riepilogo trimestrale"| BANCO
+  BANCO -.->|"inserimento manuale"| MIN
+  OPT -.->|"contatto fuori sistema"| ASS
+```
 
 ### Cosa è dentro e cosa è fuori
 
