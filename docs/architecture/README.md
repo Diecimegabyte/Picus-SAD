@@ -15,6 +15,7 @@ Baseline di architettura del primo round ADD: monolite modulare Spring Boot con 
 | [05-deployment-view.md](05-deployment-view.md) | Nodi, artefatti e percorsi di comunicazione |
 | [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md) | Walkthrough del flusso MVP, analisi di QS-01 e QS-03, specifica del walking skeleton |
 | [07-architecture-backlog.md](07-architecture-backlog.md) | Rischi e decisioni aperte |
+| [08-percorso-baseline.md](08-percorso-baseline.md) | Passi, responsabili e date per soddisfare la Definition of Done entro il 19/11 |
 | [../adr/](../adr/README.md) | Cinque ADR iniziali (Proposte) |
 
 ## Definition of Done della baseline (slide)
