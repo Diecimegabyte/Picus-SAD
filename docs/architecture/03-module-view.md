@@ -37,6 +37,8 @@ Storie dell'MVP: US-02, US-03, US-07, US-23, US-09, US-11. Nell'MVP `catalog`, `
 | `providers` | `it.unina.picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
 | `requests` | `it.unina.picus.requests.api` | `RequestQueryService`, `RequestView` | Consultare le richieste da altri moduli (esempio nelle slide) |
 
+Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti (oggi solo interfacce): [09-api-dei-moduli.md](09-api-dei-moduli.md).
+
 ## 2. Struttura interna di un modulo
 
 Ogni modulo ha il package radice `it.unina.picus.<modulo>` e cinque sotto-package (**Fonte**, slide). Esempi per `requests`: le classi con asterisco sono esempi delle slide, le altre sono una **Proposta**.
