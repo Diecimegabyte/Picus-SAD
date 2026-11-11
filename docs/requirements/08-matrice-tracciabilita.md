@@ -15,7 +15,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-02 Accesso e credenziali | 1 | Alta | QS-02 | OQ-05 | Sì |
 | US-03 Ruoli e isolamento dati | 1 | Alta | QS-01 | | Sì |
 | US-04 Catalogo misure | 1 | Alta | QS-08 | C2 | Sì |
-| US-05 Misure erogate e capacità | 2 | Alta | | OQ-07 | Sì |
+| US-05 Misure erogate e capacità | 2 | Alta | | OQ-07, OQ-21 | Sì |
 | US-06 Profilazione operatori | 2 | Media | | OQ-01 | No |
 | US-07 Inoltro richiesta | 3 | Alta | QS-01, QS-03, QS-05 | | Sì |
 | US-23 Coda cronologica | 3 | Alta | | OQ-18 | Sì |
@@ -71,6 +71,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | OQ-18 | US-23 | Eccezioni alla coda cronologica |
 | OQ-19 | US-11 | Stati visibili all'OPT: elenco proposto da noi, da validare |
 | OQ-20 | QS-06, QS-07 | Volumi e orari reali |
+| OQ-21 | US-05 | Chi modifica le misure erogate: ipotesi, l'OPT in autonomia |
 
 ## 4. Controlli di coerenza
 
@@ -79,5 +80,5 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 * **Storie senza OQ:** US-03, US-07, US-13. Sono le più stabili.
 * **Domande che bloccano di più:** OQ-01 incide sul cuore dell'MVP (US-09). Le ipotesi di lavoro sono scritte nel log.
 * **QS senza storia diretta:** QS-07 è trasversale.
-* **Storie MVP con domande aperte:** US-05 (OQ-07), US-08a (OQ-03, OQ-08), US-09 (OQ-01, OQ-10, OQ-11), US-11 (OQ-04, OQ-11, OQ-19), US-01/02 (OQ-05), US-23 (OQ-18). Sono rischi da dichiarare in review.
+* **Storie MVP con domande aperte:** US-05 (OQ-07, OQ-21), US-08a (OQ-03, OQ-08), US-09 (OQ-01, OQ-10, OQ-11), US-11 (OQ-04, OQ-11, OQ-19), US-01/02 (OQ-05), US-23 (OQ-18). Sono rischi da dichiarare in review.
 * **Da fare:** la matrice va rigenerata quando cambiano storie, QS o OQ. Nel prossimo Refinement si verifica che ogni nuova storia entri qui.
