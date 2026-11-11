@@ -1,6 +1,8 @@
 # Attività 1: Analisi del Contesto e degli Stakeholder
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata).
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata), PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** context diagram in Mermaid al posto dell'immagine rotta (tolti erogatore esterno e appuntamenti); C1 e C2 aggiornate con il PDF 01 e le slide della docente; nota su C7 per il giorno e l'ora degli appuntamenti.
 
 > **Revisione del 3 novembre 2026:** riallineata agli appunti della lezione e alle risposte del committente (seconda tornata). Le questioni ancora aperte rimandano all'[Open Questions Log](06-open-questions-log.md) (`OQ-xx`).
 

@@ -1,8 +1,10 @@
 # Matrice di Tracciabilità (S1-10)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti** · Fonti: documenti `01`-`07` e catalogo QS.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: documenti `01`-`07` e catalogo QS, PDF 01 delle richieste informali del committente.
 
-Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Aggiornata al 3 novembre 2026.
+> **Revisione dell'11 novembre 2026 (v0.3):** riallineata a OQ-21, C7-C10, quattro stati e MVP a 6 storie.
+
+Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Aggiornata all'11 novembre 2026.
 
 **Fonti dei collegamenti:** [03-epic.md](03-epic.md), [04-product-backlog.md](04-product-backlog.md), [05-invest.md](05-invest.md), [06-open-questions-log.md](06-open-questions-log.md), [07-mvp.md](07-mvp.md), [quality-scenarios](../quality-scenarios/README.md).
 

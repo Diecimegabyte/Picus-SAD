@@ -1,6 +1,8 @@
 # Attività 6: Verifica e Raffinamento delle User Story tramite INVEST
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti** · Fonti: backlog v0.2, Open Questions Log.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: backlog v0.3, Open Questions Log, PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** MVP a 6 storie; US-15 e US-16 aggiornate con il PDF 01; stati della richiesta e numero di misure riallineati.
 
 La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable, **S**mall, **T**estable) analizza il Product Backlog per individuare dipendenze eccessive, storie troppo ampie, requisiti ambigui e criteri di accettazione incompleti, in modo che il backlog sia pronto per la stima e lo sviluppo.
 

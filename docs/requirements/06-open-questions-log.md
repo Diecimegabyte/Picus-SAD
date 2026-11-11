@@ -1,8 +1,10 @@
 # PICUS - Open Questions Log (S1)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata), readme S1.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata), readme S1, PDF 01 delle richieste informali del committente.
 
-Aggiornato al 3 novembre 2026, dopo la seconda tornata di risposte del committente. Raccoglie le domande ancora aperte, le contraddizioni tra le fonti e le decisioni già chiarite. Serve per la review del 5 novembre.
+> **Revisione dell'11 novembre 2026 (v0.3):** recepito il PDF 01 (OQ-06 con risposta parziale, OQ-17 riaperta, C1 e C2 aggiornate, nuove C7-C10); OQ-21 riscritta nel formato del log; quattro stati (OQ-19); decisioni del PO dell'11/11.
+
+Aggiornato all'11 novembre 2026, dopo la seconda tornata di risposte del committente e la lettura del PDF 01. Raccoglie le domande ancora aperte, le contraddizioni tra le fonti e le decisioni già chiarite. Era pensato per la review del 5 novembre; ora serve a preparare le domande da riproporre al committente (in particolare OQ-17, OQ-19 e OQ-06, C7-C10).
 
 **Fonti usate:** appunti della lezione, `PICUS.pdf`, "Risposte del cliente (seconda tornata)", `readme.md` di S1 e il PDF `01-richieste_informali` del committente (nel seguito PDF 01, consultato l'11/11, vedi le contraddizioni C7-C10), più le slide della docente sull'ADD per il numero di OPT.
 

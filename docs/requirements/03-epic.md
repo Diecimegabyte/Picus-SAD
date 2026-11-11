@@ -1,6 +1,8 @@
 # ATTIVITÀ 4: Individuazione delle Funzionalità Principali (Epic)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata).
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** EPIC-04 con i quattro stati della richiesta (decisione del PO); nota su C2 spiegata dal PDF 01.
 
 Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic principali** che riflettono i domini applicativi chiave del sistema, garantendo modularità, tracciabilità dei requisiti e una chiara separazione delle responsabilità tra gli attori coinvolti.
 

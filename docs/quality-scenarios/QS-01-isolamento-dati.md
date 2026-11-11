@@ -1,6 +1,8 @@
 # QS-01: Isolamento dei dati tra OPT
 
-> **Versione 0.2 del 3/11/2026** · Stato: **proposta da validare** nel Refinement del 4/11 · Fonti: appunti della lezione, risposte del committente, backlog v0.2. Nessuna misura è stata ancora osservata: gli scenari sono piani di verifica.
+> **Versione 0.3 dell'11/11/2026** · Stato: **proposta da validare** con il committente · Fonti: appunti della lezione, risposte del committente, backlog v0.3. Nessuna misura è stata ancora osservata: gli scenari sono piani di verifica.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** ripristinata in coda la riga «Stato delle soglie» e «Metodo di verifica» di questo scenario, finita per errore in QS-02.
 
 **Area di qualità:** Security
 

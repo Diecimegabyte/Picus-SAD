@@ -1,6 +1,8 @@
 # Attività 2 e 3: Processo Attuale (As-Is) e Processo Proposto (To-Be)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), diagrammi Lucid.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), diagrammi Lucid, PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** diagrammi Mermaid al posto delle immagini rotte (as-is, to-be, rendicontazione, stato della richiesta); stati della richiesta ridotti a quattro (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*) per decisione del PO; rimandi a C7 e C8.
 
 > **Revisione del 3 novembre 2026:** riallineata agli appunti della lezione e alle risposte del committente (seconda tornata). I diagrammi ufficiali sono in Lucid. Le questioni aperte rimandano all'[Open Questions Log](06-open-questions-log.md) (`OQ-xx`). Le parti non confermate sono dichiarate come ipotesi.
 

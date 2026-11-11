@@ -1,6 +1,8 @@
 # Attività 9: Proposta di Minimum Viable Product (MVP)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti** · Fonti: backlog v0.2, INVEST, Open Questions Log.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: backlog v0.3, INVEST, Open Questions Log, PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** MVP ridotto da 10 a 6 storie (25 punti), dati di prova precaricati, nota di rischio su C7 e C8.
 
 L'MVP è il sottoinsieme minimo di storie che realizza un **flusso end-to-end dimostrabile**: dall'OPT che invia una richiesta, al Banco che la prende in carico e sceglie un erogatore, fino allo stato visibile all'OPT. Non copre tutti i desiderata. Serve a dare valore subito e a validare le ipotesi più rischiose.
 

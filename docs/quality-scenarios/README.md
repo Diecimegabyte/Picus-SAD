@@ -1,6 +1,8 @@
 # Catalogo degli Scenari di Qualità (Attività 7)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **proposta da validare** nel Refinement del 4/11 · Fonti: appunti della lezione, risposte del committente, backlog v0.2. Nessuna misura è stata ancora osservata: gli scenari sono piani di verifica.
+> **Versione 0.3 dell'11/11/2026** · Stato: **proposta da validare** con il committente · Fonti: appunti della lezione, risposte del committente, backlog v0.3, PDF 01 delle richieste informali.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** corrette le righe «Stato delle soglie» e «Metodo di verifica» finite nello scenario sbagliato (QS-01 a QS-04). Fonti di QS-04 e QS-07 aggiornate con il PDF 01. Il numero di OPT (circa 450 contro circa 200) resta aperto, C1. Nessuna misura è stata ancora osservata: gli scenari sono piani di verifica.
 
 Gli scenari di qualità definiscono i requisiti non funzionali di PICUS in modo formale, misurabile e verificabile. Ogni scenario ha sei elementi: **Sorgente**, **Stimolo**, **Ambiente**, **Artefatto**, **Risposta**, **Misura della risposta**.
 
