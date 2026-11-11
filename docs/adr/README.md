@@ -1,3 +1,15 @@
 # Architecture Decision Records
 
-Nessun ADR in S1. Ogni decisione architetturale va in un file `ADR-NNN-titolo.md` (contesto, decisione, conseguenze).
+> **Versione 0.1 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente, [documenti di architettura](../architecture/README.md).
+
+Ogni decisione architetturale importante è in un file `ADR-NNN-titolo.md` con contesto, decisione, alternative considerate e conseguenze. Stati possibili: Proposto, Accettato, Sostituito. Le cinque ADR iniziali sono le "Initial ADRs" delle slide e sono tutte **Proposte**: nessuna è ancora validata dal gruppo.
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-001](ADR-001-monolite-modulare.md) | Monolite modulare | Proposto | [Module view](../architecture/03-module-view.md), [deployment view](../architecture/05-deployment-view.md) |
+| [ADR-002](ADR-002-spring-mvc-thymeleaf.md) | Spring MVC con Thymeleaf | Proposto | [C&C view](../architecture/04-component-connector-view.md), QS-05 |
+| [ADR-003](ADR-003-struttura-interna-dei-moduli.md) | Struttura interna dei moduli | Proposto | [Module view](../architecture/03-module-view.md) |
+| [ADR-004](ADR-004-strategia-di-persistenza.md) | Strategia di persistenza | Proposto | [Architecture backlog](../architecture/07-architecture-backlog.md) (DBMS) |
+| [ADR-005](ADR-005-approccio-di-autenticazione.md) | Approccio di autenticazione | Proposto | US-02, US-03, QS-01 |
+
+Per una nuova decisione: copiare la struttura di una ADR esistente, usare il numero successivo e aggiungere la riga all'indice.

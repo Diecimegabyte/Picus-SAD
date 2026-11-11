@@ -13,7 +13,7 @@ Ogni documento ha in testa versione, data, stato e fonti. Nel testo distinguiamo
 | **Ipotesi** | Scelta provvisoria del team, in attesa di risposta. È scritta come "ipotesi di lavoro" |
 | **Proposta** | Idea del team non presente nelle fonti (ad esempio QS-09, QS-02, i quattro stati della richiesta e l'MVP a 6 storie, decisioni del PO dell'11/11 da validare con il gruppo e il committente) |
 
-Nessun dato è ancora **concordato**: le risposte alle domande aperte non sono arrivate. I documenti descrivono solo requisiti e analisi, non scelte architetturali.
+Nessun dato è ancora **concordato**: le risposte alle domande aperte non sono arrivate. I documenti di `requirements/` descrivono requisiti e analisi. I documenti di `architecture/` e `adr/` descrivono la baseline di architettura (v0.1, bozza da validare con il gruppo): ciò che non viene dalle slide della docente è una **Proposta** del team.
 
 ## Requisiti (`requirements/`)
 
@@ -34,4 +34,5 @@ I diagrammi sono blocchi Mermaid dentro i documenti di `requirements/` (context 
 
 * [quality-scenarios/](quality-scenarios/README.md): catalogo degli scenari di qualità, un file per scenario (v0.3)
 * [reviews/](reviews/README.md): review, retrospective, burndown
-* [architecture/](architecture/README.md) e [adr/](adr/README.md): vuote in S1
+* [architecture/](architecture/README.md): baseline di architettura del primo round ADD (driver, iterazione ADD, module view, C&C view, deployment view, walkthrough e specifica del walking skeleton, architecture backlog), v0.1, bozza da validare con il gruppo
+* [adr/](adr/README.md): cinque ADR iniziali, tutte nello stato Proposto (v0.1)
