@@ -12,3 +12,5 @@
 * **Artefatto:** controllo degli accessi del sistema.
 * **Risposta:** il sistema rifiuta l'accesso e registra il tentativo nel log di sicurezza.
 * **Misura:** **0** accessi a dati di altre OPT in una suite di test che copre tutte le funzioni con identificativi di altre OPT. Il tentativo risulta nel log.
+* **Stato delle soglie:** Vincolo dalle fonti (riservatezza tra OPT): lo zero è un requisito, non un'ipotesi.
+* **Metodo di verifica previsto:** Matrice di test con due OPT, un operatore e un utente Banco, su dati sintetici. Ogni funzione è provata con identificativi di altre OPT e il risultato è confrontato con i casi consentiti.

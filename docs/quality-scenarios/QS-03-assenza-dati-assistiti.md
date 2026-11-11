@@ -12,3 +12,5 @@
 * **Artefatto:** form di richiesta.
 * **Risposta:** il form non ha campi strutturati per dati identificativi. Nel testo libero il sistema riconosce i formati riconoscibili con certezza (es. codice fiscale) e blocca l'invio con un avviso. Il sistema avverte sempre l'operatore di non inserire dati personali.
 * **Misura:** **0** campi strutturati per dati identificativi nel modello dati. **100%** dei codici fiscali validi presenti in un insieme di test bloccati. Nomi e indirizzi nel testo libero **non** sono rilevabili in modo affidabile: il limite è dichiarato e la protezione si basa su minimizzazione e avviso.
+* **Stato delle soglie:** Il divieto di dati identificativi è un vincolo dalle fonti. La percentuale sui codici fiscali è un'ipotesi del team.
+* **Metodo di verifica previsto:** Controllo del modello dati (nessun campo identificativo) e prova con un insieme di codici fiscali validi e non validi nel campo note.

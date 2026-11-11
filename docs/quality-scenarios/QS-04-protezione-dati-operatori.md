@@ -12,7 +12,5 @@
 * **Artefatto:** gestione delle schede trimestrali.
 * **Risposta:** il sistema nega l'accesso e registra il tentativo.
 * **Misura:** **0** consultazioni non autorizzate in una suite di test dei permessi che copre tutti i ruoli. Periodo di conservazione dei dati: da definire (OQ-16).
-* **Stato delle soglie:** Il divieto di dati identificativi è un vincolo dalle fonti. La percentuale sui codici fiscali è un'ipotesi del team.
-* **Metodo di verifica previsto:** Controllo del modello dati (nessun campo identificativo) e prova con un insieme di codici fiscali validi e non validi nel campo note.
 * **Stato delle soglie:** La visibilità limitata è un vincolo dalle fonti. I campi della scheda non sono noti (OQ-06).
 * **Metodo di verifica previsto:** Matrice dei permessi per ruolo su schede di prova: operatore proprietario, altro operatore, OPT, Banco.
