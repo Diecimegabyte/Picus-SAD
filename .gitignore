@@ -7,3 +7,5 @@ target/
 *.log
 application-local.properties
 application-local.yml
+.venv/
+__pycache__/
