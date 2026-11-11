@@ -2,7 +2,7 @@
 
 > **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), PDF 01 delle richieste informali del committente.
 
-> **Revisione dell'11 novembre 2026 (v0.3):** EPIC-04 con i quattro stati della richiesta (decisione del PO); nota su C2 spiegata dal PDF 01.
+> **Revisione dell'11 novembre 2026 (v0.3):** EPIC-04 con i quattro stati della richiesta (decisione del PO); nota su C2 spiegata dal PDF 01; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i due ruoli OPT richiedente e OPT erogatrice, senza cambi di perimetro.
 
 Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic principali** che riflettono i domini applicativi chiave del sistema, garantendo modularità, tracciabilità dei requisiti e una chiara separazione delle responsabilità tra gli attori coinvolti.
 
@@ -55,9 +55,9 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
   * **Non coperto:** la disponibilità in tempo reale delle OPT esterne (non richiesta) e gli erogatori esterni al programma, come i centri antiviolenza (esclusi nel Refinement del 4/11).
 
 ### EPIC-03: Inoltro e Coordinamento delle Richieste di Servizio
-* **Descrizione:** Inserimento delle richieste da parte delle OPT, coda cronologica e assegnazione sequenziale dell'erogatore, con decisione finale del Banco.
+* **Descrizione:** La richiesta segue due passaggi. Primo, l'OPT richiedente la invia al Banco (US-07), che la mette in coda cronologica (US-23). Secondo, il Banco la inoltra a un erogatore, un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS, uno per volta (US-09), con decisione finale del Banco.
 * **Copertura Requisiti:**
-  * Invio delle richieste per persone singole o nuclei familiari, in totale assenza di dati personali identificativi dell'assistito.
+  * Invio delle richieste da parte dell'OPT richiedente per persone singole o nuclei familiari, in totale assenza di dati personali identificativi dell'assistito.
   * Gestione delle richieste in ordine cronologico (FIFO), senza priorità per urgenza. Il sistema garantisce la presa in carico, non la soddisfazione.
   * Suggerimento al Banco dell'ordine dei candidati secondo i criteri del committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
   * **Ciclo sequenziale:** la disponibilità si chiede a un candidato per volta. Il candidato accetta o rifiuta e, in caso di rifiuto, si passa al successivo.
