@@ -1,6 +1,8 @@
 # ATTIVITÀ 4: Individuazione delle Funzionalità Principali (Epic)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata).
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** EPIC-04 con i quattro stati della richiesta (decisione del PO); nota su C2 spiegata dal PDF 01.
 
 Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic principali** che riflettono i domini applicativi chiave del sistema, garantendo modularità, tracciabilità dei requisiti e una chiara separazione delle responsabilità tra gli attori coinvolti.
 
@@ -42,7 +44,7 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
   * Invio delle credenziali al di fuori dell'applicazione, cambio password al primo accesso e recupero credenziali (interno all'app).
   * Controllo degli accessi basato sui ruoli (Banco, OPT, Operatore, Amministratore Account) con isolamento dei dati tra OPT.
   * Disattivazione degli account in caso di cessazione di un'OPT o di un operatore.
-  * Catalogo iniziale delle **11 misure standardizzate dal Ministero** (il readme precedente ne indicava 12: da confermare, C2), aggiornato in autonomia dal Banco senza intervento degli sviluppatori, con i dettagli descrittivi delle singole misure (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*).
+  * Catalogo iniziale delle **11 misure standardizzate dal Ministero** (le 12 voci del PDF 01 contano anche «Altro»: C2, spiegata), aggiornato in autonomia dal Banco senza intervento degli sviluppatori, con i dettagli descrittivi delle singole misure (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*).
 
 ### EPIC-02: Disponibilità degli Erogatori e Mappatura Territoriale
 * **Descrizione:** Tracciamento di ciò che ciascun erogatore può fare: misure erogate, capacità di erogazione, tipologia e territorio di riferimento.
@@ -64,7 +66,7 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
 ### EPIC-04: Stato ed Esito delle Richieste
 * **Descrizione:** Stato della richiesta visibile all'OPT e notifica dell'esito (accettata o rifiutata). PICUS fa da tramite tra operatori e OPT: giorno, data e ora dell'appuntamento non sono gestiti dal sistema.
 * **Copertura Requisiti:**
-  * Stato della richiesta visibile all'OPT, anche quello intermedio (esito del Refinement del 4/11). Stati proposti: *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco*.
+  * Stato della richiesta visibile all'OPT, anche quello intermedio (esito del Refinement del 4/11). Stati proposti: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente).
   * Notifica all'OPT quando un candidato accetta e quando il Banco rifiuta la richiesta, con motivazione sintetica. Una richiesta rifiutata si chiude: l'OPT ne invia una nuova.
 
 ### EPIC-05: Modulo Comunicazioni e Notifiche Centralizzate

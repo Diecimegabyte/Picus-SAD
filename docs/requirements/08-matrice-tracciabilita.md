@@ -1,8 +1,10 @@
 # Matrice di Tracciabilità (S1-10)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti** · Fonti: documenti `01`-`07` e catalogo QS.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: documenti `01`-`07` e catalogo QS, PDF 01 delle richieste informali del committente.
 
-Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Aggiornata al 3 novembre 2026.
+> **Revisione dell'11 novembre 2026 (v0.3):** riallineata a OQ-21, C7-C10, quattro stati e MVP a 6 storie.
+
+Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Aggiornata all'11 novembre 2026.
 
 **Fonti dei collegamenti:** [03-epic.md](03-epic.md), [04-product-backlog.md](04-product-backlog.md), [05-invest.md](05-invest.md), [06-open-questions-log.md](06-open-questions-log.md), [07-mvp.md](07-mvp.md), [quality-scenarios](../quality-scenarios/README.md).
 
@@ -11,25 +13,25 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | Storia | Epic | Priorità | QS collegati | OQ collegate | MVP |
 | :--- | :---: | :---: | :--- | :--- | :---: |
 | US-19 Import CSV | 1 | Alta | QS-02 | OQ-05 | No |
-| US-01 Gestione manuale account | 1 | Media | QS-02 | OQ-05 | Sì (solo creazione) |
-| US-02 Accesso e credenziali | 1 | Alta | QS-02 | OQ-05 | Sì |
+| US-01 Gestione manuale account | 1 | Media | QS-02 | OQ-05 | No (dati di prova) |
+| US-02 Accesso e credenziali | 1 | Alta | QS-02 | OQ-05 | Sì (solo login) |
 | US-03 Ruoli e isolamento dati | 1 | Alta | QS-01 | | Sì |
-| US-04 Catalogo misure | 1 | Alta | QS-08 | C2 | Sì |
-| US-05 Misure erogate e capacità | 2 | Alta | | OQ-07 | Sì |
+| US-04 Catalogo misure | 1 | Alta | QS-08 | C2 | No (catalogo precaricato) |
+| US-05 Misure erogate e capacità | 2 | Alta | | OQ-07, OQ-21 | No (dati di prova) |
 | US-06 Profilazione operatori | 2 | Media | | OQ-01 | No |
 | US-07 Inoltro richiesta | 3 | Alta | QS-01, QS-03, QS-05 | | Sì |
 | US-23 Coda cronologica | 3 | Alta | | OQ-18 | Sì |
-| US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | Sì |
+| US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | No (scelta manuale) |
 | US-08b Affinamento dell'ordine | 3 | Alta | | OQ-10 | No |
-| US-09 Proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11 | Sì |
-| US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 | Sì |
+| US-09 Proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
+| US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 (C8) | Sì |
 | US-12 Invio comunicazioni | 5 | Alta | QS-07, QS-09 | OQ-04, OQ-12 | No |
 | US-24 Gruppi di destinatari | 5 | Media | | OQ-12 | No |
 | US-13 Allegati | 5 | Media | | | No |
 | US-14 Conferma di lettura | 5 | Alta | QS-09 | OQ-04, OQ-13 | No |
 | US-15 Scheda trimestrale | 6 | Alta | QS-04, QS-06 | OQ-06, OQ-14 | No |
 | US-21 Dati di Sezione 1 | 6 | Media | QS-06 | OQ-14 | No |
-| US-16 Protezione dati scheda | 6 | Media | QS-04 | OQ-06, OQ-16 | No |
+| US-16 Protezione dati scheda | 6 | Media | QS-04 | OQ-06, OQ-16 (C10) | No |
 | US-17 Export per il portale | 6 | Media | QS-06 | OQ-15 | No |
 | US-18 Dashboard e solleciti | 6 | Bassa | QS-09 | OQ-13 | No |
 
@@ -56,7 +58,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | OQ-03 | US-08a | Il Banco può scavalcare l'ordine suggerito |
 | OQ-04 | US-11, US-12, US-14 | Canale di notifica |
 | OQ-05 | US-01, US-02, US-19 | Creazione degli account |
-| OQ-06 | US-15, US-16 | Campi della scheda |
+| OQ-06 | US-15, US-16 | Campi della scheda: risposta parziale dal PDF 01 (Appendice B), in attesa di validazione |
 | OQ-07 | US-05 | Formato della capacità di erogazione |
 | OQ-08 | US-08a | Distanza tra comuni |
 | OQ-09 | Nessuna (chiusa) | Erogatori esterni: non considerati (Refinement 4/11), da validare |
@@ -66,11 +68,12 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | OQ-13 | US-14, US-18 | Elenco dei non lettori e solleciti |
 | OQ-14 | US-15, US-21 | Dati di Sezione 1 |
 | OQ-15 | US-17 | Formato del riepilogo e accesso al portale |
-| OQ-16 | US-16 | Conservazione dei dati |
-| OQ-17 | Nessuna (chiusa) | Appuntamenti fuori dal sistema: scelta del team, da validare |
+| OQ-16 | US-16 | Conservazione dei dati (responsabile privacy, C10) |
+| OQ-17 | US-09, US-11 | Appuntamenti: riaperta con priorità alta, il PDF 01 contraddice la scelta del team (C7) |
 | OQ-18 | US-23 | Eccezioni alla coda cronologica |
-| OQ-19 | US-11 | Stati visibili all'OPT: elenco proposto da noi, da validare |
-| OQ-20 | QS-06, QS-07 | Volumi e orari reali |
+| OQ-19 | US-11 | Stati visibili all'OPT: i quattro stati *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11), da validare (C8) |
+| OQ-20 | QS-06, QS-07 | Volumi e orari reali (fermo tollerato, C9) |
+| OQ-21 | US-05 | Chi modifica le misure erogate: ipotesi, l'OPT in autonomia |
 
 ## 4. Controlli di coerenza
 
@@ -79,5 +82,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 * **Storie senza OQ:** US-03, US-07, US-13. Sono le più stabili.
 * **Domande che bloccano di più:** OQ-01 incide sul cuore dell'MVP (US-09). Le ipotesi di lavoro sono scritte nel log.
 * **QS senza storia diretta:** QS-07 è trasversale.
-* **Storie MVP con domande aperte:** US-05 (OQ-07), US-08a (OQ-03, OQ-08), US-09 (OQ-01, OQ-10, OQ-11), US-11 (OQ-04, OQ-11, OQ-19), US-01/02 (OQ-05), US-23 (OQ-18). Sono rischi da dichiarare in review.
+* **MVP:** 6 storie (US-02, US-03, US-07, US-23, US-09, US-11), 25 punti, decisione del PO dell'11/11 da validare con il gruppo. Le altre 16 storie sono fuori, in ordine di ripresa US-04, US-08a, US-05, US-01.
+* **Storie MVP con domande aperte:** US-02 (OQ-05), US-09 (OQ-01, OQ-11, OQ-17), US-11 (OQ-04, OQ-11, OQ-19), US-23 (OQ-18). Sono rischi da dichiarare in review. OQ-03, OQ-07, OQ-08 e OQ-21 riguardano storie rimandate (US-08a, US-05).
+* **Contraddizioni tra le fonti:** C1…C10 sono nel [log](06-open-questions-log.md). Quelle nuove dal PDF 01 sono C7 (appuntamenti, OQ-17), C8 (stati, OQ-19), C9 (fermo tollerato, QS-07) e C10 (responsabile privacy, OQ-16).
 * **Da fare:** la matrice va rigenerata quando cambiano storie, QS o OQ. Nel prossimo Refinement si verifica che ogni nuova storia entri qui.

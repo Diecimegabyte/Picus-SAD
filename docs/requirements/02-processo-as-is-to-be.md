@@ -1,6 +1,8 @@
 # Attività 2 e 3: Processo Attuale (As-Is) e Processo Proposto (To-Be)
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), diagrammi Lucid.
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata), diagrammi Lucid, PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** diagrammi Mermaid al posto delle immagini rotte (as-is, to-be, rendicontazione, stato della richiesta); stati della richiesta ridotti a quattro (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*) per decisione del PO; rimandi a C7 e C8.
 
 > **Revisione del 3 novembre 2026:** riallineata agli appunti della lezione e alle risposte del committente (seconda tornata). I diagrammi ufficiali sono in Lucid. Le questioni aperte rimandano all'[Open Questions Log](06-open-questions-log.md) (`OQ-xx`). Le parti non confermate sono dichiarate come ipotesi.
 
@@ -11,18 +13,95 @@
 | As-is e To-be della richiesta | Activity diagram con swimlane per Banco, OPT ed erogatore | [PICUS - Diagrammi di processo e stato](https://lucid.app/lucidchart/2dda8491-4172-4d64-a682-95d5ec98fada/edit) |
 | Rendicontazione trimestrale | As-is e to-be della scheda trimestrale e dell'inserimento nel portale | [PICUS - Rendicontazione trimestrale](https://lucid.app/lucidchart/16e0fef9-d031-44a4-a2c7-fc6c1033da20/edit) |
 
+> Il file Lucid e i PNG in `docs/Diagrams/` sono alla versione precedente al Refinement del 4/11; fa fede il diagramma in questa pagina. Nei diagrammi i passaggi in giallo e marcati "(da verificare)" sono **non verificati** con il committente.
+
 ### Processo attuale (as-is) della richiesta
-![As-is della richiesta](diagrams/as-is-richiesta.png)
+
+```mermaid
+flowchart LR
+  subgraph OPTL["OPT richiedente"]
+    A1(["Rileva il bisogno dell'assistito"]) --> A2["Lo comunica al Banco<br/>per telefono, messaggio o e-mail"]
+    A9["Avvisa l'assistito"]
+  end
+  subgraph BAN["Banco"]
+    B1["Consulta elenchi e fogli di calcolo<br/>e individua un erogatore vicino"] --> B2["Contatta l'erogatore"]
+    B3{"Risposta positiva?"}
+    B4["Concorda l'appuntamento<br/>e lo comunica all'OPT"]
+  end
+  subgraph ERO["Erogatore"]
+    E1["Controlla la propria agenda e risponde"]
+    E2(["Eroga la prestazione"])
+  end
+  A2 --> B1
+  B2 --> E1 --> B3
+  B3 -->|"no, passa a un altro erogatore"| B1
+  B3 -->|"sì"| B4
+  B4 --> A9
+  B4 --> E2
+```
 
 ### Processo proposto (to-be) della richiesta
-![To-be della richiesta](diagrams/to-be-richiesta.png)
+
+```mermaid
+flowchart LR
+  subgraph OPTL["OPT richiedente"]
+    A1(["Rileva il bisogno"]) --> A2["Crea la richiesta in PICUS<br/>misura e note, senza dati dell'assistito"]
+    A9(["Vede lo stato, riceve la notifica dell'esito<br/>e avvisa l'assistito"])
+  end
+  subgraph BAN["Banco con PICUS"]
+    B1["La richiesta entra in coda<br/>in ordine di arrivo"] --> B2["PICUS suggerisce i candidati in ordine"]
+    B2 --> B3["Il Banco sceglie e propone<br/>a un candidato per volta"]
+    B5{"Altri candidati?"}
+    B6["Centro PICUS in remoto"]
+    B7{"Soluzione trovata?"}
+    B8["Rifiuta la richiesta<br/>con motivazione sintetica"]
+    B9["Registra l'accettazione<br/>conta come appuntamento assegnato"]
+  end
+  subgraph ERO["Candidato erogatore"]
+    E1["Riceve la proposta<br/>per il tipo 3 senza account<br/>canale da chiarire, OQ-01 (da verificare)"] --> E2{"Accetta?"}
+    E3(["Concorda giorno, data e ora<br/>direttamente con l'OPT richiedente<br/>fuori da PICUS"])
+  end
+  A2 --> B1
+  B3 --> E1
+  E2 -->|"sì"| B9
+  E2 -->|"rifiuto esplicito"| B5
+  B5 -->|"sì, prossimo candidato"| B3
+  B5 -->|"no"| B6 --> B7
+  B7 -->|"no"| B8 --> A9
+  B7 -->|"sì"| B9
+  B9 --> A9
+  B9 --> E3
+  classDef dv fill:#fff3c4,stroke:#b59b00,color:#000
+  class E1 dv
+```
 
 ### Rendicontazione trimestrale, as-is e to-be
-![Rendicontazione as-is](diagrams/rendicontazione-as-is.png)
 
-![Rendicontazione to-be](diagrams/rendicontazione-to-be.png)
+```mermaid
+flowchart TD
+  subgraph ASIS["As-is"]
+    R1["Gli operatori pagati dal Banco compilano la scheda<br/>e la inviano per e-mail, file, PDF o cartaceo"] --> R2["Il Banco sollecita per telefono chi è in ritardo"]
+    R2 --> R3["Il Banco raccoglie le schede<br/>e le consolida in un foglio di calcolo"]
+    R3 --> R4(["Riscrive a mano i dati sul portale del Ministero"])
+    R5["Le OPT comunicano i dati di Sezione 1<br/>modalità non nota (da verificare, OQ-14)"] --> R3
+  end
+  classDef dv fill:#fff3c4,stroke:#b59b00,color:#000
+  class R5 dv
+```
 
-**Legenda:** nei diagrammi i passaggi in giallo sono **non verificati** con il committente.
+```mermaid
+flowchart TD
+  subgraph TOBE["To-be"]
+    T1["Il Banco invia il promemoria di scadenza<br/>con il modulo comunicazioni"] --> T2["Gli operatori pagati dal Banco<br/>compilano la scheda nel sistema"]
+    T1 --> T3["Le OPT inseriscono i dati di Sezione 1<br/>e la capacità di erogazione (da verificare, OQ-14)"]
+    T2 --> T4["Il Banco vede lo stato di consegna<br/>e sollecita via comunicazioni chi è in ritardo"]
+    T3 --> T4
+    T4 --> T5["Il sistema produce il riepilogo consolidato"]
+    T5 --> T6(["Il Banco inserisce a mano i dati<br/>nel portale del Ministero"])
+  end
+  classDef dv fill:#fff3c4,stroke:#b59b00,color:#000
+  class T3 dv
+```
 
 ---
 
@@ -72,10 +151,10 @@ Le richieste vengono trattate in ordine di arrivo, senza priorità per urgenza. 
 ### A. Gestione di una richiesta di servizio
 
 1. L'OPT inserisce la richiesta nel sistema, scegliendo una misura del catalogo. Il modulo non contiene dati identificativi dell'assistito.
-2. La richiesta entra nella coda del Banco, in ordine cronologico, con stato *In coda* visibile all'OPT.
-3. Il sistema suggerisce al Banco i candidati nell'ordine voluto dal committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
-4. Il Banco sceglie il candidato (può discostarsi dal suggerimento) e gli propone la richiesta. **Un candidato per volta.** Lo stato per l'OPT diventa *In attesa di risposta*.
-5. Il candidato accetta o rifiuta. In caso di rifiuto si passa al successivo.
+2. La richiesta entra nella coda del Banco, in ordine cronologico, con stato *Inviata* visibile all'OPT.
+3. Quando il Banco prende in carico la richiesta (la più vecchia in attesa), lo stato diventa *In lavorazione*. Il sistema suggerisce al Banco i candidati nell'ordine voluto dal committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
+4. Il Banco sceglie il candidato (può discostarsi dal suggerimento) e gli propone la richiesta. **Un candidato per volta.** Lo stato per l'OPT resta *In lavorazione*.
+5. Il candidato accetta o rifiuta. In caso di rifiuto si passa al successivo, senza che lo stato visibile all'OPT cambi.
 6. Se nessuno è disponibile, la richiesta va al Centro PICUS in modalità remota. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT, che può inviarne una nuova.
 7. Se il candidato accetta, il Banco registra l'accettazione (conta come appuntamento assegnato) e l'OPT riceve una notifica. Giorno, data e ora dell'appuntamento non sono gestiti dal sistema: li concordano direttamente l'operatore (interno o esterno) o l'OPT erogatrice con l'OPT richiedente.
 
@@ -90,17 +169,29 @@ Il sistema garantisce la presa in carico, non la soddisfazione della richiesta.
 
 ## 3.2 Stato ed esito della richiesta
 
-L'OPT può vedere lo stato della propria richiesta, anche quello intermedio (esito del Refinement del 4 novembre, da validare con il committente). Gli stati sono una **nostra proposta**:
+L'OPT può vedere lo stato della propria richiesta, anche quello intermedio (esito del Refinement del 4 novembre, da validare con il committente). Gli stati sono una **nostra proposta**. Sono **quattro** per **decisione del PO dell'11/11, da validare con il gruppo e il committente** (sostituiscono i quattro del 4/11: *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco*):
 
-* *In coda*: la richiesta è in attesa di essere presa in carico dal Banco;
-* *In attesa di risposta*: il Banco ha proposto la richiesta a un candidato (l'OPT non vede quale);
+* *Inviata*: la richiesta è stata creata dall'OPT ed è in coda, in ordine di arrivo;
+* *In lavorazione*: il Banco l'ha presa in carico (US-23, criterio 2) e la sta proponendo ai candidati, uno per volta. I rifiuti intermedi dei candidati non cambiano lo stato e l'OPT non li vede;
 * *Accettata*: un candidato ha accettato e il Banco ha registrato l'accettazione;
-* *Rifiutata dal Banco*: non esiste alcuna soluzione. La richiesta si chiude.
+* *Rifiutata*: il Banco chiude la richiesta con una motivazione sintetica. L'OPT, se serve ancora, ne invia una nuova.
 
-Non esistono uno stato *Annullata* né un timeout automatico. L'OPT riceve una notifica in due casi:
+```mermaid
+stateDiagram-v2
+  direction LR
+  state "In lavorazione" as InLavorazione
+  [*] --> Inviata: l'OPT invia la richiesta
+  Inviata --> InLavorazione: il Banco la prende in carico
+  InLavorazione --> Accettata: un candidato accetta e il Banco registra l'accettazione
+  InLavorazione --> Rifiutata: il Banco chiude la richiesta con motivazione
+  Accettata --> [*]
+  Rifiutata --> [*]
+```
+
+Non esistono uno stato *Annullata* né *Completata* né un timeout automatico. L'OPT riceve una notifica in due casi:
 
 * un candidato ha accettato e il Banco ha registrato l'accettazione;
-* il Banco ha rifiutato la richiesta, con una motivazione sintetica. La richiesta si chiude e, se serve ancora, l'OPT ne invia una nuova.
+* il Banco ha rifiutato la richiesta, con una motivazione sintetica. La richiesta si chiude (stato *Rifiutata*) e, se serve ancora, l'OPT ne invia una nuova.
 
 Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 
@@ -115,7 +206,7 @@ Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 | **Individuazione erogatore** | Chiamate in sequenza a tentativi | Il sistema suggerisce l'ordine dei candidati. Il Banco decide e propone a un candidato per volta | Meno telefonate. La decisione resta all'uomo |
 | **Risposta del candidato** | Telefonata e passaparola | Accetta o rifiuta nel sistema. Per il tipo 3 senza account il canale è da chiarire (OQ-01) | Esito tracciato |
 | **Ripiego** | Ricerca continua | Centro PICUS in remoto, poi rifiuto motivato | Percorso definito fino alla fine |
-| **Stato ed esito della richiesta** | Comunicato a voce o per messaggio | L'OPT vede lo stato della richiesta (anche intermedio) e riceve una notifica quando è accettata o rifiutata | L'OPT sa a che punto è senza chiedere. Non c'è uno SLA rigido |
+| **Stato ed esito della richiesta** | Comunicato a voce o per messaggio | L'OPT vede lo stato della richiesta (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*) e riceve una notifica quando è accettata o rifiutata | L'OPT sa a che punto è senza chiedere. Non c'è uno SLA rigido |
 | **Appuntamento** | Triangolazione telefonica | Giorno, data e ora li concordano direttamente operatori/OPT erogatrici e OPT richiedente: PICUS fa da tramite e registra solo l'accettazione | Il conteggio delle assegnazioni alimenta il criterio di scelta |
 | **Comunicazioni** | E-mail e chat non tracciate | Modulo con destinatari scelti (tutte le OPT, un gruppo di OPT, tutti gli operatori, un gruppo di operatori) e conferma di lettura | Prova di ricezione per le scadenze ministeriali |
 | **Rendicontazione trimestrale** | Schede in formati diversi, solleciti telefonici, consolidamento a mano | Scheda digitale degli operatori pagati dal Banco, dati di Sezione 1 delle OPT, riepilogo esportabile | Meno passaggi intermedi e meno errori. L'inserimento nel portale resta manuale |
@@ -126,6 +217,6 @@ Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 * Canale di notifica: in-app, SMS o email (OQ-04).
 * Contatto e risposta degli operatori di tipo 3 (OQ-01).
 * Formato del riepilogo per il portale e accesso con SPID (OQ-15).
-* Elenco e nomi degli stati visibili all'OPT: la proposta di 3.2 va confermata con il committente (OQ-19).
-* Giorno, data e ora dell'appuntamento: fuori dal sistema, gestiti da operatori e OPT (scelta del team del 4/11, OQ-17 da validare).
+* Elenco e nomi degli stati visibili all'OPT: i quattro stati di 3.2 sono una decisione del PO dell'11/11, da validare con il gruppo e il committente, che suggerisce altri stati (C8, OQ-19).
+* Giorno, data e ora dell'appuntamento: fuori dal sistema, gestiti da operatori e OPT (scelta del team del 4/11, OQ-17 riaperta: il PDF 01 §5.3 prevede conferma e dettagli dell'appuntamento, contraddizione C7).
 

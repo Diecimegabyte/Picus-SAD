@@ -1,6 +1,8 @@
 # Attività 1: Analisi del Contesto e degli Stakeholder
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata).
+> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata), PDF 01 delle richieste informali del committente.
+
+> **Revisione dell'11 novembre 2026 (v0.3):** context diagram in Mermaid al posto dell'immagine rotta (tolti erogatore esterno e appuntamenti); C1 e C2 aggiornate con il PDF 01 e le slide della docente; nota su C7 per il giorno e l'ora degli appuntamenti.
 
 > **Revisione del 3 novembre 2026:** riallineata agli appunti della lezione e alle risposte del committente (seconda tornata). Le questioni ancora aperte rimandano all'[Open Questions Log](06-open-questions-log.md) (`OQ-xx`).
 
@@ -10,7 +12,7 @@ PICUS supporta un programma di aiuti e interventi sociali che comprende, oltre a
 
 Il modello organizzativo vede la presenza di:
 * **Banco (Centro Operativo Regionale):** ente centrale che coordina la rete, gestisce le regole operative e rendiconta al Ministero.
-* **Organizzazioni Partner Territoriali (OPT):** circa **450** enti territoriali che intercettano i bisogni delle persone e dei nuclei assistiti. Il documento del committente (`PICUS.pdf`) indica circa 200 OPT: il dato va confermato (contraddizione C1 del log). Per i volumi useremo 450.
+* **Organizzazioni Partner Territoriali (OPT):** circa **450** enti territoriali che intercettano i bisogni delle persone e dei nuclei assistiti. Il documento del committente (`PICUS.pdf`), il PDF 01 delle richieste informali e le slide della docente indicano circa 200 OPT: il dato va confermato (contraddizione C1 del log, ancora aperta). Per i volumi useremo 450.
 * **Operatori:** professionisti sanitari, sociali ed educativi che erogano le misure. Il committente li divide in **quattro tipi**:
   1. interni, pagati dal Banco;
   2. esterni sul territorio, pagati dal Banco;
@@ -18,7 +20,7 @@ Il modello organizzativo vede la presenza di:
   4. volontari e personale delle OPT (non sono operatori del programma).
 * **Centro PICUS:** struttura interna con **due psicologi** per le visite a distanza. È la soluzione di ripiego quando nessuno è disponibile in zona.
 
-Le misure di accompagnamento sono **11**, standardizzate dal Ministero, più la voce «Altro da definire» (il readme precedente ne indicava 12, C2). Sono eventualmente configurabili dall'amministratore:
+Le misure di accompagnamento sono **11**, standardizzate dal Ministero, più la voce «Altro da definire» (le 12 voci del PDF 01 contano anche «Altro», C2). Sono eventualmente configurabili dall'amministratore:
 
   1. Accoglienza e ascolto
   2. Informazione, consulenza e orientamento
@@ -86,7 +88,34 @@ Il **context diagram** mostra PICUS come scatola nera, con attori, sistemi ester
 
 * Diagramma in Lucid: [PICUS - Context Diagram v2](https://lucid.app/lucidchart/23bbb13e-83e3-46cd-b86e-f460e48edee3/edit)
 
-![Context diagram di PICUS](diagrams/context-diagram.png)
+> Il file Lucid e i PNG in `docs/Diagrams/` sono alla versione precedente al Refinement del 4/11 (mostrano ancora un erogatore esterno e gli appuntamenti). Fa fede il diagramma in questa pagina, derivato dalla tabella "Flussi principali" qui sotto. Linea continua: interazione diretta con PICUS. Tratteggiata: passaggio manuale, fuori dal sistema o da decidere.
+
+```mermaid
+flowchart LR
+  SAP[("SAP del Banco<br/>anagrafica OPT e operatori")]
+  ADM["Amministratore Account"]
+  BANCO["Operatore Banco"]
+  OPT["Operatore OPT"]
+  PAG["Operatore pagato dal Banco<br/>interno o esterno sul territorio"]
+  T3["Operatore di tipo 3<br/>senza account, contatto da definire (OQ-01)"]
+  CAN["Canale di notifica<br/>da decidere (OQ-04)"]
+  MIN[("Portale Ministero")]
+  ASS["Persone assistite<br/>non utenti, nessun dato nel sistema"]
+  PICUS["SISTEMA PICUS<br/>account, catalogo 11 misure, richieste,<br/>comunicazioni, scheda trimestrale"]
+
+  SAP -.->|"file CSV, fuori dal sistema"| ADM
+  ADM -->|"import, creazione, disattivazione account"| PICUS
+  BANCO <-->|"catalogo, coda richieste, comunicazioni, report"| PICUS
+  OPT <-->|"richieste, accettazione e rifiuto, misure erogate, Sezione 1, comunicazioni"| PICUS
+  PAG <-->|"scheda trimestrale, disponibilità"| PICUS
+  PICUS -.->|"avviso di nuova comunicazione o proposta"| CAN
+  CAN -.-> OPT
+  CAN -.-> PAG
+  OPT -.->|"mette a disposizione"| T3
+  PICUS -->|"export del riepilogo trimestrale"| BANCO
+  BANCO -.->|"inserimento manuale"| MIN
+  OPT -.->|"contatto fuori sistema"| ASS
+```
 
 ### Cosa è dentro e cosa è fuori
 
