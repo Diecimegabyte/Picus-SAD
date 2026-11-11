@@ -6,6 +6,8 @@ La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable
 
 > **Revisione del 4 novembre 2026 (esiti del Refinement):** US-08 è stata divisa in US-08a e US-08b. US-09 non viene divisa. US-10, US-22 e US-25 sono state eliminate (gli erogatori esterni non vengono considerati). US-11 mostra all'OPT anche lo stato intermedio. Il backlog passa a 22 storie. La stima in Planning Poker del team è riportata nel documento sull'MVP (07).
 >
+> **Revisione dell'11 novembre 2026:** l'MVP è ridotto a 6 storie (US-02, US-03, US-07, US-23, US-09, US-11, 25 punti), decisione del PO da validare. US-04, US-05, US-08a e US-01 escono dall'MVP e restano nel backlog con le stesse valutazioni. Gli stati della richiesta sono quattro (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*). Dettagli in [07-mvp.md](07-mvp.md).
+>
 > **Revisione del 3 novembre 2026:** la verifica è stata rifatta sul backlog corretto. I tre splitting della prima versione (US-01, US-08, US-15) sono stati in parte superati: US-01 è stata scomposta in US-19 e US-01, e i conteggi di Sezione 1 di US-15 sono diventati US-21. US-08 è stata poi divisa nel Refinement del 4/11.
 
 ---
@@ -30,10 +32,10 @@ La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable
 * **US-01 (Gestione manuale e revoca):** conforme dopo lo splitting. L'import da CSV è passato a US-19.
 * **US-02 (Accesso e recupero credenziali):** conforme.
 * **US-03 (RBAC e isolamento dati):** *Estimable* e *Testable* ⚠️. È un requisito trasversale, mantenuto come **Enabler Story** e legato a uno scenario di qualità su sicurezza e privacy.
-* **US-04 (Catalogo misure):** conforme. Il numero di misure è 11 più «Altro» (C2 spiegata dal PDF 01, da validare).
+* **US-04 (Catalogo misure):** conforme. Fuori dall'MVP dall'11/11 (catalogo precaricato). Il numero di misure è 11 più «Altro» (C2 spiegata dal PDF 01, da validare).
 
 ### EPIC-02: Disponibilità degli Erogatori
-* **US-05:** *Estimable* ⚠️. Il formato della capacità di erogazione non è definito (OQ-07). Il team l'ha stimata 6, un valore fuori dalla scala di Planning Poker: segnale che la storia è ancora poco chiara.
+* **US-05** (fuori dall'MVP dall'11/11): *Estimable* ⚠️. Il formato della capacità di erogazione non è definito (OQ-07). Il team l'ha stimata 6, un valore fuori dalla scala di Planning Poker: segnale che la storia è ancora poco chiara.
 * **US-06:** *Estimable* ⚠️. Non sappiamo come contattare gli operatori di tipo 3, che non hanno account (OQ-01).
 * **US-25 (Erogatori esterni):** eliminata nel Refinement del 4/11: il team non li considera (OQ-09 chiusa dalla decisione, da validare con il committente).
 

@@ -325,4 +325,4 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   * **Alta (14):** US-02, US-03, US-04, US-05, US-07, US-08a, US-08b, US-09, US-11, US-12, US-14, US-15, US-19, US-23
   * **Media (7):** US-01, US-06, US-13, US-16, US-17, US-21, US-24
   * **Bassa (1):** US-18
-* **Da fare nei passi successivi:** aggiornamento delle dipendenze e del perimetro dell'MVP (Attività 9), riduzione delle storie di priorità Alta in base al valore per il committente.
+* **MVP:** 6 storie (US-02, US-03, US-07, US-23, US-09, US-11), decisione del PO dell'11/11 da validare, vedi [07-mvp.md](07-mvp.md). Le storie di priorità Alta fuori dall'MVP sono 8.

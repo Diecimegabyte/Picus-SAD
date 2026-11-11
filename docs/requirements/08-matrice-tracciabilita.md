@@ -11,15 +11,15 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | Storia | Epic | Priorità | QS collegati | OQ collegate | MVP |
 | :--- | :---: | :---: | :--- | :--- | :---: |
 | US-19 Import CSV | 1 | Alta | QS-02 | OQ-05 | No |
-| US-01 Gestione manuale account | 1 | Media | QS-02 | OQ-05 | Sì (solo creazione) |
-| US-02 Accesso e credenziali | 1 | Alta | QS-02 | OQ-05 | Sì |
+| US-01 Gestione manuale account | 1 | Media | QS-02 | OQ-05 | No (dati di prova) |
+| US-02 Accesso e credenziali | 1 | Alta | QS-02 | OQ-05 | Sì (solo login) |
 | US-03 Ruoli e isolamento dati | 1 | Alta | QS-01 | | Sì |
-| US-04 Catalogo misure | 1 | Alta | QS-08 | C2 | Sì |
-| US-05 Misure erogate e capacità | 2 | Alta | | OQ-07, OQ-21 | Sì |
+| US-04 Catalogo misure | 1 | Alta | QS-08 | C2 | No (catalogo precaricato) |
+| US-05 Misure erogate e capacità | 2 | Alta | | OQ-07, OQ-21 | No (dati di prova) |
 | US-06 Profilazione operatori | 2 | Media | | OQ-01 | No |
 | US-07 Inoltro richiesta | 3 | Alta | QS-01, QS-03, QS-05 | | Sì |
 | US-23 Coda cronologica | 3 | Alta | | OQ-18 | Sì |
-| US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | Sì |
+| US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | No (scelta manuale) |
 | US-08b Affinamento dell'ordine | 3 | Alta | | OQ-10 | No |
 | US-09 Proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
 | US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 (C8) | Sì |
@@ -80,6 +80,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 * **Storie senza OQ:** US-03, US-07, US-13. Sono le più stabili.
 * **Domande che bloccano di più:** OQ-01 incide sul cuore dell'MVP (US-09). Le ipotesi di lavoro sono scritte nel log.
 * **QS senza storia diretta:** QS-07 è trasversale.
-* **Storie MVP con domande aperte:** US-05 (OQ-07, OQ-21), US-08a (OQ-03, OQ-08), US-09 (OQ-01, OQ-10, OQ-11), US-11 (OQ-04, OQ-11, OQ-19), US-01/02 (OQ-05), US-23 (OQ-18). Sono rischi da dichiarare in review.
+* **MVP:** 6 storie (US-02, US-03, US-07, US-23, US-09, US-11), 25 punti, decisione del PO dell'11/11 da validare con il gruppo. Le altre 16 storie sono fuori, in ordine di ripresa US-04, US-08a, US-05, US-01.
+* **Storie MVP con domande aperte:** US-02 (OQ-05), US-09 (OQ-01, OQ-11, OQ-17), US-11 (OQ-04, OQ-11, OQ-19), US-23 (OQ-18). Sono rischi da dichiarare in review. OQ-03, OQ-07, OQ-08 e OQ-21 riguardano storie rimandate (US-08a, US-05).
 * **Contraddizioni tra le fonti:** C1…C10 sono nel [log](06-open-questions-log.md). Quelle nuove dal PDF 01 sono C7 (appuntamenti, OQ-17), C8 (stati, OQ-19), C9 (fermo tollerato, QS-07) e C10 (responsabile privacy, OQ-16).
 * **Da fare:** la matrice va rigenerata quando cambiano storie, QS o OQ. Nel prossimo Refinement si verifica che ogni nuova storia entri qui.

@@ -10,5 +10,5 @@ Indice dei documenti di requisiti dello Sprint S1. Per i livelli usati nel testo
 | [04-product-backlog.md](04-product-backlog.md) | 22 User Story | Corretto |
 | [05-invest.md](05-invest.md) | Verifica INVEST | Corretto |
 | [06-open-questions-log.md](06-open-questions-log.md) | Domande aperte e contraddizioni | Aggiornato |
-| [07-mvp.md](07-mvp.md) | Proposta di MVP | Corretto |
+| [07-mvp.md](07-mvp.md) | Proposta di MVP (6 storie, 25 punti) | Corretto |
 | [08-matrice-tracciabilita.md](08-matrice-tracciabilita.md) | Matrice storie, QS, domande aperte, MVP | Nuovo |
