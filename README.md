@@ -39,6 +39,8 @@ Prerequisites: Java 21 and Maven 3.9 or later.
 mvn verify
 ```
 
+`mvn verify` esegue anche i test di architettura (`ProductionArchitectureTests`), che fanno fallire la build se una dependency rule tra moduli o livelli è violata.
+
 ## Run
 
 ```bash
