@@ -119,7 +119,7 @@ Il modello non ha alcun campo identificativo dell'assistito (QS-03).
 
 ### 4.5 Lavoro di configurazione
 
-Oggi `pom.xml` contiene solo `spring-boot-starter-web`. Per lo skeleton servono, secondo la baseline tecnica delle slide, gli starter per Thymeleaf, Spring Data JPA, un driver di database relazionale e la validazione, e Spring Security quando si introduce US-02. Il DBMS specifico non è deciso (vedi [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) e l'[architecture backlog](07-architecture-backlog.md)); per lo skeleton è accettabile un database leggero in sviluppo, purché lo schema resti quello relazionale. Questo documento non modifica `pom.xml`: è lavoro per gli sviluppatori.
+La configurazione è già nella base tecnica (issue #44): `pom.xml` contiene gli starter per Thymeleaf, Spring Data JPA e la validazione, il driver H2 e ArchUnit per i test di architettura. Il database è H2 in memoria in sviluppo e nei test, con PostgreSQL come scelta per la produzione (vedi [ADR-004](../adr/ADR-004-strategia-di-persistenza.md)). Spring Security si aggiunge quando si introduce US-02 (vedi [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md)). I package dei moduli e i contratti API esistono già (vedi [09-api-dei-moduli.md](09-api-dei-moduli.md)); la guida operativa per chi scrive il flusso è in [docs/sviluppo](../sviluppo/README.md).
 
 ### 4.6 Criterio di completamento
 
