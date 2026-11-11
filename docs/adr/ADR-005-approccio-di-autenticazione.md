@@ -1,6 +1,8 @@
 # ADR-005: Approccio di autenticazione
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline, role-based access control), [US-02 e US-03](../requirements/04-product-backlog.md), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-02](../quality-scenarios/QS-02-gestione-account.md).
+> **Versione 0.2 dell'11/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline, role-based access control), [US-02 e US-03](../requirements/04-product-backlog.md), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-02](../quality-scenarios/QS-02-gestione-account.md).
+
+> **Revisione dell'11 novembre 2026 (v0.2):** aggiunta la sezione sui tempi di introduzione di Spring Security: non entra nella base tecnica, arriva con US-02 e US-03.
 
 ## Contesto
 
@@ -27,8 +29,12 @@ Gli utenti hanno quattro ruoli: Operatore Banco, Operatore OPT, Operatore pagato
 
 ## Conseguenze
 
-* Il login e i ruoli si costruiscono su un framework noto. Servono la dipendenza Spring Security e dati di prova per gli account.
+* Il login e i ruoli si costruiscono su un framework noto. Con US-02 e US-03 servono la dipendenza Spring Security e dati di prova per gli account (vedi "Tempi di introduzione").
 * Il controllo per organizzazione è codice nostro e va coperto dalla matrice di test di QS-01.
 * Le regole di autorizzazione dettagliate (matrice ruolo-funzione) e il perimetro dell'audit sono nell'[architecture backlog](../architecture/07-architecture-backlog.md) (AB-01, AB-02).
 * Non sono decisi i nomi dei ruoli in codice e la durata della sessione.
 * Gli operatori di tipo 3 non hanno account (OQ-01): non sono utenti di questo meccanismo.
+
+## Tempi di introduzione
+
+**Proposta** (decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo). Spring Security non entra nella base tecnica dello skeleton: arriva con US-02 e US-03. Lo skeleton usa un'OPT fissa, come specificato in [06-walkthrough-mvp-e-walking-skeleton.md](../architecture/06-walkthrough-mvp-e-walking-skeleton.md), e un login non ancora progettato bloccherebbe ogni pagina. Conseguenza: QS-01 sullo skeleton è dimostrabile solo in parte.

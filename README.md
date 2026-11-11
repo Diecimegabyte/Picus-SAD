@@ -28,6 +28,7 @@ PICUS (Programma Integrativo Contro Urgenze Sociali) è un sistema informatico c
 - [Quality scenarios](docs/quality-scenarios/README.md)
 - [Architecture](docs/architecture/README.md)
 - [Architecture Decision Records](docs/adr/README.md)
+- [Guide per gli sviluppatori](docs/sviluppo/README.md)
 - [Iteration reviews](docs/reviews/README.md)
 - [Contribution workflow](CONTRIBUTING.md)
 
@@ -38,6 +39,8 @@ Prerequisites: Java 21 and Maven 3.9 or later.
 ```bash
 mvn verify
 ```
+
+`mvn verify` esegue anche i test di architettura (`ProductionArchitectureTests`), che fanno fallire la build se una dependency rule tra moduli o livelli è violata.
 
 ## Run
 

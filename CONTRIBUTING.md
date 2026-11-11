@@ -10,6 +10,8 @@
 6. Obtain the required review and ensure that all automated checks pass.
 7. Merge the Pull Request and delete the branch.
 
+Per l'ambiente di sviluppo, la disposizione del codice e i primi passi nel progetto, vedi le guide in italiano in [docs/sviluppo/](docs/sviluppo/README.md).
+
 ## Definition of Done
 
 An item is Done when:

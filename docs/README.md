@@ -36,3 +36,4 @@ I diagrammi sono blocchi Mermaid dentro i documenti di `requirements/` (context 
 * [reviews/](reviews/README.md): review, retrospective, burndown
 * [architecture/](architecture/README.md): baseline di architettura del primo round ADD (driver, iterazione ADD, module view, C&C view, deployment view, walkthrough e specifica del walking skeleton, architecture backlog), v0.1, bozza da validare con il gruppo
 * [adr/](adr/README.md): cinque ADR iniziali, tutte nello stato Proposto (v0.1)
+* [sviluppo/](sviluppo/README.md): guide per gli sviluppatori (ambiente e comandi, dove mettere il codice, walking skeleton; v0.1, bozza da validare con il gruppo)

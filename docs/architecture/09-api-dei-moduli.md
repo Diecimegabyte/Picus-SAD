@@ -1,0 +1,138 @@
+# API dei moduli
+
+> **Versione 0.1 dell'11/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
+
+Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
+
+**Stato di implementazione: oggi esistono solo i contratti** (interfacce, record ed enum nel package `api` di ciascun modulo). Non c'è alcuna implementazione, nessun bean Spring e nessun dato di prova. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/it/unina/picus/architecture/ApiContractsTests.java).
+
+## 1. Perché le API in un monolite
+
+Il sistema è un monolite, ma i moduli si parlano solo tramite interfacce pubbliche: "Other modules depend only on an exposed module API" (**Fonte**, slide ADD). Chi lavora su un modulo sa cosa può chiamare di un altro senza leggerne le classi interne. Le regole 4 e 5 di [03-module-view.md](03-module-view.md) §3 vietano l'uso degli interni e sono verificate da test ArchUnit a ogni build.
+
+## 2. Regole d'uso
+
+- **Si inietta l'interfaccia, mai una classe interna** (**Fonte**, regole 4 e 5).
+- **L'implementazione sta nel livello `application` del modulo proprietario** (**Proposta**, [03-module-view.md](03-module-view.md) §2). Il livello `application` implementa l'interfaccia; `web` e gli altri moduli la usano.
+- **I dati scambiati sono identificativi (`UUID`) e viste di sola lettura.** Nessun record API contiene dati identificativi degli assistiti (**Fonte**, QS-03; **Proposta** la verifica automatica in `ApiContractsTests`).
+- **Mai `null` per "non trovato".** Un elemento assente produce `Optional` vuoto o lista vuota (**Proposta**).
+- **Un contratto usato da altri moduli cambia solo con un'issue e una PR condivisa** (**Proposta**, vedi §6).
+
+## 3. Contratti per modulo
+
+### 3.1 `identity`
+
+Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**, [03-module-view.md](03-module-view.md) §4).
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `IdentityQueryService` | `CurrentUser currentUser()` | Utente corrente con ruolo e organizzazione. Non restituisce `null` | US-02, US-03 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `CurrentUser` | record | `userId`, `username`, `role`, `organizationId` (`null` per gli utenti del Banco) |
+| `UserRole` | enum | `OPERATORE_BANCO`, `OPERATORE_OPT`, `OPERATORE_PAGATO_DAL_BANCO`, `AMMINISTRATORE_ACCOUNT` |
+
+### 3.2 `organizations`
+
+Implementazione: livello `application` di `organizations` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `OrganizationQueryService` | `Optional<OrganizationView> findById(UUID organizationId)` | L'organizzazione, o `Optional` vuoto se non esiste | US-07, US-03 |
+| `OrganizationQueryService` | `boolean exists(UUID organizationId)` | `true` se l'organizzazione esiste | US-07 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `OrganizationView` | record | `id`, `name`, `municipality`, `type` |
+| `OrganizationType` | enum | `BANCO`, `OPT` |
+
+### 3.3 `catalog`
+
+Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `CatalogQueryService` | `List<MeasureView> activeMeasures()` | Le misure attive (11 più «Altro»), lista vuota se non ce ne sono | US-07 |
+| `CatalogQueryService` | `Optional<MeasureView> findById(UUID measureId)` | La misura, o `Optional` vuoto se non esiste | US-07 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `MeasureView` | record | `id`, `name`, `description` |
+
+### 3.4 `providers`
+
+Implementazione: livello `application` di `providers` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre | US-09 |
+| `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `ProviderView` | record | `id`, `displayName`, `type`, `municipality` |
+| `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
+
+### 3.5 `requests`
+
+Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP nessun altro modulo chiama queste interfacce: sono l'esempio delle slide (**Fonte**) e il punto di lettura per i moduli che arriveranno dopo.
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `RequestQueryService` | `Optional<RequestView> findById(UUID requestId)` | La richiesta, o `Optional` vuoto se non esiste | US-11 |
+| `RequestQueryService` | `List<RequestView> findByRequestingOrganization(UUID organizationId)` | Le richieste dell'OPT richiedente, lista vuota se non ne ha | US-11 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `RequestView` | record | `id`, `requestingOrganizationId`, `measureId`, `state`, `submittedAt` (nessun dato dell'assistito) |
+| `RequestState` | enum | `INVIATA`, `IN_LAVORAZIONE`, `ACCETTATA`, `RIFIUTATA` |
+
+`RequestState` esiste accanto all'enum di dominio `RequestStatus`, che resta interno a `requests`: l'API non può esporre classi di `domain` (regola 5). La conversione tra i due enum spetta al livello `application` di `requests` (**Proposta**).
+
+## 4. Chi usa cosa nell'MVP
+
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4: nel primo flusso solo `requests` usa le API degli altri moduli (**Fonte**).
+
+```mermaid
+flowchart TD
+  R["requests"]
+  O["organizations.api<br/>OrganizationQueryService"]
+  P["providers.api<br/>ProviderQueryService"]
+  C["catalog.api<br/>CatalogQueryService"]
+  Id["identity.api<br/>IdentityQueryService"]
+  R -->|"uses"| O
+  R -->|"uses"| P
+  R -->|"uses"| C
+  R -->|"uses"| Id
+```
+
+I dati di `identity`, `organizations`, `catalog` e `providers` sono precaricati e in sola lettura nell'MVP (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
+
+## 5. Stato delle firme
+
+| Elemento | Stato |
+| --- | --- |
+| Nomi di interfacce, metodi e tipi | **Proposta** del team, da validare |
+| Regole d'uso (§2) | **Fonte** (slide) per le regole 4 e 5, **Proposta** per il resto |
+| Chi usa cosa nell'MVP (§4) | **Proposta**, coerente con la uses view |
+| Implementazioni | Non ancora scritte: arrivano con le storie dell'MVP |
+
+## 6. Come si modifica un contratto
+
+Un contratto è usato da altri moduli, quindi una modifica va discussa prima di essere scritta (**Proposta**):
+
+1. aprire un'issue che descrive il cambiamento e i moduli che lo usano;
+2. proporre la firma nuova in una PR che aggiorna questo documento, il codice del contratto e `ApiContractsTests`;
+3. ottenere l'approvazione del gruppo prima del merge.
+
+`ApiContractsTests` verifica i nomi delle interfacce e dei metodi e che nessun record API abbia componenti con nomi di dati identificativi. Non verifica i tipi dei parametri: questo controllo resta alla revisione.
+
+## 7. Punti aperti
+
+- `IdentityQueryService.currentUser()` non restituisce `null`, ma il comportamento senza utente autenticato (eccezione o accesso negato) non è ancora fissato: va deciso con US-02 e US-03.
+- `OrganizationQueryService.exists` verifica solo l'esistenza. La module view parla di OPT "esistente e attiva": lo stato di attività non è ancora nel contratto.
+- `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
+- Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
+
+Riferimenti: [03-module-view.md](03-module-view.md) (moduli e dependency rules), [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md) (struttura interna dei moduli), [07-architecture-backlog.md](07-architecture-backlog.md) (decisioni aperte).
