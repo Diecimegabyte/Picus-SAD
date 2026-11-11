@@ -8,7 +8,7 @@
 
 Durante lo Sprint S1 il lavoro non è stato tracciato giorno per giorno. Il grafico è quindi **ricostruito a posteriori** dalle date degli eventi documentati: organizzazione della repository, versione 0.2 dei documenti (3 novembre), Backlog Refinement (4 novembre) e Review (5 novembre). Il lavoro è misurato in **attività completate**, non in story point, perché le stime in Planning Poker sono state fatte il 4 novembre, a fine Sprint, e riguardano il backlog futuro.
 
-Dallo Sprint S2 il burndown sarà aggiornato a ogni Daily Scrum, in story point.
+Dallo Sprint S2 il burndown è generato ogni giorno in modo automatico, in story point (vedi [Burndown automatico](README.md#burndown-automatico)).
 
 ## Attività dello Sprint e data di completamento
 
