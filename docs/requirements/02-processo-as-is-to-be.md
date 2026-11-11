@@ -216,5 +216,5 @@ Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 * Contatto e risposta degli operatori di tipo 3 (OQ-01).
 * Formato del riepilogo per il portale e accesso con SPID (OQ-15).
 * Elenco e nomi degli stati visibili all'OPT: la proposta di 3.2 va confermata con il committente (OQ-19).
-* Giorno, data e ora dell'appuntamento: fuori dal sistema, gestiti da operatori e OPT (scelta del team del 4/11, OQ-17 da validare).
+* Giorno, data e ora dell'appuntamento: fuori dal sistema, gestiti da operatori e OPT (scelta del team del 4/11, OQ-17 riaperta: il PDF 01 §5.3 prevede conferma e dettagli dell'appuntamento, contraddizione C7).
 

@@ -42,7 +42,7 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
   * Invio delle credenziali al di fuori dell'applicazione, cambio password al primo accesso e recupero credenziali (interno all'app).
   * Controllo degli accessi basato sui ruoli (Banco, OPT, Operatore, Amministratore Account) con isolamento dei dati tra OPT.
   * Disattivazione degli account in caso di cessazione di un'OPT o di un operatore.
-  * Catalogo iniziale delle **11 misure standardizzate dal Ministero** (il readme precedente ne indicava 12: da confermare, C2), aggiornato in autonomia dal Banco senza intervento degli sviluppatori, con i dettagli descrittivi delle singole misure (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*).
+  * Catalogo iniziale delle **11 misure standardizzate dal Ministero** (le 12 voci del PDF 01 contano anche «Altro»: C2, spiegata), aggiornato in autonomia dal Banco senza intervento degli sviluppatori, con i dettagli descrittivi delle singole misure (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*).
 
 ### EPIC-02: Disponibilità degli Erogatori e Mappatura Territoriale
 * **Descrizione:** Tracciamento di ciò che ciascun erogatore può fare: misure erogate, capacità di erogazione, tipologia e territorio di riferimento.

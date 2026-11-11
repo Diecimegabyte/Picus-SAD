@@ -10,7 +10,7 @@ PICUS supporta un programma di aiuti e interventi sociali che comprende, oltre a
 
 Il modello organizzativo vede la presenza di:
 * **Banco (Centro Operativo Regionale):** ente centrale che coordina la rete, gestisce le regole operative e rendiconta al Ministero.
-* **Organizzazioni Partner Territoriali (OPT):** circa **450** enti territoriali che intercettano i bisogni delle persone e dei nuclei assistiti. Il documento del committente (`PICUS.pdf`) indica circa 200 OPT: il dato va confermato (contraddizione C1 del log). Per i volumi useremo 450.
+* **Organizzazioni Partner Territoriali (OPT):** circa **450** enti territoriali che intercettano i bisogni delle persone e dei nuclei assistiti. Il documento del committente (`PICUS.pdf`), il PDF 01 delle richieste informali e le slide della docente indicano circa 200 OPT: il dato va confermato (contraddizione C1 del log, ancora aperta). Per i volumi useremo 450.
 * **Operatori:** professionisti sanitari, sociali ed educativi che erogano le misure. Il committente li divide in **quattro tipi**:
   1. interni, pagati dal Banco;
   2. esterni sul territorio, pagati dal Banco;
@@ -18,7 +18,7 @@ Il modello organizzativo vede la presenza di:
   4. volontari e personale delle OPT (non sono operatori del programma).
 * **Centro PICUS:** struttura interna con **due psicologi** per le visite a distanza. È la soluzione di ripiego quando nessuno è disponibile in zona.
 
-Le misure di accompagnamento sono **11**, standardizzate dal Ministero, più la voce «Altro da definire» (il readme precedente ne indicava 12, C2). Sono eventualmente configurabili dall'amministratore:
+Le misure di accompagnamento sono **11**, standardizzate dal Ministero, più la voce «Altro da definire» (le 12 voci del PDF 01 contano anche «Altro», C2). Sono eventualmente configurabili dall'amministratore:
 
   1. Accoglienza e ascolto
   2. Informazione, consulenza e orientamento

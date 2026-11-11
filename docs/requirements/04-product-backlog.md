@@ -1,6 +1,6 @@
 # Attività 5: Product Backlog Iniziale
 
-> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti, salvo US-13 (dal readme S1, non verificata). Aggiornata con gli esiti del Backlog Refinement del 4/11.
+> **Versione 0.2 del 3/11/2026** · Stato: **esiti del Refinement del 4/11 recepiti**, decisioni del team da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti (US-13 dal PDF 01 §5.4, già non verificata nel readme S1). Aggiornata con gli esiti del Backlog Refinement del 4/11.
 
 Il seguente Product Backlog raccoglie **22 User Story** prioritizzate, coprendo le 6 Epic identificate nell'Attività 4. Ogni storia è formulata secondo la sintassi standard Agile ed è corredata da criteri di accettazione verificabili, priorità (Alta, Media, Bassa), ipotesi, dubbi e dipendenze.
 
@@ -21,7 +21,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-01 | Attore Amministratore Account. Creazione manuale e revoca. Credenziali inviate fuori dall'app. Priorità Alta → Media | Appunti: ruolo dedicato, import CSV |
 | US-02 | Vale per tutti i ruoli, non solo per gli operatori. Dipende da US-19 | Appunti |
 | US-03 | Quattro ruoli (aggiunto Amministratore Account) | Appunti |
-| US-04 | Misure: 12 → 11 | Appunti (da confermare, C2) |
+| US-04 | Misure: 12 → 11 più «Altro» | Appunti, PDF 01 Appendice A (C2 spiegata) |
 | US-05 | Aggiunta la capacità di erogazione (obbligatoria). Tolto "in tempo reale". I dati quantitativi passano a US-21 | PDF seconda tornata |
 | US-06 | Tre tipologie di operatore e contatti. I volontari non sono operatori | PDF seconda tornata |
 | US-07 | Corretto il refuso "Como". La richiesta entra nella coda FIFO con stato "In coda", visibile all'OPT | Appunti, PDF, Refinement del 4/11 |
@@ -100,7 +100,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   1. Il Banco può consultare l'elenco iniziale delle 11 misure standardizzate dal Ministero (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*, ecc.).
   2. Il Banco può modificare la descrizione, la tipologia o disattivare una misura esistente.
   3. Il Banco può inserire nuove misure, che diventano subito selezionabili nelle richieste.
-* **Ipotesi e Dubbi:** Le misure sono 11 più la voce «Altro da definire» (il readme precedente ne indicava 12, C2). Si ipotizza una tracciabilità leggera (data e autore dell'ultima modifica) senza storico completo.
+* **Ipotesi e Dubbi:** Le misure sono 11 più la voce «Altro da definire» (le 12 voci del PDF 01 contano anche «Altro», C2). Si ipotizza una tracciabilità leggera (data e autore dell'ultima modifica) senza storico completo.
 * **Dipendenze:** US-02.
 
 ---
@@ -189,7 +189,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   4. L'ultimo candidato in elenco è il Centro PICUS in modalità remota (US-08b).
   5. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT richiedente (US-11). La richiesta si chiude: se serve ancora, l'OPT ne invia una nuova.
   6. Quando un candidato accetta, il Banco registra l'accettazione. Conta come appuntamento assegnato a quel candidato (criterio 2 di US-08b).
-* **Ipotesi e Dubbi:** Non esiste un servizio di emergenza (non è un 118). Il committente parla solo di rifiuto: il passaggio automatico per mancata risposta non è previsto (scelta del team, da validare). Restano aperti come viene contattato l'operatore di tipo 3 (OQ-01) e se la motivazione del rifiuto è obbligatoria (OQ-11).
+* **Ipotesi e Dubbi:** Non esiste un servizio di emergenza (non è un 118). Il committente parla solo di rifiuto: il passaggio automatico per mancata risposta non è previsto (scelta del team, da validare). Il PDF 01 (§5.3) prevede però che l'operatore confermi l'appuntamento (C7, OQ-17 riaperta). Restano aperti come viene contattato l'operatore di tipo 3 (OQ-01) e se la motivazione del rifiuto è obbligatoria (OQ-11).
 * **Dipendenze:** US-08a.
 
 ---
@@ -205,7 +205,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   2. Quando un candidato accetta e il Banco registra l'accettazione, lo stato diventa *Accettata* e l'OPT richiedente riceve una notifica.
   3. Quando il Banco rifiuta la richiesta, lo stato diventa *Rifiutata dal Banco* e l'OPT riceve una notifica con una motivazione sintetica. L'OPT può inviare una nuova richiesta.
   4. L'OPT non vede a quale candidato è stata proposta la richiesta né i rifiuti intermedi dei candidati.
-* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco degli stati è una nostra proposta**, da confermare con il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è obbligatoria? (OQ-11). Il criterio 4 è un'ipotesi di minimizzazione: da validare.
+* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco degli stati è una nostra proposta**, da confermare con il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è obbligatoria? (OQ-11). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
 * **Dipendenze:** US-07, US-09.
 
 ---
@@ -241,7 +241,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Criteri di Accettazione:**
   1. Il Banco può caricare uno o più allegati (PDF, DOCX, XLSX; max 10 MB) durante la composizione.
   2. Il destinatario può scaricare l'allegato dall'area comunicazioni.
-* **Ipotesi e Dubbi:** Limiti di dimensione da validare con l'infrastruttura.
+* **Ipotesi e Dubbi:** Fonte: PDF 01 §5.4 (le comunicazioni possono includere documenti allegati). Formati e limite di 10 MB sono ipotesi del team, da validare con l'infrastruttura.
 * **Dipendenze:** US-12.
 
 ### US-14: Notifiche e Conferma di Lettura
@@ -265,12 +265,12 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Stakeholder Principale:** Operatore pagato dal Banco (interno o esterno sul territorio)
 * **Descrizione:** Come **Operatore pagato dal Banco**, voglio **compilare e inviare a sistema la mia scheda di monitoraggio trimestrale**, in modo da **trasmettere i dati sull'attività svolta senza moduli cartacei**.
 * **Criteri di Accettazione:**
-  1. L'operatore accede a un form diviso in sezioni: dati anagrafici, tipologia contrattuale, livello e costo, ore prestate e destinatari aggregati (per categoria).
+  1. L'operatore accede a un form diviso in sezioni, come nell'Appendice B del PDF 01: dati anagrafici (nome, cognome, luogo e data di nascita, codice fiscale), tipologia di operatore, tipologia contrattuale, area o livello, impegno e costo (costo orario lordo, ore prestate, trimestre), destinatari aggregati (per categoria) e rete dei servizi con firma dell'operatore.
   2. Le categorie dei destinatari (es. disabili, stranieri, senza dimora, persone accompagnate ai servizi) permettono di contare la stessa persona in più categorie.
   3. La scheda può includere anche persone che hanno fatto accesso diretto al servizio senza richiesta PICUS.
   4. L'operatore invia la scheda al Banco entro la scadenza trimestrale.
   5. Volontari e personale delle OPT non compilano la scheda.
-* **Ipotesi e Dubbi:** Campi esatti della scheda, in particolare i dati anagrafici (OQ-06). Il legame con le richieste tracciate (persone accompagnate ai servizi) è da chiarire (OQ-14).
+* **Ipotesi e Dubbi:** I campi vengono dall'Appendice B del PDF 01 (Fonte), indicata come contenuto "attualmente noto": da validare con il committente (OQ-06, risposta parziale in attesa di validazione). Come si rappresenta la firma dell'operatore in digitale è da chiarire. Il legame con le richieste tracciate (persone accompagnate ai servizi) è da chiarire (OQ-14).
 * **Dipendenze:** US-02, US-06.
 
 ### US-21: Inserimento dei Dati Quantitativi di Sezione 1 da parte delle OPT
@@ -291,7 +291,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Criteri di Accettazione:**
   1. I dati anagrafici e contrattuali sono visibili soltanto all'operatore stesso e al Banco.
   2. Nessuna OPT può accedere alle schede degli operatori.
-* **Ipotesi e Dubbi:** Dipende dai campi della scheda (OQ-06) e dal periodo di conservazione dei dati (OQ-16). Il ruolo "Responsabile Privacy" non è un attore del dominio ed è stato rimosso.
+* **Ipotesi e Dubbi:** Dipende dai campi della scheda (OQ-06) e dal periodo di conservazione dei dati (OQ-16). Il ruolo "Responsabile Privacy" non è un attore del dominio ed è stato rimosso. Il PDF 01 (§7) lo cita per i tempi di conservazione: non è un utente del sistema, ma un interlocutore del committente per OQ-16 (C10).
 * **Dipendenze:** US-15.
 
 ### US-17: Esportazione Dati per l'Inserimento nel Portale Ministeriale

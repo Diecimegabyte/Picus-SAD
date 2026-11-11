@@ -13,6 +13,8 @@ L'MVP è il sottoinsieme minimo di storie che realizza un **flusso end-to-end di
 > * Le misure sono 11 (C2).
 > * Le soglie e i tempi sono ipotesi. Il documento descrive solo requisiti e priorità: nessuna scelta architetturale o tecnica.
 
+> **Nota di rischio dal PDF 01 (11/11):** due contraddizioni toccano il cuore dell'MVP. C7: il committente si aspetta la conferma dell'appuntamento con data, luogo e orario (OQ-17 riaperta), mentre il team li ha esclusi. C8: il committente suggerisce stati diversi (*In programmazione*, *Completata*, *Annullata*, *Rifiutata*). Le decisioni del team non sono ribaltate, ma vanno validate con il committente prima di investire sul flusso.
+
 ---
 
 ## 9.1 Storie dell'MVP
