@@ -1,0 +1,103 @@
+# Module view
+
+> **Versione 0.1 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+
+La module view risponde alla domanda "come è organizzato il codice?": mostra moduli, package e dipendenze. I cinque moduli e le regole di dipendenza vengono dalle slide (**Fonte**). L'assegnazione delle storie ai moduli, i nomi delle API degli altri moduli e le classi oltre agli esempi delle slide sono una **Proposta** del team.
+
+## 1. Moduli
+
+L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo (**Fonte**, slide): gestisce un'area funzionale, ha entità e regole proprie, espone una API controllata agli altri moduli e non può accedere agli interni degli altri.
+
+| Modulo | Responsabilità | Storie coperte (Proposta) | Nell'MVP |
+| --- | --- | --- | --- |
+| `identity` | Utenti, ruoli (quattro), autenticazione e utente corrente | US-01, US-02, US-03, US-19 | US-02 (solo login) e US-03. Gli account sono dati di prova |
+| `organizations` | Anagrafica del Banco e delle OPT | nessuna storia diretta (supporta US-01, US-03, US-07) | Sola lettura su dati di prova |
+| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | Sola lettura su dati di prova |
+| `requests` | Ciclo di vita e assegnazione della richiesta | US-07, US-23, US-08a, US-09, US-11 (US-08b dopo) | US-07, US-23, US-09, US-11 |
+| `providers` | Erogatori (OPT e operatori), misure erogate e disponibilità | US-05, US-06 | Sola lettura su dati di prova (misura e comune) |
+
+Storie dell'MVP: US-02, US-03, US-07, US-23, US-09, US-11. Nell'MVP `catalog`, `providers`, `organizations` e gli account di `identity` espongono quindi solo lettura su dati precaricati. Le funzioni di scrittura (US-04, US-05, US-01) arrivano nell'ordine di ripresa di [07-mvp.md](../requirements/07-mvp.md).
+
+**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): comunicazioni e notifiche (US-12, US-13, US-14, US-24, canale da decidere in OQ-04), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
+
+### Dati di dominio principali
+
+* `requests`: `ServiceRequest` con quattro stati, `RequestStatus`: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente). Nessun dato identificativo dell'assistito (QS-03).
+* Riferimenti tra moduli solo per identificativo (UUID): `ServiceRequest` contiene l'id dell'OPT richiedente e l'id della misura, non le entità di `organizations` e `catalog` (**Proposta**, applica la regola 5).
+
+### API esposte (Proposta)
+
+| Modulo | Package | Interfaccia | Serve a |
+| --- | --- | --- | --- |
+| `identity` | `it.unina.picus.identity.api` | `IdentityQueryService` | Utente corrente, ruolo e organizzazione di appartenenza |
+| `organizations` | `it.unina.picus.organizations.api` | `OrganizationQueryService` | Verificare che l'OPT esista e sia attiva |
+| `catalog` | `it.unina.picus.catalog.api` | `CatalogQueryService` | Elenco delle misure attive, verifica di una misura |
+| `providers` | `it.unina.picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
+| `requests` | `it.unina.picus.requests.api` | `RequestQueryService`, `RequestView` | Consultare le richieste da altri moduli (esempio nelle slide) |
+
+## 2. Struttura interna di un modulo
+
+Ogni modulo ha il package radice `it.unina.picus.<modulo>` e cinque sotto-package (**Fonte**, slide). Esempi per `requests`: le classi con asterisco sono esempi delle slide, le altre sono una **Proposta**.
+
+| Package | Responsabilità | Classi di `requests` |
+| --- | --- | --- |
+| `web` | Controller Spring MVC e modelli per l'interfaccia. Riceve le richieste HTTP, valida l'input e chiama il livello application. Niente regole di business e accesso diretto ai repository | `RequestController`*, `SubmitRequestForm` |
+| `application` | Implementa i casi d'uso, coordina il flusso, definisce i confini transazionali e integra dominio, repository e API di altri moduli. Implementa le interfacce di `api` | `RequestService`* (`submitRequest`, `takeCharge`, `proposeToProvider`, `recordAcceptance`, `rejectRequest`), `SubmitRequestCommand`, `RequestQueryServiceImpl` |
+| `domain` | Concetti e regole di business: entità, value object, enumerazioni, interfacce di repository. Il più possibile indipendente da Spring MVC e dalla persistenza | `ServiceRequest`*, `RequestStatus`*, `RecipientType`, `RequestNote`, `ServiceRequestRepository`* |
+| `infrastructure` | Adattatori tecnici: implementazione JPA dei repository e adattatori verso database o sistemi esterni | `JpaServiceRequestRepository`* |
+| `api` | Contratti esposti agli altri moduli, senza esporre le classi interne | `RequestQueryService`*, `RequestView` |
+
+Nota sulle slide: `RequestStatus` è indicato come "entity", ma è un'enumerazione. Qui è un'enumerazione del dominio con i quattro valori `INVIATA`, `IN_LAVORAZIONE`, `ACCETTATA`, `RIFIUTATA` (nomi in codice: **Proposta**).
+
+Le slide precisano che non compare una dipendenza diretta `application` verso `infrastructure`: Spring Boot collega l'application service all'implementazione disponibile con la dependency injection.
+
+```mermaid
+flowchart LR
+  subgraph M["Modulo requests"]
+    W["web<br/>RequestController"] --> A["application<br/>RequestService"]
+    A --> D["domain<br/>ServiceRequest, RequestStatus,<br/>ServiceRequestRepository"]
+    I["infrastructure<br/>JpaServiceRequestRepository"] -->|"implements"| D
+    A -->|"implements"| API["api<br/>RequestQueryService"]
+  end
+```
+
+L'infrastructure dipende dal dominio (implementa l'interfaccia di repository), non il contrario. L'API è implementata dal livello application.
+
+## 3. Dependency rules
+
+Le cinque regole sono dalle slide (**Fonte**).
+
+1. I componenti `web` invocano gli application service, mai i repository direttamente.
+2. Gli application service coordinano i casi d'uso e dipendono da astrazioni del dominio.
+3. L'infrastructure implementa i contratti di repository definiti dal dominio.
+4. Gli altri moduli dipendono solo da un'API esposta del modulo.
+5. Un modulo non accede alle entità, alle tabelle o ai repository interni di un altro modulo.
+
+Estensione **Proposta**: le regole sono verificabili in automatico (ad esempio con un test di architettura). Lo strumento si sceglie con il walking skeleton ed è nell'[architecture backlog](07-architecture-backlog.md).
+
+## 4. Uses view
+
+Vista dopo il primo flusso dell'MVP (**Fonte**, slide): solo `requests` usa le API degli altri moduli, perché la vista è limitata al primo flusso. Le frecce sono dipendenze `uses`.
+
+```mermaid
+flowchart TD
+  R["requests"]
+  O["organizations.api"]
+  P["providers.api"]
+  C["catalog.api"]
+  Id["identity.api"]
+  R -->|"uses"| O
+  R -->|"uses"| P
+  R -->|"uses"| C
+  R -->|"uses"| Id
+```
+
+Uso previsto, nell'MVP (**Proposta**): `identity.api` per l'utente corrente e l'organizzazione; `organizations.api` per verificare l'OPT; `catalog.api` per la misura scelta; `providers.api` per l'elenco di erogatori tra cui il Banco sceglie a mano.
+
+## 5. Dipendenze interne di un modulo
+
+Il diagramma nel paragrafo 2 mostra le dipendenze statiche dentro `requests`. Lo stesso schema vale per gli altri quattro moduli, con meno classi: in sola lettura, `web` e `application` espongono consultazione, `domain` contiene l'entità e il repository, `infrastructure` l'adattatore JPA.
+
+## 6. Coerenza con le altre viste
+
+Gli stessi cinque moduli compaiono nella [component-and-connector view](04-component-connector-view.md), come componenti del runtime, e nella [deployment view](05-deployment-view.md), dove sono impacchettati insieme in `picus.jar`.
