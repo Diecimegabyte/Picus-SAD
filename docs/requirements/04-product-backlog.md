@@ -2,7 +2,7 @@
 
 > **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti (US-13 dal PDF 01 §5.4, già non verificata nel readme S1). Aggiornata con gli esiti del Backlog Refinement del 4/11.
 
-> **Revisione dell'11 novembre 2026 (v0.3):** quattro stati in US-07, US-09, US-11, US-23; campi della scheda da Appendice B del PDF 01 (US-15); US-13 con fonte PDF 01 §5.4; nota sul responsabile privacy (US-16); OQ-21 tra le ipotesi di US-05; MVP a 6 storie.
+> **Revisione dell'11 novembre 2026 (v0.3):** quattro stati in US-07, US-09, US-11, US-23; campi della scheda da Appendice B del PDF 01 (US-15); US-13 con fonte PDF 01 §5.4; nota sul responsabile privacy (US-16); OQ-21 tra le ipotesi di US-05; MVP a 6 storie; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i due ruoli OPT richiedente e OPT erogatrice in US-05, US-07 e US-09, senza cambi di perimetro.
 
 Il seguente Product Backlog raccoglie **22 User Story** prioritizzate, coprendo le 6 Epic identificate nell'Attività 4. Ogni storia è formulata secondo la sintassi standard Agile ed è corredata da criteri di accettazione verificabili, priorità (Alta, Media, Bassa), ipotesi, dubbi e dipendenze.
 
@@ -38,6 +38,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-16 | Tolto il ruolo "Responsabile Privacy". Priorità Alta → Media | Appunti |
 | US-17 | Il riepilogo include i dati di Sezione 1. Il portale non accetta upload: serve da supporto all'inserimento manuale | Appunti, PDF |
 | US-18 | Il promemoria usa il canale di US-12 | PDF seconda tornata |
+| US-05, US-07, US-09 | Nuovi titoli di US-07 ("Invio della Richiesta dall'OPT Richiedente al Banco") e US-09 ("Inoltro della Richiesta dal Banco all'Erogatore: Proposta Sequenziale e Rifiuti"): l'OPT richiedente invia la richiesta al Banco (US-07), il Banco la inoltra a un erogatore, che può essere un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS (US-09). US-05 lega la dichiarazione delle misure al ruolo di OPT erogatrice. Chiariti i due versi OPT richiedente, Banco, erogatore; nessun cambio di perimetro | Chiarimento dell'11/11 |
 | US-07, US-09, US-11, US-23 | Nuovi nomi degli stati: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente). Il Banco prende in carico (stato *In lavorazione*) con US-23 | Decisione del PO dell'11/11 |
 | US-25 | Eliminata nel Refinement del 4/11: gli erogatori esterni non vengono considerati. L'ID resta libero | Refinement del 4/11 |
 | US-19, US-21…US-24 | Nuove storie (import CSV, dati Sezione 1, coda FIFO, gruppi di destinatari) | Appunti, PDF |
@@ -113,7 +114,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 ### US-05: Dichiarazione delle Misure Erogate e della Capacità di Erogazione
 * **ID:** US-05 | **Epic:** EPIC-02 | **Priorità:** Alta
 * **Stakeholder Principale:** Operatore OPT
-* **Descrizione:** Come **Operatore OPT**, voglio **indicare quali misure la mia organizzazione eroga e quando può erogarle**, in modo che **il Banco possa individuarmi come potenziale erogatore per altre OPT**.
+* **Descrizione:** Come **Operatore OPT**, voglio **indicare quali misure la mia organizzazione eroga e quando può erogarle**, in modo che **il Banco possa individuarmi come potenziale erogatore per altre OPT**. Con questa dichiarazione l'OPT può essere proposta dal Banco come **OPT erogatrice** (US-09).
 * **Criteri di Accettazione:**
   1. L'OPT visualizza il catalogo e seleziona le misure effettivamente svolte presso la propria struttura.
   2. Per ogni misura selezionata l'OPT indica la **capacità di erogazione** (quando può erogarla). Il dato è obbligatorio.
@@ -137,14 +138,15 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 
 ## EPIC-03: Inoltro e Coordinamento delle Richieste di Servizio
 
-### US-07: Inoltro Richiesta di Servizio da parte dell'OPT
+### US-07: Invio della Richiesta dall'OPT Richiedente al Banco
 * **ID:** US-07 | **Epic:** EPIC-03 | **Priorità:** Alta
-* **Stakeholder Principale:** Operatore OPT
-* **Descrizione:** Come **Operatore OPT**, voglio **inviare una richiesta di servizio al Banco selezionando una misura a catalogo per un singolo assistito o nucleo familiare**, in modo da **attivare l'iter di presa in carico in totale assenza di dati personali identificativi**.
+* **Stakeholder Principale:** Operatore OPT (OPT richiedente)
+* **Descrizione:** Come **Operatore OPT (OPT richiedente)**, voglio **inviare una richiesta di servizio al Banco selezionando una misura a catalogo per un singolo assistito o nucleo familiare**, in modo da **attivare l'iter di presa in carico in totale assenza di dati personali identificativi**.
 * **Criteri di Accettazione:**
   1. Il form di richiesta permette di selezionare la misura, il tipo di destinatario (singolo o nucleo) e una nota sintetica sul bisogno.
   2. Il sistema impedisce l'inserimento di nomi, cognomi, codici fiscali o indirizzi della persona assistita nei campi strutturati.
   3. Alla richiesta viene assegnato un codice identificativo univoco (ID Pratica) e la richiesta entra nella coda del Banco (US-23) con stato "Inviata", visibile all'OPT (US-11).
+  4. L'OPT richiedente non sceglie e non contatta l'erogatore: l'inoltro verso un'OPT erogatrice, un operatore o il Centro PICUS è del Banco (US-09).
 * **Ipotesi e Dubbi:** Verificare con il committente se servono informazioni di contesto non identificative (es. fascia d'età). Il blocco dei dati personali nel testo libero non è verificabile al 100%: va trattato come misura di minimizzazione.
 * **Dipendenze:** US-03, US-04.
 
@@ -181,12 +183,12 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Ipotesi e Dubbi:** L'ordine dei criteri è quello indicato dal committente. Il conteggio degli appuntamenti assegnati nasce dalle accettazioni registrate (US-09). Nata dallo split di US-08 nel Refinement del 4/11.
 * **Dipendenze:** US-08a, US-09.
 
-### US-09: Proposta Sequenziale e Gestione dei Rifiuti
+### US-09: Inoltro della Richiesta dal Banco all'Erogatore: Proposta Sequenziale e Rifiuti
 * **ID:** US-09 | **Epic:** EPIC-03 | **Priorità:** Alta
-* **Stakeholder Principale:** Operatore Banco, Operatore OPT, Operatore pagato dal Banco
-* **Descrizione:** Come **Operatore del Banco**, voglio **proporre la richiesta a un candidato per volta e passare al successivo in caso di rifiuto**, in modo da **trovare un erogatore disponibile senza interpellare più soggetti in parallelo**.
+* **Stakeholder Principale:** Operatore Banco, Operatore OPT (OPT erogatrice), Operatore pagato dal Banco
+* **Descrizione:** Come **Operatore del Banco**, voglio **inoltrare la richiesta ricevuta dall'OPT richiedente a un candidato erogatore per volta (un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS) e passare al successivo in caso di rifiuto**, in modo da **trovare un erogatore disponibile senza interpellare più soggetti in parallelo**.
 * **Criteri di Accettazione:**
-  1. Il Banco invia la proposta a un solo candidato. La richiesta è *In lavorazione* e i rifiuti intermedi non cambiano lo stato.
+  1. Il Banco inoltra la proposta a un solo candidato, che è un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS. La richiesta è *In lavorazione* e i rifiuti intermedi non cambiano lo stato.
   2. Il candidato può accettare o rifiutare la proposta.
   3. In caso di rifiuto del candidato, il Banco propone la richiesta al candidato successivo dell'elenco.
   4. L'ultimo candidato in elenco è il Centro PICUS in modalità remota (US-08b).

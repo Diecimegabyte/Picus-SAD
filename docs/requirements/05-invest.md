@@ -2,7 +2,7 @@
 
 > **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: backlog v0.3, Open Questions Log, PDF 01 delle richieste informali del committente.
 
-> **Revisione dell'11 novembre 2026 (v0.3):** MVP a 6 storie; US-15 e US-16 aggiornate con il PDF 01; stati della richiesta e numero di misure riallineati.
+> **Revisione dell'11 novembre 2026 (v0.3):** MVP a 6 storie; US-15 e US-16 aggiornate con il PDF 01; stati della richiesta e numero di misure riallineati; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i titoli di US-07 e US-09, senza cambi di perimetro.
 
 La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable, **S**mall, **T**estable) analizza il Product Backlog per individuare dipendenze eccessive, storie troppo ampie, requisiti ambigui e criteri di accettazione incompleti, in modo che il backlog sia pronto per la stima e lo sviluppo.
 
@@ -45,7 +45,7 @@ La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable
 * **US-07:** *Testable* ⚠️. Il blocco dei dati personali nei campi strutturati è verificabile, nel testo libero no. Il criterio resta una misura di minimizzazione e va testato solo sui campi strutturati.
 * **US-23 (Coda FIFO):** conforme.
 * **US-08a e US-08b (Ordine dei candidati):** US-08 era troppo grande (*Small* ⚠️, sei criteri, stima 8 prima dello split). Il Refinement l'ha divisa. **US-08a** (misura, prossimità, scelta libera del Banco): *Estimable* ⚠️ per il calcolo della distanza tra comuni (OQ-08). **US-08b** (operatori del programma prima delle OPT, minor numero di appuntamenti, Centro PICUS a distanza): dipende da US-08a. Il conteggio degli appuntamenti nasce dalle accettazioni registrate in US-09.
-* **US-09 (Proposta sequenziale e rifiuti):** *Independent* ⚠️ (dipende da US-08a e dal contatto con gli operatori). *Estimable* ⚠️ e *Small* ⚠️ (stima 8). **Il Refinement ha deciso di non dividerla.** Il passaggio avviene solo per rifiuto esplicito, senza timeout (scelta del team). Manca il contatto del tipo 3 (OQ-01).
+* **US-09 (Inoltro all'erogatore: proposta sequenziale e rifiuti):** *Independent* ⚠️ (dipende da US-08a e dal contatto con gli operatori). *Estimable* ⚠️ e *Small* ⚠️ (stima 8). **Il Refinement ha deciso di non dividerla.** Il passaggio avviene solo per rifiuto esplicito, senza timeout (scelta del team). Manca il contatto del tipo 3 (OQ-01).
 
 ### EPIC-04: Stato ed Esito delle Richieste
 * **US-11 (Stato della richiesta e notifica dell'esito):** conforme. Gli stati visibili all'OPT (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*, decisione del PO dell'11/11) sono una proposta nostra da confermare (OQ-19). Il PDF 01 ne suggerisce altri (C8). Dipende dal canale di notifica (OQ-04), che non ne blocca la stima.
@@ -76,11 +76,11 @@ La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable
 | **US-04** | Gestione catalogo misure | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | **Conforme** |
 | **US-05** | Misure erogate e capacità | ✔️ | ✔️ | ✔️ | ⚠️ | ✔️ | ✔️ | Pronta con ipotesi (OQ-07) |
 | **US-06** | Profilazione operatori | ✔️ | ✔️ | ✔️ | ⚠️ | ✔️ | ✔️ | Da approfondire (OQ-01) |
-| **US-07** | Inoltro richiesta | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ⚠️ | Conforme, test solo sui campi strutturati |
+| **US-07** | Invio richiesta (OPT richiedente → Banco) | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ⚠️ | Conforme, test solo sui campi strutturati |
 | **US-23** | Coda cronologica FIFO | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | **Conforme** |
 | **US-08a** | Candidati per misura e prossimità | ✔️ | ✔️ | ✔️ | ⚠️ | ✔️ | ✔️ | Pronta con ipotesi (OQ-08) |
 | **US-08b** | Affinamento dell'ordine | ⚠️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | Pronta, dopo US-08a |
-| **US-09** | Proposta sequenziale e rifiuti | ⚠️ | ✔️ | ✔️ | ⚠️ | ⚠️ | ✔️ | Da approfondire (OQ-01) |
+| **US-09** | Inoltro all'erogatore: proposta sequenziale e rifiuti | ⚠️ | ✔️ | ✔️ | ⚠️ | ⚠️ | ✔️ | Da approfondire (OQ-01) |
 | **US-11** | Stato della richiesta e notifica | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | ✔️ | **Conforme** |
 | **US-12** | Invio comunicazioni | ✔️ | ✔️ | ✔️ | ⚠️ | ✔️ | ✔️ | Pronta con ipotesi (OQ-04) |
 | **US-24** | Gruppi di destinatari | ✔️ | ✔️ | ✔️ | ⚠️ | ✔️ | ✔️ | Pronta con ipotesi (OQ-12) |

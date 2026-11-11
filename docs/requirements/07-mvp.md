@@ -2,7 +2,7 @@
 
 > **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: backlog v0.3, INVEST, Open Questions Log, PDF 01 delle richieste informali del committente.
 
-> **Revisione dell'11 novembre 2026 (v0.3):** MVP ridotto da 10 a 6 storie (25 punti), dati di prova precaricati, nota di rischio su C7 e C8.
+> **Revisione dell'11 novembre 2026 (v0.3):** MVP ridotto da 10 a 6 storie (25 punti), dati di prova precaricati, nota di rischio su C7 e C8; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i due ruoli OPT richiedente e OPT erogatrice, senza cambi di perimetro.
 
 L'MVP è il sottoinsieme minimo di storie che realizza un **flusso end-to-end dimostrabile**: dall'OPT che invia una richiesta, al Banco che la prende in carico e sceglie un erogatore, fino allo stato visibile all'OPT. Non copre tutti i desiderata. Serve a dare valore subito e a validare le ipotesi più rischiose.
 
@@ -23,9 +23,9 @@ L'MVP si compone di **6 storie** su 22, dalle Epic 1, 3 e 4:
 ```text
  Account e accesso   US-02 Accesso (solo login) ──► US-03 Ruoli e isolamento dati
         │
- Richiesta           US-07 Inoltro richiesta ──► US-23 Coda cronologica
+ Richiesta           US-07 Invio richiesta (OPT richiedente → Banco) ──► US-23 Coda cronologica
         │
- Assegnazione        US-09 Il Banco sceglie il candidato da un elenco e registra accetta o rifiuta
+ Assegnazione        US-09 Inoltro all'erogatore: il Banco sceglie il candidato da un elenco e registra accetta o rifiuta
         │
  Stato ed esito      US-11 Stato visibile all'OPT nell'applicazione
 ```
@@ -36,9 +36,9 @@ Catena delle dipendenze: `US-02 → US-03 → US-07 → US-23 → US-09 → US-1
 | :--- | :--- | :---: | :--- | :--- |
 | **US-02** | Accesso e recupero credenziali (solo login) | 1 | Tutti | Senza accesso non si dimostra nulla |
 | **US-03** | Controllo accessi e isolamento dati | 1 | Tutti | Requisito di sicurezza trasversale (QS-01) |
-| **US-07** | Inoltro richiesta | 3 | OPT | Inizio del flusso, senza dati dell'assistito |
+| **US-07** | Invio richiesta (OPT richiedente → Banco) | 3 | OPT richiedente | Inizio del flusso, senza dati dell'assistito |
 | **US-23** | Coda cronologica | 3 | Banco | Il Banco gestisce le richieste in ordine di arrivo e le prende in carico |
-| **US-09** | Proposta sequenziale e rifiuti | 3 | Banco, candidato | Il ciclo centrale del servizio, con scelta manuale del candidato |
+| **US-09** | Inoltro all'erogatore: proposta sequenziale e rifiuti | 3 | Banco, erogatore | Il ciclo centrale del servizio, con scelta manuale del candidato |
 | **US-11** | Stato della richiesta e notifica | 4 | OPT, Banco | L'OPT vede a che punto è la richiesta e sa se è accettata o rifiutata |
 
 Il flusso copre i cinque passi del flusso MVP delle slide della docente: l'OPT invia la richiesta (US-07), il Banco la esamina (US-23), il Banco assegna un erogatore (US-09), lo stato della richiesta si aggiorna e l'OPT vede l'esito (US-11). US-02 e US-03 sono abilitanti.
@@ -118,9 +118,9 @@ Ordine di ripresa se avanza capacità: **US-04, US-08a, US-05, US-01**. Poi il r
 | :--- | :--- | :--- | :--- | :---: |
 | **US-02** | Accesso (solo login) | Tutti | Accedere in sicurezza | Alta |
 | **US-03** | Ruoli e isolamento dati | Tutti | Ogni OPT vede solo i propri dati | Alta |
-| **US-07** | Inoltro richiesta | OPT | Creare una richiesta senza dati dell'assistito | Alta |
+| **US-07** | Invio richiesta (OPT richiedente → Banco) | OPT richiedente | Creare una richiesta senza dati dell'assistito | Alta |
 | **US-23** | Coda cronologica | Banco | Gestire le richieste in ordine di arrivo e prenderle in carico | Alta |
-| **US-09** | Proposta sequenziale e rifiuti | Banco | Scegliere a mano un erogatore, un candidato per volta, e registrare accetta o rifiuto | Alta |
+| **US-09** | Inoltro all'erogatore: proposta sequenziale e rifiuti | Banco | Scegliere a mano un erogatore, un candidato per volta, e registrare accetta o rifiuto | Alta |
 | **US-11** | Stato della richiesta | OPT, Banco | Vedere lo stato e sapere se la richiesta è accettata o rifiutata | Alta |
 
 ---

@@ -2,7 +2,7 @@
 
 > **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: documenti `01`-`07` e catalogo QS, PDF 01 delle richieste informali del committente.
 
-> **Revisione dell'11 novembre 2026 (v0.3):** riallineata a OQ-21, C7-C10, quattro stati e MVP a 6 storie.
+> **Revisione dell'11 novembre 2026 (v0.3):** riallineata a OQ-21, C7-C10, quattro stati e MVP a 6 storie; titoli di US-07 e US-09 allineati ai due passaggi della richiesta (OPT richiedente, Banco, erogatore).
 
 Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Aggiornata all'11 novembre 2026.
 
@@ -19,11 +19,11 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-04 Catalogo misure | 1 | Alta | QS-08 | C2 | No (catalogo precaricato) |
 | US-05 Misure erogate e capacità | 2 | Alta | | OQ-07, OQ-21 | No (dati di prova) |
 | US-06 Profilazione operatori | 2 | Media | | OQ-01 | No |
-| US-07 Inoltro richiesta | 3 | Alta | QS-01, QS-03, QS-05 | | Sì |
+| US-07 Invio richiesta (OPT richiedente → Banco) | 3 | Alta | QS-01, QS-03, QS-05 | | Sì |
 | US-23 Coda cronologica | 3 | Alta | | OQ-18 | Sì |
 | US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | No (scelta manuale) |
 | US-08b Affinamento dell'ordine | 3 | Alta | | OQ-10 | No |
-| US-09 Proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
+| US-09 Inoltro all'erogatore: proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
 | US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 (C8) | Sì |
 | US-12 Invio comunicazioni | 5 | Alta | QS-07, QS-09 | OQ-04, OQ-12 | No |
 | US-24 Gruppi di destinatari | 5 | Media | | OQ-12 | No |
