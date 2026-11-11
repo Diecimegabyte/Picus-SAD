@@ -64,7 +64,7 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
 ### EPIC-04: Stato ed Esito delle Richieste
 * **Descrizione:** Stato della richiesta visibile all'OPT e notifica dell'esito (accettata o rifiutata). PICUS fa da tramite tra operatori e OPT: giorno, data e ora dell'appuntamento non sono gestiti dal sistema.
 * **Copertura Requisiti:**
-  * Stato della richiesta visibile all'OPT, anche quello intermedio (esito del Refinement del 4/11). Stati proposti: *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco*.
+  * Stato della richiesta visibile all'OPT, anche quello intermedio (esito del Refinement del 4/11). Stati proposti: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente).
   * Notifica all'OPT quando un candidato accetta e quando il Banco rifiuta la richiesta, con motivazione sintetica. Una richiesta rifiutata si chiude: l'OPT ne invia una nuova.
 
 ### EPIC-05: Modulo Comunicazioni e Notifiche Centralizzate

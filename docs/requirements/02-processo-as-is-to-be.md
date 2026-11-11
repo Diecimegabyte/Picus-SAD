@@ -149,10 +149,10 @@ Le richieste vengono trattate in ordine di arrivo, senza priorità per urgenza. 
 ### A. Gestione di una richiesta di servizio
 
 1. L'OPT inserisce la richiesta nel sistema, scegliendo una misura del catalogo. Il modulo non contiene dati identificativi dell'assistito.
-2. La richiesta entra nella coda del Banco, in ordine cronologico, con stato *In coda* visibile all'OPT.
-3. Il sistema suggerisce al Banco i candidati nell'ordine voluto dal committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
-4. Il Banco sceglie il candidato (può discostarsi dal suggerimento) e gli propone la richiesta. **Un candidato per volta.** Lo stato per l'OPT diventa *In attesa di risposta*.
-5. Il candidato accetta o rifiuta. In caso di rifiuto si passa al successivo.
+2. La richiesta entra nella coda del Banco, in ordine cronologico, con stato *Inviata* visibile all'OPT.
+3. Quando il Banco prende in carico la richiesta (la più vecchia in attesa), lo stato diventa *In lavorazione*. Il sistema suggerisce al Banco i candidati nell'ordine voluto dal committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
+4. Il Banco sceglie il candidato (può discostarsi dal suggerimento) e gli propone la richiesta. **Un candidato per volta.** Lo stato per l'OPT resta *In lavorazione*.
+5. Il candidato accetta o rifiuta. In caso di rifiuto si passa al successivo, senza che lo stato visibile all'OPT cambi.
 6. Se nessuno è disponibile, la richiesta va al Centro PICUS in modalità remota. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT, che può inviarne una nuova.
 7. Se il candidato accetta, il Banco registra l'accettazione (conta come appuntamento assegnato) e l'OPT riceve una notifica. Giorno, data e ora dell'appuntamento non sono gestiti dal sistema: li concordano direttamente l'operatore (interno o esterno) o l'OPT erogatrice con l'OPT richiedente.
 
@@ -167,12 +167,12 @@ Il sistema garantisce la presa in carico, non la soddisfazione della richiesta.
 
 ## 3.2 Stato ed esito della richiesta
 
-L'OPT può vedere lo stato della propria richiesta, anche quello intermedio (esito del Refinement del 4 novembre, da validare con il committente). Gli stati sono una **nostra proposta**:
+L'OPT può vedere lo stato della propria richiesta, anche quello intermedio (esito del Refinement del 4 novembre, da validare con il committente). Gli stati sono una **nostra proposta**. Sono **quattro** per **decisione del PO dell'11/11, da validare con il gruppo e il committente** (sostituiscono i quattro del 4/11: *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco*):
 
-* *In coda*: la richiesta è in attesa di essere presa in carico dal Banco;
-* *In attesa di risposta*: il Banco ha proposto la richiesta a un candidato (l'OPT non vede quale);
+* *Inviata*: la richiesta è stata creata dall'OPT ed è in coda, in ordine di arrivo;
+* *In lavorazione*: il Banco l'ha presa in carico (US-23, criterio 2) e la sta proponendo ai candidati, uno per volta. I rifiuti intermedi dei candidati non cambiano lo stato e l'OPT non li vede;
 * *Accettata*: un candidato ha accettato e il Banco ha registrato l'accettazione;
-* *Rifiutata dal Banco*: non esiste alcuna soluzione. La richiesta si chiude.
+* *Rifiutata*: il Banco chiude la richiesta con una motivazione sintetica. L'OPT, se serve ancora, ne invia una nuova.
 
 ```mermaid
 stateDiagram-v2
@@ -186,10 +186,10 @@ stateDiagram-v2
   Rifiutata --> [*]
 ```
 
-Non esistono uno stato *Annullata* né un timeout automatico. L'OPT riceve una notifica in due casi:
+Non esistono uno stato *Annullata* né *Completata* né un timeout automatico. L'OPT riceve una notifica in due casi:
 
 * un candidato ha accettato e il Banco ha registrato l'accettazione;
-* il Banco ha rifiutato la richiesta, con una motivazione sintetica. La richiesta si chiude e, se serve ancora, l'OPT ne invia una nuova.
+* il Banco ha rifiutato la richiesta, con una motivazione sintetica. La richiesta si chiude (stato *Rifiutata*) e, se serve ancora, l'OPT ne invia una nuova.
 
 Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 
@@ -204,7 +204,7 @@ Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 | **Individuazione erogatore** | Chiamate in sequenza a tentativi | Il sistema suggerisce l'ordine dei candidati. Il Banco decide e propone a un candidato per volta | Meno telefonate. La decisione resta all'uomo |
 | **Risposta del candidato** | Telefonata e passaparola | Accetta o rifiuta nel sistema. Per il tipo 3 senza account il canale è da chiarire (OQ-01) | Esito tracciato |
 | **Ripiego** | Ricerca continua | Centro PICUS in remoto, poi rifiuto motivato | Percorso definito fino alla fine |
-| **Stato ed esito della richiesta** | Comunicato a voce o per messaggio | L'OPT vede lo stato della richiesta (anche intermedio) e riceve una notifica quando è accettata o rifiutata | L'OPT sa a che punto è senza chiedere. Non c'è uno SLA rigido |
+| **Stato ed esito della richiesta** | Comunicato a voce o per messaggio | L'OPT vede lo stato della richiesta (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*) e riceve una notifica quando è accettata o rifiutata | L'OPT sa a che punto è senza chiedere. Non c'è uno SLA rigido |
 | **Appuntamento** | Triangolazione telefonica | Giorno, data e ora li concordano direttamente operatori/OPT erogatrici e OPT richiedente: PICUS fa da tramite e registra solo l'accettazione | Il conteggio delle assegnazioni alimenta il criterio di scelta |
 | **Comunicazioni** | E-mail e chat non tracciate | Modulo con destinatari scelti (tutte le OPT, un gruppo di OPT, tutti gli operatori, un gruppo di operatori) e conferma di lettura | Prova di ricezione per le scadenze ministeriali |
 | **Rendicontazione trimestrale** | Schede in formati diversi, solleciti telefonici, consolidamento a mano | Scheda digitale degli operatori pagati dal Banco, dati di Sezione 1 delle OPT, riepilogo esportabile | Meno passaggi intermedi e meno errori. L'inserimento nel portale resta manuale |
@@ -215,6 +215,6 @@ Il Banco passa al candidato successivo solo dopo un rifiuto esplicito.
 * Canale di notifica: in-app, SMS o email (OQ-04).
 * Contatto e risposta degli operatori di tipo 3 (OQ-01).
 * Formato del riepilogo per il portale e accesso con SPID (OQ-15).
-* Elenco e nomi degli stati visibili all'OPT: la proposta di 3.2 va confermata con il committente (OQ-19).
+* Elenco e nomi degli stati visibili all'OPT: i quattro stati di 3.2 sono una decisione del PO dell'11/11, da validare con il gruppo e il committente, che suggerisce altri stati (C8, OQ-19).
 * Giorno, data e ora dell'appuntamento: fuori dal sistema, gestiti da operatori e OPT (scelta del team del 4/11, OQ-17 riaperta: il PDF 01 §5.3 prevede conferma e dettagli dell'appuntamento, contraddizione C7).
 

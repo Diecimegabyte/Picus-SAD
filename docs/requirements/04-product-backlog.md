@@ -12,7 +12,7 @@ Il seguente Product Backlog raccoglie **22 User Story** prioritizzate, coprendo 
 * **Priorità:** Alta (Essenziale per MVP/Flusso principale), Media (Importante), Bassa (Desiderabile/Successiva).
 * **Ruoli del sistema:** Operatore Banco, Operatore OPT, Operatore pagato dal Banco (interno o esterno sul territorio), Amministratore Account.
 
-## 5.2 Registro delle Modifiche (revisione del 3 novembre 2026)
+## 5.2 Registro delle Modifiche (revisioni del 3 novembre e dell'11 novembre 2026)
 
 Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID da US-19 a US-24, più US-08a e US-08b nate dallo split di US-08. US-10, US-22 e US-25 sono state eliminate il 4/11.
 
@@ -24,7 +24,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-04 | Misure: 12 → 11 più «Altro» | Appunti, PDF 01 Appendice A (C2 spiegata) |
 | US-05 | Aggiunta la capacità di erogazione (obbligatoria). Tolto "in tempo reale". I dati quantitativi passano a US-21 | PDF seconda tornata |
 | US-06 | Tre tipologie di operatore e contatti. I volontari non sono operatori | PDF seconda tornata |
-| US-07 | Corretto il refuso "Como". La richiesta entra nella coda FIFO con stato "In coda", visibile all'OPT | Appunti, PDF, Refinement del 4/11 |
+| US-07 | Corretto il refuso "Como". La richiesta entra nella coda FIFO con stato "Inviata", visibile all'OPT | Appunti, PDF, Refinement del 4/11 |
 | US-08a, US-08b | Riscritta con i criteri ordinati del committente (il Banco decide) e **divisa in due** nel Refinement del 4/11: US-08a (misura e prossimità, scelta libera del Banco), US-08b (precedenza agli operatori del programma, meno appuntamenti assegnati, Centro PICUS a distanza). Stima del team prima dello split: 8 | PDF seconda tornata, Refinement del 4/11 |
 | US-09 | Riscritta come ciclo sequenziale con accetta/rifiuta. Priorità Media → Alta. Il passaggio al candidato successivo avviene solo per rifiuto esplicito. Il rifiuto finale del Banco chiude la richiesta: l'OPT ne invia una nuova | PDF seconda tornata, decisione del team del 4/11 |
 | US-10 | Eliminata il 4/11 (modifica del team). Il conteggio degli appuntamenti assegnati nasce dall'accettazione registrata in US-09. L'ID resta libero | Decisione del team del 4/11 |
@@ -36,6 +36,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-16 | Tolto il ruolo "Responsabile Privacy". Priorità Alta → Media | Appunti |
 | US-17 | Il riepilogo include i dati di Sezione 1. Il portale non accetta upload: serve da supporto all'inserimento manuale | Appunti, PDF |
 | US-18 | Il promemoria usa il canale di US-12 | PDF seconda tornata |
+| US-07, US-09, US-11, US-23 | Nuovi nomi degli stati: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente). Il Banco prende in carico (stato *In lavorazione*) con US-23 | Decisione del PO dell'11/11 |
 | US-25 | Eliminata nel Refinement del 4/11: gli erogatori esterni non vengono considerati. L'ID resta libero | Refinement del 4/11 |
 | US-19, US-21…US-24 | Nuove storie (import CSV, dati Sezione 1, coda FIFO, gruppi di destinatari) | Appunti, PDF |
 
@@ -141,7 +142,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Criteri di Accettazione:**
   1. Il form di richiesta permette di selezionare la misura, il tipo di destinatario (singolo o nucleo) e una nota sintetica sul bisogno.
   2. Il sistema impedisce l'inserimento di nomi, cognomi, codici fiscali o indirizzi della persona assistita nei campi strutturati.
-  3. Alla richiesta viene assegnato un codice identificativo univoco (ID Pratica) e la richiesta entra nella coda del Banco (US-23) con stato "In coda", visibile all'OPT (US-11).
+  3. Alla richiesta viene assegnato un codice identificativo univoco (ID Pratica) e la richiesta entra nella coda del Banco (US-23) con stato "Inviata", visibile all'OPT (US-11).
 * **Ipotesi e Dubbi:** Verificare con il committente se servono informazioni di contesto non identificative (es. fascia d'età). Il blocco dei dati personali nel testo libero non è verificabile al 100%: va trattato come misura di minimizzazione.
 * **Dipendenze:** US-03, US-04.
 
@@ -151,7 +152,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Descrizione:** Come **Operatore del Banco**, voglio **vedere le richieste in ordine di arrivo**, in modo da **gestirle in modo equo e senza perderne nessuna**.
 * **Criteri di Accettazione:**
   1. La coda mostra le richieste in ordine cronologico, senza priorità per urgenza.
-  2. Il Banco può prendere in carico la richiesta più vecchia in attesa.
+  2. Il Banco può prendere in carico la richiesta più vecchia in attesa. Con la presa in carico lo stato passa da *Inviata* a *In lavorazione* (US-11).
   3. Il Banco vede l'elenco delle richieste ferme da più giorni (soglia configurabile).
 * **Ipotesi e Dubbi:** Il sistema garantisce la presa in carico, non la soddisfazione della richiesta. Non è previsto uno SLA rigido (OQ-02).
 * **Dipendenze:** US-07.
@@ -183,12 +184,12 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Stakeholder Principale:** Operatore Banco, Operatore OPT, Operatore pagato dal Banco
 * **Descrizione:** Come **Operatore del Banco**, voglio **proporre la richiesta a un candidato per volta e passare al successivo in caso di rifiuto**, in modo da **trovare un erogatore disponibile senza interpellare più soggetti in parallelo**.
 * **Criteri di Accettazione:**
-  1. Il Banco invia la proposta a un solo candidato.
+  1. Il Banco invia la proposta a un solo candidato. La richiesta è *In lavorazione* e i rifiuti intermedi non cambiano lo stato.
   2. Il candidato può accettare o rifiutare la proposta.
   3. In caso di rifiuto del candidato, il Banco propone la richiesta al candidato successivo dell'elenco.
   4. L'ultimo candidato in elenco è il Centro PICUS in modalità remota (US-08b).
-  5. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT richiedente (US-11). La richiesta si chiude: se serve ancora, l'OPT ne invia una nuova.
-  6. Quando un candidato accetta, il Banco registra l'accettazione. Conta come appuntamento assegnato a quel candidato (criterio 2 di US-08b).
+  5. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta (stato *Rifiutata*) e ne informa l'OPT richiedente (US-11). La richiesta si chiude: se serve ancora, l'OPT ne invia una nuova.
+  6. Quando un candidato accetta, il Banco registra l'accettazione e lo stato diventa *Accettata*. Conta come appuntamento assegnato a quel candidato (criterio 2 di US-08b).
 * **Ipotesi e Dubbi:** Non esiste un servizio di emergenza (non è un 118). Il committente parla solo di rifiuto: il passaggio automatico per mancata risposta non è previsto (scelta del team, da validare). Il PDF 01 (§5.3) prevede però che l'operatore confermi l'appuntamento (C7, OQ-17 riaperta). Restano aperti come viene contattato l'operatore di tipo 3 (OQ-01) e se la motivazione del rifiuto è obbligatoria (OQ-11).
 * **Dipendenze:** US-08a.
 
@@ -201,11 +202,11 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Stakeholder Principale:** Operatore OPT, Operatore Banco
 * **Descrizione:** Come **Operatore OPT**, voglio **vedere a che punto è la mia richiesta e ricevere una notifica quando viene accettata o rifiutata**, in modo da **conoscere l'esito senza chiedere al Banco e comunicarlo all'assistito**.
 * **Criteri di Accettazione:**
-  1. L'OPT vede lo stato di ogni propria richiesta. Stati proposti: *In coda*, *In attesa di risposta* (proposta inviata a un candidato), *Accettata*, *Rifiutata dal Banco*.
+  1. L'OPT vede lo stato di ogni propria richiesta. Stati proposti: *Inviata* (creata dall'OPT, in coda), *In lavorazione* (presa in carico dal Banco, proposta ai candidati uno per volta), *Accettata*, *Rifiutata*.
   2. Quando un candidato accetta e il Banco registra l'accettazione, lo stato diventa *Accettata* e l'OPT richiedente riceve una notifica.
-  3. Quando il Banco rifiuta la richiesta, lo stato diventa *Rifiutata dal Banco* e l'OPT riceve una notifica con una motivazione sintetica. L'OPT può inviare una nuova richiesta.
-  4. L'OPT non vede a quale candidato è stata proposta la richiesta né i rifiuti intermedi dei candidati.
-* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco degli stati è una nostra proposta**, da confermare con il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è obbligatoria? (OQ-11). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
+  3. Quando il Banco rifiuta la richiesta, lo stato diventa *Rifiutata* e l'OPT riceve una notifica con una motivazione sintetica. L'OPT può inviare una nuova richiesta.
+  4. L'OPT non vede a quale candidato è stata proposta la richiesta né i rifiuti intermedi dei candidati: lo stato resta *In lavorazione*.
+* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco dei quattro stati è una nostra proposta**, decisione del PO dell'11/11 da validare con il gruppo e il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è obbligatoria? (OQ-11). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
 * **Dipendenze:** US-07, US-09.
 
 ---

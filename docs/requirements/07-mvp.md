@@ -50,7 +50,7 @@ L'MVP si compone di **10 storie** su 22, dalle Epic 1, 2, 3 e 4:
 
 * **US-01:** solo creazione e modifica. La revoca e le eccezioni possono arrivare dopo.
 * **US-08a:** solo misura, prossimità e scelta libera del Banco. La precedenza agli operatori del programma, il carico (minor numero di appuntamenti) e il Centro PICUS a distanza sono in **US-08b**, fuori dall'MVP (split deciso nel Refinement del 4/11, vedi [05-invest.md](05-invest.md)). Nell'MVP il Banco sceglie a mano tra i candidati e il criterio 4 di US-09 non è dimostrabile.
-* **US-11:** stati *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco* (nostra proposta, OQ-19).
+* **US-11:** stati *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare; OQ-19).
 * **US-09:** il Banco registra la risposta del candidato (accetta o rifiuta). Nessun passaggio automatico per mancata risposta (scelta del team) e nessun canale di risposta per gli operatori di tipo 3 (OQ-01): sono ipotesi di lavoro.
 * **US-05:** la capacità di erogazione è dichiarata in forma semplice, in attesa del formato definitivo (OQ-07).
 * **Dati iniziali:** operatori e Comuni confinanti sono caricati come dati di prova. La profilazione completa degli operatori (US-06) e la tabella di adiacenza (OQ-08) sono rimandate.

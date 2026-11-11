@@ -69,7 +69,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | OQ-16 | US-16 | Conservazione dei dati (responsabile privacy, C10) |
 | OQ-17 | US-09, US-11 | Appuntamenti: riaperta con priorità alta, il PDF 01 contraddice la scelta del team (C7) |
 | OQ-18 | US-23 | Eccezioni alla coda cronologica |
-| OQ-19 | US-11 | Stati visibili all'OPT: elenco proposto da noi, da validare (C8) |
+| OQ-19 | US-11 | Stati visibili all'OPT: i quattro stati *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11), da validare (C8) |
 | OQ-20 | QS-06, QS-07 | Volumi e orari reali (fermo tollerato, C9) |
 | OQ-21 | US-05 | Chi modifica le misure erogate: ipotesi, l'OPT in autonomia |
 

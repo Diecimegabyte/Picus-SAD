@@ -44,7 +44,7 @@ La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable
 * **US-09 (Proposta sequenziale e rifiuti):** *Independent* ⚠️ (dipende da US-08a e dal contatto con gli operatori). *Estimable* ⚠️ e *Small* ⚠️ (stima 8). **Il Refinement ha deciso di non dividerla.** Il passaggio avviene solo per rifiuto esplicito, senza timeout (scelta del team). Manca il contatto del tipo 3 (OQ-01).
 
 ### EPIC-04: Stato ed Esito delle Richieste
-* **US-11 (Stato della richiesta e notifica dell'esito):** conforme. Gli stati visibili all'OPT sono una proposta nostra da confermare (OQ-19). Il PDF 01 ne suggerisce altri (C8). Dipende dal canale di notifica (OQ-04), che non ne blocca la stima.
+* **US-11 (Stato della richiesta e notifica dell'esito):** conforme. Gli stati visibili all'OPT (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*, decisione del PO dell'11/11) sono una proposta nostra da confermare (OQ-19). Il PDF 01 ne suggerisce altri (C8). Dipende dal canale di notifica (OQ-04), che non ne blocca la stima.
 
 ### EPIC-05: Comunicazioni e Notifiche
 * **US-12:** *Estimable* ⚠️. Il canale di notifica è da decidere (OQ-04).
