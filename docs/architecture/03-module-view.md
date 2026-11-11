@@ -1,6 +1,8 @@
 # Module view
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 0.2 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+
+> **Revisione dell'11 novembre 2026 (v0.2):** le dependency rules sono verificate da test ArchUnit a ogni build (Proposta, AB-07).
 
 La module view risponde alla domanda "come è organizzato il codice?": mostra moduli, package e dipendenze. I cinque moduli e le regole di dipendenza vengono dalle slide (**Fonte**). L'assegnazione delle storie ai moduli, i nomi delle API degli altri moduli e le classi oltre agli esempi delle slide sono una **Proposta** del team.
 
@@ -73,7 +75,7 @@ Le cinque regole sono dalle slide (**Fonte**).
 4. Gli altri moduli dipendono solo da un'API esposta del modulo.
 5. Un modulo non accede alle entità, alle tabelle o ai repository interni di un altro modulo.
 
-Estensione **Proposta**: le regole sono verificabili in automatico (ad esempio con un test di architettura). Lo strumento si sceglie con il walking skeleton ed è nell'[architecture backlog](07-architecture-backlog.md).
+Estensione **Proposta** (decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): le regole sono verificate da test ArchUnit eseguiti a ogni build. È la voce AB-07 dell'[architecture backlog](07-architecture-backlog.md).
 
 ## 4. Uses view
 
