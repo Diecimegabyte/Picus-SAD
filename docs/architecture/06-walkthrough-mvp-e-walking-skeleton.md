@@ -6,19 +6,19 @@ Il documento ha tre parti: il walkthrough del flusso MVP sugli elementi dell'arc
 
 ## 1. Walkthrough del flusso MVP
 
-Il flusso (**Fonte**, slide) ha cinque passi: l'OPT invia una richiesta, il Banco la esamina, il Banco assegna un erogatore, lo stato si aggiorna, l'OPT vede l'esito. Copre un ciclo di vita completo e attraversa i confini principali.
+Il flusso (**Fonte**, slide) ha cinque passi: l'OPT richiedente invia una richiesta al Banco (US-07, "Invio richiesta (OPT richiedente → Banco)"), il Banco la esamina, il Banco la inoltra a un erogatore (US-09, "Inoltro all'erogatore: proposta sequenziale e rifiuti"), lo stato si aggiorna, l'OPT richiedente vede l'esito. Copre un ciclo di vita completo e attraversa i confini principali.
 
 La tabella parte dal walkthrough delle slide (colonna 2). Il collegamento con le storie e con i metodi è una **Proposta**.
 
 | Passo | Elementi principali (slide) | Storie | Dettaglio (Proposta) |
 | --- | --- | --- | --- |
 | Submit request | `requests.web`, `requests.application`, `requests.domain` | US-07 | `RequestController`, `RequestService.submitRequest`, `ServiceRequest` (stato *Inviata*) |
-| Verify organization | `organizations.api` | US-07, US-03 | `OrganizationQueryService`; l'OPT viene dall'utente autenticato (`identity.api`) |
+| Verify organization | `organizations.api` | US-07, US-03 | `OrganizationQueryService`; l'OPT richiedente viene dall'utente autenticato (`identity.api`) |
 | Select support measure | `catalog.api` | US-07 | `CatalogQueryService`; misura scelta dal catalogo precaricato |
 | Persist request | Repository di dominio e adattatore JPA | US-07 | `ServiceRequestRepository`, `JpaServiceRequestRepository` |
 | Review (presa in carico) | `requests.application` | US-23 | `RequestService.takeCharge`: *Inviata* in *In lavorazione* |
-| Assign provider | `requests.application` e `providers.api` | US-09 | Il Banco sceglie a mano da un elenco (`ProviderQueryService`), `proposeToProvider`; poi `recordAcceptance` (*Accettata*) o `rejectRequest` (*Rifiutata*) |
-| Show outcome | Controller Spring MVC e vista Thymeleaf | US-11 | Pagina dell'OPT con stato e, se rifiutata, motivazione |
+| Assign provider | `requests.application` e `providers.api` | US-09 | Il Banco sceglie a mano da un elenco (`ProviderQueryService`) l'erogatore (OPT erogatrice, operatore o Centro PICUS) e gli inoltra la richiesta con `proposeToProvider`; poi `recordAcceptance` (*Accettata*) o `rejectRequest` (*Rifiutata*) |
+| Show outcome | Controller Spring MVC e vista Thymeleaf | US-11 | Pagina dell'OPT richiedente con stato e, se rifiutata, motivazione |
 
 Abilitanti: l'accesso con credenziali e i quattro ruoli (US-02, US-03) valgono per tutti i passi, vedi [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md).
 
@@ -64,7 +64,7 @@ Fonte (slide): un minimo di richiesta deve attraversare ogni elemento architettu
 
 ### 4.1 Happy path
 
-1. Un utente con ruolo Operatore OPT, già autenticato (nello skeleton può essere un utente di prova fisso), apre la pagina di nuova richiesta.
+1. Un utente con ruolo Operatore OPT (OPT richiedente), già autenticato (nello skeleton può essere un utente di prova fisso), apre la pagina di nuova richiesta.
 2. Sceglie una misura, il tipo di destinatario (singolo o nucleo) e scrive una nota.
 3. Invia il form. La richiesta supera la validazione, viene salvata con stato *Inviata* e un identificativo univoco.
 4. Il sistema porta l'utente a una pagina di dettaglio che mostra identificativo, misura, tipo di destinatario, nota e stato *Inviata*.

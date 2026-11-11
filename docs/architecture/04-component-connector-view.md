@@ -39,13 +39,13 @@ L'Application Service di `requests` collabora anche con le API di `identity`, `o
 
 Dalle slide (**Fonte**): il browser invia una richiesta HTTPS a un controller Spring MVC. Il controller traduce la richiesta web e delega all'application service. L'application service coordina il caso d'uso e invoca il domain model, dove stanno le regole e le transizioni di stato. Per i dati persistenti usa un'interfaccia di repository, che un adattatore JPA implementa e collega al database relazionale. Il risultato torna al controller e poi alla vista.
 
-## 3. Caso d'uso: l'OPT invia una richiesta (US-07)
+## 3. Caso d'uso: l'OPT richiedente invia la richiesta al Banco (US-07)
 
-Il caso d'uso è il primo passo del flusso MVP ed è quello del walking skeleton. Il diagramma è una **Proposta**: le chiamate alle API di `identity`, `organizations` e `catalog` sono quelle previste per l'MVP completo. Il walking skeleton le sostituisce con valori fissi (vedi [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md)).
+È la storia US-07, "Invio richiesta (OPT richiedente → Banco)". Il caso d'uso è il primo passo del flusso MVP ed è quello del walking skeleton. Il diagramma è una **Proposta**: le chiamate alle API di `identity`, `organizations` e `catalog` sono quelle previste per l'MVP completo. Il walking skeleton le sostituisce con valori fissi (vedi [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md)).
 
 ```mermaid
 sequenceDiagram
-  actor U as Operatore OPT
+  actor U as Operatore OPT richiedente
   participant B as Browser
   participant C as RequestController
   participant S as RequestService
@@ -60,7 +60,7 @@ sequenceDiagram
   C->>C: validazione di base del form
   C->>S: submitRequest(comando)
   S->>I: utente corrente e organizzazione
-  S->>O: l'OPT esiste ed è attiva
+  S->>O: l'OPT richiedente esiste ed è attiva
   S->>K: la misura è nel catalogo
   S->>D: crea la richiesta (stato Inviata, nota senza codice fiscale)
   S->>R: save(richiesta)
@@ -86,7 +86,7 @@ Gli altri casi d'uso usano la stessa catena di componenti, con altri metodi di `
 | Caso d'uso | Metodo di `RequestService` | Transizione |
 | --- | --- | --- |
 | US-23: il Banco prende in carico la richiesta più vecchia | `takeCharge` | *Inviata* in *In lavorazione* |
-| US-09: il Banco sceglie il candidato e propone la richiesta | `proposeToProvider` | nessuna (resta *In lavorazione*) |
-| US-09: il candidato accetta e il Banco registra | `recordAcceptance` | *In lavorazione* in *Accettata* |
+| US-09, "Inoltro all'erogatore: proposta sequenziale e rifiuti": il Banco sceglie l'erogatore (OPT erogatrice, operatore o Centro PICUS) e gli inoltra la richiesta | `proposeToProvider` | nessuna (resta *In lavorazione*) |
+| US-09: l'erogatore accetta e il Banco registra | `recordAcceptance` | *In lavorazione* in *Accettata* |
 | US-09: il Banco chiude la richiesta con motivazione | `rejectRequest` | *In lavorazione* in *Rifiutata* |
-| US-11: l'OPT vede lo stato | consultazione per organizzazione | nessuna |
+| US-11: l'OPT richiedente vede lo stato | consultazione per organizzazione | nessuna |
