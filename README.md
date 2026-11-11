@@ -45,9 +45,6 @@ mvn verify
 mvn spring-boot:run
 ```
 
-## Initial setup
-
-After creating a repository from this template, complete the group information above and follow [SETUP.md](SETUP.md).
 
 ## Repository visibility and licensing
 
