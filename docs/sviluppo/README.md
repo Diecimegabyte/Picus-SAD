@@ -1,0 +1,35 @@
+# Guide per gli sviluppatori
+
+> **Versione 0.1 dell'11/11/2026** · Stato: **proposta, da validare con il gruppo** · Fonti: [03-module-view.md](../architecture/03-module-view.md), [06-walkthrough-mvp-e-walking-skeleton.md](../architecture/06-walkthrough-mvp-e-walking-skeleton.md), [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [CONTRIBUTING.md](../../CONTRIBUTING.md).
+
+Queste guide servono a chi scrive codice per PICUS. Spiegano come si avvia il progetto, in quale package va ogni classe e come si costruisce il primo flusso end-to-end, il walking skeleton (issue #45).
+
+Non serve aver seguito le riunioni: le guide bastano da sole. Se un passo non torna, la fonte è l'architettura, indicata in ogni guida. Prima di cambiare un'architettura, chiedi al gruppo.
+
+## Da dove partire
+
+Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
+
+1. [01-ambiente-e-comandi.md](01-ambiente-e-comandi.md): installa Java 21 e Maven, avvia il progetto, esegui i test.
+2. [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md): capisci in quale package va una classe e che cosa può importare.
+3. [03-guida-walking-skeleton.md](03-guida-walking-skeleton.md): segui i sette passi della issue #45.
+
+## File
+
+| File | Contenuto | Quando serve |
+| --- | --- | --- |
+| [01-ambiente-e-comandi.md](01-ambiente-e-comandi.md) | Prerequisiti, comandi Maven, database H2, CI, problemi comuni | Prima di tutto, e ogni volta che qualcosa non parte |
+| [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md) | Tabella dei package, regole di dipendenza, uso delle API, test di architettura | Ogni volta che crei una classe o un import |
+| [03-guida-walking-skeleton.md](03-guida-walking-skeleton.md) | Passi della issue #45, test da scrivere prima, criterio di completamento | Mentre sviluppi il primo flusso |
+
+## Documenti di architettura utili
+
+- [03-module-view.md](../architecture/03-module-view.md): moduli, livelli e le cinque dependency rules (§1 e §3).
+- [06-walkthrough-mvp-e-walking-skeleton.md](../architecture/06-walkthrough-mvp-e-walking-skeleton.md): specifica del walking skeleton (§4). È la fonte dei nomi delle classi.
+- [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md): i contratti che ogni modulo espone agli altri.
+- [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md): struttura interna dei moduli.
+- [ADR-004](../adr/ADR-004-strategia-di-persistenza.md): persistenza. In sviluppo e nei test si usa H2 in memoria; PostgreSQL è la scelta per la produzione.
+
+## Regole del progetto
+
+Il flusso di lavoro (branch, PR, Definition of Done) è in [CONTRIBUTING.md](../../CONTRIBUTING.md). Se una guida cambia perché cambia il codice, aggiorna la guida nella stessa PR.

@@ -28,6 +28,7 @@ PICUS (Programma Integrativo Contro Urgenze Sociali) è un sistema informatico c
 - [Quality scenarios](docs/quality-scenarios/README.md)
 - [Architecture](docs/architecture/README.md)
 - [Architecture Decision Records](docs/adr/README.md)
+- [Guide per gli sviluppatori](docs/sviluppo/README.md)
 - [Iteration reviews](docs/reviews/README.md)
 - [Contribution workflow](CONTRIBUTING.md)
 
