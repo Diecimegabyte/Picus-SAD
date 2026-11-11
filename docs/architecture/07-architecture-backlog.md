@@ -1,6 +1,8 @@
 # Architecture backlog
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decisioni e lavoro architetturale aperto), [06-open-questions-log.md](../requirements/06-open-questions-log.md), [01-driver-architetturali.md](01-driver-architetturali.md), [03-module-view.md](03-module-view.md).
+> **Versione 0.2 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decisioni e lavoro architetturale aperto), [06-open-questions-log.md](../requirements/06-open-questions-log.md), [01-driver-architetturali.md](01-driver-architetturali.md), [03-module-view.md](03-module-view.md).
+
+> **Revisione dell'11 novembre 2026 (v0.2):** AB-06 chiusa con [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) (Proposta); AB-07 in corso con i test ArchUnit (issue #44).
 
 L'architecture backlog raccoglie i rischi non risolti e le decisioni da prendere nelle iterazioni successive. Le cinque voci "Open architecture work" sono dalle slide (**Fonte**). Priorità, collegamenti e ipotesi sono una **Proposta**. Una voce si chiude con una ADR o con una decisione registrata qui.
 
@@ -18,8 +20,8 @@ L'architecture backlog raccoglie i rischi non risolti e le decisioni da prendere
 
 | ID | Voce | Perché è aperta | Collegamenti |
 | --- | --- | --- | --- |
-| AB-06 | DBMS specifico | [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) sceglie un database relazionale e Spring Data JPA, non il prodotto | QS-07, AB-04 |
-| AB-07 | Verifica automatica delle dependency rules | Le cinque regole non sono verificate dal compilatore. Serve uno strumento o un test di architettura | [03-module-view.md](03-module-view.md) |
+| AB-06 | DBMS specifico | **Chiusa l'11/11** (Proposta, decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) fissa H2 in memoria per sviluppo e test e PostgreSQL per la produzione | QS-07, AB-04 |
+| AB-07 | Verifica automatica delle dependency rules | **In corso** (issue #44): i test ArchUnit entrano nella base tecnica. Le cinque regole non sono verificate dal compilatore | [03-module-view.md](03-module-view.md) |
 | AB-08 | Gestione di schema e dati di prova | Come si crea lo schema e come si caricano account, catalogo ed erogatori di prova | MVP, US-04, US-05 |
 | AB-09 | Formato dell'identificativo di pratica | L'UUID basta tecnicamente, ma per l'OPT e il Banco può servire un codice leggibile (US-07 criterio 3) | US-07 |
 | AB-10 | Canale di risposta degli operatori di tipo 3 | Senza account (OQ-01): risposta registrata dal Banco, come ipotesi di lavoro | US-09, OQ-01 |
