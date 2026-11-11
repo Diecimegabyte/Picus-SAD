@@ -2,7 +2,7 @@
 
 > **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, `PICUS.pdf`, risposte del committente (seconda tornata), PDF 01 delle richieste informali del committente.
 
-> **Revisione dell'11 novembre 2026 (v0.3):** context diagram in Mermaid al posto dell'immagine rotta (tolti erogatore esterno e appuntamenti); C1 e C2 aggiornate con il PDF 01 e le slide della docente; nota su C7 per il giorno e l'ora degli appuntamenti.
+> **Revisione dell'11 novembre 2026 (v0.3):** context diagram in Mermaid al posto dell'immagine rotta (tolti erogatore esterno e appuntamenti); C1 e C2 aggiornate con il PDF 01 e le slide della docente; nota su C7 per il giorno e l'ora degli appuntamenti; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i due ruoli OPT richiedente e OPT erogatrice; nessun cambio di perimetro.
 
 > **Revisione del 3 novembre 2026:** riallineata agli appunti della lezione e alle risposte del committente (seconda tornata). Le questioni ancora aperte rimandano all'[Open Questions Log](06-open-questions-log.md) (`OQ-xx`).
 
@@ -60,6 +60,10 @@ Le misure di accompagnamento sono **11**, standardizzate dal Ministero, più la 
   * Leggere le comunicazioni del Banco.
   * Inserire i dati quantitativi di **Sezione 1** (numero di persone che hanno ricevuto ciascuna misura, per categoria). Sono compresi i volontari e il personale dell'OPT (come e quando: OQ-14).
   * Gestire il contatto diretto con l'assistito.
+* **Due ruoli, una sola organizzazione:**
+  * **OPT richiedente:** invia al Banco una richiesta di servizio per un proprio assistito e ne segue l'esito.
+  * **OPT erogatrice:** riceve dal Banco la proposta di erogare una misura che ha dichiarato e risponde accettando o rifiutando.
+  * La stessa OPT può avere entrambi i ruoli, su richieste diverse. Le OPT non si scambiano richieste direttamente: passano sempre dal Banco (Fonte: appunti della lezione, §4).
 * **Modalità operativa e vincoli:** accesso da Web App. L'OPT vede solo le informazioni della propria organizzazione (isolamento dei dati). Ha un solo account per OPT.
 
 ### D. Operatori pagati dal Banco (interni ed esterni sul territorio)
