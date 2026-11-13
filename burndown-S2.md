@@ -1,6 +1,6 @@
 # Burndown Sprint S2
 
-> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 12 novembre 2026 · unità: story point
+> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 13 novembre 2026 · unità: story point
 
 ![Burndown Sprint S2](burndown-S2.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **72 punti** su 24 issue.
 * Issue senza stima (contate 1 punto): 0.
-* Lavoro rimasto a oggi: **72 punti**.
+* Lavoro rimasto a oggi: **67 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -21,7 +21,7 @@
 | 10/11 | 72 | 49.85 |
 | 11/11 | 72 | 44.31 |
 | 12/11 | 72 | 38.77 |
-| 13/11 | - | 33.23 |
+| 13/11 | 67 | 33.23 |
 | 14/11 | - | 27.69 |
 | 15/11 | - | 22.15 |
 | 16/11 | - | 16.62 |
@@ -46,8 +46,8 @@
 | #33 | [TECHNICAL TASK] S2-04 Recepire i feedback della Sprint Review S1 nel backlog e nei documenti | 2 | In Progress | - |
 | #34 | [TECHNICAL TASK] S2-05 Backlog Refinement per S2: ristime e Definition of Ready | 2 | In Progress | - |
 | #35 | [TECHNICAL TASK] S2-06 Inviare al committente le Open Questions ad alto impatto | 1 | Todo (Ready) | - |
-| #36 | [QUALITY] S2-07 Selezionare i Quality Scenario architetturalmente significativi | 2 | In Review | - |
-| #37 | [ARCHITECTURE] S2-08 Driver e vincoli architetturali | 3 | In Review | - |
+| #36 | [QUALITY] S2-07 Selezionare i Quality Scenario architetturalmente significativi | 2 | Done | 13/11 |
+| #37 | [ARCHITECTURE] S2-08 Driver e vincoli architetturali | 3 | Done | 13/11 |
 | #38 | [ARCHITECTURE] S2-09 Stile architetturale e ADR-001 | 2 | In Review | - |
 | #39 | [ARCHITECTURE] S2-10 Decomposizione in moduli, responsabilita' e dipendenze | 3 | In Review | - |
 | #40 | [ARCHITECTURE] S2-11 Persistenza e comunicazione | 2 | In Progress | - |
