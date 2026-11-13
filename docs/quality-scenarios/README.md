@@ -37,7 +37,7 @@ Gli scenari di qualità definiscono i requisiti non funzionali di PICUS in modo 
 | **QS-04** | Privacy | Protezione dati operatore nella scheda | 0 accessi non autorizzati nella suite di test |
 | **QS-05** | Usability | Uso da smartphone | Meno di 90 s e al massimo 6 interazioni, test con 5 utenti |
 | **QS-06** | Performance | Carico alla scadenza trimestrale | P95 < 2 s con 100 utenti contemporanei. Errori < 0,1% |
-| **QS-07** | Availability | Continuità in orario di lavoro | ≥ 99,5%. Ripristino < 15 min. 0 dati persi |
+| **QS-07** | Availability | Continuità in orario di lavoro; fermo tollerato di alcune ore (C9) | Nessun fermo pianificato nella finestra trimestrale. Nessun dato confermato perso. Valori numerici in OQ-20 |
 | **QS-08** | Modifiability | Catalogo senza sviluppatori | < 3 min, 0 deployment |
 | **QS-09** | Auditability | Prova di lettura delle comunicazioni | 100% delle letture registrate. Registro non modificabile |
 
