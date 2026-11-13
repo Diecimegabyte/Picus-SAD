@@ -54,7 +54,7 @@ Decisioni del PO dell'11/11, da confermare nella sessione di validazione (passo 
 
 * **Chi:** PO, con Pull Request revisionata dal gruppo · **Entro:** 13/11 · **Issue:** #44
 * `pom.xml` con le dipendenze del passo 1.
-* Package `it.unina.picus.<modulo>.{web, application, domain, infrastructure, api}` per i cinque moduli (`identity`, `organizations`, `catalog`, `requests`, `providers`), ciascuno con la propria responsabilità dichiarata.
+* Package `picus.<modulo>.{web, application, domain, infrastructure, api}` per i cinque moduli (`identity`, `organizations`, `catalog`, `requests`, `providers`), ciascuno con la propria responsabilità dichiarata.
 * Configurazione di H2 e JPA in `application.yml`.
 * Una pagina iniziale Thymeleaf minima, per provare lo stack web.
 * Un test ArchUnit che fa fallire la build se un modulo viola una delle cinque dependency rules di [03-module-view.md](03-module-view.md).

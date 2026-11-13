@@ -48,7 +48,7 @@ Elementi definiti in questo round:
 * i componenti a runtime e i connettori ([04-component-connector-view.md](04-component-connector-view.md));
 * i nodi e gli artefatti di deployment ([05-deployment-view.md](05-deployment-view.md)).
 
-Interfacce: ogni modulo espone una API in `it.unina.picus.<modulo>.api`. Nel flusso dell'MVP solo `requests` usa le API degli altri moduli (**Fonte**, slide, vista "after first MVP flow").
+Interfacce: ogni modulo espone una API in `picus.<modulo>.api`. Nel flusso dell'MVP solo `requests` usa le API degli altri moduli (**Fonte**, slide, vista "after first MVP flow").
 
 ## 6. Sketch views and record design decisions
 

@@ -11,7 +11,7 @@
         <relativePath/>
     </parent>
 
-    <groupId>it.unina.picus</groupId>
+    <groupId>picus</groupId>
     <artifactId>picus</artifactId>
     <version>0.0.1-SNAPSHOT</version>
     <name>PICUS</name>

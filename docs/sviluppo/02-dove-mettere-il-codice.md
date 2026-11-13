@@ -6,7 +6,7 @@ Questa guida dice in quale package va ogni classe e che cosa può importare. I t
 
 ## 1. La struttura in breve
 
-PICUS è un monolite, cioè un solo programma, diviso in cinque **moduli**: `identity`, `organizations`, `catalog`, `requests`, `providers`. Ogni modulo è diviso in cinque **livelli**, che sono package. Il package radice è `it.unina.picus`, quindi il livello `web` del modulo `requests` è `it.unina.picus.requests.web`.
+PICUS è un monolite, cioè un solo programma, diviso in cinque **moduli**: `identity`, `organizations`, `catalog`, `requests`, `providers`. Ogni modulo è diviso in cinque **livelli**, che sono package. Il package radice è `picus`, quindi il livello `web` del modulo `requests` è `picus.requests.web`.
 
 | Livello | Che cosa contiene | Esempi in `requests` |
 | --- | --- | --- |
@@ -38,7 +38,7 @@ Il package `shell` contiene solo la pagina iniziale. Non è un modulo: nessun mo
 | L'adattatore JPA che implementa un repository | `infrastructure` | `JpaServiceRequestRepository` |
 | Un contratto per gli altri moduli (interfaccia, record, enum) | `api` | `RequestQueryService`, `RequestView`, `RequestState` |
 | Una pagina HTML (Thymeleaf) | `src/main/resources/templates/<modulo>/` | `templates/requests/new.html` |
-| Un test | stesso package, sotto `src/test/java` | `src/test/java/it/unina/picus/requests/web/...` |
+| Un test | stesso package, sotto `src/test/java` | `src/test/java/picus/requests/web/...` |
 
 `RequestStatus` (dominio) e `RequestState` (api) sono due enumerazioni distinte. Il dominio non esce dal modulo: il livello `application` converte l'uno nell'altro.
 
@@ -53,15 +53,15 @@ Il componente `web` invoca gli application service e non tocca mai un repository
 Corretto:
 
 ```java
-// package it.unina.picus.requests.web
-import it.unina.picus.requests.application.RequestService;
+// package picus.requests.web
+import picus.requests.application.RequestService;
 ```
 
 Sbagliato:
 
 ```java
-// package it.unina.picus.requests.web
-import it.unina.picus.requests.domain.ServiceRequestRepository;
+// package picus.requests.web
+import picus.requests.domain.ServiceRequestRepository;
 ```
 
 ### Regola 2: l'application usa il dominio e le API, non web né infrastructure
@@ -71,15 +71,15 @@ Il livello `application` coordina i casi d'uso e dipende da astrazioni del domin
 Corretto:
 
 ```java
-// package it.unina.picus.requests.application
-import it.unina.picus.requests.domain.ServiceRequestRepository;
+// package picus.requests.application
+import picus.requests.domain.ServiceRequestRepository;
 ```
 
 Sbagliato:
 
 ```java
-// package it.unina.picus.requests.application
-import it.unina.picus.requests.infrastructure.JpaServiceRequestRepository;
+// package picus.requests.application
+import picus.requests.infrastructure.JpaServiceRequestRepository;
 ```
 
 Il dominio segue una regola in più: non dipende da nessun altro livello né da `org.springframework.web`. Le annotazioni JPA sono ammesse (ADR-004).
@@ -91,15 +91,15 @@ Il livello `infrastructure` contiene gli adattatori: implementa le interfacce di
 Corretto:
 
 ```java
-// package it.unina.picus.requests.infrastructure
-import it.unina.picus.requests.domain.ServiceRequestRepository;
+// package picus.requests.infrastructure
+import picus.requests.domain.ServiceRequestRepository;
 ```
 
 Sbagliato:
 
 ```java
-// package it.unina.picus.requests.infrastructure
-import it.unina.picus.requests.application.RequestService;
+// package picus.requests.infrastructure
+import picus.requests.application.RequestService;
 ```
 
 ### Regola 4: gli altri moduli si usano solo tramite il loro package api
@@ -109,15 +109,15 @@ Un modulo usa un altro modulo solo tramite il package `api` di quest'ultimo. Non
 Corretto:
 
 ```java
-// package it.unina.picus.requests.application
-import it.unina.picus.catalog.api.CatalogQueryService;
+// package picus.requests.application
+import picus.catalog.api.CatalogQueryService;
 ```
 
 Sbagliato:
 
 ```java
-// package it.unina.picus.requests.application
-import it.unina.picus.catalog.domain.Measure; // esempio illustrativo: Measure non esiste nella base
+// package picus.requests.application
+import picus.catalog.domain.Measure; // esempio illustrativo: Measure non esiste nella base
 ```
 
 ### Regola 5: il package api espone contratti, non classi interne
@@ -127,7 +127,7 @@ Il package `api` contiene solo interfacce, record ed enumerazioni. Non espone n�
 Corretto:
 
 ```java
-// package it.unina.picus.catalog.api
+// package picus.catalog.api
 import java.util.UUID;
 public record MeasureView(UUID id, String name, String description) {}
 ```
@@ -135,8 +135,8 @@ public record MeasureView(UUID id, String name, String description) {}
 Sbagliato:
 
 ```java
-// package it.unina.picus.catalog.api
-import it.unina.picus.catalog.domain.Measure; // esempio illustrativo: Measure non esiste nella base
+// package picus.catalog.api
+import picus.catalog.domain.Measure; // esempio illustrativo: Measure non esiste nella base
 public interface CatalogQueryService { Measure findById(UUID measureId); }
 ```
 
@@ -145,7 +145,7 @@ public interface CatalogQueryService { Measure findById(UUID measureId); }
 Il flusso della richiesta usa altri moduli solo tramite il loro contratto `api`. Per esempio, `requests` riceve `CatalogQueryService` dal contenitore Spring:
 
 ```java
-// in it.unina.picus.requests.application.RequestService
+// in picus.requests.application.RequestService
 private final CatalogQueryService catalogQueryService;
 
 RequestService(ServiceRequestRepository repository, CatalogQueryService catalogQueryService) { ... }
@@ -170,7 +170,7 @@ Regole pratiche:
 
 ## 6. Le fixture `archfixture`
 
-La cartella `src/test/java/it/unina/picus/archfixture/` contiene classi di prova usate dai test di architettura:
+La cartella `src/test/java/picus/archfixture/` contiene classi di prova usate dai test di architettura:
 
 - `good`: codice che rispetta tutte le regole. `ModuleRulesTests` verifica che passi tutti i controlli.
 - `bad`: una violazione per ogni regola. `ModuleRulesTests` verifica che ogni regola la trovi.
@@ -184,8 +184,8 @@ Servono perché una regola che non trova mai violazioni passerebbe sempre senza 
 Se `ProductionArchitectureTests` fallisce, Maven mostra un messaggio come questo. È stato ottenuto sulla base durante una prova: le due classi temporanee create in `requests` e in `catalog` sono state cancellate.
 
 ```text
-Architecture Violation [Priority: MEDIUM] - Rule 'classes that reside in a package 'it.unina.picus..' should use other modules only through their api, because regole 4 e 5 di docs/architecture/03-module-view.md §3: gli altri moduli si usano solo tramite api, mai tramite interni' was violated (1 times):
-it.unina.picus.requests.web.TempRequestsController dipende da it.unina.picus.catalog.domain.TempCatalogEntity, nel modulo 'catalog', fuori dal package api it.unina.picus.catalog.api
+Architecture Violation [Priority: MEDIUM] - Rule 'classes that reside in a package 'picus..' should use other modules only through their api, because regole 4 e 5 di docs/architecture/03-module-view.md §3: gli altri moduli si usano solo tramite api, mai tramite interni' was violated (1 times):
+picus.requests.web.TempRequestsController dipende da picus.catalog.domain.TempCatalogEntity, nel modulo 'catalog', fuori dal package api picus.catalog.api
 ```
 
 Lettura riga per riga:
@@ -193,9 +193,9 @@ Lettura riga per riga:
 - `Architecture Violation`: ArchUnit, la libreria che esegue i controlli, ha trovato una violazione. La build fallisce.
 - `Rule '...'`: il nome della regola, scritto in inglese da ArchUnit. Dopo `because` c'è il motivo, che in PICUS è scritto in italiano: le regole 4 e 5 di `03-module-view.md` §3.
 - `(1 times)`: quante violazioni ci sono.
-- `it.unina.picus.requests.web.TempRequestsController`: la classe che viola la regola. Sta nel modulo `requests`, livello `web`.
-- `dipende da it.unina.picus.catalog.domain.TempCatalogEntity`: la classe usata. Sta nel livello `domain` del modulo `catalog`, cioè un suo interno.
-- `nel modulo 'catalog', fuori dal package api it.unina.picus.catalog.api`: la classe usata sarebbe dovuta stare nel package `api` di `catalog`.
+- `picus.requests.web.TempRequestsController`: la classe che viola la regola. Sta nel modulo `requests`, livello `web`.
+- `dipende da picus.catalog.domain.TempCatalogEntity`: la classe usata. Sta nel livello `domain` del modulo `catalog`, cioè un suo interno.
+- `nel modulo 'catalog', fuori dal package api picus.catalog.api`: la classe usata sarebbe dovuta stare nel package `api` di `catalog`.
 
 Come si corregge:
 
