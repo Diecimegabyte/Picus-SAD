@@ -42,6 +42,8 @@ Il package `shell` contiene solo la pagina iniziale. Non è un modulo: nessun mo
 
 `RequestStatus` (dominio) e `RequestState` (api) sono due enumerazioni distinte. Il dominio non esce dal modulo: il livello `application` converte l'uno nell'altro.
 
+**Lombok e Mockito** ([ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md), Conseguenze). Command, form e contratti `api` sono `record` Java, senza Lombok. Su entità e servizi si può usare Lombok, per esempio `@Getter` e `@RequiredArgsConstructor` per l'iniezione via costruttore, ma senza `@Data` o `@Setter`. Nei test dei servizi `application` i repository e le API degli altri moduli si sostituiscono con mock Mockito (`@ExtendWith(MockitoExtension.class)`, `@Mock`): così il test non avvia Spring.
+
 ## 3. Le regole di dipendenza
 
 Le regole derivano dalla module view ([03-module-view.md](../architecture/03-module-view.md) §3). Per ciascuna trovi la forma operativa, un esempio corretto e uno sbagliato. Gli esempi mostrano solo gli import. Il primo commento indica il package in cui si trova la classe.
