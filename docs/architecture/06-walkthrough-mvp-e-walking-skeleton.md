@@ -87,7 +87,7 @@ Risultato visibile: la pagina di dettaglio, con i dati letti dal database dopo i
 
 ### 4.4 Classi e pagine attese
 
-Package base `it.unina.picus.requests`.
+Package base `picus.requests`.
 
 | Package | Elementi attesi | Responsabilità |
 | --- | --- | --- |

@@ -4,7 +4,7 @@
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
-**Stato di implementazione: oggi esistono solo i contratti** (interfacce, record ed enum nel package `api` di ciascun modulo). Non c'è alcuna implementazione, nessun bean Spring e nessun dato di prova. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/it/unina/picus/architecture/ApiContractsTests.java).
+**Stato di implementazione: oggi esistono solo i contratti** (interfacce, record ed enum nel package `api` di ciascun modulo). Non c'è alcuna implementazione, nessun bean Spring e nessun dato di prova. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
 
 ## 1. Perché le API in un monolite
 

@@ -80,7 +80,7 @@ Il nome del branch è un esempio: CONTRIBUTING chiede un nome descrittivo. Nei c
 
 **Obiettivo.** Creare le classi del dominio di `requests`, con le regole di creazione della richiesta e della nota.
 
-**File da creare.** Il percorso base è `src/main/java/it/unina/picus/requests/domain/`.
+**File da creare.** Il percorso base è `src/main/java/picus/requests/domain/`.
 
 | File | Contenuto (06 §4.4 e §4.2) |
 | --- | --- |
@@ -105,7 +105,7 @@ Il modello non ha alcun campo per nome, cognome, codice fiscale o indirizzo (QS-
 
 **Nota sulla persistenza.** ADR-004 (Conseguenze) dice che il mapping JPA non deve far entrare dettagli tecnici nelle entità. Se annotare `ServiceRequest` con le annotazioni JPA o separare un modello di persistenza è **da decidere** con il gruppo. Le annotazioni `jakarta.persistence` nel dominio sono ammesse.
 
-**Test da scrivere prima.** Due classi di test, nome da confermare: `ServiceRequestTests` e `RequestNoteTests`, nella cartella `src/test/java/it/unina/picus/requests/domain/`.
+**Test da scrivere prima.** Due classi di test, nome da confermare: `ServiceRequestTests` e `RequestNoteTests`, nella cartella `src/test/java/picus/requests/domain/`.
 
 `ServiceRequestTests`:
 
@@ -138,12 +138,12 @@ Prima di scrivere le classi il comando non compila: è atteso.
 
 | File | Contenuto (06 §4.4) |
 | --- | --- |
-| `src/main/java/it/unina/picus/requests/domain/ServiceRequestRepository.java` | Interfaccia del repository. Metodi: **da decidere**. Il minimo è salvare una richiesta e leggerla per identificativo; nomi suggeriti `save` e `findById`. |
-| `src/main/java/it/unina/picus/requests/infrastructure/JpaServiceRequestRepository.java` | Implementa `ServiceRequestRepository` con Spring Data JPA. |
+| `src/main/java/picus/requests/domain/ServiceRequestRepository.java` | Interfaccia del repository. Metodi: **da decidere**. Il minimo è salvare una richiesta e leggerla per identificativo; nomi suggeriti `save` e `findById`. |
+| `src/main/java/picus/requests/infrastructure/JpaServiceRequestRepository.java` | Implementa `ServiceRequestRepository` con Spring Data JPA. |
 
 La configurazione di H2 e JPA è già nel progetto (`src/main/resources/application.yml`). Non serve aggiungere dipendenze: `pom.xml` contiene già gli starter JPA e H2.
 
-**Test da scrivere prima.** `JpaServiceRequestRepositoryTests`, nome da confermare, nella cartella `src/test/java/it/unina/picus/requests/infrastructure/`. Il database è H2 in memoria. Il modo di attivare il test di persistenza è **da decidere** con il gruppo.
+**Test da scrivere prima.** `JpaServiceRequestRepositoryTests`, nome da confermare, nella cartella `src/test/java/picus/requests/infrastructure/`. Il database è H2 in memoria. Il modo di attivare il test di persistenza è **da decidere** con il gruppo.
 
 - una richiesta salvata può essere riletta con gli stessi valori (identificativo, misura, tipo di destinatario, nota, stato, data);
 - la lettura di un identificativo che non esiste produce un risultato vuoto, non `null`. Il contratto è **da decidere** per il repository;
@@ -161,7 +161,7 @@ mvn -Dtest=JpaServiceRequestRepositoryTests test
 
 **Obiettivo.** Il caso d'uso `submitRequest` crea la richiesta con stato *Inviata*, la salva e restituisce il suo identificativo. Una lettura per identificativo serve alla pagina di dettaglio.
 
-**File da creare.** Il percorso base è `src/main/java/it/unina/picus/requests/application/`.
+**File da creare.** Il percorso base è `src/main/java/picus/requests/application/`.
 
 | File | Contenuto (06 §4.4) |
 | --- | --- |
@@ -174,7 +174,7 @@ Due punti della specifica da tenere presenti:
 - `RequestQueryServiceImpl` deve implementare entrambi i metodi del contratto, perché la specifica dice che il contratto è «dichiarato e implementato nello skeleton». Ma la specifica non dice come, e `findByRequestingOrganization` richiede una ricerca per organizzazione che il repository del passo 3 non prevede: **da decidere** (un metodo in più nel repository o altro).
 - La conversione da `RequestStatus` (dominio) a `RequestState` (api) sta nel livello `application` (09 §3.5). `RequestState` esiste già nella base, in `requests/api/RequestState.java`, anche se la tabella 06 §4.4 non la elenca.
 
-**Test da scrivere prima.** `RequestServiceTests`, nome da confermare, nella cartella `src/test/java/it/unina/picus/requests/application/`. Il repository può essere un finto o quello reale: **da decidere**.
+**Test da scrivere prima.** `RequestServiceTests`, nome da confermare, nella cartella `src/test/java/picus/requests/application/`. Il repository può essere un finto o quello reale: **da decidere**.
 
 - inviare una richiesta valida la salva con stato `INVIATA`;
 - l'invio restituisce l'identificativo della richiesta salvata, e con quell'identificativo la lettura restituisce la stessa richiesta;
@@ -197,8 +197,8 @@ mvn -Dtest=RequestServiceTests test
 
 | File | Contenuto (06 §4.4 e §4.2) |
 | --- | --- |
-| `src/main/java/it/unina/picus/requests/web/RequestController.java` | Mostra il form, riceve l'invio, chiama `RequestService` e reindirizza al dettaglio. Usa solo `RequestService` (regola 1). |
-| `src/main/java/it/unina/picus/requests/web/SubmitRequestForm.java` | Campi del form: misura, tipo di destinatario, nota. Validazione con le annotazioni di Bean Validation (`spring-boot-starter-validation` è già in `pom.xml`). Nomi dei campi: proposta `measureId`, `recipientType`, `note`, da confermare. Il form non ha un campo per l'organizzazione (06 §2). |
+| `src/main/java/picus/requests/web/RequestController.java` | Mostra il form, riceve l'invio, chiama `RequestService` e reindirizza al dettaglio. Usa solo `RequestService` (regola 1). |
+| `src/main/java/picus/requests/web/SubmitRequestForm.java` | Campi del form: misura, tipo di destinatario, nota. Validazione con le annotazioni di Bean Validation (`spring-boot-starter-validation` è già in `pom.xml`). Nomi dei campi: proposta `measureId`, `recipientType`, `note`, da confermare. Il form non ha un campo per l'organizzazione (06 §2). |
 | `src/main/resources/templates/requests/new.html` | Form di nuova richiesta: misura, tipo di destinatario, nota, avviso sui dati personali, messaggi di errore. |
 | `src/main/resources/templates/requests/detail.html` | Dettaglio della richiesta: identificativo, misura, tipo di destinatario, nota, stato *Inviata*. |
 
@@ -211,7 +211,7 @@ Da decidere in questo passo:
 
 Regole di validazione (06 §4.2): misura e tipo obbligatori; nota obbligatoria. Se la nota contiene un codice fiscale valido, l'invio è bloccato e l'utente vede un avviso. Gli errori tornano all'utente senza ripetere il testo della nota nei log (06 §3).
 
-**Test da scrivere prima.** `RequestControllerTests`, nome da confermare, nella cartella `src/test/java/it/unina/picus/requests/web/`, con MockMvc (come `HomeControllerTests`). Il servizio nel test è un finto: il modo di sostituirlo è **da decidere**.
+**Test da scrivere prima.** `RequestControllerTests`, nome da confermare, nella cartella `src/test/java/picus/requests/web/`, con MockMvc (come `HomeControllerTests`). Il servizio nel test è un finto: il modo di sostituirlo è **da decidere**.
 
 - la pagina di nuova richiesta risponde 200 e mostra il form con l'avviso sui dati personali;
 - un invio valido reindirizza alla pagina di dettaglio e il servizio riceve i dati del form;

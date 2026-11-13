@@ -8,7 +8,7 @@ Con cinque moduli e requisiti in evoluzione servono regole uniformi su dove sta 
 
 ## Decisione
 
-**Proposta.** Ogni modulo ha il package radice `it.unina.picus.<modulo>` e i sotto-package `web`, `application`, `domain`, `infrastructure`, `api`:
+**Proposta.** Ogni modulo ha il package radice `picus.<modulo>` e i sotto-package `web`, `application`, `domain`, `infrastructure`, `api`:
 
 * `web`: controller Spring MVC e modelli per l'interfaccia, senza regole di business e senza accesso ai repository;
 * `application`: casi d'uso, confini transazionali, integrazione di dominio, repository e API di altri moduli. Implementa le interfacce di `api`;
