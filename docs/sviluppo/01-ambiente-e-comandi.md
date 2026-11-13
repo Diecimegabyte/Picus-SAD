@@ -62,11 +62,11 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 
 | Comando | Che cosa fa |
 | --- | --- |
-| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 23 test. |
+| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 24 test. |
 | `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8080/`. Per fermarla: `Ctrl+C` nel terminale. |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
-I 23 test di `mvn verify` sono in sei classi:
+I 24 test di `mvn verify` sono in sei classi:
 
 | Classe | Test | Che cosa controlla |
 | --- | --- | --- |
@@ -75,13 +75,28 @@ I 23 test di `mvn verify` sono in sei classi:
 | `ProductionArchitectureTests` | 3 | Che il codice di produzione rispetti le dependency rules |
 | `PersistenceConfigurationTests` | 3 | Che la persistenza usi H2 in memoria e che la console H2 sia spenta |
 | `PicusApplicationTests` | 1 | Che il contesto Spring si avvii |
-| `HomeControllerTests` | 1 | Che la pagina iniziale risponda in UTF-8 |
+| `HomeControllerTests` | 2 | Che la pagina iniziale risponda in UTF-8 e che richieda il login |
 
 Per eseguire più classi insieme, separale con una virgola: `mvn -Dtest=ServiceRequestTests,RequestNoteTests test`.
 
+### Accesso all'applicazione
+
+L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizza alla pagina di accesso di Spring Security (`/login`). Per la demo locale ci sono quattro utenti di prova, uno per ruolo:
+
+| Username | Ruolo |
+| --- | --- |
+| `operatore-banco` | `OPERATORE_BANCO` |
+| `operatore-opt` | `OPERATORE_OPT` |
+| `operatore-pagato-dal-banco` | `OPERATORE_PAGATO_DAL_BANCO` |
+| `amministratore-account` | `AMMINISTRATORE_ACCOUNT` |
+
+La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono in memoria e si ricreano a ogni avvio. Oggi i ruoli non cambiano le pagine visibili.
+
+Con US-02 gli utenti saranno nel database, con password memorizzate con hash, e questi utenti di prova saranno sostituiti (ADR-005).
+
 ### La pagina iniziale
 
-Con l'applicazione avviata, apri `http://localhost:8080/`. Deve comparire il titolo PICUS, il sottotitolo *Programma Integrativo Contro Urgenze Sociali* e la frase *Il sistema è attivo.*
+Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. Deve comparire il titolo PICUS, il sottotitolo *Programma Integrativo Contro Urgenze Sociali* e la frase *Il sistema è attivo.*
 
 ## 4. La CI
 

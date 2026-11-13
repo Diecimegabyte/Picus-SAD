@@ -10,3 +10,8 @@ spring:
   h2:
     console:
       enabled: false
+picus:
+  security:
+    # Solo per la demo locale: password dei quattro utenti di prova (vedi SecurityConfiguration).
+    # Sostituita dagli utenti a database con US-02 (ADR-005).
+    demo-password: picus-demo
