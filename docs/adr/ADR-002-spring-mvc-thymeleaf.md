@@ -1,8 +1,8 @@
 # ADR-002: Spring MVC con Thymeleaf
 
-> **Versione 0.2 dell'11/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md).
+> **Versione 0.3 del 13/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md).
 
-> **Revisione dell'11 novembre 2026 (v0.2):** elencate le dipendenze confermate per la base tecnica (Proposta).
+> **Revisione del 13 novembre 2026 (v0.3):** aggiunte alla base tecnica `spring-boot-starter-security` e `spring-security-test` (scope test), decisione del PO del 13/11, da validare con il gruppo.
 
 ## Contesto
 
@@ -12,7 +12,7 @@ Gli operatori delle OPT usano il sistema soprattutto da smartphone (QS-05). Le s
 
 **Proposta.** L'interfaccia è realizzata con Spring MVC e pagine Thymeleaf renderizzate sul server, dentro lo stesso `picus.jar`. Le pagine sono responsive. I controller stanno nel package `web` di ogni modulo e non contengono regole di business.
 
-Dipendenze confermate per la base tecnica (**Proposta**, decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): `spring-boot-starter-web`, `spring-boot-starter-thymeleaf`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `h2` (scope runtime), `spring-boot-starter-test` e `archunit-junit5` (scope test). Le versioni delle dipendenze Spring vengono dal parent Spring Boot.
+Dipendenze confermate per la base tecnica (**Proposta**, decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): `spring-boot-starter-web`, `spring-boot-starter-thymeleaf`, `spring-boot-starter-data-jpa`, `spring-boot-starter-validation`, `spring-boot-starter-security`, `h2` (scope runtime), `spring-boot-starter-test`, `spring-security-test` e `archunit-junit5` (scope test). Le due dipendenze Security (`spring-boot-starter-security` e `spring-security-test`) sono aggiunte il 13/11: decisione del PO del 13/11, da validare con il gruppo. Le versioni delle dipendenze Spring vengono dal parent Spring Boot.
 
 ## Alternative considerate
 
