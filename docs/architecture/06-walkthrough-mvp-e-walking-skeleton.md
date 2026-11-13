@@ -81,7 +81,8 @@ Risultato visibile: la pagina di dettaglio, con i dati letti dal database dopo i
 ### 4.3 Semplificazioni ammesse nello skeleton
 
 * l'OPT richiedente e la misura non arrivano da `organizations.api` e `catalog.api` ma da valori fissi o da un elenco fisso di misure (un'implementazione provvisoria nel modulo `requests`, da sostituire). La struttura dei package resta quella definitiva;
-* nessun ruolo diverso da Operatore OPT, nessun login reale: l'autenticazione (US-02) e l'isolamento (US-03) sono storie successive;
+* ogni pagina richiede il login con utenti di prova in memoria, uno per ruolo, solo per la demo locale ([ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), decisione del PO del 13/11, da validare con il gruppo). Account reali (US-02) e isolamento completo (US-03) sono storie successive;
+* nessun ruolo diverso da Operatore OPT nel flusso dello skeleton;
 * nessuna transizione di stato oltre alla creazione.
 
 ### 4.4 Classi e pagine attese
@@ -132,4 +133,4 @@ Lo skeleton è completo quando, sulla repository:
 5. un test automatico copre almeno l'happy path e il rifiuto del codice fiscale, e la build (`mvn verify`) passa;
 6. le classi sono nei package della tabella 4.4, senza dipendenze di `domain` da Spring MVC.
 
-Fuori dallo skeleton: login, ruoli, altre transizioni di stato, scelta dell'erogatore, uso reale delle API degli altri moduli.
+Fuori dallo skeleton: account a database (US-02), matrice completa dei ruoli, altre transizioni di stato, scelta dell'erogatore, uso reale delle API degli altri moduli.
