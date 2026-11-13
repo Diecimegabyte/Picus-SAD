@@ -11,6 +11,7 @@ Questa guida porta da un PC senza strumenti a una build che passa. Le istruzioni
 | Java (JDK) | 21 | Il progetto è compilato per Java 21 (`java.version` in `pom.xml`). La CI usa Temurin 21. |
 | Maven | 3.9 o successiva | Compila il progetto ed esegue i test. |
 | Git | recente | Per clonare la repository e inviare le modifiche. |
+| IDE con supporto Lombok | IntelliJ IDEA, VS Code con Extension Pack for Java, Eclipse con l'agente Lombok | Il progetto usa Lombok ([ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md)). Maven non ha bisogno di nulla, ma l'IDE deve avere l'annotation processing attivo. |
 
 Non serve installare un database. Vedi la sezione 5.
 
@@ -152,6 +153,14 @@ Se `mvn -v` mostra una Java diversa da 21, la compilazione fallisce con un error
 ### Il primo avvio è lento
 
 La prima build scarica le dipendenze da Maven Central e può richiedere diversi minuti. Le build successive sono molto più rapide. Se il download si blocca a lungo, controlla la connessione.
+
+### L'IDE non vede i metodi generati da Lombok
+
+Se `mvn verify` passa ma l'IDE segna come inesistenti getter, costruttori o `log`, l'IDE non esegue Lombok:
+
+- IntelliJ IDEA: *Settings > Build, Execution, Deployment > Compiler > Annotation Processors*, spunta *Enable annotation processing*.
+- VS Code: il supporto Lombok è nell'Extension Pack for Java. Dopo la modifica del `pom.xml` esegui *Java: Clean Java Language Server Workspace*.
+- Eclipse: installa Lombok lanciando `java -jar lombok.jar` e riavvia.
 
 ### Un test di architettura fallisce
 
