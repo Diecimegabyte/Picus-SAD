@@ -4,7 +4,7 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
-import java.util.function.Consumer;
+import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -35,7 +35,7 @@ public class RequestService {
         }
         ServiceRequest request = requests.save(new ServiceRequest(organizationId,
             command.measureId(), command.recipientType(), command.note()));
-        audit("INVIATA", request.getId());
+        audit("INVIATA", request.getId(), null);
         return request.getId();
     }
 
@@ -54,50 +54,72 @@ public class RequestService {
             .map(RequestService::details).toList();
     }
 
-    public Optional<RequestDetails> findForBanco(UUID id) {
+    public Optional<BancoRequestDetails> findForBanco(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);
-        return requests.findByIdForBanco(id).map(RequestService::details);
+        return requests.findByIdForBanco(id).map(request -> {
+            List<ProposalDetails> proposals = request.getProposals().stream()
+                .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
+                    references.providers().stream().filter(option -> option.id().equals(p.getProviderId()))
+                        .map(DemoRequestReferences.Option::label).findFirst().orElse("Erogatore non presente nell'elenco"),
+                    p.getProposedAt(),
+                    p.getResolvedAt(), p.getStatus())).toList();
+            ProposalDetails pending = proposals.stream()
+                .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
+            return new BancoRequestDetails(details(request), proposals, pending);
+        });
     }
 
     @Transactional
-    public void takeCharge(UUID id) { changeForBanco(id, "IN_LAVORAZIONE", ServiceRequest::takeCharge); }
+    public void takeCharge(UUID id) {
+        changeForBanco(id, "IN_LAVORAZIONE", request -> { request.takeCharge(); return null; });
+    }
 
     @Transactional
-    public void proposeToProvider(UUID id, UUID providerId) {
+    public UUID proposeToProvider(UUID id, UUID providerId) {
         requireRole(UserRole.OPERATORE_BANCO);
         if (!references.hasProvider(providerId)) {
             throw new IllegalArgumentException("Selezionare un erogatore disponibile.");
         }
-        changeForBanco(id, "PROPOSTA", request -> request.proposeToProvider(providerId));
+        return changeForBanco(id, "PROPOSTA", request -> request.proposeToProvider(providerId));
     }
 
     @Transactional
-    public void recordProviderRefusal(UUID id, UUID providerId) {
-        changeForBanco(id, "RIFIUTO_CANDIDATO", request -> request.recordProviderRefusal(providerId));
+    public void recordProviderRefusal(UUID id, UUID proposalId) {
+        changeForBanco(id, "RIFIUTO_CANDIDATO", request -> {
+            request.recordProviderRefusal(proposalId);
+            return proposalId;
+        });
     }
 
     @Transactional
-    public void recordAcceptance(UUID id, UUID providerId) {
-        changeForBanco(id, "ACCETTATA", request -> request.recordAcceptance(providerId));
+    public void recordAcceptance(UUID id, UUID proposalId) {
+        changeForBanco(id, "ACCETTATA", request -> {
+            request.recordAcceptance(proposalId);
+            return proposalId;
+        });
     }
 
     @Transactional
     public void rejectRequest(UUID id, String reason) {
-        changeForBanco(id, "RIFIUTATA", request -> request.reject(reason));
+        changeForBanco(id, "RIFIUTATA", request -> {
+            UUID cancelledProposalId = request.getPendingProposalId();
+            request.reject(reason);
+            return cancelledProposalId;
+        });
     }
 
     // Usato anche dall'API del modulo, con gli stessi vincoli delle pagine.
     Optional<ServiceRequest> findEntityForOpt(UUID id) {
         UUID organizationId = optOrganization();
         Optional<ServiceRequest> result = requests.findByIdAndOrganizationId(id, organizationId);
-        if (result.isEmpty()) { audit("LETTURA_NEGATA_O_ASSENTE", id); }
+        if (result.isEmpty()) { audit("LETTURA_NEGATA_O_ASSENTE", id, null); }
         return result;
     }
 
     List<ServiceRequest> entitiesForOpt(UUID requestedOrganizationId) {
         UUID currentOrganizationId = optOrganization();
         if (!currentOrganizationId.equals(requestedOrganizationId)) {
-            audit("ORGANIZZAZIONE_NEGATA", null);
+            audit("ORGANIZZAZIONE_NEGATA", null, null);
             throw new AccessDeniedException("Accesso non consentito.");
         }
         return requests.findByOrganizationId(currentOrganizationId);
@@ -120,19 +142,20 @@ public class RequestService {
         return user;
     }
 
-    private void changeForBanco(UUID id, String event, Consumer<ServiceRequest> change) {
+    private UUID changeForBanco(UUID id, String event, Function<ServiceRequest, UUID> change) {
         requireRole(UserRole.OPERATORE_BANCO);
         ServiceRequest request = requests.findByIdForBanco(id)
             .orElseThrow(() -> new RequestNotFoundException());
-        change.accept(request);
+        UUID proposalId = change.apply(request);
         requests.save(request);
-        audit(event, id);
+        audit(event, id, proposalId);
+        return proposalId;
     }
 
-    private void audit(String event, UUID requestId) {
+    private void audit(String event, UUID requestId, UUID proposalId) {
         // Mai contenuto della nota o motivazione nei log. Nessuna retention arbitraria.
-        LOG.info("Evento richieste: evento={}, userId={}, requestId={}",
-            event, identity.currentUser().userId(), requestId);
+        LOG.info("Evento richieste: evento={}, userId={}, requestId={}, proposalId={}",
+            event, identity.currentUser().userId(), requestId, proposalId);
     }
 
     private static RequestDetails details(ServiceRequest request) {

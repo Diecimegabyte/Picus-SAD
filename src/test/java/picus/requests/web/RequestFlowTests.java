@@ -133,7 +133,8 @@ class RequestFlowTests {
             alpha.proposeToProvider(DemoRequestReferences.PROVIDER_ID);
         }
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/"+operation).with(as(role)).with(csrf())
-            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString()).param("reason","Non disponibile"))
+            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString())
+            .param("proposalId",String.valueOf(alpha.getPendingProposalId())).param("reason","Non disponibile"))
             .andExpect(allowed?status().is3xxRedirection():status().isForbidden());
     }
 
@@ -149,13 +150,14 @@ class RequestFlowTests {
     }
     void action(String operation) throws Exception {
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/"+operation).with(banco()).with(csrf())
-            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString()))
+            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString())
+            .param("proposalId",String.valueOf(alpha.getPendingProposalId())))
             .andExpect(status().is3xxRedirection());
     }
 
     @Test void invalidStatesAndUnknownIdsReturnControlledErrors() throws Exception {
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/accept").with(banco()).with(csrf())
-            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString())).andExpect(status().isConflict());
+            .param("proposalId",UUID.randomUUID().toString())).andExpect(status().isConflict());
         mvc.perform(get("/banco/requests/"+UUID.randomUUID()).with(banco())).andExpect(status().isNotFound());
         mvc.perform(post("/banco/requests/"+UUID.randomUUID()+"/take-charge").with(banco()).with(csrf())).andExpect(status().isNotFound());
         alpha.takeCharge();

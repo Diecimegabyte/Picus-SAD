@@ -1,14 +1,79 @@
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Richieste — PICUS</title>
-<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,select,textarea,button{font:inherit;max-width:100%}textarea{width:100%;min-height:7rem}li{margin:.8rem 0}.error{color:#a00}form{margin:1rem 0}</style></head><body>
-<h1>Dettaglio richiesta</h1><dl><dt>Pratica</dt><dd th:text="${request.id}"></dd><dt>Misura</dt><dd th:text="${request.measureId}"></dd><dt>Destinatario</dt><dd th:text="${request.recipientType}"></dd><dt>Nota</dt><dd th:text="${request.note}"></dd><dt>Stato</dt><dd th:text="${request.status}"></dd></dl>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Richiesta — PICUS</title>
+    <style>
+        body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}
+        label{display:block;margin-top:1rem}input,select,textarea,button{font:inherit;max-width:100%}
+        textarea{width:100%;min-height:7rem}form{margin:1rem 0}
+        table{border-collapse:collapse;width:100%}th,td{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}
+        .history{overflow-x:auto}
+    </style>
+</head>
+<body>
+<h1>Dettaglio richiesta</h1>
+<dl>
+    <dt>Pratica</dt><dd th:text="${request.id}"></dd>
+    <dt>Misura</dt><dd th:text="${request.measureId}"></dd>
+    <dt>Destinatario</dt><dd th:text="${request.recipientType}"></dd>
+    <dt>Nota</dt><dd th:text="${request.note}"></dd>
+    <dt>Stato</dt><dd th:text="${request.status}"></dd>
+</dl>
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
-<section th:if="${banco}"><h2>Operazioni del Banco</h2>
-<form th:if="${request.status.name() == 'INVIATA'}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post"><button>Prendi in carico</button></form>
-<div th:if="${request.status.name() == 'IN_LAVORAZIONE'}">
-<form th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post"><label>Erogatore <select name="providerId"><option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.label}"></option></select></label><button>Registra proposta</button></form>
-<p>Registra qui la risposta ricevuta dal candidato attualmente proposto.</p>
-<form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post"><label>Candidato <select name="providerId"><option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.label}"></option></select></label><button>Registra accettazione</button></form>
-<form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post"><label>Candidato <select name="providerId"><option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.label}"></option></select></label><button>Registra rifiuto del candidato</button></form>
-<form th:action="@{/banco/requests/{id}/reject(id=${request.id})}" method="post"><label>Motivazione finale <textarea name="reason" maxlength="500" required></textarea></label><button>Rifiuta definitivamente</button></form>
-</div></section><a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a></body></html>
+<section th:if="${banco}">
+    <h2>Operazioni del Banco</h2>
+    <form th:if="${request.status.name() == 'INVIATA'}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post">
+        <button>Prendi in carico</button>
+    </form>
+    <div th:if="${request.status.name() == 'IN_LAVORAZIONE'}">
+        <form th:if="${pendingProposal == null}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
+            <label for="providerId">Erogatore</label>
+            <select id="providerId" name="providerId" required>
+                <option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.label}"></option>
+            </select>
+            <button>Registra proposta</button>
+        </form>
+        <div th:if="${pendingProposal != null}">
+            <h3>Proposta in attesa di risposta</h3>
+            <p th:text="${pendingProposal.providerName}"></p>
+            <p>Inviata: <time th:text="${pendingProposal.proposedAt}"></time></p>
+            <p>Registra la risposta ricevuta da questo candidato.</p>
+            <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post">
+                <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
+                <button>Registra accettazione</button>
+            </form>
+            <form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post">
+                <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
+                <button>Registra rifiuto del candidato</button>
+            </form>
+        </div>
+        <form th:action="@{/banco/requests/{id}/reject(id=${request.id})}" method="post">
+            <label for="reason">Motivazione finale</label><textarea id="reason" name="reason" maxlength="500" required></textarea>
+            <button>Rifiuta definitivamente</button>
+        </form>
+    </div>
+    <h2>Storico delle proposte</h2>
+    <p th:if="${#lists.isEmpty(proposals)}">Nessuna proposta registrata.</p>
+    <div class="history" th:unless="${#lists.isEmpty(proposals)}">
+        <table>
+            <caption>Tentativi in ordine di proposta</caption>
+            <thead><tr><th scope="col">Candidato</th><th scope="col">Proposta il</th><th scope="col">Esito</th><th scope="col">Esito registrato il</th></tr></thead>
+            <tbody><tr th:each="proposal : ${proposals}">
+                <td th:text="${proposal.providerName}"></td>
+                <td><time th:text="${proposal.proposedAt}"></time></td>
+                <td th:switch="${proposal.status.name()}">
+                    <span th:case="'PENDING'">In attesa</span>
+                    <span th:case="'REFUSED'">Rifiutata dal candidato</span>
+                    <span th:case="'ACCEPTED'">Accettata</span>
+                    <span th:case="'CANCELLED'">Chiusa con il rifiuto finale del Banco</span>
+                </td>
+                <td><time th:text="${proposal.resolvedAt != null ? proposal.resolvedAt : '—'}"></time></td>
+            </tr></tbody>
+        </table>
+    </div>
+</section>
+<a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a>
+</body>
+</html>

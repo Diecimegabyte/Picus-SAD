@@ -22,8 +22,8 @@ class ServiceRequestTests {
         assertThat(r.getCreatedAt()).isNotNull();
         r.takeCharge();
         assertThat(r.getTakenChargeAt()).isNotNull();
-        r.proposeToProvider(providerId);
-        r.recordAcceptance(providerId);
+        UUID proposalId = r.proposeToProvider(providerId);
+        r.recordAcceptance(proposalId);
         assertThat(r.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         assertThat(r.getResolvedAt()).isNotNull();
         assertThatThrownBy(r::takeCharge).isInstanceOf(IllegalStateException.class);
@@ -31,15 +31,17 @@ class ServiceRequestTests {
     }
 
     @Test void onlyOneProposalAndIntermediateRefusalKeepsWorkingState() {
-        var r = request();r.takeCharge();r.proposeToProvider(providerId);
+        var r = request();r.takeCharge();UUID proposalId = r.proposeToProvider(providerId);
         assertThatThrownBy(() -> r.proposeToProvider(UUID.randomUUID())).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> r.recordProviderRefusal(UUID.randomUUID())).isInstanceOf(IllegalStateException.class);
         assertThatThrownBy(() -> r.recordAcceptance(null)).isInstanceOf(IllegalStateException.class);
-        r.recordProviderRefusal(providerId);
+        r.recordProviderRefusal(proposalId);
         assertThat(r.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
-        assertThat(r.getProposedProviderId()).isNull();
-        var next = UUID.randomUUID();r.proposeToProvider(next);r.recordAcceptance(next);
-        assertThat(r.getProposedProviderId()).isEqualTo(next);
+        assertThat(r.getPendingProposalId()).isNull();
+        var next = UUID.randomUUID();UUID nextProposalId = r.proposeToProvider(next);r.recordAcceptance(nextProposalId);
+        assertThat(r.getProposals()).extracting(RequestProposal::getProviderId).containsExactly(providerId, next);
+        assertThat(r.getProposals()).extracting(RequestProposal::getStatus)
+            .containsExactly(ProposalStatus.REFUSED, ProposalStatus.ACCEPTED);
     }
 
     @Test void finalRejectionDoesNotNeedAnActiveProposal() {
