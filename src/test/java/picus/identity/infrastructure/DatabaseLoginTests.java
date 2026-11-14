@@ -1,0 +1,87 @@
+package picus.identity.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
+
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import picus.identity.domain.UserAccount;
+import picus.identity.domain.UserAccountRepository;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class DatabaseLoginTests {
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @Autowired
+    UserAccountRepository userAccounts;
+
+    @Autowired
+    PasswordEncoder passwordEncoder;
+
+    @Autowired
+    DemoUsersInitializer initializer;
+
+    @Test
+    void loginWithUsername() throws Exception {
+        mockMvc.perform(formLogin().user("operatore-opt").password("picus-demo"))
+            .andExpect(authenticated().withUsername("operatore-opt"));
+    }
+
+    @Test
+    void loginWithEmailUsesCanonicalUsername() throws Exception {
+        mockMvc.perform(formLogin().user("operatore-banco@picus.example").password("picus-demo"))
+            .andExpect(authenticated().withUsername("operatore-banco"));
+    }
+
+    @Test
+    void loginWithUpperCaseEmailIsAccepted() throws Exception {
+        mockMvc.perform(formLogin().user("OPERATORE-BANCO@PICUS.EXAMPLE").password("picus-demo"))
+            .andExpect(authenticated().withUsername("operatore-banco"));
+    }
+
+    @Test
+    void wrongPasswordIsRejected() throws Exception {
+        mockMvc.perform(formLogin().user("operatore-opt").password("sbagliata"))
+            .andExpect(unauthenticated());
+    }
+
+    @Test
+    void unknownUserIsRejected() throws Exception {
+        mockMvc.perform(formLogin().user("nessuno").password("picus-demo"))
+            .andExpect(unauthenticated());
+    }
+
+    @Test
+    void demoPasswordIsStoredHashed() {
+        UserAccount account = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+
+        assertThat(account.getPasswordHash()).isNotEqualTo("picus-demo");
+        assertThat(account.getPasswordHash()).startsWith("{bcrypt}");
+        assertThat(passwordEncoder.matches("picus-demo", account.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void initializerCanRunAgainWithoutDuplicates() {
+        initializer.run(null);
+
+        assertThat(userAccounts.existsByUsername("operatore-opt")).isTrue();
+    }
+
+    @Test
+    void twoOperatoriOptBelongToDifferentOrganizations() {
+        UserAccount alpha = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+        UserAccount beta = userAccounts.findByUsernameOrEmail("operatore-opt-2").orElseThrow();
+
+        assertThat(alpha.getOrganizationId()).isEqualTo(DemoUsersInitializer.OPT_ALPHA_ID);
+        assertThat(beta.getOrganizationId()).isEqualTo(DemoUsersInitializer.OPT_BETA_ID);
+    }
+}
