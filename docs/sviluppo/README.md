@@ -21,6 +21,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [01-ambiente-e-comandi.md](01-ambiente-e-comandi.md) | Prerequisiti, comandi Maven, database H2, CI, problemi comuni | Prima di tutto, e ogni volta che qualcosa non parte |
 | [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md) | Tabella dei package, regole di dipendenza, uso delle API, test di architettura | Ogni volta che crei una classe o un import |
 | [03-guida-walking-skeleton.md](03-guida-walking-skeleton.md) | Passi della issue #45, test da scrivere prima, criterio di completamento | Mentre sviluppi il primo flusso |
+| [07-us-09-proposte-e-storico.md](07-us-09-proposte-e-storico.md) | Identità e storico delle proposte, risposte obsolete, concorrenza e visibilità | Mentre sviluppi US-09 |
 
 ## Documenti di architettura utili
 
