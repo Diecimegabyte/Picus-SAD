@@ -130,7 +130,7 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 
 ## 7. Punti aperti
 
-- `IdentityQueryService.currentUser()` non restituisce `null`, ma il comportamento senza utente autenticato (eccezione o accesso negato) non è ancora fissato: va deciso con US-02 e US-03.
+- `IdentityQueryService.currentUser()` non restituisce `null`. Senza utente autenticato lancia `AuthenticationCredentialsNotFoundException` di Spring Security (**Proposta**, US-02 del 14/11). Nella pratica non succede, perché ogni pagina richiede il login.
 - `OrganizationQueryService.exists` verifica solo l'esistenza. La module view parla di OPT "esistente e attiva": lo stato di attività non è ancora nel contratto.
 - `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
 - Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
