@@ -34,3 +34,14 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.
 
 Gli account demo, BCrypt, CSRF, gli header di sicurezza e il cambio/reset password approvati in US-02 sono riusati da main. Nessun blocco dopo tentativi, scadenza periodica delle password, rate limit o durata di conservazione dell'audit viene introdotto.
+
+## Notifiche dell'esito (US-11)
+
+Ogni riga è verificata con tutti e quattro i ruoli da `OutcomeNotificationFlowTests`, usando MockMvc, sicurezza e database reali.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco (`GET /opt/notifications`) | Solo propria organizzazione; conteggio personale | No | No | No |
+| Segna come vista (`POST /opt/notifications/{requestId}/seen`) | Solo propria organizzazione e account corrente, con CSRF | No | No | No |
+
+Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organizationId`/`userId` non cambiano destinatario o lettore. La consultazione personale non è prova ministeriale di lettura (US-14/QS-09). Dettagli e ipotesi da validare in [guida US-11](09-us-11-stato-notifiche.md) e [ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md).

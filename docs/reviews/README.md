@@ -5,6 +5,7 @@ Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 | Sprint | Review | Burndown |
 | --- | --- | --- |
 | S1 | 5 novembre 2026 | [S1-burndown.md](S1-burndown.md) |
+| S2 | [Preparazione della review MVP](S2-preparazione-review-mvp.md), bozza del 14/11; data da confermare | Output automatico sul branch `burndown`, da verificare prima della review |
 
 ## Burndown automatico
 
