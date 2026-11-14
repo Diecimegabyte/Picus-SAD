@@ -76,7 +76,7 @@ class PasswordChangeFlowTests {
                 .param("currentPassword", "password-iniziale")
                 .param("newPassword", "nuova-password-lunga")
                 .param("confirmPassword", "nuova-password-lunga"))
-            .andExpect(redirectedUrl("/login?logout"));
+            .andExpect(redirectedUrl("/login?passwordChanged"));
 
         MockHttpSession newSession = login("nuovo-utente", "nuova-password-lunga");
         mockMvc.perform(get("/").session(newSession))

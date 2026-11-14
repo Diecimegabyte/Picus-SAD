@@ -40,6 +40,17 @@ public class PasswordService {
         if (!passwordEncoder.matches(currentPassword, account.getPasswordHash())) {
             throw new IllegalArgumentException("La password attuale non è corretta");
         }
+        applyNewPassword(account, newPassword);
+    }
+
+    /**
+     * Controlla la nuova password secondo ADR-005 e la salva come nuovo hash. Usata dal cambio password e dal reset.
+     *
+     * @param account account a cui assegnare la password
+     * @param newPassword nuova password, in chiaro
+     * @throws IllegalArgumentException se la nuova password non è valida
+     */
+    void applyNewPassword(UserAccount account, String newPassword) {
         int length = newPassword.codePointCount(0, newPassword.length());
         if (length < MIN_LENGTH || length > MAX_LENGTH) {
             throw new IllegalArgumentException("La nuova password deve avere da 12 a 64 caratteri");

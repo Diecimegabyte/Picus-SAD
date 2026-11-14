@@ -69,6 +69,6 @@ class ChangePasswordController {
             return VIEW;
         }
         new SecurityContextLogoutHandler().logout(request, response, authentication);
-        return "redirect:/login?logout";
+        return "redirect:/login?passwordChanged";
     }
 }
