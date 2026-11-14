@@ -129,7 +129,7 @@ Classi usate in questa sezione:
 | V-13 | Fermo tollerato di alcune ore (eccezionalmente un paio di giorni) | Business | PDF 01 §7, C9 | Fatto | Vedi K4 (§8) |
 | V-14 | Dati personali degli operatori nella scheda (codice fiscale, nascita, costo orario) | Privacy | PDF 01 App. B, QS-04 | Ipotesi (OQ-06) | Driver futuro, fuori dall'MVP (K8) |
 | V-15 | Baseline eseguita in demo locale, produzione rimandata | Organizzativo | decisione del PO del 13/11, da validare con il gruppo (K7) | Vincolo (**Proposta**) | H2, nessun hosting; AB-04 aperta |
-| V-16 | Notifiche solo interne alla Web App | Tecnico | decisione del PO del 13/11, da validare con il gruppo (K9) | Vincolo (**Proposta**, da validare col committente) | Nessuna integrazione esterna; registro delle letture nel database |
+| V-16 | Notifiche solo interne alla Web App | Tecnico | decisione del PO del 13/11, da validare con il gruppo (K9) | Vincolo (**Proposta**, da validare col committente) | Nessuna integrazione esterna; registro delle letture nel database. Unica eccezione: l'email per il reset della password (US-02, [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), decisione del PO del 14/11) |
 | V-17 | Autenticazione con Spring Security | Tecnico | ADR-005, decisione del PO del 13/11 (K3) | Vincolo | Dipendenza nella base tecnica; utenti di prova fino a US-02 |
 
 ## 7. Questioni aperte

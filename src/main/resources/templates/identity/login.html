@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Accesso a PICUS</title>
+</head>
+<body>
+<h1>Accesso a PICUS</h1>
+
+<p th:if="${param.error}">Username, email o password non validi.</p>
+<p th:if="${param.logout}">Sei uscito da PICUS.</p>
+<p th:if="${param.passwordChanged}">Password cambiata: accedi con la nuova password.</p>
+<p th:if="${param.reset}">Password reimpostata: accedi con la nuova password.</p>
+
+<form th:action="@{/login}" method="post">
+    <p>
+        <label for="username">Username o email</label><br>
+        <input type="text" id="username" name="username" autocomplete="username" required>
+    </p>
+    <p>
+        <label for="password">Password</label><br>
+        <input type="password" id="password" name="password" autocomplete="current-password" required>
+    </p>
+    <p>
+        <button type="submit">Accedi</button>
+    </p>
+</form>
+
+<p><a th:href="@{/password-reset/request}">Password dimenticata?</a></p>
+</body>
+</html>

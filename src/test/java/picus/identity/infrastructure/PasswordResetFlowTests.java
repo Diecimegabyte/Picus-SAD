@@ -1,0 +1,125 @@
+package picus.identity.infrastructure;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.mockito.ArgumentMatchers.anyString;
+import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.bean.override.mockito.MockitoBean;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import picus.identity.domain.ResetLinkSender;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+@Transactional
+class PasswordResetFlowTests {
+
+    private static final String EMAIL = "operatore-opt@picus.example";
+    private static final String NEW_PASSWORD = "nuova-password-reset";
+    private static final String LINK_PREFIX = "http://localhost:8080/password-reset?token=";
+    private static final String UNKNOWN_MESSAGE = "non è valido o è scaduto";
+
+    @Autowired
+    MockMvc mockMvc;
+
+    @MockitoBean
+    ResetLinkSender resetLinkSender;
+
+    @Test
+    void loginPageIsPublic() throws Exception {
+        mockMvc.perform(get("/login"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Password dimenticata?")));
+    }
+
+    @Test
+    void requestPageIsPublic() throws Exception {
+        mockMvc.perform(get("/password-reset/request"))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void resetLinkChangesPasswordOnce() throws Exception {
+        mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", EMAIL))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Se l'indirizzo")));
+
+        ArgumentCaptor<String> linkCaptor = ArgumentCaptor.forClass(String.class);
+        verify(resetLinkSender).send(eq(EMAIL), linkCaptor.capture());
+        String token = linkCaptor.getValue().substring(LINK_PREFIX.length());
+
+        mockMvc.perform(get("/password-reset").param("token", token))
+            .andExpect(status().isOk())
+            .andExpect(view().name("identity/password-reset"));
+
+        mockMvc.perform(post("/password-reset").with(csrf())
+                .param("token", token)
+                .param("newPassword", NEW_PASSWORD)
+                .param("confirmPassword", NEW_PASSWORD))
+            .andExpect(redirectedUrl("/login?reset"));
+
+        mockMvc.perform(formLogin().user("operatore-opt").password(NEW_PASSWORD))
+            .andExpect(authenticated());
+
+        mockMvc.perform(post("/password-reset").with(csrf())
+                .param("token", token)
+                .param("newPassword", "altra-password-reset")
+                .param("confirmPassword", "altra-password-reset"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("identity/password-reset"))
+            .andExpect(content().string(containsString(UNKNOWN_MESSAGE)));
+    }
+
+    @Test
+    void newerResetLinkInvalidatesOlderLink() throws Exception {
+        mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", EMAIL))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", EMAIL))
+            .andExpect(status().isOk());
+
+        ArgumentCaptor<String> linkCaptor = ArgumentCaptor.forClass(String.class);
+        verify(resetLinkSender, times(2)).send(eq(EMAIL), linkCaptor.capture());
+        String firstToken = linkCaptor.getAllValues().get(0).substring(LINK_PREFIX.length());
+        String secondToken = linkCaptor.getAllValues().get(1).substring(LINK_PREFIX.length());
+
+        mockMvc.perform(post("/password-reset").with(csrf())
+                .param("token", firstToken)
+                .param("newPassword", NEW_PASSWORD)
+                .param("confirmPassword", NEW_PASSWORD))
+            .andExpect(status().isOk())
+            .andExpect(view().name("identity/password-reset"))
+            .andExpect(content().string(containsString(UNKNOWN_MESSAGE)));
+
+        mockMvc.perform(post("/password-reset").with(csrf())
+                .param("token", secondToken)
+                .param("newPassword", NEW_PASSWORD)
+                .param("confirmPassword", NEW_PASSWORD))
+            .andExpect(redirectedUrl("/login?reset"));
+    }
+
+    @Test
+    void unknownEmailGetsSameAnswerAndNoLink() throws Exception {
+        mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", "nessuno@picus.example"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Se l'indirizzo")));
+
+        verify(resetLinkSender, never()).send(anyString(), anyString());
+    }
+}

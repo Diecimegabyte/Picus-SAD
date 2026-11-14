@@ -11,7 +11,11 @@ spring:
     console:
       enabled: false
 picus:
+  # Indirizzo pubblico dell'app, usato nei link di reset (mai l'header Host della richiesta).
+  base-url: http://localhost:8080
+  mail:
+    # Mittente delle email di reset password.
+    from: noreply@picus.example
   security:
-    # Solo per la demo locale: password dei quattro utenti di prova (vedi SecurityConfiguration).
-    # Sostituita dagli utenti a database con US-02 (ADR-005).
+    # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
     demo-password: picus-demo

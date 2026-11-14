@@ -51,7 +51,7 @@ Il flusso copre i cinque passi del flusso MVP delle slide della docente: l'OPT i
 
 ### Perimetro ridotto delle storie nell'MVP
 
-* **US-02:** solo il login (criterio 1). Cambio password al primo accesso e recupero credenziali arrivano dopo.
+* **US-02:** solo il login (criterio 1). Cambio password al primo accesso e recupero credenziali arrivano dopo. Il 14/11 il PO ha deciso di farli subito dopo il login, in due PR separate (cambio password, poi reset via email), da validare con il gruppo.
 * **US-03:** quattro ruoli e isolamento dei dati tra OPT. L'Amministratore Account non ha schermate nell'MVP, perché gli account sono dati di prova.
 * **US-07:** la misura si sceglie dal catalogo precaricato. Non serve US-04 (gestione del catalogo).
 * **US-23:** coda in ordine di arrivo e presa in carico della richiesta più vecchia, che porta lo stato da *Inviata* a *In lavorazione*. L'elenco delle richieste ferme da più giorni (criterio 3) è facoltativo.
