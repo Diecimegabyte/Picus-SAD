@@ -1,10 +1,10 @@
 # API dei moduli
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
+> **Versione 0.2 del 14/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
-**Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. Gli altri moduli hanno ancora solo i contratti. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
+**Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. `providers.api` è implementata da `ProviderQueryServiceImpl`, con erogatori e misure offerte nel database e dati demo precaricati; `requests` usa il filtro per misura sia nella consultazione Banco sia prima di registrare una proposta. `organizations` e `catalog` hanno ancora solo i contratti. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
 
 ## 1. Perché le API in un monolite
 
@@ -62,6 +62,8 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 
 ### 3.4 `providers`
 
+Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. Il contratto resta invariato; dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
+
 Implementazione: livello `application` di `providers` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
@@ -116,7 +118,7 @@ I dati di `identity`, `organizations`, `catalog` e `providers` sono precaricati 
 | Nomi di interfacce, metodi e tipi | **Proposta** del team, da validare |
 | Regole d'uso (§2) | **Fonte** (slide) per le regole 4 e 5, **Proposta** per il resto |
 | Chi usa cosa nell'MVP (§4) | **Proposta**, coerente con la uses view |
-| Implementazioni | Non ancora scritte: arrivano con le storie dell'MVP |
+| Implementazioni | Presenti per `identity`, `requests` e `providers`; `organizations` e `catalog` hanno ancora solo i contratti |
 
 ## 6. Come si modifica un contratto
 

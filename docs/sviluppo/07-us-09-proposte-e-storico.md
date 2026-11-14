@@ -4,7 +4,7 @@
 
 ## Perimetro di questo passo
 
-Estende la base della [PR #67](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/67) con identità del tentativo, storico persistito e risposte vincolate alla proposta aperta. Il Banco registra la risposta ricevuta dal candidato, come previsto nel perimetro MVP. Questo passo non chiude US-09: elenco degli erogatori per misura e integrazione con `providers.api` restano da completare. La risposta diretta del candidato nell'app rimane fuori da questo passo.
+Estende la base della [PR #67](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/67) con identità del tentativo, storico persistito e risposte vincolate alla proposta aperta. Il Banco registra la risposta ricevuta dal candidato, come previsto nel perimetro MVP. Questa guida descrive il primo passo di US-09; il successivo collegamento dell’elenco a `providers.api` è descritto in [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md). L’issue completa resta aperta. La risposta diretta del candidato nell'app rimane fuori da questo passo.
 
 ## Modello e invarianti
 
@@ -60,6 +60,6 @@ La vista OPT e i contratti `requests.api` restano privi di candidati e rifiuti i
 - `ProposalConcurrencyTests`: transazioni distinte per doppia proposta e risposte concorrenti.
 - Test della matrice ruoli, ArchUnit e soglie JaCoCo della base mantenuti, senza esclusioni aggiuntive.
 
-I due candidati dei test sono dati riservati ai test. La demo mantiene per ora l'unico erogatore provvisorio della #67. Il prossimo passo è implementare l'elenco per misura tramite `ProviderQueryService`, con più erogatori precaricati e validazione del candidato per la misura della richiesta. Restano separati ordinamento automatico (US-08a/US-08b), accesso diretto dei candidati e notifiche.
+Nella prima versione di questo passo i due candidati erano dati esclusivi dei test. Con il [passo successivo](08-us-09-erogatori-per-misura.md), demo e test del flusso usano `ProviderQueryService` e tre profili precaricati nel database, con validazione del candidato per la misura della richiesta. Restano separati ordinamento automatico (US-08a/US-08b), accesso diretto dei candidati e notifiche.
 
 Verifica locale del 14/11/2026 con Java 21: `mvn --batch-mode --no-transfer-progress clean verify` superato, **191 test**, zero errori/fallimenti. JaCoCo: **438/463 linee (94,60%)**, **120/140 rami (85,71%)**, senza nuove esclusioni o dipendenze. Nessuna modifica a regole o fixture ArchUnit.
