@@ -35,7 +35,7 @@ class RoleAccessMatrixTests {
     @ParameterizedTest(name = "{0} -> {1}: consentito={2}")
     @MethodSource("matrix")
     void eachRoleCanOpenOnlyItsOwnArea(UserRole role, String path, boolean allowed) throws Exception {
-        mvc.perform(get(path).with(user("utente").roles(role.name())))
+        mvc.perform(get(path).with(user(role == UserRole.OPERATORE_OPT ? "operatore-opt" : "utente").roles(role.name())))
             .andExpect(allowed ? status().isOk() : status().isForbidden());
     }
 

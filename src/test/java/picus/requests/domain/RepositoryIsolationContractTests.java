@@ -7,7 +7,8 @@ import org.junit.jupiter.api.Test;
 /** Impedisce di reintrodurre una lettura OPT priva del parametro di organizzazione (K6). */
 class RepositoryIsolationContractTests {
     @Test void everyReadIsScopedOrExplicitlyReservedForBanco() {
-        var reads=Arrays.stream(ServiceRequestRepository.class.getDeclaredMethods())
+        var reads=java.util.stream.Stream.of(ServiceRequestRepository.class, OutcomeNotificationRepository.class)
+            .flatMap(type -> Arrays.stream(type.getDeclaredMethods()))
             .filter(method -> method.getName().startsWith("find")).toList();
         assertThat(reads).isNotEmpty();
         for(var method:reads) {

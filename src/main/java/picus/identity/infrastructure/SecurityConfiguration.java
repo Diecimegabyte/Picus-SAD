@@ -41,7 +41,8 @@ public class SecurityConfiguration {
                 // Nessun accesso alle richieste finché non esistono proposte indirizzate al candidato.
                 .requestMatchers("/operatore/**").denyAll()
                 .anyRequest().authenticated())
-            .formLogin(form -> form.loginPage("/login").permitAll())
+            .formLogin(form -> form.loginPage("/login")
+                .successHandler(new OptHomeAuthenticationSuccessHandler()).permitAll())
             .logout(Customizer.withDefaults())
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class)
             .build();
