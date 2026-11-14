@@ -2,7 +2,7 @@
 
 > **Versione 0.4 del 14/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline, role-based access control), [US-02 e US-03](../requirements/04-product-backlog.md), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-02](../quality-scenarios/QS-02-gestione-account.md).
 
-> **Revisione del 14 novembre 2026 (v0.4):** con US-02 gli utenti di prova passano dalla memoria al database (entità `UserAccount`, password salvata come hash). Si accede con lo username o con l'email. `IdentityQueryService.currentUser()` senza utente autenticato lancia `AuthenticationCredentialsNotFoundException`. I nomi dei ruoli in codice sono quelli di `UserRole`. Aggiunte la regola della password e il cambio obbligatorio al primo accesso (decisione del PO del 14/11). Proposta, da validare con il gruppo.
+> **Revisione del 14 novembre 2026 (v0.4):** con US-02 gli utenti di prova passano dalla memoria al database (entità `UserAccount`, password salvata come hash). Si accede con lo username o con l'email. `IdentityQueryService.currentUser()` senza utente autenticato lancia `AuthenticationCredentialsNotFoundException`. I nomi dei ruoli in codice sono quelli di `UserRole`. Aggiunte la regola della password, il cambio obbligatorio al primo accesso, il reset via email e una pagina di login nostra (decisioni del PO del 14/11). Proposta, da validare con il gruppo.
 
 > **Revisione del 13 novembre 2026 (v0.3):** Spring Security entra nella base tecnica (decisione del PO del 13/11, da validare con il gruppo). Il filtro per organizzazione è imposto dai repository del dominio (K6, [01-driver-architetturali.md](../architecture/01-driver-architetturali.md) §8). Aggiunte due alternative. Utenti di prova in memoria fino a US-02. Le sigle K*n* sono le decisioni descritte in [01-driver-architetturali.md §8](../architecture/01-driver-architetturali.md).
 
@@ -26,6 +26,13 @@ Gli utenti hanno quattro ruoli: Operatore Banco, Operatore OPT, Operatore pagato
   * la nuova password deve essere diversa dalla precedente. Nessuna scadenza periodica;
   * al massimo 72 byte in UTF-8, perché BCrypt considera solo i primi 72 byte;
   * il confronto con una lista di password comuni (blocklist), previsto da NIST, è rimandato ad AB-14.
+* **Reset della password via email** (US-02, criterio 3, decisioni del PO del 14/11):
+  * dalla pagina di login ("Password dimenticata?") l'utente inserisce email o username. La risposta è sempre la stessa, così non rivela quali account esistono;
+  * il link contiene un token casuale di 32 byte (`SecureRandom`). Nel database si salva solo il suo hash SHA-256. Il link vale **30 minuti e una sola volta**;
+  * il link si costruisce dalla proprietà `picus.base-url`, mai dall'header `Host` della richiesta, per evitare che un attaccante faccia arrivare un link verso un altro sito (*host header injection*);
+  * l'invio usa `spring-boot-starter-mail`. Senza server SMTP configurato (demo locale, AB-04) il link viene scritto nel log dell'applicazione;
+  * **eccezione a K9** (notifiche solo interne alla Web App): l'email si usa **solo** per il recupero delle credenziali, mai per le notifiche di processo, che restano interne.
+* La pagina di login è nostra (`templates/identity/login.html`), perché quella predefinita di Spring Security non permette di aggiungere il link di reset. L'autenticazione resta a Spring Security.
 * Il modulo `identity` possiede utenti, ruoli e credenziali. Gli altri moduli ricevono l'utente corrente tramite `identity.api`, senza leggere la sua tabella.
 * Il canale è HTTPS (vedi la [deployment view](../architecture/05-deployment-view.md)).
 
