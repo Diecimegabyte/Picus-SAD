@@ -7,17 +7,12 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
 
 import jakarta.persistence.EntityManager;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.boot.test.context.TestConfiguration;
-import org.springframework.context.annotation.Bean;
-import org.springframework.context.annotation.Import;
-import org.springframework.context.annotation.Primary;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import picus.requests.application.DemoRequestReferences;
@@ -26,27 +21,14 @@ import picus.requests.domain.*;
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:proposal-history")
 @AutoConfigureMockMvc
 @Transactional
-@Import(ProposalHistoryFlowTests.Candidates.class)
 class ProposalHistoryFlowTests {
     static final UUID ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
-    static final UUID A = DemoRequestReferences.PROVIDER_ID;
+    static final UUID A = UUID.fromString("44444444-4444-4444-4444-444444444444");
     static final UUID B = UUID.fromString("55555555-5555-5555-5555-555555555555");
     @Autowired MockMvc mvc;
     @Autowired ServiceRequestRepository requests;
     @Autowired EntityManager entityManager;
     UUID requestId;
-
-    // Due candidati solo nei dati del test: l'integrazione con providers.api è un passo successivo.
-    @TestConfiguration
-    static class Candidates {
-        @Bean @Primary
-        DemoRequestReferences candidates() {
-            return new DemoRequestReferences() {
-                @Override public List<Option> providers() { return List.of(new Option(A, "Candidato A"), new Option(B, "Candidato B")); }
-                @Override public boolean hasProvider(UUID id) { return A.equals(id) || B.equals(id); }
-            };
-        }
-    }
 
     @BeforeEach void createRequest() {
         var request = new ServiceRequest(ALPHA, DemoRequestReferences.MEASURE_ID, RecipientType.SINGOLO, "Sostegno richiesto");
@@ -91,14 +73,14 @@ class ProposalHistoryFlowTests {
             assertThat(p.getResolvedAt()).isAfterOrEqualTo(p.getProposedAt());
         });
         mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Candidato A")))
-            .andExpect(content().string(containsString("Candidato B")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Centro PICUS")))
+            .andExpect(content().string(containsString("OPT erogatrice demo")))
             .andExpect(content().string(containsString("Rifiutata dal candidato")));
         mvc.perform(get("/opt/requests/" + requestId).with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk()).andExpect(model().attributeDoesNotExist("proposals", "pendingProposal"))
             .andExpect(content().string(containsString("ACCETTATA")))
             .andExpect(content().string(not(containsString("Storico delle proposte"))))
-            .andExpect(content().string(not(containsString("Candidato A"))))
+            .andExpect(content().string(not(containsString("Centro PICUS"))))
             .andExpect(content().string(not(containsString(first.toString()))));
     }
 
@@ -135,7 +117,7 @@ class ProposalHistoryFlowTests {
             .andExpect(content().string(not(containsString("Registra accettazione"))));
         UUID active = propose(A);
         mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Candidato A")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Centro PICUS")))
             .andExpect(content().string(containsString(active.toString())))
             .andExpect(content().string(not(containsString("Registra proposta"))))
             .andExpect(content().string(containsString("Registra accettazione")));
@@ -160,4 +142,35 @@ class ProposalHistoryFlowTests {
         assertThat(reload().getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.ACCEPTED);
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);
     }
+    @Test void candidatesComeFromProviderApiAndUnknownCandidateCannotBeSubmitted() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Centro PICUS")))
+            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            .andExpect(content().string(containsString("Operatore demo del Banco")));
+        mvc.perform(post("/banco/requests/" + requestId + "/propose")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("providerId", UUID.randomUUID().toString()))
+            .andExpect(status().isBadRequest());
+        flushAndClear();
+        assertThat(reload().getProposals()).isEmpty();
+    }
+
+    @Test void knownProviderIsRejectedWhenItDoesNotOfferTheRequestMeasure() throws Exception {
+        var other = new ServiceRequest(ALPHA, UUID.randomUUID(), RecipientType.SINGOLO, "Misura senza erogatori");
+        other.takeCharge();
+        UUID otherId = requests.save(other).getId();
+        flushAndClear();
+        mvc.perform(get("/banco/requests/" + otherId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nessun erogatore disponibile per questa misura.")))
+            .andExpect(content().string(not(containsString("Registra proposta"))));
+        mvc.perform(post("/banco/requests/" + otherId + "/propose")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("providerId", A.toString()))
+            .andExpect(status().isBadRequest());
+        flushAndClear();
+        assertThat(requests.findByIdForBanco(otherId).orElseThrow().getProposals()).isEmpty();
+        assertThat(requests.findByIdForBanco(otherId).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+    }
+
 }

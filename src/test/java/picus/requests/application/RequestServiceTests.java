@@ -15,15 +15,19 @@ import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import picus.identity.api.*;
 import picus.requests.domain.*;
+import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderView;
+import picus.providers.api.ProviderType;
 
 @ExtendWith(MockitoExtension.class)
 class RequestServiceTests {
     @Mock ServiceRequestRepository repository;
     @Mock IdentityQueryService identity;
+    @Mock ProviderQueryService providers;
     RequestService service;
     UUID org = UUID.randomUUID(), userId = UUID.randomUUID(), id = UUID.randomUUID();
 
-    @BeforeEach void setup() { service = new RequestService(repository, identity, new DemoRequestReferences()); }
+    @BeforeEach void setup() { service = new RequestService(repository, identity, new DemoRequestReferences(), providers); }
     void as(UserRole role, UUID organization) { when(identity.currentUser()).thenReturn(new CurrentUser(userId,"utente",role,organization)); }
     ServiceRequest request() { return new ServiceRequest(org,DemoRequestReferences.MEASURE_ID,RecipientType.NUCLEO,"Nota"); }
 
@@ -33,7 +37,7 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.listForOpt()).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.findForOpt(id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(DemoRequestReferences.MEASURE_ID,RecipientType.SINGOLO,"Nota"))).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, providers);
     }
 
     @ParameterizedTest @EnumSource(value=UserRole.class, names="OPERATORE_BANCO", mode=EnumSource.Mode.EXCLUDE)
@@ -42,23 +46,23 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.listForBanco()).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.findForBanco(id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.takeCharge(id)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.proposeToProvider(id,DemoRequestReferences.PROVIDER_ID)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.recordProviderRefusal(id,DemoRequestReferences.PROVIDER_ID)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.recordAcceptance(id,DemoRequestReferences.PROVIDER_ID)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.recordProviderRefusal(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.recordAcceptance(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.rejectRequest(id,"Motivo")).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, providers);
     }
 
     @Test void missingOrganizationFailsClosed() {
         as(UserRole.OPERATORE_OPT,null);
         assertThatThrownBy(() -> service.listForOpt()).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, providers);
     }
 
     @Test void apiCannotSelectAnotherOrganization() {
         as(UserRole.OPERATORE_OPT,org);
         assertThatThrownBy(() -> service.entitiesForOpt(UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository);
+        verifyNoInteractions(repository, providers);
     }
 
     @Test void missingRequestsAreEmptyForOptButNotFoundForBancoMutation() {
@@ -75,9 +79,12 @@ class RequestServiceTests {
     @Test void invalidReferencesAreRejectedBeforeSaving() {
         as(UserRole.OPERATORE_OPT,org);
         assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(UUID.randomUUID(),RecipientType.SINGOLO,"Nota"))).isInstanceOf(IllegalArgumentException.class);
+        verifyNoInteractions(repository, providers);
         as(UserRole.OPERATORE_BANCO,null);
+        when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request()));
         assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(repository);
+        verify(providers).findProvidersOffering(DemoRequestReferences.MEASURE_ID);
+        verify(repository, never()).save(any());
     }
 
     @Test void apiUsesOnlyScopedRepositoryMethods() {
@@ -93,4 +100,20 @@ class RequestServiceTests {
         verify(repository,never()).findAllForBanco();
         verify(repository,never()).findByIdForBanco(any());
     }
+    @Test void proposalMustMatchTheMeasureOfTheLoadedRequest() {
+        as(UserRole.OPERATORE_BANCO,null);
+        var request = request(); request.takeCharge();
+        when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
+        UUID eligible = UUID.randomUUID(), incompatible = UUID.randomUUID();
+        when(providers.findProvidersOffering(request.getMeasureId())).thenReturn(List.of(
+            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo")));
+        assertThatThrownBy(() -> service.proposeToProvider(id,incompatible)).isInstanceOf(IllegalArgumentException.class);
+        assertThat(request.getProposals()).isEmpty();
+        verify(repository,never()).save(any());
+        UUID proposalId = service.proposeToProvider(id,eligible);
+        assertThat(request.getPendingProposalId()).isEqualTo(proposalId);
+        assertThat(request.getProposals().getFirst().getProviderId()).isEqualTo(eligible);
+        verify(repository).save(request);
+    }
+
 }

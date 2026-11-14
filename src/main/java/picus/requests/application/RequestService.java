@@ -14,6 +14,8 @@ import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
+import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderView;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
 
@@ -26,6 +28,7 @@ public class RequestService {
     private final ServiceRequestRepository requests;
     private final IdentityQueryService identity;
     private final DemoRequestReferences references;
+    private final ProviderQueryService providers;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -59,13 +62,14 @@ public class RequestService {
         return requests.findByIdForBanco(id).map(request -> {
             List<ProposalDetails> proposals = request.getProposals().stream()
                 .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
-                    references.providers().stream().filter(option -> option.id().equals(p.getProviderId()))
-                        .map(DemoRequestReferences.Option::label).findFirst().orElse("Erogatore non presente nell'elenco"),
+                    providers.findById(p.getProviderId()).map(ProviderView::displayName)
+                        .orElse("Erogatore non presente nell'elenco"),
                     p.getProposedAt(),
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            return new BancoRequestDetails(details(request), proposals, pending);
+            return new BancoRequestDetails(details(request), proposals, pending,
+                providers.findProvidersOffering(request.getMeasureId()));
         });
     }
 
@@ -76,11 +80,14 @@ public class RequestService {
 
     @Transactional
     public UUID proposeToProvider(UUID id, UUID providerId) {
-        requireRole(UserRole.OPERATORE_BANCO);
-        if (!references.hasProvider(providerId)) {
-            throw new IllegalArgumentException("Selezionare un erogatore disponibile.");
-        }
-        return changeForBanco(id, "PROPOSTA", request -> request.proposeToProvider(providerId));
+        return changeForBanco(id, "PROPOSTA", request -> {
+            boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId()).stream()
+                .anyMatch(provider -> provider.id().equals(providerId));
+            if (!offersMeasure) {
+                throw new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta.");
+            }
+            return request.proposeToProvider(providerId);
+        });
     }
 
     @Transactional

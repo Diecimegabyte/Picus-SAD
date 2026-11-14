@@ -28,10 +28,11 @@
         <button>Prendi in carico</button>
     </form>
     <div th:if="${request.status.name() == 'IN_LAVORAZIONE'}">
-        <form th:if="${pendingProposal == null}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
+        <p th:if="${pendingProposal == null and #lists.isEmpty(providers)}">Nessun erogatore disponibile per questa misura.</p>
+        <form th:if="${pendingProposal == null and not #lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
             <label for="providerId">Erogatore</label>
             <select id="providerId" name="providerId" required>
-                <option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.label}"></option>
+                <option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.displayName + ' — ' + p.municipality}"></option>
             </select>
             <button>Registra proposta</button>
         </form>

@@ -1,11 +1,13 @@
 package picus.requests.application;
 
 import java.util.List;
+import picus.providers.api.ProviderView;
 
 /** Vista Banco separata dalla vista OPT: lo storico non esce dalle consultazioni autorizzate. */
 public record BancoRequestDetails(RequestDetails request, List<ProposalDetails> proposals,
-        ProposalDetails pendingProposal) {
+        ProposalDetails pendingProposal, List<ProviderView> candidates) {
     public BancoRequestDetails {
         proposals = List.copyOf(proposals);
+        candidates = List.copyOf(candidates);
     }
 }
