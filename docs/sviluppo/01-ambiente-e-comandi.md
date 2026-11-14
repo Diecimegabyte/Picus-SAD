@@ -63,11 +63,11 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 
 | Comando | Che cosa fa |
 | --- | --- |
-| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 42 test. |
+| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 56 test. |
 | `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8080/`. Per fermarla: `Ctrl+C` nel terminale. |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
-I 42 test di `mvn verify` sono in nove classi:
+I 56 test di `mvn verify` sono in undici classi:
 
 | Classe | Test | Che cosa controlla |
 | --- | --- | --- |
@@ -79,7 +79,9 @@ I 42 test di `mvn verify` sono in nove classi:
 | `HomeControllerTests` | 2 | Che la pagina iniziale risponda in UTF-8 e che richieda il login |
 | `DatabaseLoginTests` | 8 | Login a database con username o email, password salvata come hash, utenti di prova e due OPT diverse |
 | `CurrentUserServiceTests` | 5 | Utente corrente con ruolo e organizzazione, ed eccezione senza utente autenticato |
-| `UserAccountTests` | 5 | Regole dell'account: niente `@` nello username, organizzazione solo e sempre per gli Operatori OPT, username ed email salvati in minuscolo |
+| `UserAccountTests` | 8 | Regole dell'account: niente `@` nello username, organizzazione solo e sempre per gli Operatori OPT, username ed email salvati in minuscolo, cambio password |
+| `PasswordServiceTests` | 6 | Regola della nuova password: password attuale corretta, da 12 a 64 caratteri, al massimo 72 byte, diversa dalla precedente |
+| `PasswordChangeFlowTests` | 5 | Cambio obbligatorio al primo accesso: rimando a `/account/password`, cambio, nuovo login; gli utenti di prova non sono rimandati |
 
 Per eseguire più classi insieme, separale con una virgola: `mvn -Dtest=ServiceRequestTests,RequestNoteTests test`.
 
@@ -95,7 +97,7 @@ L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizz
 | `operatore-pagato-dal-banco` | `operatore-pagato-dal-banco@picus.example` | `OPERATORE_PAGATO_DAL_BANCO` | nessuna |
 | `amministratore-account` | `amministratore-account@picus.example` | `AMMINISTRATORE_ACCOUNT` | nessuna |
 
-La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Oggi i ruoli non cambiano le pagine visibili: le regole per ruolo arrivano con US-03.
+La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Oggi i ruoli non cambiano le pagine visibili: le regole per ruolo arrivano con US-03.
 
 ### La pagina iniziale
 

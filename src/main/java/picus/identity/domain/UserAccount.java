@@ -46,6 +46,9 @@ public class UserAccount {
 
     private UUID organizationId;
 
+    @Column(nullable = false)
+    private boolean passwordChangeRequired;
+
     /**
      * Crea un account.
      *
@@ -54,8 +57,10 @@ public class UserAccount {
      * @param passwordHash hash della password, mai la password in chiaro
      * @param role ruolo dell'account
      * @param organizationId organizzazione, obbligatoria per gli Operatori OPT e assente per gli altri ruoli
+     * @param passwordChangeRequired {@code true} se al primo accesso l'utente deve cambiare la password
      */
-    public UserAccount(String username, String email, String passwordHash, Role role, UUID organizationId) {
+    public UserAccount(String username, String email, String passwordHash, Role role, UUID organizationId,
+            boolean passwordChangeRequired) {
         if (username == null || username.isBlank() || username.contains("@")) {
             throw new IllegalArgumentException("Lo username è obbligatorio e non può contenere '@'");
         }
@@ -76,5 +81,19 @@ public class UserAccount {
         this.passwordHash = passwordHash;
         this.role = role;
         this.organizationId = organizationId;
+        this.passwordChangeRequired = passwordChangeRequired;
+    }
+
+    /**
+     * Sostituisce l'hash della password e toglie l'obbligo di cambiarla.
+     *
+     * @param newPasswordHash hash della nuova password, mai la password in chiaro
+     */
+    public void changePassword(String newPasswordHash) {
+        if (newPasswordHash == null || newPasswordHash.isBlank()) {
+            throw new IllegalArgumentException("L'hash della nuova password è obbligatorio");
+        }
+        this.passwordHash = newPasswordHash;
+        this.passwordChangeRequired = false;
     }
 }

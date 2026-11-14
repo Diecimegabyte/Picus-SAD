@@ -8,6 +8,7 @@ import org.springframework.security.config.annotation.web.configuration.EnableWe
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.intercept.AuthorizationFilter;
 
 /**
  * Configurazione di Spring Security della base tecnica. Approccio di autenticazione e autorizzazione
@@ -17,6 +18,7 @@ import org.springframework.security.web.SecurityFilterChain;
  * sono nel database e vengono caricati da {@link DatabaseUserDetailsService}. Gli account demo sono
  * creati da {@link DemoUsersInitializer}, con la password della proprietà
  * {@code picus.security.demo-password}. Le regole per ruolo arrivano con US-03.
+ * Chi deve ancora cambiare la password al primo accesso viene reindirizzato a {@code /account/password}.
  */
 @Configuration
 @EnableWebSecurity
@@ -29,6 +31,7 @@ public class SecurityConfiguration {
             .authorizeHttpRequests(authorize -> authorize.anyRequest().authenticated())
             .formLogin(Customizer.withDefaults())
             .logout(Customizer.withDefaults())
+            .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class)
             .build();
     }
 

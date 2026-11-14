@@ -45,7 +45,7 @@ class CurrentUserServiceTests {
     void authenticatedOperatoreOptHasRoleAndOrganization() {
         authenticateAs("operatore-opt");
         when(userAccounts.findByUsernameOrEmail("operatore-opt")).thenReturn(Optional.of(
-            new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION)));
+            new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION, false)));
 
         CurrentUser user = service.currentUser();
 
@@ -58,7 +58,7 @@ class CurrentUserServiceTests {
     void authenticatedOperatoreBancoHasNoOrganization() {
         authenticateAs("operatore-banco");
         when(userAccounts.findByUsernameOrEmail("operatore-banco")).thenReturn(Optional.of(
-            new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null)));
+            new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
 
         CurrentUser user = service.currentUser();
 

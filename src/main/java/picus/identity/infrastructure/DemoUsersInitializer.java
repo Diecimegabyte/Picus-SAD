@@ -49,6 +49,9 @@ class DemoUsersInitializer implements ApplicationRunner {
         createIfMissing("amministratore-account", Role.AMMINISTRATORE_ACCOUNT, null);
     }
 
+    /**
+     * Gli account demo partono senza obbligo di cambio password: il database in memoria si ricrea a ogni avvio.
+     */
     private void createIfMissing(String username, Role role, UUID organizationId) {
         if (userAccounts.existsByUsername(username)) {
             return;
@@ -58,6 +61,7 @@ class DemoUsersInitializer implements ApplicationRunner {
             username + "@picus.example",
             passwordEncoder.encode(demoPassword),
             role,
-            organizationId));
+            organizationId,
+            false));
     }
 }

@@ -1,6 +1,10 @@
 package picus.identity.infrastructure;
 
+import java.util.ArrayList;
+import java.util.List;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.core.GrantedAuthority;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.userdetails.User;
 import org.springframework.security.core.userdetails.UserDetails;
 import org.springframework.security.core.userdetails.UserDetailsService;
@@ -32,9 +36,14 @@ class DatabaseUserDetailsService implements UserDetailsService {
     public UserDetails loadUserByUsername(String usernameOrEmail) throws UsernameNotFoundException {
         UserAccount account = userAccounts.findByUsernameOrEmail(usernameOrEmail)
             .orElseThrow(() -> new UsernameNotFoundException("Credenziali non valide"));
+        List<GrantedAuthority> authorities = new ArrayList<>();
+        authorities.add(new SimpleGrantedAuthority("ROLE_" + account.getRole().name()));
+        if (account.isPasswordChangeRequired()) {
+            authorities.add(new SimpleGrantedAuthority(PasswordChangeRequiredFilter.AUTHORITY));
+        }
         return User.withUsername(account.getUsername())
             .password(account.getPasswordHash())
-            .roles(account.getRole().name())
+            .authorities(authorities)
             .build();
     }
 }
