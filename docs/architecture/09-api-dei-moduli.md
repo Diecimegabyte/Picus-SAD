@@ -4,7 +4,7 @@
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
-**Stato di implementazione: oggi esistono solo i contratti** (interfacce, record ed enum nel package `api` di ciascun modulo). Non c'è alcuna implementazione, nessun bean Spring e nessun dato di prova. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
+**Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. Gli altri moduli hanno ancora solo i contratti. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
 
 ## 1. Perché le API in un monolite
 

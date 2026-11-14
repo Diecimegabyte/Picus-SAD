@@ -14,6 +14,23 @@ Proposta del 14/11/2026, da validare con il gruppo. Ogni riga è verificata per 
 
 Le aree iniziali non implementano la gestione degli account (US-01), il reporting o le proposte agli operatori. Le rotte non implementate non diventano funzionalità disponibili per il solo fatto di avere una regola di accesso.
 
-La protezione per ruolo non basta all'isolamento tra OPT: le letture dei dati delle richieste devono usare l'organizzazione dell'utente autenticato e repository con `organizationId` obbligatorio (K6, ADR-005). La prova HTTP con due OPT entra nella PR separata delle richieste. AB-01 resta aperta fino a quella verifica e alla validazione della matrice da parte del gruppo.
+La protezione per ruolo non basta all'isolamento tra OPT: le letture dei dati delle richieste devono usare l'organizzazione dell'utente autenticato e repository con `organizationId` obbligatorio (K6, ADR-005). La prova HTTP con due OPT è in `RequestFlowTests`: un utente Alpha riceve 404 per una pratica Beta, con la stessa risposta di una pratica inesistente e senza il contenuto riservato. La prova è ripetuta nel verso Beta → Alpha; un parametro `organizationId` non può alterare il filtro. `RequestServiceTests` verifica anche il rifiuto prima di accedere ai repository quando manca il ruolo o l'organizzazione. AB-01 ha ora una verifica tecnica; la matrice resta una proposta da validare con il gruppo.
+
+## Funzioni sui dati delle richieste
+
+Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Spring Security e database H2 reali. CSRF è verificato separatamente sulle scritture.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco, form e dettaglio OPT (`GET /opt/requests`, `/new`, `/{id}`) | Solo propria organizzazione | No | No | No |
+| Invio (`POST /opt/requests`) | Organizzazione ricavata dall'utente | No | No | No |
+| Elenco e dettaglio globali (`GET /banco/requests`, `/{id}`) | No | Sì | No | No |
+| Presa in carico (`POST /banco/requests/{id}/take-charge`) | No | Sì, da Inviata | No | No |
+| Proposta (`POST /banco/requests/{id}/propose`) | No | Sì, una aperta per volta | No | No |
+| Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, candidato corrente | No | No |
+| Registrazione accettazione (`POST /banco/requests/{id}/accept`) | No | Sì, candidato corrente | No | No |
+| Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, con motivazione | No | No |
+
+La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.
 
 Gli account demo, BCrypt, CSRF, gli header di sicurezza e il cambio/reset password approvati in US-02 sono riusati da main. Nessun blocco dopo tentativi, scadenza periodica delle password, rate limit o durata di conservazione dell'audit viene introdotto.
