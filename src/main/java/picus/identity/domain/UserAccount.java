@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -17,7 +18,8 @@ import lombok.NoArgsConstructor;
  *
  * <p>Si accede con lo username o con l'email. La password è salvata solo come hash (ADR-005). Gli
  * Operatori OPT hanno sempre un'organizzazione; gli utenti del Banco non ne hanno, come dice
- * {@code CurrentUser} in {@code identity.api}. Non contiene dati anagrafici.
+ * {@code CurrentUser} in {@code identity.api}. Non contiene dati anagrafici. Username ed email sono
+ * salvati in minuscolo, così l'unicità nel database vale anche ignorando maiuscole e minuscole.
  */
 @Entity
 @Table(name = "user_accounts")
@@ -69,8 +71,8 @@ public class UserAccount {
         if ((role == Role.OPERATORE_OPT) != (organizationId != null)) {
             throw new IllegalArgumentException("Solo gli Operatori OPT hanno un'organizzazione, ed è obbligatoria");
         }
-        this.username = username;
-        this.email = email;
+        this.username = username.toLowerCase(Locale.ROOT);
+        this.email = email.toLowerCase(Locale.ROOT);
         this.passwordHash = passwordHash;
         this.role = role;
         this.organizationId = organizationId;

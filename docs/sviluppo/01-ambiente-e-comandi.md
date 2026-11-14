@@ -63,11 +63,11 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 
 | Comando | Che cosa fa |
 | --- | --- |
-| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 41 test. |
+| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 42 test. |
 | `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8080/`. Per fermarla: `Ctrl+C` nel terminale. |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
-I 41 test di `mvn verify` sono in nove classi:
+I 42 test di `mvn verify` sono in nove classi:
 
 | Classe | Test | Che cosa controlla |
 | --- | --- | --- |
@@ -79,7 +79,7 @@ I 41 test di `mvn verify` sono in nove classi:
 | `HomeControllerTests` | 2 | Che la pagina iniziale risponda in UTF-8 e che richieda il login |
 | `DatabaseLoginTests` | 8 | Login a database con username o email, password salvata come hash, utenti di prova e due OPT diverse |
 | `CurrentUserServiceTests` | 5 | Utente corrente con ruolo e organizzazione, ed eccezione senza utente autenticato |
-| `UserAccountTests` | 4 | Regole dell'account: niente `@` nello username, organizzazione solo e sempre per gli Operatori OPT |
+| `UserAccountTests` | 5 | Regole dell'account: niente `@` nello username, organizzazione solo e sempre per gli Operatori OPT, username ed email salvati in minuscolo |
 
 Per eseguire più classi insieme, separale con una virgola: `mvn -Dtest=ServiceRequestTests,RequestNoteTests test`.
 
