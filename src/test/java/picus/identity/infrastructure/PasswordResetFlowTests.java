@@ -4,6 +4,7 @@ import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -84,6 +85,33 @@ class PasswordResetFlowTests {
             .andExpect(status().isOk())
             .andExpect(view().name("identity/password-reset"))
             .andExpect(content().string(containsString(UNKNOWN_MESSAGE)));
+    }
+
+    @Test
+    void newerResetLinkInvalidatesOlderLink() throws Exception {
+        mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", EMAIL))
+            .andExpect(status().isOk());
+        mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", EMAIL))
+            .andExpect(status().isOk());
+
+        ArgumentCaptor<String> linkCaptor = ArgumentCaptor.forClass(String.class);
+        verify(resetLinkSender, times(2)).send(eq(EMAIL), linkCaptor.capture());
+        String firstToken = linkCaptor.getAllValues().get(0).substring(LINK_PREFIX.length());
+        String secondToken = linkCaptor.getAllValues().get(1).substring(LINK_PREFIX.length());
+
+        mockMvc.perform(post("/password-reset").with(csrf())
+                .param("token", firstToken)
+                .param("newPassword", NEW_PASSWORD)
+                .param("confirmPassword", NEW_PASSWORD))
+            .andExpect(status().isOk())
+            .andExpect(view().name("identity/password-reset"))
+            .andExpect(content().string(containsString(UNKNOWN_MESSAGE)));
+
+        mockMvc.perform(post("/password-reset").with(csrf())
+                .param("token", secondToken)
+                .param("newPassword", NEW_PASSWORD)
+                .param("confirmPassword", NEW_PASSWORD))
+            .andExpect(redirectedUrl("/login?reset"));
     }
 
     @Test

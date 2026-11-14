@@ -28,7 +28,7 @@ Gli utenti hanno quattro ruoli: Operatore Banco, Operatore OPT, Operatore pagato
   * il confronto con una lista di password comuni (blocklist), previsto da NIST, è rimandato ad AB-14.
 * **Reset della password via email** (US-02, criterio 3, decisioni del PO del 14/11):
   * dalla pagina di login ("Password dimenticata?") l'utente inserisce email o username. La risposta è sempre la stessa, così non rivela quali account esistono;
-  * il link contiene un token casuale di 32 byte (`SecureRandom`). Nel database si salva solo il suo hash SHA-256. Il link vale **30 minuti e una sola volta**;
+  * il link contiene un token casuale di 32 byte (`SecureRandom`). Nel database si salva solo il suo hash SHA-256. Il link vale **30 minuti e una sola volta**. Un nuovo link annulla quelli precedenti dello stesso account, e un reset riuscito li annulla tutti;
   * il link si costruisce dalla proprietà `picus.base-url`, mai dall'header `Host` della richiesta, per evitare che un attaccante faccia arrivare un link verso un altro sito (*host header injection*);
   * l'invio usa `spring-boot-starter-mail`. Senza server SMTP configurato (demo locale, AB-04) il link viene scritto nel log dell'applicazione;
   * **eccezione a K9** (notifiche solo interne alla Web App): l'email si usa **solo** per il recupero delle credenziali, mai per le notifiche di processo, che restano interne.

@@ -14,6 +14,7 @@ import static org.mockito.Mockito.when;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -107,6 +108,30 @@ class PasswordResetServiceTests {
         assertThat(account.isPasswordChangeRequired()).isFalse();
         assertThat(token.isUsed()).isTrue();
         verify(tokens, times(2)).save(token);
+    }
+
+    @Test
+    void newResetLinkInvalidatesOlderUnusedLink() {
+        PasswordResetToken older = new PasswordResetToken("hash-vecchio", ACCOUNT_ID, Instant.now().plusSeconds(600));
+        when(userAccounts.findByUsernameOrEmail("banco@example.org")).thenReturn(Optional.of(account));
+        when(tokens.findByUserAccountIdAndUsedFalse(ACCOUNT_ID)).thenReturn(List.of(older));
+
+        service.requestReset("banco@example.org");
+
+        assertThat(older.isUsableAt(Instant.now())).isFalse();
+    }
+
+    @Test
+    void successfulResetInvalidatesOtherUnusedLinks() {
+        PasswordResetToken current = requestAndCaptureToken();
+        PasswordResetToken other = new PasswordResetToken("hash-altro", ACCOUNT_ID, Instant.now().plusSeconds(600));
+        when(userAccounts.findById(ACCOUNT_ID)).thenReturn(Optional.of(account));
+        when(tokens.findByUserAccountIdAndUsedFalse(ACCOUNT_ID)).thenReturn(List.of(other));
+
+        service.resetPassword(rawTokenFromLink(), "nuova-password-lunga");
+
+        assertThat(current.isUsed()).isTrue();
+        assertThat(other.isUsableAt(Instant.now())).isFalse();
     }
 
     @Test

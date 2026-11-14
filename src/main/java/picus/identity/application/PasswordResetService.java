@@ -8,6 +8,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.Base64;
 import java.util.HexFormat;
+import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -20,7 +21,8 @@ import picus.identity.domain.UserAccountRepository;
 /**
  * Reset della password dimenticata tramite link via email (US-02, Fase C).
  *
- * <p>Il link vale 30 minuti e una sola volta. Il token è casuale e nel database c'è solo il suo hash
+ * <p>Il link vale 30 minuti e una sola volta. Un nuovo link annulla i precedenti, e un reset riuscito annulla
+ * tutti i link dell'account. Il token è casuale e nel database c'è solo il suo hash
  * SHA-256. La richiesta non rivela se l'email esiste. Il link usa {@code picus.base-url}, mai l'header Host.
  */
 @Service
@@ -62,6 +64,7 @@ public class PasswordResetService {
         byte[] bytes = new byte[32];
         random.nextBytes(bytes);
         String rawToken = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        invalidateUnusedTokens(account.getId());
         tokens.save(new PasswordResetToken(sha256Hex(rawToken), account.getId(), Instant.now().plus(TOKEN_VALIDITY)));
         resetLinkSender.send(account.getEmail(), baseUrl + "/password-reset?token=" + rawToken);
     }
@@ -81,8 +84,17 @@ public class PasswordResetService {
         UserAccount account = userAccounts.findById(token.getUserAccountId())
             .orElseThrow(() -> new IllegalArgumentException("Il link non è valido o è scaduto. Chiedine uno nuovo."));
         passwordService.applyNewPassword(account, newPassword);
+        invalidateUnusedTokens(account.getId());
         token.markUsed();
         tokens.save(token);
+    }
+
+    /** Segna come usati tutti i link ancora non usati dell'account. */
+    private void invalidateUnusedTokens(UUID userAccountId) {
+        for (PasswordResetToken unused : tokens.findByUserAccountIdAndUsedFalse(userAccountId)) {
+            unused.markUsed();
+            tokens.save(unused);
+        }
     }
 
     private static String sha256Hex(String value) {

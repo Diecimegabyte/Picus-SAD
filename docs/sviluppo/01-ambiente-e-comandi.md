@@ -63,11 +63,11 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 
 | Comando | Che cosa fa |
 | --- | --- |
-| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 71 test. |
+| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 74 test. |
 | `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8080/`. Per fermarla: `Ctrl+C` nel terminale. |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
-I 71 test di `mvn verify` sono in quindici classi:
+I 74 test di `mvn verify` sono in quindici classi:
 
 | Classe | Test | Che cosa controlla |
 | --- | --- | --- |
@@ -83,9 +83,9 @@ I 71 test di `mvn verify` sono in quindici classi:
 | `PasswordServiceTests` | 6 | Regola della nuova password: password attuale corretta, da 12 a 64 caratteri, al massimo 72 byte, diversa dalla precedente |
 | `PasswordChangeFlowTests` | 5 | Cambio obbligatorio al primo accesso: rimando a `/account/password`, cambio, nuovo login; gli utenti di prova non sono rimandati |
 | `PasswordResetTokenTests` | 3 | Il link di reset vale fino alla scadenza e una sola volta |
-| `PasswordResetServiceTests` | 6 | Richiesta di reset (nessun segnale se l'account non esiste), link con token salvato come hash, scadenza, uso singolo |
+| `PasswordResetServiceTests` | 8 | Richiesta di reset (nessun segnale se l'account non esiste), link con token salvato come hash, scadenza, uso singolo, un nuovo link annulla i precedenti |
 | `MailResetLinkSenderTests` | 2 | Invio dell'email se c'è un server SMTP, altrimenti link nel log |
-| `PasswordResetFlowTests` | 4 | Reset completo dalla pagina di login: richiesta, link, nuova password, nuovo login, link non riutilizzabile |
+| `PasswordResetFlowTests` | 5 | Reset completo dalla pagina di login: richiesta, link, nuova password, nuovo login, link non riutilizzabile |
 
 Per eseguire più classi insieme, separale con una virgola: `mvn -Dtest=ServiceRequestTests,RequestNoteTests test`.
 
