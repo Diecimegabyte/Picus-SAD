@@ -2,6 +2,8 @@
 
 > **Versione 0.3 del 13/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decisioni e lavoro architetturale aperto), [06-open-questions-log.md](../requirements/06-open-questions-log.md), [01-driver-architetturali.md](01-driver-architetturali.md), [03-module-view.md](03-module-view.md).
 
+> **Revisione del 14 novembre 2026:** AB-01 aggiornata dopo US-02 (utenti a database, due OPT). Aggiunta AB-14 (blocklist delle password, rimandata).
+
 > **Revisione del 13 novembre 2026 (v0.3):** AB-01 precisata con l'isolamento nei repository (K6); AB-03 chiusa (notifiche solo interne, K9); AB-04 con baseline demo locale (K7); AB-08 con la proposta `ddl-auto` poi Flyway (K5). Decisioni del PO del 13/11, da validare con il gruppo. Dettagli in [01-driver-architetturali.md](01-driver-architetturali.md) §8. Le sigle K*n* sono le decisioni descritte in [01-driver-architetturali.md §8](01-driver-architetturali.md).
 
 L'architecture backlog raccoglie i rischi non risolti e le decisioni da prendere nelle iterazioni successive. Le cinque voci "Open architecture work" sono dalle slide (**Fonte**). Priorità, collegamenti e ipotesi sono una **Proposta**. Una voce si chiude con una ADR o con una decisione registrata qui.
@@ -28,6 +30,7 @@ L'architecture backlog raccoglie i rischi non risolti e le decisioni da prendere
 | AB-11 | Effetto di C7 e C8 sul modello | Se il committente conferma appuntamenti o altri stati, cambiano `ServiceRequest` e `RequestStatus` | C7, C8, OQ-17, OQ-19 |
 | AB-12 | Transizioni di stato e scelte intermedie | Dove si registrano le proposte e i rifiuti intermedi dei candidati (non visibili all'OPT) | US-09, OQ-11 |
 | AB-13 | Moduli rimandati | Quando e come entrano comunicazioni e notifiche, reporting; appuntamenti solo se C7 lo richiede | [03-module-view.md](03-module-view.md) |
+| AB-14 | Blocklist delle password comuni | NIST SP 800-63B-4 (§3.1.1.2) chiede di rifiutare le password più comuni o compromesse. Rimandata dal PO il 14/11: con almeno 12 caratteri le password più comuni restano fuori quasi tutte. Va decisa la fonte della lista (piccola, come suggerisce NIST) | [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), US-02, QS-02 |
 
 ## 3. Rischi del monolite modulare
 

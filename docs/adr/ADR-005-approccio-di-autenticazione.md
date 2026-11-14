@@ -2,7 +2,7 @@
 
 > **Versione 0.4 del 14/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline, role-based access control), [US-02 e US-03](../requirements/04-product-backlog.md), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-02](../quality-scenarios/QS-02-gestione-account.md).
 
-> **Revisione del 14 novembre 2026 (v0.4):** con US-02 gli utenti di prova passano dalla memoria al database (entità `UserAccount`, password salvata come hash). Si accede con lo username o con l'email. `IdentityQueryService.currentUser()` senza utente autenticato lancia `AuthenticationCredentialsNotFoundException`. I nomi dei ruoli in codice sono quelli di `UserRole`. Proposta, da validare con il gruppo.
+> **Revisione del 14 novembre 2026 (v0.4):** con US-02 gli utenti di prova passano dalla memoria al database (entità `UserAccount`, password salvata come hash). Si accede con lo username o con l'email. `IdentityQueryService.currentUser()` senza utente autenticato lancia `AuthenticationCredentialsNotFoundException`. I nomi dei ruoli in codice sono quelli di `UserRole`. Aggiunte la regola della password e il cambio obbligatorio al primo accesso (decisione del PO del 14/11). Proposta, da validare con il gruppo.
 
 > **Revisione del 13 novembre 2026 (v0.3):** Spring Security entra nella base tecnica (decisione del PO del 13/11, da validare con il gruppo). Il filtro per organizzazione è imposto dai repository del dominio (K6, [01-driver-architetturali.md](../architecture/01-driver-architetturali.md) §8). Aggiunte due alternative. Utenti di prova in memoria fino a US-02. Le sigle K*n* sono le decisioni descritte in [01-driver-architetturali.md §8](../architecture/01-driver-architetturali.md).
 
@@ -19,6 +19,13 @@ Gli utenti hanno quattro ruoli: Operatore Banco, Operatore OPT, Operatore pagato
 * Il filtro per organizzazione è imposto per costruzione dalle interfacce di repository del dominio (decisione del PO del 13/11, da validare con il gruppo). Per i dati delle OPT i repository espongono solo metodi che ricevono `organizationId` (ad esempio `findByIdAndOrganizationId`). I metodi per gli operatori del Banco sono separati, hanno nomi espliciti e sono protetti per ruolo.
 * Il livello `application` ricava l'organizzazione dall'utente autenticato fornito da `identity.api`, perché il solo controllo per ruolo non impedisce a un'OPT di leggere le pratiche di un'altra.
 * Gli account sono nel database, con la password salvata come hash (US-02). Per la demo locale `DemoUsersInitializer` crea un utente per ruolo più una seconda OPT, con la password in configurazione e senza profilo Spring.
+* **Cambio password al primo accesso** (US-02, criterio 2): un account nuovo ha l'obbligo di cambiare la password. Finché non lo fa, ogni pagina rimanda a `/account/password`. Dopo il cambio si rientra con la nuova password. Gli utenti di prova partono senza obbligo, perché il database in memoria si ricrea a ogni avvio.
+* **Regola della password** (decisione del PO del 14/11): si seguono le indicazioni di NIST SP 800-63B-4, §3.1.1.2 (password verifiers), con **una deviazione dichiarata sulla lunghezza minima**:
+  * da 12 a 64 caratteri, contati come code point Unicode. NIST chiede almeno 15 caratteri per le password usate come unico fattore, come in PICUS: scegliamo 12 per comodità degli operatori, accettando una protezione minore;
+  * nessuna regola di composizione (maiuscole, numeri, simboli obbligatori), come chiede NIST;
+  * la nuova password deve essere diversa dalla precedente. Nessuna scadenza periodica;
+  * al massimo 72 byte in UTF-8, perché BCrypt considera solo i primi 72 byte;
+  * il confronto con una lista di password comuni (blocklist), previsto da NIST, è rimandato ad AB-14.
 * Il modulo `identity` possiede utenti, ruoli e credenziali. Gli altri moduli ricevono l'utente corrente tramite `identity.api`, senza leggere la sua tabella.
 * Il canale è HTTPS (vedi la [deployment view](../architecture/05-deployment-view.md)).
 
@@ -26,6 +33,8 @@ Gli utenti hanno quattro ruoli: Operatore Banco, Operatore OPT, Operatore pagato
 
 | Alternativa | Perché non è stata scelta |
 | --- | --- |
+| Lunghezza minima di 15 caratteri, come NIST SP 800-63B-4 | Scartata dal PO il 14/11: 12 caratteri sono più comodi per gli operatori. Da rivalutare se si introduce un secondo fattore o se il committente chiede la piena conformità |
+| Regole di composizione (maiuscola, numero, simbolo) | NIST SP 800-63B-4 le sconsiglia: rendono le password più difficili da ricordare senza aumentare davvero la sicurezza |
 | Autenticazione costruita a mano | Rischio di errori di sicurezza e lavoro inutile. Spring Security è nella baseline |
 | Provider di identità esterno (OAuth2, SPID) | Il committente non lo chiede per gli utenti. Per ora non ci sono utenti esterni da federare. Da rivalutare se emergono requisiti (il portale ministeriale usa probabilmente SPID, ma è un sistema esterno, OQ-15) |
 | Solo controllo per ruolo, senza filtro per organizzazione | Non soddisfa QS-01 |
