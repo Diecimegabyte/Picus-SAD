@@ -1,6 +1,6 @@
 # Burndown Sprint S2
 
-> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 13 novembre 2026 · unità: story point
+> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 14 novembre 2026 · unità: story point
 
 ![Burndown Sprint S2](burndown-S2.png)
 
@@ -22,7 +22,7 @@
 | 11/11 | 72 | 44.31 |
 | 12/11 | 72 | 38.77 |
 | 13/11 | 67 | 33.23 |
-| 14/11 | - | 27.69 |
+| 14/11 | 67 | 27.69 |
 | 15/11 | - | 22.15 |
 | 16/11 | - | 16.62 |
 | 17/11 | - | 11.08 |
