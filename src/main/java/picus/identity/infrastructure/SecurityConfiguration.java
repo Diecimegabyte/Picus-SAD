@@ -18,7 +18,7 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
  * {@code /password-reset} sono pubbliche, così chi ha dimenticato la password può reimpostarla. Gli utenti
  * sono nel database e vengono caricati da {@link DatabaseUserDetailsService}. Gli account demo sono
  * creati da {@link DemoUsersInitializer}, con la password della proprietà
- * {@code picus.security.demo-password}. Le regole per ruolo arrivano con US-03.
+ * {@code picus.security.demo-password}. Le aree operative sono protette per ruolo (US-03).
  * Chi deve ancora cambiare la password al primo accesso viene reindirizzato a {@code /account/password}.
  */
 @Configuration
@@ -27,13 +27,19 @@ public class SecurityConfiguration {
 
     /**
      * Login obbligatorio su ogni richiesta, con la pagina di accesso di PICUS. Le pagine di login e di
-     * reset della password sono pubbliche. Le regole per ruolo arrivano con US-03 (ADR-005).
+     * reset della password sono pubbliche. Le aree operative seguono la matrice ruolo-funzione (ADR-005, US-03).
      */
     @Bean
     SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         return http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
+                .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
+                .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
+                .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
+                .requestMatchers("/operatore").hasRole("OPERATORE_PAGATO_DAL_BANCO")
+                // Nessun accesso alle richieste finché non esistono proposte indirizzate al candidato.
+                .requestMatchers("/operatore/**").denyAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login").permitAll())
             .logout(Customizer.withDefaults())
