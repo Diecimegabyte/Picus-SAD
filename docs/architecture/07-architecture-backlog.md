@@ -24,7 +24,7 @@ L'architecture backlog raccoglie i rischi non risolti e le decisioni da prendere
 | --- | --- | --- | --- |
 | AB-06 | DBMS specifico | **Chiusa l'11/11** (Proposta, decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) fissa H2 in memoria per sviluppo e test e PostgreSQL per la produzione | QS-07, AB-04 |
 | AB-07 | Verifica automatica delle dependency rules | **In corso** (issue #44): i test ArchUnit entrano nella base tecnica. Le cinque regole non sono verificate dal compilatore | [03-module-view.md](03-module-view.md) |
-| AB-08 | Gestione di schema e dati di prova | Come si crea lo schema e come si caricano account, catalogo ed erogatori di prova. Proposta (13/11, da validare, K5): `ddl-auto` fino al primo deploy reale, poi Flyway con baseline, da decidere nell'attività S2-11 (issue #40) | MVP, US-04, US-05 |
+| AB-08 | Gestione di schema e dati di prova | **Decisione proposta esplicitata in S2-11/#40, da validare:** [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) descrive proprietà logica delle tabelle, create-drop/seed demo e passaggio a migrazioni Flyway al primo deploy reale (K5). Restano da eseguire inventario della versione, confronto di eventuali dati esistenti, migrazioni e prove PostgreSQL/backup/ripristino; la scelta documentata non chiude l’attivazione | MVP, US-04, US-05 |
 | AB-09 | Formato dell'identificativo di pratica | L'UUID basta tecnicamente, ma per l'OPT e il Banco può servire un codice leggibile (US-07 criterio 3) | US-07 |
 | AB-10 | Canale di risposta degli operatori di tipo 3 | Senza account (OQ-01): risposta registrata dal Banco, come ipotesi di lavoro | US-09, OQ-01 |
 | AB-11 | Effetto di C7 e C8 sul modello | Se il committente conferma appuntamenti o altri stati, cambiano `ServiceRequest` e `RequestStatus` | C7, C8, OQ-17, OQ-19 |
@@ -46,3 +46,12 @@ Dalle slide (**Fonte**) i rischi sono quattro. Le mitigazioni sono una **Propost
 ## 4. Come si usa
 
 Ogni voce ha uno stato (Aperta, In corso, Chiusa) e si rivede a ogni Backlog Refinement. Quando una voce diventa una decisione, si scrive una ADR in [../adr/](../adr/README.md) e la voce si chiude con il rimando.
+
+## 5. Decisioni proposte per S2-11 (15/11/2026)
+
+[ADR-004](../adr/ADR-004-strategia-di-persistenza.md) completa la proposta su persistenza e migrazioni; [ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md) tratta comunicazione tra moduli, canali interni/esterni, import/export e futura prova di lettura. La [scheda S2-11](10-persistenza-comunicazione-e-dati.md) registra dati, OQ, quattro deliverable e matrice delle verifiche. Le decisioni restano Proposte e le evidenze di #43/#45 ancora richieste dall'issue non sono dichiarate raccolte automaticamente.
+
+- **AB-02:** log di sicurezza e ricevute di lettura sono distinti. Il registro US-14 è un modello futuro, con contenuto/versione/destinatario/attore/data e conferme non modificabili dagli utenti; non viene implementato o dichiarato immutabile contro un amministratore del database.
+- **AB-03:** K9 resta la proposta di canale interno. L'eccezione SMTP per il reset è in ADR-005; non abilita email di processo. La notifica di esito della #71 e la prova US-14/QS-09 restano separate.
+- **AB-04/AB-08:** la demo H2 non fornisce durabilità dopo riavvio. Prima dei dati reali servono configurazione esterna, gestione seed, migrazioni e prove di ripristino; nessuna dipendenza Flyway viene aggiunta da questa decisione documentale.
+- **AB-13:** comunicazioni generali e reporting restano rimandati; i modelli futuri di ADR-007 non attivano un sesto modulo o nuove API. Dati delle schede solo a proprietario/Banco (QS-04); conservazione ancora in OQ-16.
