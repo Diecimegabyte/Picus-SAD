@@ -37,3 +37,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 ## Regole del progetto
 
 Il flusso di lavoro (branch, PR, Definition of Done) è in [CONTRIBUTING.md](../../CONTRIBUTING.md). Se una guida cambia perché cambia il codice, aggiorna la guida nella stessa PR.
+
+## Verifica opzionale della persistenza
+
+Lo [spike S2-14](../architecture/11-spike-persistenza.md) descrive confronto, comando, risultati reali H2/PostgreSQL e limiti. Il profilo Maven `persistence-spike` è separato dall'avvio ordinario H2 e non richiede un profilo Spring.
