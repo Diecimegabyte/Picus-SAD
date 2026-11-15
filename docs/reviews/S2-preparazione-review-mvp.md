@@ -11,10 +11,10 @@ Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo ma
 | US-02, accesso | Baseline a database già su main; riuso di BCrypt, CSRF e sicurezza esistente | Verificare account e avvio nella demo pulita |
 | US-03, isolamento | PR #66/#67, matrice dei ruoli e HTTP tra due OPT | Review della matrice e integrazione |
 | US-07, invio | Pratica con organizzazione corrente, misura demo e persistenza | Review e criteri completi della storia |
-| US-23, lavorazione | Elenco ordinato e presa in carico | FIFO non imposto dal caso d'uso; non dichiarare chiusa la storia |
+| US-23, lavorazione | Elenco ordinato e presa in carico | Presa FIFO ora implementata e provata sui due database; restano review, integrazione e criterio facoltativo sulle pratiche ferme |
 | US-09, proposte | PR #68/#69: UUID e storico, A rifiuta → B accetta, erogatori per misura, risposte obsolete respinte | Validazione del perimetro MVP rispetto ai criteri completi; risposte registrate dal Banco |
 | US-11, esito | Notifica interna atomica, area OPT, nuove/vista per account, isolamento | Review di ADR-006, canale K9, stati e ipotesi OQ-11 |
-| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Demo manuale, limite FIFO e integrazione su main |
+| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Demo manuale, review delle prove FIFO e integrazione su main |
 
 Non presentare il codice delle PR dipendenti come già rilasciato su `main`. La sequenza di review/integrazione è #66 → #67 → #68 → #69 → ramo US-11; #65/issue #38 resta una PR architetturale distinta.
 
@@ -29,7 +29,7 @@ I test automatici verificano il flusso attraverso MockMvc/database, inclusi roll
 - Confermare il perimetro MVP di US-09 rispetto alle risposte dirette degli erogatori e ai criteri completi dell'issue #13.
 - Validare stati di US-11, canale interno K9, motivazione OQ-11 e consultazione personale; distinguere lo stato «vista» dalla prova di lettura US-14/QS-09.
 - Rivedere ADR-006 e proprietà dei dati coerentemente con i cinque moduli, ADR-001/issue #38 e il lavoro sui confini dell'issue #39.
-- Concordare come completare il vincolo FIFO nel caso d'uso US-23 e la relativa prova concorrente.
+- Rivedere il vincolo FIFO e le prove concorrenti H2/PostgreSQL della modifica US-23, conservando il perimetro del monitoraggio facoltativo.
 - Confermare la prossima priorità dal MVP corrente: #6, #11, #7, #3, #12, verificandone prerequisiti e domande aperte come indicato in #70. Non sono nuove stime o scadenze.
 
 ## Burndown e consuntivo

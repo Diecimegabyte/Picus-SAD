@@ -45,7 +45,7 @@ Gli altri test completano questa prova: matrice dei quattro ruoli, CSRF, rispost
 
 Il risultato di `clean verify` con Java 21 è riportato qui dopo la verifica finale: **233 test, zero fallimenti/errori/skipped**. JaCoCo: **523/543 linee (96,32%)**, **146/166 rami (87,95%)**, oltre le soglie esistenti dell'85%/70%, senza esclusioni aggiunte. `ProductionArchitectureTests` e `ApiContractsTests` sono inclusi; regole e fixture ArchUnit invariate. Nessuna nuova dipendenza.
 
-**FIFO:** l'elenco Banco è ordinato per data e UUID, ma `takeCharge` consente di scegliere una pratica Inviata diversa dalla più vecchia. Il percorso automatico usa una sola pratica in coda: **non dimostra il vincolo FIFO completo di US-23**. Prima di dichiarare tale criterio soddisfatto servono una decisione/implementazione del vincolo nel caso d'uso e una prova con almeno due pratiche, incluse richieste concorrenti. Il limite resta aperto in #45/#70.
+**FIFO:** la correzione del 15/11 impone la prima richiesta Inviata nel caso d'uso, con lock transazionale e lo stesso ordine della lista. [Guida e prove US-23](11-us-23-coda-fifo.md): due pratiche, parità di data/UUID, doppia presa, attesa del lock e rollback, su H2 e PostgreSQL. I due percorsi originari di `WalkingMvpFlowTests` restano la prova del ciclo richiesta/esito; le nuove prove separate verificano il vincolo di coda. Review e verifica sul ramo integrato restano necessarie.
 
 Non si dichiarano coperti: browser/accessibilità, carico e soglie QS-06, database di produzione/migrazioni, notifiche di esiti pregressi, risposte dirette degli erogatori, suggerimento automatico, capacità/agende/appuntamenti, comunicazioni generali e prova ministeriale di lettura. Canale e semantica delle notifiche restano proposte in ADR-006/AB-03, da validare.
 
@@ -66,5 +66,5 @@ Le risposte dei candidati sono registrate manualmente dal Banco nell'ipotesi MVP
 - [ ] Review del gruppo su perimetro MVP, criteri di US-09/US-11 e ADR-006, coerentemente con ADR-001/issue #38.
 - [ ] Review e integrazione ordinata delle PR dipendenti, destinazioni aggiornate a `main` e controlli rieseguiti dopo l'integrazione.
 - [ ] Esecuzione manuale su checkout/ambiente pulito, con esito e problemi annotati.
-- [ ] Risoluzione o esplicita delimitazione concordata del vincolo FIFO US-23.
+- [ ] Review del vincolo FIFO US-23 e ripetizione delle prove sul ramo integrato.
 - [ ] Evidenze effettive riportate nella preparazione della review #46, senza dichiarare Done le storie ancora da validare.
