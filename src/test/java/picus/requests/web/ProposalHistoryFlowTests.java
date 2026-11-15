@@ -1,0 +1,176 @@
+package picus.requests.web;
+
+import static org.assertj.core.api.Assertions.*;
+import static org.hamcrest.Matchers.*;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.*;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.*;
+
+import jakarta.persistence.EntityManager;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import picus.requests.application.DemoRequestReferences;
+import picus.requests.domain.*;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:proposal-history")
+@AutoConfigureMockMvc
+@Transactional
+class ProposalHistoryFlowTests {
+    static final UUID ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    static final UUID A = UUID.fromString("44444444-4444-4444-4444-444444444444");
+    static final UUID B = UUID.fromString("55555555-5555-5555-5555-555555555555");
+    @Autowired MockMvc mvc;
+    @Autowired ServiceRequestRepository requests;
+    @Autowired EntityManager entityManager;
+    UUID requestId;
+
+    @BeforeEach void createRequest() {
+        var request = new ServiceRequest(ALPHA, DemoRequestReferences.MEASURE_ID, RecipientType.SINGOLO, "Sostegno richiesto");
+        request.takeCharge();
+        requestId = requests.save(request).getId();
+        flushAndClear();
+    }
+
+    void flushAndClear() { entityManager.flush(); entityManager.clear(); }
+    ServiceRequest reload() { return requests.findByIdForBanco(requestId).orElseThrow(); }
+    UUID propose(UUID provider) throws Exception {
+        mvc.perform(post("/banco/requests/" + requestId + "/propose")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("providerId", provider.toString()))
+            .andExpect(status().isFound());
+        flushAndClear();
+        return reload().getPendingProposalId();
+    }
+    void reply(String action, UUID proposal, int expectedStatus) throws Exception {
+        mvc.perform(post("/banco/requests/" + requestId + "/" + action)
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("proposalId", proposal.toString()))
+            .andExpect(status().is(expectedStatus));
+        flushAndClear();
+    }
+
+    @Test void firstCandidateRefusesSecondAcceptsAndBothAttemptsSurviveReload() throws Exception {
+        UUID first = propose(A);
+        reply("provider-refusal", first, 302);
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+        UUID second = propose(B);
+        reply("accept", second, 302);
+        var request = reload();
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
+        assertThat(request.getPendingProposalId()).isNull();
+        assertThat(request.getProposals()).extracting(RequestProposal::getId).containsExactly(first, second);
+        assertThat(request.getProposals()).extracting(RequestProposal::getProviderId).containsExactly(A, B);
+        assertThat(request.getProposals()).extracting(RequestProposal::getStatus)
+            .containsExactly(ProposalStatus.REFUSED, ProposalStatus.ACCEPTED);
+        assertThat(request.getProposals()).allSatisfy(p -> {
+            assertThat(p.getProposedAt()).isNotNull();
+            assertThat(p.getResolvedAt()).isAfterOrEqualTo(p.getProposedAt());
+        });
+        mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Centro PICUS")))
+            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            .andExpect(content().string(containsString("Rifiutata dal candidato")));
+        mvc.perform(get("/opt/requests/" + requestId).with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk()).andExpect(model().attributeDoesNotExist("proposals", "pendingProposal"))
+            .andExpect(content().string(containsString("ACCETTATA")))
+            .andExpect(content().string(not(containsString("Storico delle proposte"))))
+            .andExpect(content().string(not(containsString("Centro PICUS"))))
+            .andExpect(content().string(not(containsString(first.toString()))));
+    }
+
+    @Test void replayedResponseDoesNotChangeNewAttemptEvenForSameProvider() throws Exception {
+        UUID first = propose(A);
+        reply("provider-refusal", first, 302);
+        UUID second = propose(A);
+        assertThat(second).isNotEqualTo(first);
+        reply("provider-refusal", first, 409);
+        reply("accept", first, 409);
+        assertThat(reload().getPendingProposalId()).isEqualTo(second);
+        assertThat(reload().getProposals()).extracting(RequestProposal::getStatus)
+            .containsExactly(ProposalStatus.REFUSED, ProposalStatus.PENDING);
+    }
+
+    @Test void proposalFromAnotherRequestAndProviderOnlyPayloadAreRejected() throws Exception {
+        UUID active = propose(A);
+        var other = new ServiceRequest(ALPHA, DemoRequestReferences.MEASURE_ID, RecipientType.NUCLEO, "Altro bisogno");
+        other.takeCharge();
+        UUID foreignProposal = other.proposeToProvider(B);
+        requests.save(other);
+        flushAndClear();
+        reply("accept", foreignProposal, 409);
+        mvc.perform(post("/banco/requests/" + requestId + "/accept")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("providerId", A.toString()))
+            .andExpect(status().isBadRequest());
+        assertThat(reload().getPendingProposalId()).isEqualTo(active);
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+    }
+
+    @Test void bancoPageShowsOnlyActionsAllowedByPendingProposal() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Registra proposta")))
+            .andExpect(content().string(not(containsString("Registra accettazione"))));
+        UUID active = propose(A);
+        mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Centro PICUS")))
+            .andExpect(content().string(containsString(active.toString())))
+            .andExpect(content().string(not(containsString("Registra proposta"))))
+            .andExpect(content().string(containsString("Registra accettazione")));
+    }
+
+    @Test void finalRejectionClosesPendingAttemptAndHistoryRemains() throws Exception {
+        UUID active = propose(A);
+        mvc.perform(post("/banco/requests/" + requestId + "/reject")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("reason", "Nessuna soluzione"))
+            .andExpect(status().isFound());
+        flushAndClear();
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.RIFIUTATA);
+        assertThat(reload().getPendingProposalId()).isNull();
+        assertThat(reload().getProposals()).extracting(RequestProposal::getId).containsExactly(active);
+        assertThat(reload().getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.CANCELLED);
+    }
+
+    @Test void sameAttemptCannotBeAnsweredTwice() throws Exception {
+        UUID active = propose(A);
+        reply("accept", active, 302);
+        reply("provider-refusal", active, 409);
+        assertThat(reload().getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.ACCEPTED);
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);
+    }
+    @Test void candidatesComeFromProviderApiAndUnknownCandidateCannotBeSubmitted() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Centro PICUS")))
+            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            .andExpect(content().string(containsString("Operatore demo del Banco")));
+        mvc.perform(post("/banco/requests/" + requestId + "/propose")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("providerId", UUID.randomUUID().toString()))
+            .andExpect(status().isBadRequest());
+        flushAndClear();
+        assertThat(reload().getProposals()).isEmpty();
+    }
+
+    @Test void knownProviderIsRejectedWhenItDoesNotOfferTheRequestMeasure() throws Exception {
+        var other = new ServiceRequest(ALPHA, UUID.randomUUID(), RecipientType.SINGOLO, "Misura senza erogatori");
+        other.takeCharge();
+        UUID otherId = requests.save(other).getId();
+        flushAndClear();
+        mvc.perform(get("/banco/requests/" + otherId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nessun erogatore disponibile per questa misura.")))
+            .andExpect(content().string(not(containsString("Registra proposta"))));
+        mvc.perform(post("/banco/requests/" + otherId + "/propose")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("providerId", A.toString()))
+            .andExpect(status().isBadRequest());
+        flushAndClear();
+        assertThat(requests.findByIdForBanco(otherId).orElseThrow().getProposals()).isEmpty();
+        assertThat(requests.findByIdForBanco(otherId).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+    }
+
+}

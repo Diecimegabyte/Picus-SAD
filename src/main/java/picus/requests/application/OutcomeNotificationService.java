@@ -1,0 +1,61 @@
+package picus.requests.application;
+
+import java.util.Comparator;
+import java.util.List;
+import java.util.UUID;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.UserRole;
+import picus.requests.domain.OutcomeNotificationRepository;
+
+/** Consultazione e stato personale delle notifiche, filtrati per l'OPT autenticata. */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class OutcomeNotificationService {
+    private static final Logger LOG = LoggerFactory.getLogger(OutcomeNotificationService.class);
+    private final OutcomeNotificationRepository notifications;
+    private final IdentityQueryService identity;
+
+    public List<OutcomeNotificationView> listForOpt() {
+        CurrentUser user = currentOpt();
+        return notifications.findByOrganizationId(user.organizationId()).stream()
+            .map(n -> new OutcomeNotificationView(n.getRequestId(), n.getOutcome(), n.getCreatedAt(),
+                n.getRejectionReason(), n.isUnseenBy(user.userId())))
+            .sorted(Comparator.comparing(OutcomeNotificationView::unseen).reversed()
+                .thenComparing(OutcomeNotificationView::createdAt, Comparator.reverseOrder())
+                .thenComparing(OutcomeNotificationView::requestId))
+            .toList();
+    }
+
+    public long unseenCountForOpt() {
+        return listForOpt().stream().filter(OutcomeNotificationView::unseen).count();
+    }
+
+    @Transactional
+    public void markSeen(UUID requestId) {
+        CurrentUser user = currentOpt();
+        var notification = notifications.findByRequestIdAndOrganizationId(requestId, user.organizationId())
+            .orElseThrow(() -> {
+                LOG.info("Notifica assente o accesso negato: userId={}, requestId={}", user.userId(), requestId);
+                return new RequestNotFoundException();
+            });
+        notification.markSeenBy(user.userId());
+        notifications.save(notification);
+    }
+
+    private CurrentUser currentOpt() {
+        CurrentUser user = identity.currentUser();
+        if (user.role() != UserRole.OPERATORE_OPT || user.organizationId() == null) {
+            LOG.warn("Accesso alle notifiche negato: userId={}", user.userId());
+            throw new AccessDeniedException("Accesso non consentito.");
+        }
+        return user;
+    }
+}

@@ -1,0 +1,187 @@
+package picus.requests.application;
+
+import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
+import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.UserRole;
+import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderView;
+import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.OutcomeNotificationRepository;
+import picus.requests.domain.RequestStatus;
+import picus.requests.domain.ServiceRequest;
+import picus.requests.domain.ServiceRequestRepository;
+
+/** Casi d'uso separati OPT/Banco; nessuna dipendenza dagli interni di identity o da JPA. */
+@Service
+@RequiredArgsConstructor
+@Transactional(readOnly = true)
+public class RequestService {
+    private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
+    private final ServiceRequestRepository requests;
+    private final IdentityQueryService identity;
+    private final DemoRequestReferences references;
+    private final ProviderQueryService providers;
+    private final OutcomeNotificationRepository notifications;
+
+    @Transactional
+    public UUID submitRequest(SubmitRequestCommand command) {
+        UUID organizationId = optOrganization();
+        if (!references.hasMeasure(command.measureId())) {
+            throw new IllegalArgumentException("Selezionare una misura disponibile.");
+        }
+        ServiceRequest request = requests.save(new ServiceRequest(organizationId,
+            command.measureId(), command.recipientType(), command.note()));
+        audit("INVIATA", request.getId(), null);
+        return request.getId();
+    }
+
+    public List<RequestDetails> listForOpt() {
+        return requests.findByOrganizationId(optOrganization()).stream().map(RequestService::details).toList();
+    }
+
+    public Optional<RequestDetails> findForOpt(UUID id) {
+        return findEntityForOpt(id).map(RequestService::details);
+    }
+
+    public List<RequestDetails> listForBanco() {
+        requireRole(UserRole.OPERATORE_BANCO);
+        return requests.findAllForBanco().stream()
+            .map(RequestService::details).toList();
+    }
+
+    public Optional<BancoRequestDetails> findForBanco(UUID id) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        return requests.findByIdForBanco(id).map(request -> {
+            List<ProposalDetails> proposals = request.getProposals().stream()
+                .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
+                    providers.findById(p.getProviderId()).map(ProviderView::displayName)
+                        .orElse("Erogatore non presente nell'elenco"),
+                    p.getProposedAt(),
+                    p.getResolvedAt(), p.getStatus())).toList();
+            ProposalDetails pending = proposals.stream()
+                .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
+            return new BancoRequestDetails(details(request), proposals, pending,
+                providers.findProvidersOffering(request.getMeasureId()));
+        });
+    }
+
+    @Transactional
+    public void takeCharge(UUID id) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        // La query attende la prima riga: non usa SKIP LOCKED, che permetterebbe di scavalcarla.
+        var first = requests.findOldestSubmittedForBanco();
+        if (first.isEmpty() || !first.get().getId().equals(id)) {
+            if (requests.findByIdForBanco(id).isEmpty()) throw new RequestNotFoundException();
+            throw new IllegalStateException("Prendere in carico la prima richiesta Inviata della coda.");
+        }
+        var request = first.get();
+        request.takeCharge();
+        requests.save(request);
+        audit("IN_LAVORAZIONE", id, null);
+    }
+
+    @Transactional
+    public UUID proposeToProvider(UUID id, UUID providerId) {
+        return changeForBanco(id, "PROPOSTA", request -> {
+            boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId()).stream()
+                .anyMatch(provider -> provider.id().equals(providerId));
+            if (!offersMeasure) {
+                throw new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta.");
+            }
+            return request.proposeToProvider(providerId);
+        });
+    }
+
+    @Transactional
+    public void recordProviderRefusal(UUID id, UUID proposalId) {
+        changeForBanco(id, "RIFIUTO_CANDIDATO", request -> {
+            request.recordProviderRefusal(proposalId);
+            return proposalId;
+        });
+    }
+
+    @Transactional
+    public void recordAcceptance(UUID id, UUID proposalId) {
+        changeForBanco(id, "ACCETTATA", request -> {
+            request.recordAcceptance(proposalId);
+            return proposalId;
+        });
+    }
+
+    @Transactional
+    public void rejectRequest(UUID id, String reason) {
+        changeForBanco(id, "RIFIUTATA", request -> {
+            UUID cancelledProposalId = request.getPendingProposalId();
+            request.reject(reason);
+            return cancelledProposalId;
+        });
+    }
+
+    // Usato anche dall'API del modulo, con gli stessi vincoli delle pagine.
+    Optional<ServiceRequest> findEntityForOpt(UUID id) {
+        UUID organizationId = optOrganization();
+        Optional<ServiceRequest> result = requests.findByIdAndOrganizationId(id, organizationId);
+        if (result.isEmpty()) { audit("LETTURA_NEGATA_O_ASSENTE", id, null); }
+        return result;
+    }
+
+    List<ServiceRequest> entitiesForOpt(UUID requestedOrganizationId) {
+        UUID currentOrganizationId = optOrganization();
+        if (!currentOrganizationId.equals(requestedOrganizationId)) {
+            audit("ORGANIZZAZIONE_NEGATA", null, null);
+            throw new AccessDeniedException("Accesso non consentito.");
+        }
+        return requests.findByOrganizationId(currentOrganizationId);
+    }
+
+    private UUID optOrganization() {
+        CurrentUser user = requireRole(UserRole.OPERATORE_OPT);
+        if (user.organizationId() == null) {
+            throw new AccessDeniedException("Organizzazione obbligatoria.");
+        }
+        return user.organizationId();
+    }
+
+    private CurrentUser requireRole(UserRole role) {
+        CurrentUser user = identity.currentUser();
+        if (user.role() != role) {
+            LOG.warn("Accesso alle richieste negato: userId={}, ruoloRichiesto={}", user.userId(), role);
+            throw new AccessDeniedException("Accesso non consentito.");
+        }
+        return user;
+    }
+
+    private UUID changeForBanco(UUID id, String event, Function<ServiceRequest, UUID> change) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        ServiceRequest request = requests.findByIdForBanco(id)
+            .orElseThrow(() -> new RequestNotFoundException());
+        UUID proposalId = change.apply(request);
+        requests.save(request);
+        if (request.getStatus() == RequestStatus.ACCETTATA || request.getStatus() == RequestStatus.RIFIUTATA) {
+            notifications.save(OutcomeNotification.forRequest(request));
+        }
+        audit(event, id, proposalId);
+        return proposalId;
+    }
+
+    private void audit(String event, UUID requestId, UUID proposalId) {
+        // Mai contenuto della nota o motivazione nei log. Nessuna retention arbitraria.
+        LOG.info("Evento richieste: evento={}, userId={}, requestId={}, proposalId={}",
+            event, identity.currentUser().userId(), requestId, proposalId);
+    }
+
+    private static RequestDetails details(ServiceRequest request) {
+        return new RequestDetails(request.getId(), request.getMeasureId(), request.getRecipientType(),
+            request.getNote().getValue(), request.getStatus(), request.getCreatedAt(), request.getRejectionReason());
+    }
+}

@@ -1,0 +1,59 @@
+package picus.identity.infrastructure;
+
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.hamcrest.Matchers.not;
+import static org.hamcrest.Matchers.containsString;
+
+import java.util.stream.Stream;
+import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.MethodSource;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+import picus.identity.api.UserRole;
+
+@SpringBootTest
+@AutoConfigureMockMvc
+class RoleAccessMatrixTests {
+    @Autowired MockMvc mvc;
+
+    static Stream<Arguments> matrix() {
+        return Stream.of(UserRole.values()).flatMap(role -> Stream.of(
+            Arguments.of(role, "/opt", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/banco", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/operatore", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
+            Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT)));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}: consentito={2}")
+    @MethodSource("matrix")
+    void eachRoleCanOpenOnlyItsOwnArea(UserRole role, String path, boolean allowed) throws Exception {
+        mvc.perform(get(path).with(user(role == UserRole.OPERATORE_OPT ? "operatore-opt" : "utente").roles(role.name())))
+            .andExpect(allowed ? status().isOk() : status().isForbidden());
+    }
+
+    @Test
+    void anonymousUserMustLogIn() throws Exception {
+        for (String path : new String[]{"/opt", "/banco", "/operatore", "/admin"}) {
+            mvc.perform(get(path)).andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+        }
+    }
+
+    @Test
+    void paidOperatorCannotListRequestsUntilAddressedProposalsExist() throws Exception {
+        for (String path : new String[]{"/operatore/tasks", "/operatore/completed", "/operatore/requests"}) {
+            mvc.perform(get(path).with(user("operatore").roles("OPERATORE_PAGATO_DAL_BANCO")))
+                .andExpect(status().isForbidden());
+        }
+        mvc.perform(get("/operatore").with(user("operatore").roles("OPERATORE_PAGATO_DAL_BANCO")))
+            .andExpect(status().isOk()).andExpect(content().string(not(containsString("IN_LAVORAZIONE"))));
+    }
+}
