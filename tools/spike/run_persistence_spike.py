@@ -1,0 +1,104 @@
+#!/usr/bin/env python3
+"""Avvia lo spike con ruolo/database temporanei; la password amministrativa resta in memoria."""
+import argparse
+from datetime import datetime, timezone
+import getpass
+import json
+import os
+from pathlib import Path
+import re
+import secrets
+import shutil
+import subprocess
+import sys
+import tempfile
+import xml.etree.ElementTree as ET
+
+
+def main():
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--psql", default="psql")
+    parser.add_argument("--host", choices=["127.0.0.1", "localhost"], default="127.0.0.1")
+    parser.add_argument("--port", type=int, default=5432)
+    parser.add_argument("--admin-user", default="postgres")
+    args = parser.parse_args()
+    root = Path(__file__).resolve().parents[2]
+    password = os.environ.get("SPIKE_ADMIN_PASSWORD") or getpass.getpass("Password PostgreSQL locale: ")
+    suffix = secrets.token_hex(8)
+    database, role = "picus_spike_" + suffix, "picus_probe_" + suffix
+    probe_password = secrets.token_hex(24)
+    assert re.fullmatch(r"picus_(?:spike|probe)_[a-f0-9]+", database)
+    admin_env = dict(os.environ, PGPASSWORD=password, PGCONNECT_TIMEOUT="5")
+    # Il processo Maven non eredita le credenziali amministrative.
+    test_env = dict(os.environ)
+    for key in ["PGPASSWORD", "PGPASSFILE", "SPIKE_ADMIN_PASSWORD"]:
+        test_env.pop(key, None)
+    test_env.update(SPIKE_DISPOSABLE_DATABASE="true", SPIKE_DB_USER=role, SPIKE_DB_PASSWORD=probe_password,
+                    SPIKE_JDBC_URL=f"jdbc:postgresql://{args.host}:{args.port}/{database}")
+    psql = [args.psql, "-X", "-v", "ON_ERROR_STOP=1", "-h", args.host, "-p", str(args.port),
+            "-U", args.admin_user, "-d", "postgres", "-A", "-t"]
+
+    def execute(sql):
+        result = subprocess.run(psql, input=sql + "\n", text=True, capture_output=True, env=admin_env)
+        if result.returncode:
+            error = result.stderr.replace(password, "[omesso]").replace(probe_password, "[omesso]")
+            raise RuntimeError("Operazione sul database di prova fallita: " + error.strip())
+        return result.stdout.strip()
+
+    created_role = created_database = False
+    exit_code = 1
+    try:
+        version = execute("select version();")
+        print("PostgreSQL raggiungibile. Preparazione di ruolo e database fittizi dedicati.", flush=True)
+        execute(f"CREATE ROLE {role} LOGIN NOSUPERUSER NOCREATEDB NOCREATEROLE PASSWORD '{probe_password}';")
+        created_role = True
+        execute(f"CREATE DATABASE {database} OWNER {role};")
+        created_database = True
+        with tempfile.TemporaryDirectory(prefix="picus-persistence-spike-") as tmp:
+            logfile = Path(tmp) / "maven.log"
+            print("Verifica completa con Java/Maven correnti e profilo Maven persistence-spike...", flush=True)
+            with logfile.open("w") as log:
+                result = subprocess.run(["mvn", "--batch-mode", "--no-transfer-progress", "-Ppersistence-spike",
+                                         "clean", "verify"], cwd=root, env=test_env, stdout=log, stderr=subprocess.STDOUT)
+            exit_code = result.returncode
+            target = root / "target"
+            target.mkdir(exist_ok=True)
+            text = logfile.read_text(errors="replace").replace(password, "[omesso]").replace(probe_password, "[omesso]")
+            (target / "persistence-spike-run.log").write_text(text)
+            summaries = []
+            for report in sorted((target / "failsafe-reports").glob("TEST-*.xml")):
+                tree = ET.parse(report).getroot()
+                summaries.append({"suite": tree.get("name"), **{key: int(tree.get(key, "0"))
+                    for key in ["tests", "errors", "failures", "skipped"]}})
+            commit = subprocess.run(["git", "rev-parse", "HEAD"], cwd=root, capture_output=True, text=True, check=True).stdout.strip()
+            evidence = {"recorded_at_utc": datetime.now(timezone.utc).isoformat(), "base_commit": commit,
+                        "working_tree": subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True,
+                                                       text=True, check=True).stdout.splitlines(),
+                        "postgres_version": version, "exit_code": exit_code, "integration_suites": summaries,
+                        "database_evidence": sorted(set(re.findall(r"SPIKE_DATABASE[^\n]+", text))),
+                        "credentials": "omesse", "temporary_database_cleanup": "in attesa del teardown"}
+            (target / "persistence-spike-summary.json").write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n")
+            print(json.dumps({"exit_code": exit_code, "integration_suites": summaries,
+                              "report": "target/persistence-spike-summary.json"}, ensure_ascii=False), flush=True)
+            if exit_code:
+                print("Ultime righe del log, credenziali omesse:\n" + "\n".join(text.splitlines()[-55:]), flush=True)
+    finally:
+        if created_database:
+            execute(f"DROP DATABASE {database} WITH (FORCE);")
+        if created_role:
+            execute(f"DROP ROLE {role};")
+        summary = root / "target" / "persistence-spike-summary.json"
+        if summary.exists():
+            evidence = json.loads(summary.read_text())
+            evidence["temporary_database_cleanup"] = "completato"
+            summary.write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n")
+        print("Risorse temporanee rimosse; database preesistenti non modificati.", flush=True)
+    return exit_code
+
+
+if __name__ == "__main__":
+    try:
+        sys.exit(main())
+    except (RuntimeError, OSError) as error:
+        print(str(error), file=sys.stderr)
+        sys.exit(1)
