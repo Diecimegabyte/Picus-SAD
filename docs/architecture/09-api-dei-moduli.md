@@ -62,17 +62,20 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 
 ### 3.4 `providers`
 
-Implementazione: livello `application` di `providers` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+Implementazione: livello `application` di `providers` (**Proposta**). Usato nell'MVP da `requests` e per la gestione OPT (US-05).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre | US-09 |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
+| `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `ProviderView` | record | `id`, `displayName`, `type`, `municipality` |
 | `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
+| `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (senza dati identificativi, QS-03) |
+| `WeeklySlotView` | record | `dayOfWeek`, `timeSlot` |
 
 ### 3.5 `requests`
 

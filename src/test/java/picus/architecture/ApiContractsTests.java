@@ -32,7 +32,7 @@ class ApiContractsTests {
             Arguments.of("identity", "IdentityQueryService", List.of("currentUser")),
             Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists")),
             Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),
-            Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findById")),
+            Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findById", "findOfferedMeasuresByOrganization")),
             Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")));
     }
 
