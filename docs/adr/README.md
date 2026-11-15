@@ -16,3 +16,11 @@ Ogni decisione architetturale importante è in un file `ADR-NNN-titolo.md` con c
 | [ADR-006](ADR-006-notifiche-esito-in-requests.md) | Notifiche dell’esito possedute da requests | Proposto | US-11, AB-03/AB-13, QS-01, QS-03, QS-05 |
 
 Per una nuova decisione: copiare la struttura di una ADR esistente, usare il numero successivo e aggiungere la riga all'indice.
+
+## Decisione S2-11 su canali e tracciamento
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md) | Comunicazione interna, canali esterni e prova di lettura | Proposto | S2-11/#40, US-12/US-14, QS-01/QS-03/QS-04/QS-09 |
+
+ADR-006 è già proposta nella [PR #71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71) per le sole notifiche di esito US-11; il numero è riservato a quel lavoro. Il [completamento documentale S2-11](../architecture/10-persistenza-comunicazione-e-dati.md) collega ADR-004/ADR-007 ai quattro deliverable, alle OQ e alle verifiche ancora necessarie.
