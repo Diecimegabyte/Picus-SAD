@@ -16,11 +16,11 @@
 | Script SQL applicati manualmente | Revisionabili, ma ordine e stato dell'applicazione vanno gestiti dal team |
 | Migrazioni versionate Flyway | Scelta proposta K5 per il primo deploy reale: baseline controllata, installazione vuota e aggiornamento da provare. Nessuna migrazione viene attivata dallo spike |
 
-**Raccomandazione:** mantenere H2 per demo e `mvn verify` ordinario; conservare PostgreSQL come destinazione proposta per l'archivio persistente, con verifica opzionale esplicita anche in CI. Le versioni di Spring/JDBC restano gestite dal parent; non si aggiunge un framework di database incorporato. Il completamento della strategia è nella [PR S2-11 #73](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/73), da validare separatamente.
+**Raccomandazione:** mantenere H2 per demo e `mvn verify` ordinario; conservare PostgreSQL come destinazione proposta per l'archivio persistente, con verifica opzionale esplicita anche in CI. Le versioni di Spring/JDBC restano gestite dal parent; non si aggiunge un framework di database incorporato. Il completamento della strategia è nella [PR S2-11 #73](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/73), integrata in main il 15/11, da validare separatamente.
 
 ## Prototipo e prove effettive
 
-Base: commit `514c49a`, PR #71 e relativi prerequisiti. Il modello verificato contiene **otto tabelle**: account, token di reset, erogatori e misure offerte, richieste, proposte, notifiche di esito e consultazioni personali. La base di review dello spike è la #71 per mostrare soltanto strumenti, prove ed esiti; non si dichiara questo stack già integrato in main.
+Base: commit `514c49a`, PR #71 e relativi prerequisiti. Il modello verificato contiene **otto tabelle**: account, token di reset, erogatori e misure offerte, richieste, proposte, notifiche di esito e consultazioni personali. La base dello spike è la #71, integrata in main il 15/11; la #74 mostra soltanto strumenti, prove ed esiti, anch'essa integrata il 15/11, senza che lo stack sia validato.
 
 Le stesse cinque prove sono eseguite contro H2 e PostgreSQL:
 
