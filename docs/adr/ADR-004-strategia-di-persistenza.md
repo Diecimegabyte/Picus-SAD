@@ -1,6 +1,6 @@
 # ADR-004: Strategia di persistenza
 
-> **Versione 0.3 del 15/11/2026** · Stato: **Proposto**, da validare con il gruppo · Ambito: [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40). Fonti: slide ADD (persistenza relazionale), [driver architetturali](../architecture/01-driver-architetturali.md) §8, decisioni K5/K6/K7, ADR-001/ADR-003/ADR-005 e codice verificato.
+> **Versione 0.4 del 15/11/2026** · Stato: **Proposto**, da validare con il gruppo · Ambito: [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40). Fonti: slide ADD (persistenza relazionale), [driver architetturali](../architecture/01-driver-architetturali.md) §8, decisioni K5/K6/K7, ADR-001/ADR-003/ADR-005 e codice verificato.
 
 > **Revisione del 15/11:** esplicitati schema di proprietà dei moduli, transazioni, dati demo e passaggio alle migrazioni. La scelta JPA/H2/PostgreSQL dell'11/11 resta Proposta. È rimossa l'indicazione di introdurre un profilo Spring: la baseline usa proprietà esterne, senza profili aggiuntivi. Questa revisione documenta la strategia; non introduce Flyway o un database di produzione nel codice.
 
@@ -14,7 +14,7 @@ Il codice di main `619cf11` usa `jdbc:h2:mem:picus`, `ddl-auto: create-drop`, `o
 
 ### 1. Database e schema dei moduli
 
-Un database relazionale condiviso, accesso con Spring Data JPA, H2 in memoria per demo/test. Si conserva l’uso di JPA per le query applicative, senza SQL nativo; le future migrazioni dello schema sono un’attività distinta dall’accesso ai dati dei casi d’uso. PostgreSQL resta la scelta proposta per il primo ambiente reale, da verificare nello spike #43 e nel deployment AB-04. Nessun servizio esterno aggiunto alla demo.
+Un database relazionale condiviso, accesso con Spring Data JPA, H2 in memoria per demo/test. Si conserva l’uso di JPA per le query applicative, senza SQL nativo; le future migrazioni dello schema sono un’attività distinta dall’accesso ai dati dei casi d’uso. PostgreSQL resta la scelta proposta per il primo ambiente reale. Lo spike #43/[PR #74](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/74) verifica il modello su PostgreSQL 18.7; il deployment AB-04, le migrazioni e il ripristino restano distinti. Nessun servizio esterno aggiunto alla demo.
 
 **Schema per modulo significa anzitutto proprietà logica di tabelle e scritture.** Oggi non sono creati schemi SQL separati né un database per modulo. In un monolite questo mantiene semplici setup e transazioni. Le tabelle hanno nomi univoci; la loro appartenenza è verificata nel codice e nella review.
 
@@ -56,7 +56,7 @@ K5 propone **Flyway con baseline al primo deploy reale**. Questa ADR rende espli
 4. Attivare Flyway e usare validazione del mapping JPA al posto della creazione/distruzione automatica. Evitare aggiornamenti impliciti dello schema da Hibernate nell'ambiente con dati da conservare.
 5. Provare in CI su PostgreSQL sia l'installazione vuota sia l'aggiornamento da una versione supportata, oltre a backup/ripristino nell'ambiente concordato. Dopo il successo, avviare con configurazione esterna e senza seed demo non autorizzati.
 
-Non si introduce oggi una dipendenza Flyway nel pom, una pipeline PostgreSQL, credenziali, hosting o un numero di versione arbitrario. La PR di attivazione dovrà aggiornare ADR-002, configurazione e test; AB-04/AB-08 rimangono aperte per l'esecuzione e la validazione di questo passaggio. In caso di errore si interrompe il rilascio e si applica il piano di ripristino provato, senza presumere che ogni migrazione abbia un rollback automatico.
+Questa PR documentale non introduce Flyway, credenziali, hosting o un numero di versione arbitrario. La pipeline di compatibilità PostgreSQL è preparata separatamente nella #74 e non esegue migrazioni. La PR di attivazione dovrà aggiornare ADR-002, configurazione e test; AB-04/AB-08 rimangono aperte per l'esecuzione e la validazione di questo passaggio. In caso di errore si interrompe il rilascio e si applica il piano di ripristino provato, senza presumere che ogni migrazione abbia un rollback automatico.
 
 ## Alternative considerate
 
@@ -65,7 +65,7 @@ Non si introduce oggi una dipendenza Flyway nel pom, una pipeline PostgreSQL, cr
 | Database documentale | Non risolve un requisito attuale; relazioni, vincoli e transizioni consistenti favoriscono SQL |
 | JDBC senza JPA | Più codice ripetitivo; JPA è nella baseline delle slide |
 | Database/schema fisico separato per ogni modulo o OPT | Più configurazione, migrazioni e transazioni da gestire; la separazione logica basta alla demo, con controlli applicativi obbligatori |
-| PostgreSQL/Docker da subito per tutti | Migliora la fedeltà al database futuro ma aumenta i prerequisiti del gruppo; resta una verifica da aggiungere prima dei dati reali |
+| PostgreSQL/Docker obbligatorio per tutti | Migliora la fedeltà al database futuro ma aumenta i prerequisiti del gruppo; la #74 mantiene H2 per l’avvio ordinario e verifica PostgreSQL in uno spike opzionale locale/CI |
 | Migrazioni versionate da subito | Maggiore tracciabilità, con costo di manutenzione mentre il modello è ancora in discussione; K5 le attiva al primo deploy reale |
 | Creazione/aggiornamento automatico dello schema anche con dati reali | Non costituisce una storia di migrazioni revisionata né garantisce conservazione o ripristino; limitato alla demo distruttiva |
 | Decidere tutto solo dopo #43 | Fermerebbe la base già costruita; si conserva la proposta attuale e si registrano le verifiche non ancora svolte |
@@ -78,4 +78,4 @@ Non si introduce oggi una dipendenza Flyway nel pom, una pipeline PostgreSQL, cr
 - **QS-07:** transazioni locali sostengono la consistenza; disponibilità, durabilità e ripristino richiedono un archivio persistente e prove reali. Nessuna garanzia di produzione viene attribuita a H2 in memoria.
 - **QS-09:** le ricevute delle comunicazioni richiederanno dati durevoli e non modificabili dagli utenti; il semplice log applicativo o lo stato vista US-11 non bastano (ADR-007).
 
-Il monolite mantiene un solo artefatto e transazioni semplici. Restano i rischi di accessi incrociati al database, differenze H2/PostgreSQL e dati persi in demo. Prima di accettare questa ADR servono review del gruppo, confronto con #38/#39 e risultati di #43/#45 secondo la matrice di verifica della scheda S2-11. Non si dichiarano eseguite prove PostgreSQL, migrazioni, backup o ripristino.
+Il monolite mantiene un solo artefatto e transazioni semplici. Restano i rischi di accessi incrociati al database, differenze H2/PostgreSQL e dati persi in demo. Prima di accettare questa ADR servono review del gruppo, confronto con #38/#39 e risultati di #43/#45 secondo la matrice di verifica della scheda S2-11. Il 15/11 lo spike #74 ha superato su H2/PostgreSQL 18.7 schema, commit con nuova sessione, collezioni/UUID, rollback e conflitti ottimistici (243 test complessivi, CI verde). La #75 aggiunge FIFO/lock sui due database (257 test complessivi, CI verde); la #76 registra il flusso browser su H2 pulito. Sono evidenze dei rispettivi rami, non di main o della produzione. Migrazioni, backup e ripristino non sono eseguiti.

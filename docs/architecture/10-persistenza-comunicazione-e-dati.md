@@ -59,21 +59,25 @@ Le ipotesi provengono dal [log delle domande](../requirements/06-open-questions-
 | Proprietà e confini dei moduli | `ProductionArchitectureTests`, `ApiContractsTests`, revisione di mapping/repository. ArchUnit non prova la correttezza di tutte le query o dei permessi SQL | Test presenti; validazione delle decisioni ancora richiesta |
 | Isolamento pratiche tra OPT e privacy della nota | PR #67: `RequestFlowTests`, matrice ruoli, `RequestNoteTests`; nessun dato personale reale nelle fixture | Evidenze del ramo #67; main non incorpora ancora quel flusso |
 | Atomicità esito/notifica, risposte obsolete e concorrenza | PR #68/#71: storico, `OutcomeNotificationAtomicityTests`, `OutcomeSeenConcurrencyTests`, percorsi con due OPT | Evidenze di PR separate; non sono una prova di US-14 o della produzione |
-| PostgreSQL, installazione e migrazione da dati esistenti | #43 e futura attivazione Flyway: prova su database vuoto e aggiornamento da baseline controllata | Da eseguire; questa PR non aggiunge driver, migrazioni o servizio PostgreSQL |
+| Compatibilità del modello H2/PostgreSQL | #43/[PR #74](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/74): schema di otto tabelle, UUID/collezioni, commit/rilettura con nuova sessione, rollback, conflitto ottimistico. Java 21, H2 2.3.232, PostgreSQL 18.7; 243 test complessivi | Eseguita il 15/11 in locale e CI verde sul ramo #74; non è una migrazione o un deployment reale |
+| FIFO e conflitti Banco | [PR #75](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/75): medesime prove di ordine/UUID, attesa, doppia presa e rollback su H2/PostgreSQL; 257 test complessivi | Locale e CI verdi su `bda1890`; integrazione e review ancora richieste |
+| Flusso MVP nel browser su ambiente pulito | #45/[PR #76](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/76): avvio nuovo H2, Alpha/Beta/Banco, FIFO, A rifiuta → B accetta, rifiuto finale, stato personale e isolamento | Eseguito il 15/11 su `bda1890`; immagini e limiti registrati, presentazione al gruppo ancora da svolgere |
+| Migrazioni da dati esistenti | Futura attivazione Flyway: installazione vuota da script versionati e aggiornamento da baseline controllata | Da eseguire prima dei dati reali; create-drop dello spike non prova questo passaggio |
 | Backup/ripristino e durabilità | AB-04/AB-08 e QS-07, prova con dati persistenti confermati | Da eseguire prima dei dati reali; H2 in memoria non basta |
 | Ricevute US-14 | Test futuri: due destinatari, accesso estraneo negato, apertura distinta da conferma, prima ricevuta idempotente e concorrente, versione contenuto stabile, riavvio e revoca account senza perdita delle ricevute | Progetto ADR-007; nessuna implementazione dichiarata |
 | Non lettori e soglie QS-09 | Futuro test: ogni conferma persistita con account/destinatario/data, elenco Banco derivato dall'insieme pubblicato, aggiornamento entro un minuto | Obiettivi da verificare, non misure già osservate |
 | Privacy schede QS-04 | Futuro test ruoli: proprietario/Banco consentiti, altro operatore/OPT negati; anche export rispettoso degli stessi permessi | Fuori dall'MVP; nessuna autorizzazione estesa agli account esistenti |
 | Import/export | Futuri test su file/schema concordato, righe scartate/mapping account, autorizzazioni e aggregati del trimestre | Dopo OQ-05/OQ-06/OQ-14/OQ-15, nelle rispettive storie |
 
-Nessuna prova futura viene spacciata per un test passato. La riproducibilità di #43/#45 e l'approvazione di #35/#38/#39 restano parti della chiusura di S2-11. Questa PR può completare la preparazione documentale e rendere le scelte revisionabili senza anticipare quelle attività.
+Le evidenze #74/#75/#76 sono riproducibili sui rispettivi rami, separati da questa PR documentale. La verifica sulla versione integrata e l'approvazione di #35/#38/#39 restano parti della chiusura di S2-11. Questa PR può completare la preparazione documentale e rendere le scelte revisionabili senza anticipare quelle attività.
 
 ## 5. Revisione richiesta e condizioni di chiusura
 
 - [ ] Gruppo: rivedere tutti e quattro i deliverable e confermare/correggere ADR-004/ADR-007, lasciando traccia delle decisioni.
 - [ ] Gruppo: verificare coerenza con stile/confini #38/#39 e con ADR-006 proposta nella #71, senza aggiungere implicitamente un nuovo modulo o cambiare API.
 - [ ] PO: registrare risposte/ipotesi di S2-06/#35, in particolare granularità della conferma e conservazione.
-- [ ] Collegare gli esiti reali di #43 e #45; distinguere verifiche presenti da follow-up prima della produzione.
+- [x] Collegare gli esiti tecnici reali #43/#45 tramite #74/#75/#76, distinguendo migrazioni e produzione ancora da verificare.
+- [ ] Gruppo: rivedere tali evidenze e confermarle sulla versione integrata.
 - [ ] Dopo review e integrazione della PR, aggiornare issue/Project e architecture backlog secondo gli esiti effettivi. Le storie future US-12/US-14/reporting mantengono i propri criteri.
 
 La validazione può correggere le proposte: la mera presenza delle ADR non le rende Accettate. Nessuna stima, scadenza, durata di conservazione o approvazione viene introdotta da questa scheda.
