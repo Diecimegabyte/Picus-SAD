@@ -2,6 +2,18 @@
 
 Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 
+| Sprint | Planning | Review | Burndown |
+| --- | --- | --- | --- |
+| S1 | - | 5 novembre 2026 | [S1-burndown.md](S1-burndown.md) |
+| S2 (6–19 novembre) | [13 novembre 2026](S2-planning.md) | da svolgere | [burndown-S2](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S2.md) (automatico) |
+
+## Daily Scrum e impedimenti
+
+**Daily Scrum.** In formato scritto e asincrono, sul gruppo WhatsApp del team: ognuno scrive cosa ha fatto, cosa farà e se è bloccato. Quando serve allinearsi a voce ci si riunisce su Discord. Le decisioni che riguardano issue o documenti vanno riportate nella issue corrispondente, perché il gruppo WhatsApp non è tracciato nel repository.
+
+**Impedimenti.** Una issue bloccata riceve la label `blocked`, con il motivo in un commento sulla issue, e si segnala sul gruppo WhatsApp allo Scrum Master. Quando l'impedimento è risolto si toglie la label.
+
+**Story point.** Campo `Estimate` della board, con la scala 1, 2, 3, 5, 8, 13 già usata nel Refinement. Il burndown automatico descritto sotto legge questo campo.
 | Sprint | Review | Burndown |
 | --- | --- | --- |
 | S1 | 5 novembre 2026 | [S1-burndown.md](S1-burndown.md) |
