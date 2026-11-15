@@ -47,6 +47,8 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 | `OrganizationView` | record | `id`, `name`, `municipality`, `type` |
 | `OrganizationType` | enum | `BANCO`, `OPT` |
 
+La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle OPT: implementazione demo delle due organizzazioni del seed, senza nuova anagrafica persistente.
+
 ### 3.3 `catalog`
 
 Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
@@ -64,7 +66,7 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 
 Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. I profili erogatori conservano identificativi, nomi, tipologie e comuni propri; non si sostituiscono con gli UUID delle organizzazioni. Dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
 
-Il livello `application` di `providers` aggiunge con US-05 la consultazione delle dichiarazioni di capacità per organizzazione. Il contratto è esteso dal metodo sotto; il collegamento tra nuove dichiarazioni e profili erogatori US-09 resta un'integrazione distinta, senza presumere identificativi intercambiabili.
+Il livello `application` di `providers` aggiunge con US-05 la consultazione delle dichiarazioni di capacità per organizzazione. Il caso d'uso Banco aggiunge la pagina di sola lettura `/banco/offered-measures`, protetta per ruolo anche in application e alimentata da un repository globale esplicitamente riservato al Banco; usa `identity.api`, `catalog.api` e `organizations.api`. Il contratto è esteso dal metodo sotto; il collegamento tra nuove dichiarazioni e profili erogatori US-09 resta un'integrazione distinta, senza presumere identificativi intercambiabili.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |

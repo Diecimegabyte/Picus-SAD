@@ -32,12 +32,12 @@ Storie dell'MVP: US-02, US-03, US-07, US-23, US-09, US-11. Nell'MVP `catalog`, `
 | Modulo | Package | Interfaccia | Serve a |
 | --- | --- | --- | --- |
 | `identity` | `picus.identity.api` | `IdentityQueryService` | Utente corrente, ruolo e organizzazione di appartenenza |
-| `organizations` | `picus.organizations.api` | `OrganizationQueryService` | Verificare che l'OPT esista e sia attiva |
+| `organizations` | `picus.organizations.api` | `OrganizationQueryService` | Consultare l'anagrafica e verificare l'esistenza; lo stato attiva non è nel contratto corrente |
 | `catalog` | `picus.catalog.api` | `CatalogQueryService` | Elenco delle misure attive, verifica di una misura |
 | `providers` | `picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
 | `requests` | `picus.requests.api` | `RequestQueryService`, `RequestView` | Consultare le richieste da altri moduli (esempio nelle slide) |
 
-Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti (oggi solo interfacce): [09-api-dei-moduli.md](09-api-dei-moduli.md).
+Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti e delle implementazioni: [09-api-dei-moduli.md](09-api-dei-moduli.md).
 
 ## 2. Struttura interna di un modulo
 
@@ -97,6 +97,8 @@ flowchart TD
 ```
 
 Uso previsto, nell'MVP (**Proposta**): `identity.api` per l'utente corrente e l'organizzazione; `organizations.api` per verificare l'OPT richiedente; `catalog.api` per la misura scelta; `providers.api` per l'elenco di erogatori tra cui il Banco sceglie a mano.
+
+Con US-05/#79, `providers.application` consulta anche `identity.api` (ruolo/OPT corrente), `catalog.api` (nome misura) e `organizations.api` (nome OPT). La lettura globale Banco resta un caso d'uso di providers, senza accesso diretto alle tabelle degli altri moduli. La relativa [guida](../sviluppo/12-us-05-misure-capacita.md) distingue dichiarazioni modificabili, profili US-09 e anagrafica demo.
 
 ## 5. Dipendenze interne di un modulo
 
