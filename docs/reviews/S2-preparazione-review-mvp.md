@@ -9,14 +9,14 @@ Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo ma
 | Storia / attività | Evidenza preparata nel ramo di sviluppo | Cosa resta |
 | --- | --- | --- |
 | US-02, accesso | Baseline a database già su main; riuso di BCrypt, CSRF e sicurezza esistente | Avvio e account verificati nella prova pulita del 15/11; ripetere sulla versione integrata |
-| US-03, isolamento | PR #66/#67, matrice dei ruoli e HTTP tra due OPT | Review della matrice e integrazione |
+| US-03, isolamento | PR #66/#67, matrice dei ruoli e HTTP tra due OPT | Review della matrice; integrazione in main fatta il 15/11 |
 | US-07, invio | Pratica con organizzazione corrente, misura demo e persistenza | Review e criteri completi della storia |
-| US-23, lavorazione | Elenco ordinato e presa in carico | Presa FIFO ora implementata e provata sui due database; restano review, integrazione e criterio facoltativo sulle pratiche ferme |
+| US-23, lavorazione | Elenco ordinato e presa in carico | Presa FIFO ora implementata e provata sui due database; integrata in main il 15/11; restano review del gruppo e criterio facoltativo sulle pratiche ferme |
 | US-09, proposte | PR #68/#69: UUID e storico, A rifiuta → B accetta, erogatori per misura, risposte obsolete respinte | Validazione del perimetro MVP rispetto ai criteri completi; risposte registrate dal Banco |
 | US-11, esito | Notifica interna atomica, area OPT, nuove/vista per account, isolamento | Review di ADR-006, canale K9, stati e ipotesi OQ-11 |
-| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Prova browser completata il 15/11; restano presentazione al gruppo, review delle prove FIFO e integrazione su main |
+| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Prova browser completata il 15/11; integrate il 15/11 con #75; restano presentazione al gruppo e review delle prove FIFO |
 
-Non presentare il codice delle PR dipendenti come già rilasciato su `main`. La sequenza di review/integrazione è #66 → #67 → #68 → #69 → #71 → #74 → #75 → PR documentale delle evidenze #45; #65/issue #38 resta una PR architetturale distinta.
+Le PR #66 → #67 → #68 → #69 → #71 → #74 → #75 sono integrate in main il 15/11, con la #76 (evidenze #45) tramite #75; #65 (issue #38) è una PR architetturale distinta, integrata lo stesso giorno. La demo va ripetuta sulla versione integrata prima della presentazione al gruppo.
 
 ## Demo e verifiche
 

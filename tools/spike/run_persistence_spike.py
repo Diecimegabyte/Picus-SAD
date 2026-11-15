@@ -22,6 +22,10 @@ def main():
     parser.add_argument("--port", type=int, default=5432)
     parser.add_argument("--admin-user", default="postgres")
     args = parser.parse_args()
+    # Risolto prima di creare ruolo e database, così un errore non lascia risorse temporanee.
+    maven = shutil.which("mvn")
+    if maven is None:
+        raise RuntimeError("Maven non trovato nel PATH.")
     root = Path(__file__).resolve().parents[2]
     password = os.environ.get("SPIKE_ADMIN_PASSWORD") or getpass.getpass("Password PostgreSQL locale: ")
     suffix = secrets.token_hex(8)
@@ -58,7 +62,7 @@ def main():
             logfile = Path(tmp) / "maven.log"
             print("Verifica completa con Java/Maven correnti e profilo Maven persistence-spike...", flush=True)
             with logfile.open("w") as log:
-                result = subprocess.run(["mvn", "--batch-mode", "--no-transfer-progress", "-Ppersistence-spike",
+                result = subprocess.run([maven, "--batch-mode", "--no-transfer-progress", "-Ppersistence-spike",
                                          "clean", "verify"], cwd=root, env=test_env, stdout=log, stderr=subprocess.STDOUT)
             exit_code = result.returncode
             target = root / "target"
@@ -84,9 +88,15 @@ def main():
                 print("Ultime righe del log, credenziali omesse:\n" + "\n".join(text.splitlines()[-55:]), flush=True)
     finally:
         if created_database:
-            execute(f"DROP DATABASE {database} WITH (FORCE);")
+            try:
+                execute(f"DROP DATABASE {database} WITH (FORCE);")
+            except RuntimeError as error:
+                print(str(error), file=sys.stderr)
         if created_role:
-            execute(f"DROP ROLE {role};")
+            try:
+                execute(f"DROP ROLE {role};")
+            except RuntimeError as error:
+                print(str(error), file=sys.stderr)
         summary = root / "target" / "persistence-spike-summary.json"
         if summary.exists():
             evidence = json.loads(summary.read_text())

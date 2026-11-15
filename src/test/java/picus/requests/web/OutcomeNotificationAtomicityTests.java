@@ -5,7 +5,6 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -36,9 +35,10 @@ class OutcomeNotificationAtomicityTests {
             return new UUID[]{requests.save(request).getId(),proposal};
         });
         when(notifications.save(any())).thenThrow(new IllegalStateException("Errore simulato di persistenza"));
-        mvc.perform(post("/banco/requests/"+ids[0]+"/accept").with(user("operatore-banco").roles("OPERATORE_BANCO"))
-                .with(csrf()).param("proposalId",ids[1].toString()))
-            .andExpect(status().isConflict());
+        // Un guasto tecnico non è un conflitto di stato: non diventa 409.
+        assertThatThrownBy(() -> mvc.perform(post("/banco/requests/"+ids[0]+"/accept").with(user("operatore-banco").roles("OPERATORE_BANCO"))
+                .with(csrf()).param("proposalId",ids[1].toString())))
+            .hasRootCauseInstanceOf(IllegalStateException.class);
         transactions.executeWithoutResult(status -> {
             var stored=requests.findByIdForBanco(ids[0]).orElseThrow();
             assertThat(stored.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);

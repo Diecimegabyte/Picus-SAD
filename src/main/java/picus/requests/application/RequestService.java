@@ -17,6 +17,7 @@ import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.OutcomeNotificationRepository;
+import picus.requests.domain.InvalidTransitionException;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
@@ -75,6 +76,11 @@ public class RequestService {
         });
     }
 
+    // shortcut: legge tutta la coda a ogni dettaglio, sostituire con una query dedicata (senza lock) se la coda cresce.
+    public Optional<UUID> nextInQueueForBanco() {
+        return listForBanco().stream().filter(r -> r.status() == RequestStatus.INVIATA).findFirst().map(RequestDetails::id);
+    }
+
     @Transactional
     public void takeCharge(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);
@@ -82,7 +88,7 @@ public class RequestService {
         var first = requests.findOldestSubmittedForBanco();
         if (first.isEmpty() || !first.get().getId().equals(id)) {
             if (requests.findByIdForBanco(id).isEmpty()) throw new RequestNotFoundException();
-            throw new IllegalStateException("Prendere in carico la prima richiesta Inviata della coda.");
+            throw new InvalidTransitionException("Prendere in carico la prima richiesta Inviata della coda.");
         }
         var request = first.get();
         request.takeCharge();

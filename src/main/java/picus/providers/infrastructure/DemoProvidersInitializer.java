@@ -14,7 +14,7 @@ import picus.providers.domain.ProviderRepository;
 @Component
 @RequiredArgsConstructor
 class DemoProvidersInitializer implements ApplicationRunner {
-    static final UUID DEMO_MEASURE_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
+    static final UUID DEMO_MEASURE_ID = UUID.fromString("33333333-3333-3333-3333-333333333333"); // deve coincidere con picus.requests.application.DemoRequestReferences.MEASURE_ID
     static final UUID CENTRO_ID = UUID.fromString("44444444-4444-4444-4444-444444444444");
     static final UUID OPT_ID = UUID.fromString("55555555-5555-5555-5555-555555555555");
     static final UUID OPERATOR_ID = UUID.fromString("77777777-7777-7777-7777-777777777777");

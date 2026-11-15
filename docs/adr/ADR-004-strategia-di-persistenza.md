@@ -8,7 +8,7 @@
 
 PICUS gestisce dati strutturati, richieste con stati e relazioni, con volumi iniziali ridotti. Le slide indicano Spring Data JPA e un database relazionale. Serve mantenere transazioni locali, proprietà dei dati, isolamento tra OPT e setup riproducibile per il gruppo. Il costo operativo della demo conta più di distribuire l'archivio tra servizi.
 
-Il codice di main `619cf11` usa `jdbc:h2:mem:picus`, `ddl-auto: create-drop`, `open-in-view: false` e console H2 disattivata. Account e token di reset sono persistiti tramite JPA; i dati demo vengono ricreati all'avvio. Le tabelle delle richieste e degli erogatori arrivano nelle PR successive, distinte dalla baseline già integrata.
+Il codice di main `619cf11` usa `jdbc:h2:mem:picus`, `ddl-auto: create-drop`, `open-in-view: false` e console H2 disattivata. Account e token di reset sono persistiti tramite JPA; i dati demo vengono ricreati all'avvio. Le tabelle delle richieste e degli erogatori sono integrate in main il 15/11 con le PR #67, #68, #69 e #71, dopo la baseline.
 
 ## Decisione proposta
 
@@ -23,9 +23,9 @@ Un database relazionale condiviso, accesso con Spring Data JPA, H2 in memoria pe
 | `identity` | `user_accounts`, `password_reset_tokens` | Su main. Credenziali, ruoli e appartenenza OPT; gli altri moduli usano `identity.api` |
 | `organizations` | Anagrafica del Banco e delle OPT | Contratti presenti; nessuna tabella JPA di questo modulo su main. Il modello va completato nella relativa storia |
 | `catalog` | Misure e stato di attivazione | Contratti presenti; persistenza/gestione in US-04, non introdotta da questa ADR |
-| `providers` | `providers`, `provider_measures` | Nella PR #69. Offerta operativa, non dati personali/contrattuali della scheda trimestrale |
-| `requests` | `service_requests`, `request_proposals` | Nelle PR #67/#68. Pratica e tentativi; il loro stato appartiene a requests |
-| `requests` | `request_outcome_notifications`, `request_outcome_seen` | Nella PR #71/ADR-006 proposta. Esito e consultazione personale, non ricevute ministeriali |
+| `providers` | `providers`, `provider_measures` | Integrata in main il 15/11 con la PR #69. Offerta operativa, non dati personali/contrattuali della scheda trimestrale |
+| `requests` | `service_requests`, `request_proposals` | Integrate in main il 15/11 con le PR #67/#68. Pratica e tentativi; il loro stato appartiene a requests |
+| `requests` | `request_outcome_notifications`, `request_outcome_seen` | Integrata in main il 15/11 con la PR #71; ADR-006 proposta. Esito e consultazione personale, non ricevute ministeriali |
 | Futuri ambiti comunicazioni/reporting | Pubblicazioni/destinatari/ricevute; schede e aggregati trimestrali | Modelli logici futuri, non tabelle o moduli già attivati. [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md) e AB-13 |
 
 Ogni modulo definisce i propri repository in `domain`; gli adattatori JPA sono in `infrastructure`. Gli altri moduli non leggono/scrivono quelle tabelle e non condividono entità JPA: scambiano viste/API e UUID. Le relazioni e i vincoli relazionali interni al modulo sono ammessi; questa proposta usa riferimenti per identificativo fra moduli, senza nuovi join o foreign key incrociati. Il fatto di usare un solo database non autorizza a bypassare le API.
@@ -36,7 +36,7 @@ Il singolo utente tecnico del database della demo non impone questi confini con 
 
 Il livello `application` delimita una transazione per caso d'uso. Il controller non coordina salvataggi; il dominio definisce invarianti e transizioni. Le collaborazioni tra moduli sono chiamate locali ai contratti `*.api`, senza transazioni distribuite o broker introdotti.
 
-Per l'esito US-11, la proposta della PR #71 salva pratica/risposta alla proposta e notifica nella stessa transazione: se la notifica fallisce, l'esito non viene confermato. Versioni e vincoli univoci proteggono dai conflitti; una risposta obsoleta non sovrascrive la proposta corrente. I test di rollback/concorrenza di quella PR restano evidenze del ramo corrispondente, non codice già integrato in main.
+Per l'esito US-11, la proposta della PR #71 salva pratica/risposta alla proposta e notifica nella stessa transazione: se la notifica fallisce, l'esito non viene confermato. Versioni e vincoli univoci proteggono dai conflitti; una risposta obsoleta non sovrascrive la proposta corrente. I test di rollback/concorrenza di quella PR sono integrati in main dal 15/11.
 
 Per i dati privati delle OPT si applica K6/ADR-005: ruolo e `organizationId` dall'identità autenticata, query di dominio con organizzazione obbligatoria, metodi globali Banco separati e autorizzati. Schema condiviso e UUID non sostituiscono questi controlli. Gli errori non espongono dati o esistenza di pratiche estranee; i log non copiano note/motivazioni.
 
@@ -56,7 +56,7 @@ K5 propone **Flyway con baseline al primo deploy reale**. Questa ADR rende espli
 4. Attivare Flyway e usare validazione del mapping JPA al posto della creazione/distruzione automatica. Evitare aggiornamenti impliciti dello schema da Hibernate nell'ambiente con dati da conservare.
 5. Provare in CI su PostgreSQL sia l'installazione vuota sia l'aggiornamento da una versione supportata, oltre a backup/ripristino nell'ambiente concordato. Dopo il successo, avviare con configurazione esterna e senza seed demo non autorizzati.
 
-Questa PR documentale non introduce Flyway, credenziali, hosting o un numero di versione arbitrario. La pipeline di compatibilità PostgreSQL è preparata separatamente nella #74 e non esegue migrazioni. La PR di attivazione dovrà aggiornare ADR-002, configurazione e test; AB-04/AB-08 rimangono aperte per l'esecuzione e la validazione di questo passaggio. In caso di errore si interrompe il rilascio e si applica il piano di ripristino provato, senza presumere che ogni migrazione abbia un rollback automatico.
+Questa PR documentale non introduce Flyway, credenziali, hosting o un numero di versione arbitrario. La pipeline di compatibilità PostgreSQL è preparata nella #74, integrata in main il 15/11, e non esegue migrazioni. La PR di attivazione dovrà aggiornare ADR-002, configurazione e test; AB-04/AB-08 rimangono aperte per l'esecuzione e la validazione di questo passaggio. In caso di errore si interrompe il rilascio e si applica il piano di ripristino provato, senza presumere che ogni migrazione abbia un rollback automatico.
 
 ## Alternative considerate
 
@@ -78,4 +78,4 @@ Questa PR documentale non introduce Flyway, credenziali, hosting o un numero di 
 - **QS-07:** transazioni locali sostengono la consistenza; disponibilità, durabilità e ripristino richiedono un archivio persistente e prove reali. Nessuna garanzia di produzione viene attribuita a H2 in memoria.
 - **QS-09:** le ricevute delle comunicazioni richiederanno dati durevoli e non modificabili dagli utenti; il semplice log applicativo o lo stato vista US-11 non bastano (ADR-007).
 
-Il monolite mantiene un solo artefatto e transazioni semplici. Restano i rischi di accessi incrociati al database, differenze H2/PostgreSQL e dati persi in demo. Prima di accettare questa ADR servono review del gruppo, confronto con #38/#39 e risultati di #43/#45 secondo la matrice di verifica della scheda S2-11. Il 15/11 lo spike #74 ha superato su H2/PostgreSQL 18.7 schema, commit con nuova sessione, collezioni/UUID, rollback e conflitti ottimistici (243 test complessivi, CI verde). La #75 aggiunge FIFO/lock sui due database (257 test complessivi, CI verde); la #76 registra il flusso browser su H2 pulito. Sono evidenze dei rispettivi rami, non di main o della produzione. Migrazioni, backup e ripristino non sono eseguiti.
+Il monolite mantiene un solo artefatto e transazioni semplici. Restano i rischi di accessi incrociati al database, differenze H2/PostgreSQL e dati persi in demo. Prima di accettare questa ADR servono review del gruppo, confronto con #38/#39 e risultati di #43/#45 secondo la matrice di verifica della scheda S2-11. Il 15/11 lo spike #74 ha superato su H2/PostgreSQL 18.7 schema, commit con nuova sessione, collezioni/UUID, rollback e conflitti ottimistici (243 test complessivi, CI verde). La #75 aggiunge FIFO/lock sui due database (257 test complessivi, CI verde); la #76 registra il flusso browser su H2 pulito. Le PR #74, #75 e #76 (questa tramite #75) sono integrate in main dal 15/11: restano evidenze di prova, non di produzione. Migrazioni, backup e ripristino non sono eseguiti.

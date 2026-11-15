@@ -33,6 +33,7 @@ public class BancoController {
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
         model.addAttribute("providers", details.candidates());
+        model.addAttribute("nextInQueue", requests.nextInQueueForBanco().orElse(null));
         return "requests/detail";
     }
 

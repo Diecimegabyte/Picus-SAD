@@ -20,6 +20,7 @@ public class RequestNote {
     protected RequestNote() { }
 
     public RequestNote(String value) {
+        value = value == null ? null : value.trim();
         if (value == null || value.isBlank() || value.length() > MAX_LENGTH) {
             throw new IllegalArgumentException("Inserire una nota da 1 a 1000 caratteri, senza dati personali.");
         }
@@ -29,7 +30,7 @@ public class RequestNote {
                 throw new IllegalArgumentException("La nota non può contenere codici fiscali.");
             }
         }
-        this.value = value.trim();
+        this.value = value;
     }
 
     private static boolean validChecksum(String code) {

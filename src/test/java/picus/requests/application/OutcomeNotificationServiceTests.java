@@ -56,12 +56,14 @@ class OutcomeNotificationServiceTests {
         var seen = notification(UUID.randomUUID(), Instant.parse("2026-11-14T10:00:00Z"));
         seen.markSeenBy(userId);
         when(repository.findByOrganizationId(organization)).thenReturn(List.of(old, seen, recent));
+        when(repository.countUnseen(organization,userId)).thenReturn(2L);
         var result = service.listForOpt();
         assertThat(result).extracting(OutcomeNotificationView::requestId)
             .containsExactly(recent.getRequestId(), old.getRequestId(), seen.getRequestId());
         assertThat(service.unseenCountForOpt()).isEqualTo(2);
         assertThatThrownBy(result::clear).isInstanceOf(UnsupportedOperationException.class);
-        verify(repository,times(2)).findByOrganizationId(organization);
+        verify(repository).findByOrganizationId(organization);
+        verify(repository).countUnseen(organization,userId);
     }
 
     @Test void markingUsesCurrentUserAndScopedLookup() {

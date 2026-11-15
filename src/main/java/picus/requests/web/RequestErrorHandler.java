@@ -5,6 +5,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.dao.PessimisticLockingFailureException;
 import picus.requests.application.RequestNotFoundException;
+import picus.requests.domain.InvalidTransitionException;
 
 /** Risposte senza dati della pratica, identiche per identificativo assente o di altra OPT. */
 @ControllerAdvice(basePackages = "picus.requests.web")
@@ -14,7 +15,7 @@ public class RequestErrorHandler {
     @ResponseBody
     String notFound() { return "Richiesta non trovata."; }
 
-    @ExceptionHandler({IllegalStateException.class, ObjectOptimisticLockingFailureException.class, PessimisticLockingFailureException.class})
+    @ExceptionHandler({InvalidTransitionException.class, ObjectOptimisticLockingFailureException.class, PessimisticLockingFailureException.class})
     @ResponseStatus(HttpStatus.CONFLICT)
     @ResponseBody
     String conflict() { return "Operazione non consentita nello stato corrente. Aggiornare la pagina."; }

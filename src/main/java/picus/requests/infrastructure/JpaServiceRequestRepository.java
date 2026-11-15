@@ -22,6 +22,11 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Override
     @Query("select r from ServiceRequest r order by r.createdAt, r.id")
     List<ServiceRequest> findAllForBanco();
+
+    @Override
+    @Query("select r from ServiceRequest r where r.organizationId = :organizationId order by r.createdAt, r.id")
+    List<ServiceRequest> findByOrganizationId(@Param("organizationId") UUID organizationId);
+
     @Override
     default Optional<ServiceRequest> findOldestSubmittedForBanco() {
         return lockSubmittedForBanco(PageRequest.of(0, 1)).stream().findFirst();

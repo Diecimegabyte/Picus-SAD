@@ -10,6 +10,10 @@ import java.util.UUID;
  * <p>Implementato dal livello {@code application} di {@code requests}. Nell'MVP nessun altro modulo
  * lo usa: è definito come esempio delle slide (Fonte) e per i moduli che leggeranno le richieste
  * dopo l'MVP (Proposta).
+ *
+ * <p>Entrambi i metodi applicano l'isolamento dell'OPT corrente: l'utente autenticato deve essere un operatore
+ * OPT con organizzazione, altrimenti viene lanciata {@code AccessDeniedException}. Un modulo che li chiama mentre
+ * è autenticato un altro ruolo (per esempio il Banco) riceve quindi un accesso negato, non i dati.
  */
 public interface RequestQueryService {
 

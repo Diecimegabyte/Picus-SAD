@@ -65,7 +65,7 @@ public class ServiceRequest {
     public UUID proposeToProvider(UUID providerId) {
         requireStatus(RequestStatus.IN_LAVORAZIONE);
         if (pendingProposalId != null) {
-            throw new IllegalStateException("Esiste già una proposta in attesa di risposta.");
+            throw new InvalidTransitionException("Esiste già una proposta in attesa di risposta.");
         }
         RequestProposal proposal = new RequestProposal(providerId);
         proposals.add(proposal);
@@ -110,15 +110,15 @@ public class ServiceRequest {
     private RequestProposal requirePendingProposal(UUID proposalId) {
         requireStatus(RequestStatus.IN_LAVORAZIONE);
         if (proposalId == null || !proposalId.equals(pendingProposalId)) {
-            throw new IllegalStateException("La risposta non corrisponde alla proposta aperta. Aggiornare la pagina.");
+            throw new InvalidTransitionException("La risposta non corrisponde alla proposta aperta. Aggiornare la pagina.");
         }
         return proposals.stream().filter(proposal -> proposal.getId().equals(proposalId)).findFirst()
-            .orElseThrow(() -> new IllegalStateException("Proposta non trovata nello storico della richiesta."));
+            .orElseThrow(() -> new InvalidTransitionException("Proposta non trovata nello storico della richiesta."));
     }
 
     private void requireStatus(RequestStatus expected) {
         if (status != expected) {
-            throw new IllegalStateException("Transizione non consentita dallo stato corrente.");
+            throw new InvalidTransitionException("Transizione non consentita dallo stato corrente.");
         }
     }
 }

@@ -35,7 +35,8 @@ public class OutcomeNotificationService {
     }
 
     public long unseenCountForOpt() {
-        return listForOpt().stream().filter(OutcomeNotificationView::unseen).count();
+        CurrentUser user = currentOpt();
+        return notifications.countUnseen(user.organizationId(), user.userId());
     }
 
     @Transactional

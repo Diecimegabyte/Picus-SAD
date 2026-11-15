@@ -9,4 +9,5 @@ public interface OutcomeNotificationRepository {
     OutcomeNotification save(OutcomeNotification notification);
     List<OutcomeNotification> findByOrganizationId(UUID organizationId);
     Optional<OutcomeNotification> findByRequestIdAndOrganizationId(UUID requestId, UUID organizationId);
+    long countUnseen(UUID organizationId, UUID userId);
 }

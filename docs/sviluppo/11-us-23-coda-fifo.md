@@ -1,6 +1,6 @@
 # US-23 — Presa in carico FIFO verificata sui due database
 
-Implementazione del 15/11/2026 per [issue #10](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/10), a supporto della demo #45. Parte dal modello della #71 e dagli strumenti di prova della #74; review del gruppo e integrazione restano necessarie.
+Implementazione del 15/11/2026 per [issue #10](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/10), a supporto della demo #45. Parte dal modello della #71 e dagli strumenti di prova della #74; integrazione avvenuta il 15/11 con la #75; resta necessaria la review del gruppo.
 
 ## Regola applicata
 

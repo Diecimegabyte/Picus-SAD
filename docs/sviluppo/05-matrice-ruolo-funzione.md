@@ -1,6 +1,6 @@
 # Matrice ruolo-funzione (US-03, AB-01)
 
-Proposta del 14/11/2026, da validare con il gruppo. Ogni riga è verificata per tutti e quattro i ruoli da `RoleAccessMatrixTests`, usando MockMvc e la configurazione di sicurezza reale.
+Proposta del 14/11/2026, da validare con il gruppo. `RoleAccessMatrixTests`, con MockMvc e la configurazione di sicurezza reale, verifica per tutti e quattro i ruoli le quattro aree (`/opt`, `/banco`, `/operatore`, `/admin`), la home con il link alla propria area e il cambio password; il login è pubblico. La riga «Liste delle richieste dell'operatore» è verificata solo per l'operatore pagato dal Banco, e il logout non è coperto da quel test.
 
 | Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
 | --- | --- | --- | --- | --- |
