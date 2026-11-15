@@ -2,6 +2,8 @@
 
 Evidenze del 14/11/2026 per [issue #45](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/45) e stack #70. Si applicano al branch `feature/us-11-outcome-notifications`, che include i prerequisiti delle PR #66 → #67 → #68 → #69. Sono verifiche automatiche del ramo di sviluppo, non una dichiarazione di integrazione su `main` o una demo già svolta col gruppo.
 
+**Aggiornamento del 15/11:** prova reale nel browser su nuovo processo/H2 completata al commit `bda1890` della PR #75, con FIFO e due OPT. [Registro, immagini, comandi e limiti](../reviews/S2-evidenze-demo-2026-11-15.md). La review del gruppo resta da svolgere.
+
 ## Perimetro attuale e traccia precedente
 
 La prima traccia di #45 proponeva accesso → creazione account OPT → isolamento → catalogo delle 11 misure. Il [MVP corrente](../requirements/07-mvp.md) e #70 propongono il flusso richiesta/esito con account e dati predisposti. La guida [03](03-guida-walking-skeleton.md) conserva la sequenza storica di costruzione della baseline; questa guida descrive la verifica attuale. US-01 completa e catalogo completo US-04 restano fuori da questa demo.
@@ -47,9 +49,9 @@ Il risultato di `clean verify` con Java 21 è riportato qui dopo la verifica fin
 
 **FIFO:** la correzione del 15/11 impone la prima richiesta Inviata nel caso d'uso, con lock transazionale e lo stesso ordine della lista. [Guida e prove US-23](11-us-23-coda-fifo.md): due pratiche, parità di data/UUID, doppia presa, attesa del lock e rollback, su H2 e PostgreSQL. I due percorsi originari di `WalkingMvpFlowTests` restano la prova del ciclo richiesta/esito; le nuove prove separate verificano il vincolo di coda. Review e verifica sul ramo integrato restano necessarie.
 
-Non si dichiarano coperti: browser/accessibilità, carico e soglie QS-06, database di produzione/migrazioni, notifiche di esiti pregressi, risposte dirette degli erogatori, suggerimento automatico, capacità/agende/appuntamenti, comunicazioni generali e prova ministeriale di lettura. Canale e semantica delle notifiche restano proposte in ADR-006/AB-03, da validare.
+La prova browser documentata verifica il percorso sequenziale; non si dichiarano coperti: accessibilità, carico e soglie QS-06, database di produzione/migrazioni, notifiche di esiti pregressi, risposte dirette degli erogatori, suggerimento automatico, capacità/agende/appuntamenti, comunicazioni generali e prova ministeriale di lettura. Canale e semantica delle notifiche restano proposte in ADR-006/AB-03, da validare.
 
-## Copione per la demo manuale ancora da provare
+## Copione per ripetere la demo manuale
 
 1. Avviare con `mvn spring-boot:run`, senza profili, e usare finestre/sessioni distinte per Alpha, Beta e Banco. Al riavvio i dati H2 sono ricreati.
 2. Alpha: login → Area OPT → nuova richiesta «Altro», destinatario Singolo, nota fittizia. Conservare il collegamento della pratica.
@@ -59,12 +61,13 @@ Non si dichiarano coperti: browser/accessibilità, carico e soglie QS-06, databa
 6. Banco: registrare l'accettazione della seconda proposta. Alpha: aggiornare l'area OPT, verificare una nuova notifica, aprirla e segnarla come vista.
 7. Ripetere con una nuova pratica e rifiuto finale con motivo sintetico. Alpha verifica motivazione e possibilità di un nuovo invio; Beta non vede gli esiti Alpha.
 
-Le risposte dei candidati sono registrate manualmente dal Banco nell'ipotesi MVP: non si mostra un inoltro esterno o una risposta autonoma dell'erogatore. La registrazione del copione non equivale a una demo eseguita.
+Le risposte dei candidati sono registrate manualmente dal Banco nell'ipotesi MVP: non si mostra un inoltro esterno o una risposta autonoma dell'erogatore. La prima esecuzione tecnica è registrata il 15/11 nel documento collegato; presentazione al gruppo e ripetizione sulla versione integrata restano successive.
 
 ## Prima di chiudere #45
 
 - [ ] Review del gruppo su perimetro MVP, criteri di US-09/US-11 e ADR-006, coerentemente con ADR-001/issue #38.
 - [ ] Review e integrazione ordinata delle PR dipendenti, destinazioni aggiornate a `main` e controlli rieseguiti dopo l'integrazione.
-- [ ] Esecuzione manuale su checkout/ambiente pulito, con esito e problemi annotati.
+- [x] Esecuzione tecnica nel browser su nuovo processo/database H2, con esiti e problemi annotati (15/11, PR #75).
+- [ ] Ripetizione sul ramo integrato e presentazione al gruppo.
 - [ ] Review del vincolo FIFO US-23 e ripetizione delle prove sul ramo integrato.
 - [ ] Evidenze effettive riportate nella preparazione della review #46, senza dichiarare Done le storie ancora da validare.
