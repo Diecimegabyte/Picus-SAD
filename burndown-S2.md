@@ -1,6 +1,6 @@
 # Burndown Sprint S2
 
-> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 14 novembre 2026 · unità: story point
+> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 15 novembre 2026 · unità: story point
 
 ![Burndown Sprint S2](burndown-S2.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **72 punti** su 24 issue.
 * Issue senza stima (contate 1 punto): 0.
-* Lavoro rimasto a oggi: **67 punti**.
+* Lavoro rimasto a oggi: **64 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -22,8 +22,8 @@
 | 11/11 | 72 | 44.31 |
 | 12/11 | 72 | 38.77 |
 | 13/11 | 67 | 33.23 |
-| 14/11 | 67 | 27.69 |
-| 15/11 | - | 22.15 |
+| 14/11 | 64 | 27.69 |
+| 15/11 | 64 | 22.15 |
 | 16/11 | - | 16.62 |
 | 17/11 | - | 11.08 |
 | 18/11 | - | 5.54 |
@@ -33,7 +33,7 @@
 
 | Issue | Titolo | Punti | Stato | Chiusa il |
 | --- | --- | --- | --- | --- |
-| #4 | [USER STORY] US-02 Accesso e Recupero Credenziali | 3 | Todo (Ready) | - |
+| #4 | [USER STORY] US-02 Accesso e Recupero Credenziali | 3 | Done | 14/11 |
 | #5 | [USER STORY] US-03 Controllo Accessi basato sui Ruoli (RBAC e Isolamento Dati) | 5 | In Progress | - |
 | #6 | [USER STORY] US-04 Gestione del Catalogo Misure da parte del Banco | 3 | Todo (Ready) | - |
 | #7 | [USER STORY] US-05 Dichiarazione delle Misure Erogate e della Capacità di Erogazione | 5 | Todo (Ready) | - |
@@ -48,14 +48,14 @@
 | #35 | [TECHNICAL TASK] S2-06 Inviare al committente le Open Questions ad alto impatto | 1 | Todo (Ready) | - |
 | #36 | [QUALITY] S2-07 Selezionare i Quality Scenario architetturalmente significativi | 2 | Done | 13/11 |
 | #37 | [ARCHITECTURE] S2-08 Driver e vincoli architetturali | 3 | Done | 13/11 |
-| #38 | [ARCHITECTURE] S2-09 Stile architetturale e ADR-001 | 2 | In Review | - |
+| #38 | [ARCHITECTURE] S2-09 Stile architetturale e ADR-001 | 2 | In Progress | - |
 | #39 | [ARCHITECTURE] S2-10 Decomposizione in moduli, responsabilita' e dipendenze | 3 | In Review | - |
 | #40 | [ARCHITECTURE] S2-11 Persistenza e comunicazione | 2 | In Progress | - |
 | #41 | [ARCHITECTURE] S2-12 Conferma dello stack e delle librerie di base | 1 | In Progress | - |
 | #42 | [ARCHITECTURE] S2-13 Viste architetturali essenziali (Lucid) | 3 | In Progress | - |
-| #43 | [SPIKE] S2-14 Persistenza: confronto delle opzioni con un prototipo minimo | 2 | Todo (Ready) | - |
+| #43 | [SPIKE] S2-14 Persistenza: confronto delle opzioni con un prototipo minimo | 2 | In Progress | - |
 | #44 | [TECHNICAL TASK] S2-15 Base tecnica: struttura dei moduli, configurazione e CI | 5 | Todo (Ready) | - |
-| #45 | [TECHNICAL TASK] S2-16 Walking skeleton: primo flusso end-to-end | 8 | Todo (Ready) | - |
+| #45 | [TECHNICAL TASK] S2-16 Walking skeleton: primo flusso end-to-end | 8 | In Progress | - |
 | #46 | [TECHNICAL TASK] S2-17 Preparare la Sprint Review S2 | 2 | Todo (Ready) | - |
 
 ## Note e limiti
