@@ -20,6 +20,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import org.hibernate.annotations.OptimisticLock;
 
 /** Esito interno per l'OPT richiedente; una notifica per pratica, nessun candidato o nota. */
 @Entity
@@ -39,6 +40,8 @@ public class OutcomeNotification {
     @MapKeyColumn(name = "user_id")
     @Column(name = "seen_at", nullable = false)
     @Getter(AccessLevel.NONE)
+    // shortcut: lo stesso utente da due schede in contemporanea viola il vincolo unico (errore 500), da gestire se diventa un caso reale.
+    @OptimisticLock(excluded = true)
     private Map<UUID, Instant> seenAtByUser = new HashMap<>();
 
     /** Copia soltanto i dati dell'esito definitivo; la pratica resta proprietaria del proprio stato. */
