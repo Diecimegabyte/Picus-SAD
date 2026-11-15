@@ -38,8 +38,10 @@ class RequestFlowTests {
     @Autowired ServiceRequestRepository repository;
     ServiceRequest alpha, beta;
 
-    @BeforeEach void data() {
+    @BeforeEach void data() throws InterruptedException {
         alpha=repository.save(new ServiceRequest(ALPHA,DemoRequestReferences.MEASURE_ID,RecipientType.SINGOLO,"Bisogno Alpha"));
+        // createdAt uguali su Windows: l'ordine FIFO dipenderebbe dall'UUID casuale.
+        Thread.sleep(5);
         beta=repository.save(new ServiceRequest(BETA,DemoRequestReferences.MEASURE_ID,RecipientType.NUCLEO,"Contenuto riservato Beta"));
     }
     static RequestPostProcessor as(UserRole role) {
