@@ -21,6 +21,12 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [01-ambiente-e-comandi.md](01-ambiente-e-comandi.md) | Prerequisiti, comandi Maven, database H2, CI, problemi comuni | Prima di tutto, e ogni volta che qualcosa non parte |
 | [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md) | Tabella dei package, regole di dipendenza, uso delle API, test di architettura | Ogni volta che crei una classe o un import |
 | [03-guida-walking-skeleton.md](03-guida-walking-skeleton.md) | Passi della issue #45, test da scrivere prima, criterio di completamento | Mentre sviluppi il primo flusso |
+| [07-us-09-proposte-e-storico.md](07-us-09-proposte-e-storico.md) | Identità e storico delle proposte, risposte obsolete, concorrenza e visibilità | Mentre sviluppi US-09 |
+| [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md) | API erogatori, filtro per misura, dati demo e percorso A rifiuta → B accetta | Mentre sviluppi e verifichi US-09 |
+| [09-us-11-stato-notifiche.md](09-us-11-stato-notifiche.md) | Esiti, notifiche interne, consultazione personale, isolamento e atomicità | Mentre sviluppi e verifichi US-11 |
+| [10-verifica-end-to-end-mvp.md](10-verifica-end-to-end-mvp.md) | Flusso con login reale, evidenze automatiche, copione manuale e limiti aperti | Per #45 e la preparazione della review #46 |
+
+Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 
 ## Documenti di architettura utili
 
@@ -33,3 +39,9 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 ## Regole del progetto
 
 Il flusso di lavoro (branch, PR, Definition of Done) è in [CONTRIBUTING.md](../../CONTRIBUTING.md). Se una guida cambia perché cambia il codice, aggiorna la guida nella stessa PR.
+
+## Verifica opzionale della persistenza
+
+Lo [spike S2-14](../architecture/11-spike-persistenza.md) descrive confronto, comando, risultati reali H2/PostgreSQL e limiti. Il profilo Maven `persistence-spike` è separato dall'avvio ordinario H2 e non richiede un profilo Spring.
+
+La [prova nel browser del 15/11/2026](../reviews/S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, commit, passi eseguiti, immagini e attività ancora da validare con il gruppo.

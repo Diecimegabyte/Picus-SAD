@@ -17,78 +17,50 @@ import picus.providers.api.ProviderView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
+import picus.providers.domain.Provider;
+import picus.providers.domain.ProviderRepository;
 
-/**
- * Implementazione del contratto di consultazione del modulo {@code providers}.
- */
+/** Consulta i profili erogatori US-09 e le dichiarazioni di capacità US-05. */
 @Service
 @RequiredArgsConstructor
-public class ProviderQueryServiceImpl implements ProviderQueryService {
-
-    private final OfferedMeasureRepository offeredMeasureRepository;
-    private final CatalogQueryService catalogQueryService;
+@Transactional(readOnly = true)
+class ProviderQueryServiceImpl implements ProviderQueryService {
+    private final ProviderRepository providers;
+    private final OfferedMeasureRepository offeredMeasures;
+    private final CatalogQueryService catalog;
 
     @Override
-    @Transactional(readOnly = true)
     public List<ProviderView> findProvidersOffering(UUID measureId) {
-        if (measureId == null) {
-            return List.of();
-        }
-        return offeredMeasureRepository.findByMeasureId(measureId).stream()
-            .map(offered -> new ProviderView(
-                offered.getOrganizationId(),
-                "OPT Erogatrice",
-                ProviderType.OPT_EROGATRICE,
-                "Territoriale"
-            ))
-            .distinct()
-            .toList();
+        if (measureId == null) { return List.of(); }
+        return providers.findOffering(measureId).stream().map(ProviderQueryServiceImpl::view).toList();
     }
 
     @Override
-    @Transactional(readOnly = true)
     public Optional<ProviderView> findById(UUID providerId) {
-        if (providerId == null) {
-            return Optional.empty();
-        }
-        List<OfferedMeasure> measures = offeredMeasureRepository.findByOrganizationId(providerId);
-        if (measures.isEmpty()) {
-            return Optional.empty();
-        }
-        return Optional.of(new ProviderView(
-            providerId,
-            "OPT Erogatrice",
-            ProviderType.OPT_EROGATRICE,
-            "Territoriale"
-        ));
+        if (providerId == null) { return Optional.empty(); }
+        return providers.findById(providerId).map(ProviderQueryServiceImpl::view);
     }
 
     @Override
-    @Transactional(readOnly = true)
     public List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId) {
-        if (organizationId == null) {
-            return List.of();
-        }
-        return offeredMeasureRepository.findByOrganizationId(organizationId).stream()
+        if (organizationId == null) { return List.of(); }
+        return offeredMeasures.findByOrganizationId(organizationId).stream()
             .map(this::toOfferedMeasureView)
             .toList();
     }
 
     private OfferedMeasureView toOfferedMeasureView(OfferedMeasure offered) {
-        String measureName = catalogQueryService.findById(offered.getMeasureId())
+        String measureName = catalog.findById(offered.getMeasureId())
             .map(MeasureView::name)
             .orElse("Misura " + offered.getMeasureId());
-
-        Set<WeeklySlotView> slotViews = offered.getAvailabilitySlots().stream()
+        Set<WeeklySlotView> slots = offered.getAvailabilitySlots().stream()
             .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getTimeSlot().name()))
             .collect(Collectors.toSet());
+        return new OfferedMeasureView(offered.getId(), offered.getOrganizationId(),
+            offered.getMeasureId(), measureName, slots);
+    }
 
-        return new OfferedMeasureView(
-            offered.getId(),
-            offered.getOrganizationId(),
-            offered.getMeasureId(),
-            measureName,
-            slotViews
-        );
+    private static ProviderView view(Provider p) {
+        return new ProviderView(p.getId(), p.getDisplayName(), ProviderType.valueOf(p.getKind().name()), p.getMunicipality());
     }
 }

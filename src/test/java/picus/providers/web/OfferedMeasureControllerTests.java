@@ -4,8 +4,10 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
@@ -18,6 +20,8 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.WebMvcTest;
@@ -47,7 +51,7 @@ class OfferedMeasureControllerTests {
     CatalogQueryService catalogQueryService;
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "OPERATORE_OPT")
     void listOfferedMeasuresReturnsViewWithItalianDays() throws Exception {
         UUID measureId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
@@ -67,7 +71,7 @@ class OfferedMeasureControllerTests {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "OPERATORE_OPT")
     void showNewFormReturnsDetailViewWithAllCheckboxes() throws Exception {
         String content = mockMvc.perform(get("/opt/measures/new"))
             .andExpect(status().isOk())
@@ -82,7 +86,7 @@ class OfferedMeasureControllerTests {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "OPERATORE_OPT")
     void showEditFormReturnsPrepopulatedView() throws Exception {
         UUID measureId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
@@ -98,7 +102,7 @@ class OfferedMeasureControllerTests {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "OPERATORE_OPT")
     void declareMultipleSlotsRedirectsOnSuccess() throws Exception {
         UUID measureId = UUID.randomUUID();
 
@@ -118,7 +122,7 @@ class OfferedMeasureControllerTests {
     }
 
     @Test
-    @WithMockUser
+    @WithMockUser(roles = "OPERATORE_OPT")
     void deleteMeasureRedirects() throws Exception {
         UUID measureId = UUID.randomUUID();
 
@@ -133,6 +137,24 @@ class OfferedMeasureControllerTests {
     void unauthenticatedAccessRedirectsToLogin() throws Exception {
         mockMvc.perform(get("/opt/measures"))
             .andExpect(status().is3xxRedirection());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"OPERATORE_BANCO", "AMMINISTRATORE_ACCOUNT", "OPERATORE_PAGATO_DAL_BANCO"})
+    void otherRolesCannotReadOrChangeOptDeclarations(String role) throws Exception {
+        mockMvc.perform(get("/opt/measures").with(user("altro-ruolo").roles(role)))
+            .andExpect(status().isForbidden());
+        mockMvc.perform(post("/opt/measures").with(user("altro-ruolo").roles(role)).with(csrf()))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(offeredMeasureService);
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void declarationWithoutCsrfIsRejectedBeforeTheService() throws Exception {
+        mockMvc.perform(post("/opt/measures"))
+            .andExpect(status().isForbidden());
+        verifyNoInteractions(offeredMeasureService);
     }
 
     private int countMatches(String text, String substring) {

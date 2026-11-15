@@ -37,3 +37,13 @@ Strumenti di sviluppo (**Proposta**, 13/11, da validare con il gruppo):
 * L'usabilità mobile (QS-05) dipende dal lavoro su HTML e CSS responsive, da verificare con il test di usabilità dello scenario.
 * Regole d'uso di Lombok: niente `@Data`, `@EqualsAndHashCode` e `@ToString` sulle entità JPA (relazioni lazy e identità); niente `@Setter` nel dominio, dove gli invarianti stanno in costruttori o metodi espliciti (per esempio `RequestNote`, QS-03); `record` per command, DTO e contratti `api`. Ogni sviluppatore deve attivare l'annotation processing nell'IDE ([01-ambiente-e-comandi.md](../sviluppo/01-ambiente-e-comandi.md)).
 * I connettori runtime sono descritti in [04-component-connector-view.md](../architecture/04-component-connector-view.md).
+
+## Verifica della copertura (revisione del 14/11/2026)
+
+**Proposta, da validare con il gruppo.** JaCoCo 0.8.12 è un plugin Maven per i test, non una dipendenza di produzione. `mvn verify` genera il report e verifica almeno l'85% delle linee e il 70% dei rami sull'intero codice di produzione, senza esclusioni configurate. Controller, configurazione di sicurezza, entità e servizi applicativi sono inclusi. Bucket4j e Caffeine non vengono introdotti: rate limit e cache non fanno parte di questa correzione.
+
+## Strumenti opzionali dello spike S2-14 (#43)
+
+Il profilo **Maven** `persistence-spike` aggiunge il driver PostgreSQL (`org.postgresql:postgresql`, scope test, versione gestita dal parent Spring Boot) e attiva Maven Failsafe per i test `*IT`. Non è un profilo Spring e non modifica il database H2 o le dipendenze del jar applicativo normale. Non introduce Testcontainers, un server incorporato o un nuovo framework di test.
+
+Il driver è distribuito con [licenza BSD a due clausole](https://github.com/pgjdbc/pgjdbc/blob/master/LICENSE); Failsafe appartiene ad [Apache Maven](https://maven.apache.org/surefire/maven-failsafe-plugin/), licenza Apache-2.0. Sono strumenti di verifica, non una migrazione del deployment a PostgreSQL. L'attivazione di Flyway resta la decisione K5/ADR-004 per il primo rilascio reale.

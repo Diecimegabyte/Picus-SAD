@@ -30,6 +30,10 @@ Nessun dato è ancora **concordato**: le risposte alle domande aperte non sono a
 
 I diagrammi sono blocchi Mermaid dentro i documenti di `requirements/` (context diagram in 01, processi e stato della richiesta in 02). Il file Lucid e i PNG in `Diagrams/` sono alla versione precedente al Refinement del 4/11: fa fede il Mermaid.
 
+## Ordine di lavoro dell’iterazione
+
+Il [flusso operativo S2](reviews/S2-ordine-di-lavoro.md), proposta del 14/11/2026, collega le issue prioritarie, le dipendenze e le PR esistenti. Indica cosa può procedere in parallelo e da dove ripartono gli assegnatari.
+
 ## Altre cartelle
 
 * [quality-scenarios/](quality-scenarios/README.md): catalogo degli scenari di qualità, un file per scenario (v0.3)
