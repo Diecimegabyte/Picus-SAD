@@ -4,6 +4,6 @@
 <p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${' — ' + unseenCount + ' nuove'}"></span></p>
 
 <h1 th:text="${banco ? 'Richieste ricevute' : 'Le mie richieste'}"></h1>
-<p th:if="${banco}">Ordine di arrivo, dalla più vecchia.</p><a th:unless="${banco}" th:href="@{/opt/requests/new}">Nuova richiesta</a>
+<p th:if="${banco}">Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p><a th:unless="${banco}" th:href="@{/opt/requests/new}">Nuova richiesta</a>
 <p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{${banco ? '/banco/requests/' : '/opt/requests/'} + ${request.id}}" th:text="${request.id}"></a> — <span th:text="${request.status}"></span></li></ul>
 <a th:href="@{/}">Home</a></body></html>

@@ -137,4 +137,4 @@ Fuori dallo skeleton: account a database (US-02), matrice completa dei ruoli, al
 
 ## Verifica del ramo MVP al 14/11/2026
 
-La [guida end-to-end](../sviluppo/10-verifica-end-to-end-mvp.md) documenta i percorsi automatici con login reale, due OPT e notifica finale, insieme ai limiti e al copione manuale ancora da provare. La misura usa ancora un riferimento demo; la coda è ordinata ma il vincolo FIFO non è imposto dalla presa in carico. Questa evidenza non dichiara chiusi #45, US-23 o le revisioni del gruppo, né aggiorna implicitamente il perimetro dei cinque moduli.
+La [guida end-to-end](../sviluppo/10-verifica-end-to-end-mvp.md) documenta i percorsi automatici con login reale, due OPT e notifica finale, insieme ai limiti e al copione manuale ancora da provare. La misura usa ancora un riferimento demo; la presa in carico FIFO è ora imposta e verificata sui due database, come descritto nella [guida US-23](../sviluppo/11-us-23-coda-fifo.md). Questa evidenza non dichiara chiusi #45, US-23 o le revisioni del gruppo, né aggiorna implicitamente il perimetro dei cinque moduli.

@@ -8,19 +8,19 @@ Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo ma
 
 | Storia / attività | Evidenza preparata nel ramo di sviluppo | Cosa resta |
 | --- | --- | --- |
-| US-02, accesso | Baseline a database già su main; riuso di BCrypt, CSRF e sicurezza esistente | Verificare account e avvio nella demo pulita |
+| US-02, accesso | Baseline a database già su main; riuso di BCrypt, CSRF e sicurezza esistente | Avvio e account verificati nella prova pulita del 15/11; ripetere sulla versione integrata |
 | US-03, isolamento | PR #66/#67, matrice dei ruoli e HTTP tra due OPT | Review della matrice e integrazione |
 | US-07, invio | Pratica con organizzazione corrente, misura demo e persistenza | Review e criteri completi della storia |
-| US-23, lavorazione | Elenco ordinato e presa in carico | FIFO non imposto dal caso d'uso; non dichiarare chiusa la storia |
+| US-23, lavorazione | Elenco ordinato e presa in carico | Presa FIFO ora implementata e provata sui due database; restano review, integrazione e criterio facoltativo sulle pratiche ferme |
 | US-09, proposte | PR #68/#69: UUID e storico, A rifiuta → B accetta, erogatori per misura, risposte obsolete respinte | Validazione del perimetro MVP rispetto ai criteri completi; risposte registrate dal Banco |
 | US-11, esito | Notifica interna atomica, area OPT, nuove/vista per account, isolamento | Review di ADR-006, canale K9, stati e ipotesi OQ-11 |
-| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Demo manuale, limite FIFO e integrazione su main |
+| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Prova browser completata il 15/11; restano presentazione al gruppo, review delle prove FIFO e integrazione su main |
 
-Non presentare il codice delle PR dipendenti come già rilasciato su `main`. La sequenza di review/integrazione è #66 → #67 → #68 → #69 → ramo US-11; #65/issue #38 resta una PR architetturale distinta.
+Non presentare il codice delle PR dipendenti come già rilasciato su `main`. La sequenza di review/integrazione è #66 → #67 → #68 → #69 → #71 → #74 → #75 → PR documentale delle evidenze #45; #65/issue #38 resta una PR architetturale distinta.
 
 ## Demo e verifiche
 
-Il [copione riproducibile](../sviluppo/10-verifica-end-to-end-mvp.md) descrive avvio, sessioni Alpha/Beta/Banco, accettazione, rifiuto definitivo e tentativo di accesso estraneo. Prima della review eseguirlo su ambiente pulito e registrare qui l'esito, eventuali screenshot senza dati reali e i problemi effettivi.
+Il [copione riproducibile](../sviluppo/10-verifica-end-to-end-mvp.md) descrive avvio, sessioni Alpha/Beta/Banco, accettazione, rifiuto definitivo e tentativo di accesso estraneo. La [prova tecnica del 15/11](S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, versione, azioni, esiti, immagini e limiti. Ripeterla sul ramo integrato prima della presentazione al gruppo.
 
 I test automatici verificano il flusso attraverso MockMvc/database, inclusi rollback e concorrenza. Numeri della verifica, comando e limiti sono nella stessa guida. Non sono prove di carico o di usabilità in browser.
 
@@ -29,7 +29,7 @@ I test automatici verificano il flusso attraverso MockMvc/database, inclusi roll
 - Confermare il perimetro MVP di US-09 rispetto alle risposte dirette degli erogatori e ai criteri completi dell'issue #13.
 - Validare stati di US-11, canale interno K9, motivazione OQ-11 e consultazione personale; distinguere lo stato «vista» dalla prova di lettura US-14/QS-09.
 - Rivedere ADR-006 e proprietà dei dati coerentemente con i cinque moduli, ADR-001/issue #38 e il lavoro sui confini dell'issue #39.
-- Concordare come completare il vincolo FIFO nel caso d'uso US-23 e la relativa prova concorrente.
+- Rivedere il vincolo FIFO e le prove concorrenti H2/PostgreSQL della modifica US-23, conservando il perimetro del monitoraggio facoltativo.
 - Confermare la prossima priorità dal MVP corrente: #6, #11, #7, #3, #12, verificandone prerequisiti e domande aperte come indicato in #70. Non sono nuove stime o scadenze.
 
 ## Burndown e consuntivo
@@ -41,8 +41,8 @@ Prima della presentazione verificare il periodo dello Sprint e la disponibilità
 ## Registro da completare dopo la prova e la review
 
 - Data e partecipanti: da registrare.
-- Branch/commit effettivamente dimostrato: da registrare.
-- Esito della demo manuale e problemi: da registrare.
+- Branch/commit della prova tecnica: `feature/us-23-presa-in-carico-fifo`, `bda1890b3e93410f5e651a0ef22cfd762471ce22`, il 15/11/2026. Versione presentata al gruppo: da registrare.
+- Prova browser preparatoria: riuscita; [evidenze e limiti osservati](S2-evidenze-demo-2026-11-15.md). Review collettiva ancora da svolgere.
 - Feedback del PO/gruppo e decisioni accettate o rinviate: da registrare.
 - Link al burndown finale e lettura dell'andamento: da registrare.
 - Aggiornamenti effettivi a backlog/Project e responsabili delle azioni: da registrare.

@@ -26,6 +26,8 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [09-us-11-stato-notifiche.md](09-us-11-stato-notifiche.md) | Esiti, notifiche interne, consultazione personale, isolamento e atomicità | Mentre sviluppi e verifichi US-11 |
 | [10-verifica-end-to-end-mvp.md](10-verifica-end-to-end-mvp.md) | Flusso con login reale, evidenze automatiche, copione manuale e limiti aperti | Per #45 e la preparazione della review #46 |
 
+Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
+
 ## Documenti di architettura utili
 
 - [03-module-view.md](../architecture/03-module-view.md): moduli, livelli e le cinque dependency rules (§1 e §3).
@@ -41,3 +43,5 @@ Il flusso di lavoro (branch, PR, Definition of Done) è in [CONTRIBUTING.md](../
 ## Verifica opzionale della persistenza
 
 Lo [spike S2-14](../architecture/11-spike-persistenza.md) descrive confronto, comando, risultati reali H2/PostgreSQL e limiti. Il profilo Maven `persistence-spike` è separato dall'avvio ordinario H2 e non richiede un profilo Spring.
+
+La [prova nel browser del 15/11/2026](../reviews/S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, commit, passi eseguiti, immagini e attività ancora da validare con il gruppo.

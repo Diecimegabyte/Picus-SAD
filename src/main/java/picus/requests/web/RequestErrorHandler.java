@@ -3,6 +3,7 @@ package picus.requests.web;
 import org.springframework.http.HttpStatus;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import org.springframework.dao.PessimisticLockingFailureException;
 import picus.requests.application.RequestNotFoundException;
 
 /** Risposte senza dati della pratica, identiche per identificativo assente o di altra OPT. */
@@ -13,7 +14,7 @@ public class RequestErrorHandler {
     @ResponseBody
     String notFound() { return "Richiesta non trovata."; }
 
-    @ExceptionHandler({IllegalStateException.class, ObjectOptimisticLockingFailureException.class})
+    @ExceptionHandler({IllegalStateException.class, ObjectOptimisticLockingFailureException.class, PessimisticLockingFailureException.class})
     @ResponseStatus(HttpStatus.CONFLICT)
     @ResponseBody
     String conflict() { return "Operazione non consentita nello stato corrente. Aggiornare la pagina."; }

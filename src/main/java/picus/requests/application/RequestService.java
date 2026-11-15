@@ -1,6 +1,5 @@
 package picus.requests.application;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -57,7 +56,6 @@ public class RequestService {
     public List<RequestDetails> listForBanco() {
         requireRole(UserRole.OPERATORE_BANCO);
         return requests.findAllForBanco().stream()
-            .sorted(Comparator.comparing(ServiceRequest::getCreatedAt).thenComparing(ServiceRequest::getId))
             .map(RequestService::details).toList();
     }
 
@@ -79,7 +77,17 @@ public class RequestService {
 
     @Transactional
     public void takeCharge(UUID id) {
-        changeForBanco(id, "IN_LAVORAZIONE", request -> { request.takeCharge(); return null; });
+        requireRole(UserRole.OPERATORE_BANCO);
+        // La query attende la prima riga: non usa SKIP LOCKED, che permetterebbe di scavalcarla.
+        var first = requests.findOldestSubmittedForBanco();
+        if (first.isEmpty() || !first.get().getId().equals(id)) {
+            if (requests.findByIdForBanco(id).isEmpty()) throw new RequestNotFoundException();
+            throw new IllegalStateException("Prendere in carico la prima richiesta Inviata della coda.");
+        }
+        var request = first.get();
+        request.takeCharge();
+        requests.save(request);
+        audit("IN_LAVORAZIONE", id, null);
     }
 
     @Transactional

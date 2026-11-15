@@ -25,7 +25,7 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Elenco, form e dettaglio OPT (`GET /opt/requests`, `/new`, `/{id}`) | Solo propria organizzazione | No | No | No |
 | Invio (`POST /opt/requests`) | Organizzazione ricavata dall'utente | No | No | No |
 | Elenco e dettaglio globali (`GET /banco/requests`, `/{id}`) | No | Sì | No | No |
-| Presa in carico (`POST /banco/requests/{id}/take-charge`) | No | Sì, da Inviata | No | No |
+| Presa in carico (`POST /banco/requests/{id}/take-charge`) | No | Sì, prima Inviata in ordine FIFO | No | No |
 | Proposta (`POST /banco/requests/{id}/propose`) | No | Sì, una aperta per volta | No | No |
 | Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, candidato corrente | No | No |
 | Registrazione accettazione (`POST /banco/requests/{id}/accept`) | No | Sì, candidato corrente | No | No |
