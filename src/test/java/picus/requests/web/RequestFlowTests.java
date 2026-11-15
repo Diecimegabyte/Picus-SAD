@@ -27,7 +27,7 @@ import picus.identity.api.UserRole;
 import picus.requests.application.DemoRequestReferences;
 import picus.requests.domain.*;
 
-@SpringBootTest
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:request-flow")
 @AutoConfigureMockMvc
 @Transactional
 @ExtendWith(OutputCaptureExtension.class)
