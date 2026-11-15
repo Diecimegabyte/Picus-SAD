@@ -68,4 +68,33 @@ class UserAccountTests {
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(account.getPasswordHash()).isEqualTo("{bcrypt}vecchio");
     }
+    @Test
+void newAccountIsActiveByDefault() {
+    UserAccount account = new UserAccount(
+        "operatore-banco",
+        "banco@example.org",
+        "{bcrypt}hash",
+        Role.OPERATORE_BANCO,
+        null,
+        false
+    );
+
+    assertThat(account.isActive()).isTrue();
+}
+
+@Test
+void deactivatedAccountIsNotActive() {
+    UserAccount account = new UserAccount(
+        "operatore-banco",
+        "banco@example.org",
+        "{bcrypt}hash",
+        Role.OPERATORE_BANCO,
+        null,
+        false
+    );
+
+    account.deactivate();
+
+    assertThat(account.isActive()).isFalse();
+}
 }

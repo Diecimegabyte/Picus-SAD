@@ -49,6 +49,8 @@ public class UserAccount {
     @Column(nullable = false)
     private boolean passwordChangeRequired;
 
+    @Column(nullable = false)
+    private boolean active = true;
     /**
      * Crea un account.
      *
@@ -96,4 +98,12 @@ public class UserAccount {
         this.passwordHash = newPasswordHash;
         this.passwordChangeRequired = false;
     }
+
+    /**
+ * Disattiva l'account senza eliminare i dati associati.
+ */
+    public void deactivate() {
+    this.active = false;
+    }
+
 }
