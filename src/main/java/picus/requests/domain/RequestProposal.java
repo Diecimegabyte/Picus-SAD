@@ -41,7 +41,7 @@ public class RequestProposal {
 
     private void resolve(ProposalStatus outcome) {
         if (status != ProposalStatus.PENDING) {
-            throw new IllegalStateException("La proposta ha già ricevuto un esito.");
+            throw new InvalidTransitionException("La proposta ha già ricevuto un esito.");
         }
         status = outcome;
         resolvedAt = Instant.now();

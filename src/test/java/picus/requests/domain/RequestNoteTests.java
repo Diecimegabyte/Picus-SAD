@@ -18,6 +18,7 @@ class RequestNoteTests {
     @Test void lengthAndWhitespace() {
         assertThat(new RequestNote("  Sostegno  ").getValue()).isEqualTo("Sostegno");
         assertThat(new RequestNote("x".repeat(1000)).getValue()).hasSize(1000);
+        assertThat(new RequestNote("x".repeat(1000) + "  ").getValue()).hasSize(1000);
         assertThatThrownBy(() -> new RequestNote("x".repeat(1001))).isInstanceOf(IllegalArgumentException.class);
     }
     @Test void invalidChecksumIsNotAnIdentifiedFiscalCode() {
