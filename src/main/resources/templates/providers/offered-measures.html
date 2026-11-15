@@ -1,0 +1,40 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Misure erogate e capacità</title>
+</head>
+<body>
+<h1>Misure erogate e capacità</h1>
+<p><a th:href="@{/opt/measures/new}">Dichiara una nuova misura</a> | <a th:href="@{/}">Home</a></p>
+
+<table>
+    <thead>
+    <tr>
+        <th>Misura</th>
+        <th>Disponibilità</th>
+        <th>Azioni</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:if="${#lists.isEmpty(offeredMeasures)}">
+        <td colspan="3">Nessuna misura dichiarata.</td>
+    </tr>
+    <tr th:each="om : ${offeredMeasures}">
+        <td th:text="${om.measureName()}">Misura</td>
+        <td>
+            <ul>
+                <li th:each="slot : ${om.slots()}" th:text="${slot.dayItalian() + ' ' + slot.timeSlotItalian()}">Slot</li>
+            </ul>
+        </td>
+        <td>
+            <a th:href="@{/opt/measures/{id}/edit(id=${om.measureId()})}">Modifica</a>
+            <form th:action="@{/opt/measures/{id}/delete(id=${om.measureId()})}" method="post" style="display:inline;">
+                <button type="submit">Rimuovi</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>

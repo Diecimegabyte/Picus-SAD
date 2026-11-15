@@ -45,3 +45,5 @@ Il flusso di lavoro (branch, PR, Definition of Done) è in [CONTRIBUTING.md](../
 Lo [spike S2-14](../architecture/11-spike-persistenza.md) descrive confronto, comando, risultati reali H2/PostgreSQL e limiti. Il profilo Maven `persistence-spike` è separato dall'avvio ordinario H2 e non richiede un profilo Spring.
 
 La [prova nel browser del 15/11/2026](../reviews/S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, commit, passi eseguiti, immagini e attività ancora da validare con il gruppo.
+
+[US-05: dichiarazioni OPT e consultazione Banco](12-us-05-misure-capacita.md), con autorizzazioni, prova riproducibile e proposta di validazione OQ-07/OQ-21.

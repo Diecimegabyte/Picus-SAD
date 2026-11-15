@@ -47,6 +47,8 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 | `OrganizationView` | record | `id`, `name`, `municipality`, `type` |
 | `OrganizationType` | enum | `BANCO`, `OPT` |
 
+La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle OPT: implementazione demo delle due organizzazioni del seed, senza nuova anagrafica persistente.
+
 ### 3.3 `catalog`
 
 Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
@@ -62,19 +64,22 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 
 ### 3.4 `providers`
 
-Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. Il contratto resta invariato; dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
+Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. I profili erogatori conservano identificativi, nomi, tipologie e comuni propri; non si sostituiscono con gli UUID delle organizzazioni. Dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
 
-Implementazione: livello `application` di `providers` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+Il livello `application` di `providers` aggiunge con US-05 la consultazione delle dichiarazioni di capacità per organizzazione. Il caso d'uso Banco aggiunge la pagina di sola lettura `/banco/offered-measures`, protetta per ruolo anche in application e alimentata da un repository globale esplicitamente riservato al Banco; usa `identity.api`, `catalog.api` e `organizations.api`. Il contratto è esteso dal metodo sotto; il collegamento tra nuove dichiarazioni e profili erogatori US-09 resta un'integrazione distinta, senza presumere identificativi intercambiabili.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre | US-09 |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
+| `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `ProviderView` | record | `id`, `displayName`, `type`, `municipality` |
 | `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
+| `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (senza dati identificativi, QS-03) |
+| `WeeklySlotView` | record | `dayOfWeek`, `timeSlot` |
 
 ### 3.5 `requests`
 

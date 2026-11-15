@@ -1,0 +1,54 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Dichiarazione misura erogata</title>
+</head>
+<body>
+<h1>Dichiarazione misura erogata e capacità</h1>
+<p><a th:href="@{/opt/measures}">Torna all'elenco</a></p>
+
+<form th:action="@{/opt/measures}" method="post" th:object="${form}">
+    <ul th:if="${#fields.hasGlobalErrors()}">
+        <li th:each="error : ${#fields.globalErrors()}" th:text="${error}">Errore</li>
+    </ul>
+    <p>
+        <label for="measureId">Misura di sostegno</label><br>
+        <select id="measureId" th:field="*{measureId}">
+            <option value="">-- Seleziona misura --</option>
+            <option th:each="m : ${activeMeasures}" th:value="${m.id()}" th:text="${m.name()}">Misura</option>
+        </select>
+        <span th:if="${#fields.hasErrors('measureId')}" th:errors="*{measureId}">Errore</span>
+    </p>
+
+    <fieldset>
+        <legend>Capacità di erogazione (giorni e fasce orarie)</legend>
+        <p th:if="${#fields.hasErrors('selectedSlots')}" th:errors="*{selectedSlots}" style="color:red;">Errore slot</p>
+        <table border="1">
+            <thead>
+            <tr>
+                <th>Giorno</th>
+                <th>Mattina</th>
+                <th>Pomeriggio</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="d : ${days}">
+                <td th:text="${d.name()}">Lunedì</td>
+                <td>
+                    <input type="checkbox" th:field="*{selectedSlots}" th:value="${d.day() + '_MATTINA'}">
+                </td>
+                <td>
+                    <input type="checkbox" th:field="*{selectedSlots}" th:value="${d.day() + '_POMERIGGIO'}">
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </fieldset>
+
+    <p>
+        <button type="submit">Salva dichiarazione</button>
+    </p>
+</form>
+</body>
+</html>
