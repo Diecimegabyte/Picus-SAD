@@ -29,7 +29,10 @@ public class BancoController {
 
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, Model model) {
-        model.addAttribute("request", requests.findForBanco(id).orElseThrow(RequestNotFoundException::new));
+        var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
+        model.addAttribute("request", details.request());
+        model.addAttribute("proposals", details.proposals());
+        model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
         model.addAttribute("providers", references.providers());
         return "requests/detail";
@@ -48,14 +51,14 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/provider-refusal")
-    String refusal(@PathVariable UUID id, @RequestParam UUID providerId) {
-        requests.recordProviderRefusal(id, providerId);
+    String refusal(@PathVariable UUID id, @RequestParam UUID proposalId) {
+        requests.recordProviderRefusal(id, proposalId);
         return redirect(id);
     }
 
     @PostMapping("/requests/{id}/accept")
-    String accept(@PathVariable UUID id, @RequestParam UUID providerId) {
-        requests.recordAcceptance(id, providerId);
+    String accept(@PathVariable UUID id, @RequestParam UUID proposalId) {
+        requests.recordAcceptance(id, proposalId);
         return redirect(id);
     }
 
