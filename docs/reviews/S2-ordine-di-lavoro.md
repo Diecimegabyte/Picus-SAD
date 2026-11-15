@@ -2,7 +2,7 @@
 
 **Proposta operativa del 14/11/2026 per il gruppo.** Ordine costruito sulle priorità indicate da Suman e sugli stati osservati nella [board GR-04-Project](https://github.com/orgs/SAD-2026-UNINA-Projects/projects/13). È una base per il planning e il coordinamento, non il verbale di un impegno già concordato. Capacità, responsabili mancanti, stime e date vanno confermati dal team.
 
-**Aggiornamento del 15/11/2026:** incluse tutte le sette attività In Progress, con verifica delle PR dedicate, dei contributi parziali e dei deliverable già integrati.
+**Aggiornamento del 15/11/2026:** incluse tutte le sette attività In Progress, con verifica delle PR dedicate, dei contributi parziali e dei deliverable già integrati. Aggiunte le evidenze #74 (persistenza), #75 (FIFO) e #76 (prova browser), da revisionare e integrare. Gli stati della board riportati sotto restano quelli della lettura indicata, non una nuova assegnazione.
 
 ## 1. Perimetro e situazione verificata
 
@@ -22,8 +22,8 @@ Verifica aggiornata al 15/11/2026 su elenco delle PR aperte/chiuse, riferimenti 
 | [S2-04, #33](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/33) | Nessuna PR dedicata aperta rilevata | Registrare decisione per ogni feedback S1, allineare requisiti/backlog e verificare il campo Ordine. Riprendere gli artefatti esistenti, senza inventare esiti della review. |
 | [S2-05, #34](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/34) | Nessuna PR dedicata aperta rilevata | Dopo #33, completare refinement, criteri osservabili e DoR; registrare le ristime effettive. US-05 ha ancora una discrepanza tra issue e board; i criteri originari sulle ristime US-08a/US-08b restano da concordare col team, senza aggiungerne qui l'implementazione. |
 | [S2-09, #38](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/38) | **Aperta [#65](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/65)**, dedicata ad ADR-001 | Revisionare candidato/condizioni di estrazione, fonti e collegamento ai QS; registrare la validazione del gruppo. Le citazioni nelle PR #67/#71 non le rendono PR di completamento di #38. |
-| [S2-11, #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40) | **Aperta [#73](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/73), dedicata a S2-11**, con ADR-004 completata, ADR-007 e matrice dei quattro deliverable. La [#71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71)/ADR-006 resta il contributo separato per le notifiche US-11 | Revisionare i quattro deliverable della #73, confermare/correggere le ipotesi e collegare gli esiti #43/#45 e i prerequisiti #35/#38/#39. Documenti preparati e decisioni Proposte non dichiarano implementata la prova US-14 o chiusa l’issue. |
-| [S2-12, #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41) | Nessuna PR dedicata aperta rilevata. ADR-002 e buona parte dello stack sono su main; **[#67](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/67)** aggiunge/documenta JaCoCo | Confrontare librerie, alternative, competenze e strategia di test con le evidenze già disponibili. La citazione nella #72 riguarda il coordinamento, non l'approvazione dello stack. |
+| [S2-11, #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40) | **Aperta [#73](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/73), dedicata a S2-11**, con ADR-004 completata, ADR-007 e matrice dei quattro deliverable. La [#71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71)/ADR-006 resta il contributo separato per le notifiche US-11 | Revisionare i quattro deliverable della #73, confermare/correggere le ipotesi e valutare gli esiti #43/#45 collegati nelle #74/#75/#76 e i prerequisiti #35/#38/#39. Documenti preparati e decisioni Proposte non dichiarano implementata la prova US-14 o chiusa l’issue. |
+| [S2-12, #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41) | Nessuna PR dedicata aperta rilevata. ADR-002 e buona parte dello stack sono su main; **[#67](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/67)** aggiunge/documenta JaCoCo e **[#74](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/74)** registra il driver PostgreSQL solo test e Failsafe | Confrontare librerie, alternative, competenze e strategia di test con le evidenze già disponibili. La citazione nella #72 riguarda il coordinamento, non l'approvazione dello stack. |
 | [S2-13, #42](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/42) | **[#55](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/55) integrata il 12/11**, con PNG delle viste e sequenza US-07; nessuna PR dedicata aperta rilevata | Ripartire da PNG/sorgenti Lucid della #55, verificare anche contesto, link Lucid nel README architetturale, sequenza attuale e coerenza con ADR/codice. Il merge dei PNG non prova da solo tutti i criteri dell'issue; serve revisione incrociata. |
 
 ## 2. Ordine operativo
@@ -37,7 +37,7 @@ Il numero indica il momento in cui iniziare o verificare il lavoro. Le attività
 | 1 — Allineamento | [S2-01, #30](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/30) | Nessun assegnatario; facilitatore Scrum Master, PO e team | Scrivere Sprint Goal, capacità e lavoro selezionato; verificare stime/DoR e registrare il verbale. Usare gli esiti disponibili di #33/#34 e rendere espliciti quelli ancora aperti. Il vecchio elenco di storie e punti nell'issue va riallineato. |
 | 2 — Continuativa | [S2-02, #31](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/31) | Nessun assegnatario; referente Scrum Master da indicare | Verificare campo `Estimate`, dati e workflow burndown già presenti; concordare Daily e gestione impedimenti. Parte subito dopo la selezione e continua durante tutta l'iterazione. Non creare un secondo sistema di stime o grafici. |
 | 2 — Chiarimenti | [S2-06, #35](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/35) | Nessun assegnatario; referente PO da indicare | Preparare domande → storie → ipotesi, partire da OQ-07/OQ-21 per US-05 e dalle questioni del flusso richiesta/esito. Il PO cura invio e recepimento delle risposte; registrare ciò che resta ipotesi, non presupporre risposte già ricevute. |
-| 2 — Base tecnica | [S2-14, #43](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/43) | Gruppo già assegnato, Suman incluso | Riutilizzare persistenza JPA/H2 e prove esistenti; completare confronto delle opzioni, raccomandazione ed evidenza di salvataggio/rilettura in CI. Distinguere la prova su H2 dall'eventuale verifica PostgreSQL e dalle migrazioni non dimostrate. Conservare il time-box dello spike. |
+| 2 — Base tecnica | [S2-14, #43](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/43) | Gruppo già assegnato, Suman incluso | Revisionare la PR #74: confronto e raccomandazione, cinque prove comuni H2/PostgreSQL 18.7, runner riproducibile e CI verde (243 test complessivi). Conservare il time-box dello spike; migrazioni, backup/ripristino e produzione restano follow-up distinti. |
 | 2 — Stile architetturale | [S2-09, #38](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/38) | Gruppo già assegnato, Suman incluso; In Progress | Revisionare la PR #65 e validare ADR-001. Coordinare il risultato con i confini di #39, già In Review, prima di concludere le decisioni che dipendono dallo stile. |
 | 2 → 3 — Persistenza e comunicazione | [S2-11, #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40) | Gruppo già assegnato, Suman incluso; In Progress | Revisionare la PR #73, separata verso main: ADR-004, ADR-007 e matrice dei quattro deliverable. Collegare #43/#45 e ipotesi/risposte #35, validare con #38/#39. ADR-006/#71 resta un contributo distinto; le questioni irrisolte rimangono registrate. |
 | 2 → 3 — Decisione stack | [S2-12, #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41) | Gruppo già assegnato, Suman incluso; In Progress | Confrontare `pom.xml`, ADR-002/ADR-004/ADR-005 e risultati di #43: motivare librerie e alternative anche in base alle competenze del team; descrivere livelli/strumenti di test. Chiudere dopo revisione delle decisioni #38/#39/#40 e build coerente. |
@@ -49,7 +49,7 @@ Il numero indica il momento in cui iniziare o verificare il lavoro. Le attività
 | 5B — Proposte | [US-09, #13](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/13) | `Diecimegabyte` | Revisionare #68/#69 dopo #67: una proposta aperta, storico, A rifiuta → B accetta, risposte obsolete, rifiuto finale. Nel MVP la scelta è manuale e usa offerte demo; la disponibilità di modifiche alle offerte di #7 richiede una successiva prova di integrazione, senza introdurre ranking o risposte dirette non concordate. |
 | 5C — Stato ed esito | [US-11, #14](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/14) | `Biagio29` | Revisionare #71 e ADR-006 dopo #69: stato della propria OPT, notifica interna atomica, motivazione finale, nessun candidato/rifiuto intermedio. Validare K9, stati, OQ-11 e consultazione personale. Lo stato vista non è la prova ministeriale US-14/QS-09. |
 | 2 → 6 — Viste e verifica incrociata | [S2-13, #42](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/42) | Gruppo già assegnato, Suman incluso; In Progress | Riprendere la #55 già integrata; preparare/riallineare contesto, moduli, deployment e sequenza, aggiungere i link Lucid richiesti. Consolidare dopo #38/#39/#40 e prima della chiusura #45, con revisione incrociata sul flusso effettivo. |
-| 6 — Convergenza | [S2-16, #45](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/45) | Tutti gli assegnatari esistenti, incluso `connectionl0st`; referente demo da indicare | Riprendere test e copione di #71, integrare i prerequisiti, provare su ambiente pulito con due OPT e annotare risultati/limiti. Chiudere i gap della demo e verificare scenari/QS richiesti. Confermare in #30 se la demo include anche gestione catalogo e offerta OPT oltre al flusso MVP. |
+| 6 — Convergenza | [S2-16, #45](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/45) | Tutti gli assegnatari esistenti, incluso `connectionl0st`; referente demo da indicare | Revisionare la prova browser pulita della #76 su codice #75: FIFO, due OPT, A rifiuta → B accetta, rifiuto finale e notifiche. Integrare i prerequisiti e ripetere sulla versione comune; scenari/QS non provati restano espliciti. Confermare in #30 se la demo include anche gestione catalogo e offerta OPT oltre al flusso MVP. |
 
 ## 3. Dipendenze e lavoro in parallelo
 
@@ -59,7 +59,7 @@ flowchart TD
     RF --> P["S2-01 · Planning e perimetro"]
     P --> B["S2-02 · Burndown e Daily, continuativi"]
     Q["S2-06 · Chiarimenti e ipotesi"] --> PC["S2-11 · Persistenza e comunicazione, PR #73"]
-    D["S2-14 · Evidenze persistenza"] --> PC
+    D["S2-14 · Persistenza H2/PostgreSQL, PR #74"] --> PC
     ST["S2-09 · ADR-001, PR #65"] --> PC
     M["#39 · Confini, In Review"] --> PC
     PC --> S["S2-12 / #41 · Conferma stack"]
@@ -76,7 +76,9 @@ flowchart TD
     R --> A["US-09 · Proposte, PR #68/#69"]
     A --> N["US-11 · Esiti, PR #71"]
     I --> E["S2-16 · Verifica comune e demo"]
-    N --> E
+    N --> FI["US-23 · FIFO, PR #75"]
+    D --> FI
+    FI --> E
     V --> E
     O -. "Integrazione dell'offerta, se inclusa nella demo" .-> E
 ```
@@ -94,7 +96,7 @@ Per il lavoro in parallelo, ogni issue ha un referente e un revisore concordati 
 | Assegnatario attuale | Prima azione utile | Passo successivo |
 | --- | --- | --- |
 | `n0tR3tr0-code` su #6 | Controllare `catalog.api.CatalogQueryService` / `MeasureView` e criteri US-04; preparare gestione e dati iniziali | Condividere con #9/#7 come leggere misure attive e mantenere UUID stabili |
-| `pbcc2723`, `marcogalasso22` su #9 | Revisionare #67 con la matrice di accesso, senza duplicare il flusso presente | Integrare il catalogo di #6 e portare nel planning il gap FIFO di #10 |
+| `pbcc2723`, `marcogalasso22` su #9 | Revisionare #67 con la matrice di accesso, senza duplicare il flusso presente | Integrare il catalogo di #6 e portare nel planning la review della correzione FIFO #75 per #10 |
 | `Diecimegabyte` su #13 | Revisionare #68/#69 e confrontare prove con il perimetro MVP dell'issue | Verificare il flusso con #14 e poi con offerte aggiornabili di #7, se incluse |
 | `Biagio29` su #14/#7 | Revisionare #71, K9/OQ-11/ADR-006; in parallelo chiarire formato della capacità | Implementare #7 dopo catalogo e scelta esplicita su OQ-07/OQ-21 |
 | `Gaggu097`, `Diecimegabyte` su #5 | Revisionare #66 e la prova di isolamento di #67 | Validare matrice e criteri US-03, quindi integrare nell'ordine dello stack |
@@ -114,6 +116,9 @@ Sono suggerimenti di coordinamento sulle assegnazioni esistenti. Questo piano no
 | 3 | [#68](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/68) | Storico e identità delle proposte US-09 |
 | 4 | [#69](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/69) | Erogatori per misura US-09 |
 | 5 | [#71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71) | Notifiche US-11 e verifiche end-to-end |
+| 6 | [#74](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/74) | Spike #43: confronto, prove H2/PostgreSQL e CI; dipende da #71 |
+| 7 | [#75](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/75) | US-23/#10: vincolo FIFO e concorrenza sui due database; dipende da #74 |
+| 8 | [#76](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/76) | Evidenze #45 della prova browser sul codice #75, comandi/immagini/limiti; solo documentazione |
 
 Per ogni passo: revisionare il cambiamento, integrare il prerequisito secondo il processo del gruppo, aggiornare branch/destinazione verso main e rieseguire i controlli prima del merge. Le PR [#65](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/65) / ADR-001 e [#73](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/73) / S2-11 sono filoni documentali indipendenti verso main, con decisioni ancora da validare. La [#55](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/55), già integrata, è il punto di partenza delle viste S2-13/#42. US-04 e US-05 mantengono PR separate e rispettano le API, evitando di modificare contemporaneamente i file dello stack senza coordinarsi.
 
@@ -124,21 +129,21 @@ Nuove attività partono da main aggiornato, con nomi descrittivi come `feature/u
 | Punto | Effetto sul lavoro | Azione / fonte |
 | --- | --- | --- |
 | #41 dipende da #38/#39/#40 | Lo stack può essere presente nel codice con decisioni ancora Proposte | Raccogliere validazione; #39 era In Review alla lettura della board, non una nuova attività Ready. [ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) e architecture backlog |
-| Main e PR hanno livelli diversi di completamento | Gli issue #41/#43 descrivono ancora un pom senza persistenza; oggi JPA/H2 e sicurezza esistono | Confrontare il diff, aggiornare descrizioni/evidenze e completare solo il residuo; distinguere le librerie già su main da JaCoCo aggiunto da #67 |
-| #43 e database di produzione | JPA/H2 non dimostra compatibilità PostgreSQL o migrazioni | Registrare ciò che viene effettivamente provato e concordare il follow-up; non dichiarare verificata la produzione |
+| Main e PR hanno livelli diversi di completamento | Gli issue #41/#43 descrivono ancora un pom senza persistenza; oggi JPA/H2 e sicurezza esistono | Confrontare il diff e completare solo il residuo; distinguere librerie su main, JaCoCo da #67 e strumenti di prova PostgreSQL/Failsafe da #74 |
+| #43 e database di produzione | La #74 dimostra compatibilità del modello su PostgreSQL 18.7; non dimostra migrazioni o ripristino | Revisionare confronto/risultati/CI della #74 e concordare il follow-up prima di dati reali |
 | US-05, OQ-07/OQ-21 e stima | Ready nella board non risolve formato/custode della capacità o discrepanza 6/5 punti | #35 raccoglie chiarimenti; #34/#30 registrano l'ipotesi e la stima concordata. Nessuna capacità in tempo reale inventata |
 | US-07, vecchio stato In coda | L'issue conserva il nome precedente, mentre codice/baseline usano Inviata | Riallineare criterio e prova con OQ-19, mantenendo traccia della validazione |
-| US-23 / #10, FIFO | La coda è ordinata, ma `takeCharge` non impone la pratica più vecchia; il test con una sola pratica non prova FIFO | Portare il completamento o la delimitazione della demo in #30/#45/#70. #10 non è aggiunta automaticamente alle undici priorità, ma il vincolo resta un prerequisito del flusso MVP completo |
+| US-23 / #10, FIFO | La #75 impone la prima Inviata nella transazione e prova ordine/UUID, lock, doppia presa e rollback su H2/PostgreSQL; 257 test complessivi e CI verde | Revisionare/integrare #75 e ripetere la demo. Il criterio facoltativo sulle pratiche ferme/soglia configurabile resta fuori: #10 non è chiusa integralmente o aggiunta automaticamente alle undici priorità |
 | #45 dipende anche da #42 | Il walking skeleton richiede coerenza delle viste e decisioni registrate | Riutilizzare le viste e aggiornare gli scostamenti; revisione incrociata prima della chiusura |
 | Notifiche e prova di lettura | K9/ADR-006 restano proposte; US-11 non completa US-14/QS-09 | Verificare #71 con il gruppo e conservare la distinzione nei documenti |
 
-Le attività #5, #33/#34, #38, #40/#41/#42 fanno ora parte esplicita del piano come In Progress. Restano esterne all’elenco indicato #39 (In Review, confini dei moduli) e #10 (gap FIFO), da gestire come prerequisiti o decisioni nel planning. #46 resta il seguito di preparazione della review e non viene aggiunta alle priorità indicate.
+Le attività #5, #33/#34, #38, #40/#41/#42 fanno ora parte esplicita del piano come In Progress. Restano esterne all’elenco indicato #39 (In Review, confini dei moduli) e #10 (correzione FIFO #75 in review), da gestire come prerequisiti o decisioni nel planning. #46 resta il seguito di preparazione della review e non viene aggiunta alle priorità indicate.
 
 ## 7. Completamento e aggiornamento del piano
 
 Per ogni issue: riprendere criteri e lavoro esistente → registrare il gap → concordare l'ipotesi necessaria → produrre modifica/documentazione/test → aprire o aggiornare la PR → ottenere review e controlli → integrare → aggiornare issue e Project. Un test verde o un documento presente non sostituiscono l'approvazione richiesta dai criteri. Una decisione architetturale resta Proposta finché non viene validata.
 
-S2-02 monitora questo percorso per tutta l'iterazione. S2-16 raccoglie le evidenze su ambiente pulito: login, due OPT, invio da catalogo, presa in carico, A rifiuta → B accetta oppure rifiuto finale, stato/notifica alla sola OPT destinataria. Se il planning include lo scenario esteso, aggiungere Banco crea misura → OPT dichiara offerta/capacità → nuova misura selezionabile e candidato coerente.
+S2-02 monitora questo percorso per tutta l'iterazione. S2-16 ha una prima prova browser documentata nella #76 sul commit `bda1890` (nuovo H2, 15/11); dopo review e integrazione ripete e presenta al gruppo: login, due OPT, invio da catalogo, presa in carico, A rifiuta → B accetta oppure rifiuto finale, stato/notifica alla sola OPT destinataria. Se il planning include lo scenario esteso, aggiungere Banco crea misura → OPT dichiara offerta/capacità → nuova misura selezionabile e candidato coerente.
 
 Questo documento non introduce scadenze o stime nuove e non costituisce una sessione di planning/review già svolta. Aggiornarlo quando cambiano priorità, contratti, basi delle PR o dipendenze.
 
@@ -146,5 +151,5 @@ Questo documento non introduce scadenze o stime nuove e non costituisce una sess
 
 - Undici priorità Ready e sette attività In Progress indicate da Suman nella conversazione di lavoro; prima versione del 14/11, estensione pubblicata il 15/11/2026.
 - Stati/assegnazioni osservati nella board e criteri letti nelle issue il 14/11/2026; collegamenti nelle tabelle.
-- Main `619cf112078b40b5064cecfbf7927343b1a214a0`, PR aperte #65/#66/#67/#68/#69/#71/#73 e PR #55 integrata; verifica delle PR aggiornata al 15/11/2026 con timeline e file modificati. La documentazione dello stack non è tutta già integrata in main.
+- Main `619cf112078b40b5064cecfbf7927343b1a214a0`, PR aperte #65/#66/#67/#68/#69/#71/#73/#74/#75/#76 e PR #55 integrata; verifica delle PR aggiornata al 15/11/2026 con timeline, file modificati, risultati CI #74/#75 e registro browser #76. La documentazione dello stack non è tutta già integrata in main.
 - [MVP](../requirements/07-mvp.md), [domande aperte](../requirements/06-open-questions-log.md), [contratti dei moduli](../architecture/09-api-dei-moduli.md), [architecture backlog](../architecture/07-architecture-backlog.md), [stack #70](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/70).
