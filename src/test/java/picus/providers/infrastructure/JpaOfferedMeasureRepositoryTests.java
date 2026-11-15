@@ -71,6 +71,9 @@ class JpaOfferedMeasureRepositoryTests {
         List<OfferedMeasure> betaMeasures = repository.findByOrganizationId(ORG_BETA);
         assertThat(betaMeasures).hasSize(1);
         assertThat(betaMeasures.get(0).getMeasureId()).isEqualTo(MEASURE_2);
+
+        assertThat(repository.findAllForBanco()).extracting(OfferedMeasure::getOrganizationId)
+            .containsExactlyInAnyOrder(ORG_ALPHA, ORG_BETA);
     }
 
     @Test

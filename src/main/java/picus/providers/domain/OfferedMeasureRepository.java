@@ -44,6 +44,9 @@ public interface OfferedMeasureRepository {
      */
     List<OfferedMeasure> findByOrganizationId(UUID organizationId);
 
+    /** Lettura globale riservata ai casi d'uso Banco, dopo il controllo del ruolo. */
+    List<OfferedMeasure> findAllForBanco();
+
     /**
      * Elenca tutte le erogazioni registrate per una specifica misura a catalogo.
      *

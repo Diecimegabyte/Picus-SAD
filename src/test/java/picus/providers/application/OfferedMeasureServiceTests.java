@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -15,6 +16,9 @@ import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.EnumSource;
+import org.junit.jupiter.params.provider.NullSource;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
@@ -26,6 +30,7 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.OfferedMeasureView;
+import picus.organizations.api.OrganizationQueryService;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
 import picus.providers.domain.TimeSlot;
@@ -48,11 +53,14 @@ class OfferedMeasureServiceTests {
     @Mock
     private IdentityQueryService identityQueryService;
 
+    @Mock
+    private OrganizationQueryService organizations;
+
     private OfferedMeasureService service;
 
     @BeforeEach
     void setUp() {
-        service = new OfferedMeasureService(offeredMeasureRepository, catalogQueryService, identityQueryService);
+        service = new OfferedMeasureService(offeredMeasureRepository, catalogQueryService, identityQueryService, organizations);
     }
 
     private void authenticateAsOpt(UUID orgId) {
@@ -169,4 +177,28 @@ class OfferedMeasureServiceTests {
         assertThatThrownBy(() -> service.removeOfferedMeasure(MEASURE_ID))
             .isInstanceOf(AccessDeniedException.class);
     }
+    @ParameterizedTest
+    @NullSource
+    @EnumSource(value = UserRole.class, mode = EnumSource.Mode.EXCLUDE, names = "OPERATORE_BANCO")
+    void rejectsGlobalReadBeforeAccessingDataForEveryOtherRole(UserRole role) {
+        when(identityQueryService.currentUser()).thenReturn(role == null ? null :
+            new CurrentUser(UUID.randomUUID(), "altro-utente", role, ORG_ALPHA));
+        assertThatThrownBy(service::listForBanco).isInstanceOf(AccessDeniedException.class);
+        verifyNoInteractions(offeredMeasureRepository, catalogQueryService, organizations);
+    }
+
+    @Test
+    void bancoCanReadADeclarationWithoutAnOrganizationOrCatalogEntry() {
+        when(identityQueryService.currentUser()).thenReturn(
+            new CurrentUser(UUID.randomUUID(), "banco", UserRole.OPERATORE_BANCO, null));
+        when(offeredMeasureRepository.findAllForBanco()).thenReturn(List.of(
+            new OfferedMeasure(ORG_ALPHA, MEASURE_ID, Set.of(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA)))));
+        when(catalogQueryService.findById(MEASURE_ID)).thenReturn(Optional.empty());
+        when(organizations.findById(ORG_ALPHA)).thenReturn(Optional.empty());
+        assertThat(service.listForBanco()).singleElement().satisfies(view -> {
+            assertThat(view.organizationName()).isEqualTo("OPT " + ORG_ALPHA);
+            assertThat(view.measureName()).isEqualTo("Misura " + MEASURE_ID);
+        });
+    }
+
 }

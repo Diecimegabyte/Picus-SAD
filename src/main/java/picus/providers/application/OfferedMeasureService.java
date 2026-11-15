@@ -1,6 +1,7 @@
 package picus.providers.application;
 
 import java.util.List;
+import java.util.Comparator;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -14,6 +15,8 @@ import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
 import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.domain.OfferedMeasure;
@@ -31,6 +34,7 @@ public class OfferedMeasureService {
     private final OfferedMeasureRepository offeredMeasureRepository;
     private final CatalogQueryService catalogQueryService;
     private final IdentityQueryService identityQueryService;
+    private final OrganizationQueryService organizations;
 
     /**
      * Dichiara o aggiorna la capacità di erogazione per una misura da parte dell'OPT autenticata.
@@ -93,6 +97,25 @@ public class OfferedMeasureService {
         return offeredMeasureRepository.findByOrganizationId(organizationId).stream()
             .map(this::toView)
             .toList();
+    }
+
+    /** Consulta tutte le dichiarazioni: ruolo verificato prima della lettura globale. */
+    @Transactional(readOnly = true)
+    public List<BancoOfferedMeasureView> listForBanco() {
+        CurrentUser currentUser = identityQueryService.currentUser();
+        if (currentUser == null || currentUser.role() != UserRole.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Consultazione consentita solo al Banco");
+        }
+        return offeredMeasureRepository.findAllForBanco().stream().map(offered -> {
+            OfferedMeasureView view = toView(offered);
+            String name = organizations.findById(view.organizationId()).map(OrganizationView::name)
+                .orElse("OPT " + view.organizationId());
+            List<WeeklySlotView> slots = view.slots().stream()
+                .sorted(Comparator.comparing(WeeklySlotView::dayOfWeek).thenComparing(WeeklySlotView::timeSlot))
+                .toList();
+            return new BancoOfferedMeasureView(view.organizationId(), name, view.measureName(), slots);
+        }).sorted(Comparator.comparing(BancoOfferedMeasureView::organizationName)
+            .thenComparing(BancoOfferedMeasureView::measureName)).toList();
     }
 
     private UUID requireOptOrganizationId() {

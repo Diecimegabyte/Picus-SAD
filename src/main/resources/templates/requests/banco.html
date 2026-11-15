@@ -1,6 +1,6 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Area Banco — PICUS</title></head>
-<body><h1>Area Banco</h1><p>Gestione delle richieste ricevute dalle OPT.</p><a th:href="@{/banco/requests}">Richieste</a> <a th:href="@{/}">Home</a>
+<body><h1>Area Banco</h1><p>Gestione delle richieste ricevute dalle OPT.</p><a th:href="@{/banco/requests}">Richieste</a> <a th:href="@{/banco/offered-measures}">Offerta delle OPT</a> <a th:href="@{/}">Home</a>
 <form th:action="@{/logout}" method="post"><button type="submit">Esci</button></form></body>
 </html>
