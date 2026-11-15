@@ -1,0 +1,52 @@
+package picus.providers.infrastructure;
+
+import static org.assertj.core.api.Assertions.*;
+import jakarta.persistence.EntityManager;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.transaction.annotation.Transactional;
+import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderType;
+import picus.providers.domain.*;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:providers-query")
+@Transactional
+class ProviderPersistenceTests {
+    @Autowired ProviderRepository providers;
+    @Autowired ProviderQueryService api;
+    @Autowired DemoProvidersInitializer initializer;
+    @Autowired EntityManager entityManager;
+
+    @Test void actualQuerySelectsOnlyMatchingOffersWithoutDuplicates() {
+        UUID firstMeasure = UUID.randomUUID(), secondMeasure = UUID.randomUUID();
+        UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
+        providers.save(new Provider(a, "Provider A", ProviderKind.OPT_EROGATRICE, "Comune A", Set.of(firstMeasure)));
+        providers.save(new Provider(b, "Provider B", ProviderKind.OPERATORE_PAGATO_DAL_BANCO, "Comune B", Set.of(firstMeasure, secondMeasure)));
+        providers.save(new Provider(c, "Provider C", ProviderKind.CENTRO_PICUS, "Comune C", Set.of(secondMeasure)));
+        entityManager.flush(); entityManager.clear();
+        assertThat(api.findProvidersOffering(firstMeasure)).extracting(p -> p.id()).containsExactly(a, b);
+        assertThat(api.findProvidersOffering(secondMeasure)).extracting(p -> p.id()).containsExactly(b, c);
+        assertThat(api.findProvidersOffering(UUID.randomUUID())).isEmpty();
+        assertThat(api.findById(b).orElseThrow().type()).isEqualTo(ProviderType.OPERATORE_PAGATO_DAL_BANCO);
+    }
+
+    @Test void normalStartupSeedsThreeKindsAndRepeatedInitializationDoesNotDuplicateThem() {
+        assertThat(api.findProvidersOffering(DemoProvidersInitializer.DEMO_MEASURE_ID)).hasSize(3)
+            .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.values());
+        initializer.run(null); initializer.run(null);
+        entityManager.flush(); entityManager.clear();
+        assertThat(api.findProvidersOffering(DemoProvidersInitializer.DEMO_MEASURE_ID)).hasSize(3);
+        assertThat(api.findById(DemoProvidersInitializer.CENTRO_ID).orElseThrow().displayName()).isEqualTo("Centro PICUS");
+    }
+
+    @Test void initializerDoesNotOverwriteAnExistingProvider() {
+        providers.save(new Provider(DemoProvidersInitializer.CENTRO_ID, "Centro demo modificato", ProviderKind.CENTRO_PICUS,
+            "Comune modificato", Set.of(DemoProvidersInitializer.DEMO_MEASURE_ID)));
+        entityManager.flush(); entityManager.clear();
+        initializer.run(null);
+        assertThat(api.findById(DemoProvidersInitializer.CENTRO_ID).orElseThrow().displayName()).isEqualTo("Centro demo modificato");
+    }
+}

@@ -5,7 +5,6 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import picus.requests.application.DemoRequestReferences;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 
@@ -15,7 +14,6 @@ import picus.requests.application.RequestService;
 @RequestMapping("/banco")
 public class BancoController {
     private final RequestService requests;
-    private final DemoRequestReferences references;
 
     @GetMapping
     String dashboard() { return "requests/banco"; }
@@ -34,7 +32,7 @@ public class BancoController {
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
-        model.addAttribute("providers", references.providers());
+        model.addAttribute("providers", details.candidates());
         return "requests/detail";
     }
 

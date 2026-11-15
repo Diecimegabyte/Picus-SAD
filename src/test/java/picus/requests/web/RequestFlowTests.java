@@ -130,10 +130,10 @@ class RequestFlowTests {
     void writeRoleFunctionMatrix(UserRole role,String operation,boolean allowed) throws Exception {
         if(!operation.equals("take-charge")) { alpha.takeCharge(); }
         if(operation.equals("provider-refusal")||operation.equals("accept")) {
-            alpha.proposeToProvider(DemoRequestReferences.PROVIDER_ID);
+            alpha.proposeToProvider(UUID.fromString("44444444-4444-4444-4444-444444444444"));
         }
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/"+operation).with(as(role)).with(csrf())
-            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString())
+            .param("providerId",UUID.fromString("44444444-4444-4444-4444-444444444444").toString())
             .param("proposalId",String.valueOf(alpha.getPendingProposalId())).param("reason","Non disponibile"))
             .andExpect(allowed?status().is3xxRedirection():status().isForbidden());
     }
@@ -145,12 +145,12 @@ class RequestFlowTests {
         assertThat(alpha.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         mvc.perform(get("/opt/requests/"+alpha.getId()).with(opt())).andExpect(status().isOk())
             .andExpect(content().string(containsString("ACCETTATA")))
-            .andExpect(content().string(not(containsString(DemoRequestReferences.PROVIDER_ID.toString()))));
+            .andExpect(content().string(not(containsString(UUID.fromString("44444444-4444-4444-4444-444444444444").toString()))));
         assertThat(output).contains("evento=ACCETTATA").doesNotContain("Bisogno Alpha");
     }
     void action(String operation) throws Exception {
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/"+operation).with(banco()).with(csrf())
-            .param("providerId",DemoRequestReferences.PROVIDER_ID.toString())
+            .param("providerId",UUID.fromString("44444444-4444-4444-4444-444444444444").toString())
             .param("proposalId",String.valueOf(alpha.getPendingProposalId())))
             .andExpect(status().is3xxRedirection());
     }
