@@ -31,4 +31,3 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA order by r.createdAt, r.id")
     List<ServiceRequest> lockSubmittedForBanco(Pageable limit);
 }
-
