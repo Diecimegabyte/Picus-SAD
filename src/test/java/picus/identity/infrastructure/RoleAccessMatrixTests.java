@@ -12,6 +12,7 @@ import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
+import org.junit.jupiter.params.provider.EnumSource;
 import org.junit.jupiter.params.provider.MethodSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -37,6 +38,34 @@ class RoleAccessMatrixTests {
     void eachRoleCanOpenOnlyItsOwnArea(UserRole role, String path, boolean allowed) throws Exception {
         mvc.perform(get(path).with(user(role == UserRole.OPERATORE_OPT ? "operatore-opt" : "utente").roles(role.name())))
             .andExpect(allowed ? status().isOk() : status().isForbidden());
+    }
+
+    @ParameterizedTest
+    @EnumSource(UserRole.class)
+    void homeLinksToTheAreaOfEachRole(UserRole role) throws Exception {
+        mvc.perform(get("/").with(user("utente").roles(role.name())))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("href=\"" + areaOf(role) + "\"")));
+    }
+
+    @ParameterizedTest
+    @EnumSource(UserRole.class)
+    void changePasswordPageIsOpenToEveryRole(UserRole role) throws Exception {
+        mvc.perform(get("/account/password").with(user("utente").roles(role.name())))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void loginPageIsPublic() throws Exception {
+        mvc.perform(get("/login")).andExpect(status().isOk());
+    }
+
+    private static String areaOf(UserRole role) {
+        return switch (role) {
+            case OPERATORE_OPT -> "/opt";
+            case OPERATORE_BANCO -> "/banco";
+            case OPERATORE_PAGATO_DAL_BANCO -> "/operatore";
+            case AMMINISTRATORE_ACCOUNT -> "/admin";
+        };
     }
 
     @Test
