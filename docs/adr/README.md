@@ -13,5 +13,6 @@ Ogni decisione architetturale importante è in un file `ADR-NNN-titolo.md` con c
 | [ADR-003](ADR-003-struttura-interna-dei-moduli.md) | Struttura interna dei moduli | Proposto | [Module view](../architecture/03-module-view.md) |
 | [ADR-004](ADR-004-strategia-di-persistenza.md) | Strategia di persistenza | Proposto | [Architecture backlog](../architecture/07-architecture-backlog.md) (AB-06, chiusa l'11/11) |
 | [ADR-005](ADR-005-approccio-di-autenticazione.md) | Approccio di autenticazione | Proposto | US-02, US-03, QS-01 |
+| [ADR-006](ADR-006-notifiche-esito-in-requests.md) | Notifiche dell’esito possedute da requests | Proposto | US-11, AB-03/AB-13, QS-01, QS-03, QS-05 |
 
 Per una nuova decisione: copiare la struttura di una ADR esistente, usare il numero successivo e aggiungere la riga all'indice.

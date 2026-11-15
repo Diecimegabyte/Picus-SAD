@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import picus.requests.application.DemoRequestReferences;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
+import picus.requests.application.OutcomeNotificationService;
 import picus.requests.application.SubmitRequestCommand;
 
 /** Pagine dell'OPT richiedente; l'organizzazione è ricavata dal caso d'uso. */
@@ -19,6 +20,10 @@ import picus.requests.application.SubmitRequestCommand;
 public class OptController {
     private final RequestService requests;
     private final DemoRequestReferences references;
+    private final OutcomeNotificationService notifications;
+
+    @ModelAttribute("unseenCount")
+    long unseenCount() { return notifications.unseenCountForOpt(); }
 
     @GetMapping
     String dashboard() { return "requests/opt"; }

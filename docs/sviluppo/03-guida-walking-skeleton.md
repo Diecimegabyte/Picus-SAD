@@ -1,5 +1,7 @@
 # Guida al walking skeleton (issue #45)
 
+> **Nota del 14/11/2026:** questa guida conserva i passi di costruzione della prima baseline. Il percorso attuale con login, due OPT, proposte e notifiche è nella [verifica end-to-end MVP](10-verifica-end-to-end-mvp.md), con evidenze e limiti aperti. L'elenco finale delle funzionalità rimandate va letto nel contesto della baseline iniziale.
+
 > **Versione 0.1 dell'11/11/2026** · Stato: **proposta, da validare con il gruppo** · Fonti: [06-walkthrough-mvp-e-walking-skeleton.md](../architecture/06-walkthrough-mvp-e-walking-skeleton.md) §4 (specifica), [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md), [01-ambiente-e-comandi.md](01-ambiente-e-comandi.md), [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md), [CONTRIBUTING.md](../../CONTRIBUTING.md).
 
 Questa guida ti porta, passo per passo, al primo flusso end-to-end di PICUS, il **walking skeleton**. Lo skeleton è stretto: un solo percorso, con validazione di base e una sola entità salvata. Il suo scopo è far passare una richiesta da ogni elemento dell'architettura (pagina, controller, servizio, dominio, persistenza) e mostrare un risultato.

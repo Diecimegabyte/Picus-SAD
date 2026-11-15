@@ -18,7 +18,7 @@ La tabella parte dal walkthrough delle slide (colonna 2). Il collegamento con le
 | Persist request | Repository di dominio e adattatore JPA | US-07 | `ServiceRequestRepository`, `JpaServiceRequestRepository` |
 | Review (presa in carico) | `requests.application` | US-23 | `RequestService.takeCharge`: *Inviata* in *In lavorazione* |
 | Assign provider | `requests.application` e `providers.api` | US-09 | Il Banco sceglie a mano da un elenco (`ProviderQueryService`) l'erogatore (OPT erogatrice, operatore o Centro PICUS) e gli inoltra la richiesta con `proposeToProvider`; poi `recordAcceptance` (*Accettata*) o `rejectRequest` (*Rifiutata*) |
-| Show outcome | Controller Spring MVC e vista Thymeleaf | US-11 | Pagina dell'OPT richiedente con stato e, se rifiutata, motivazione |
+| Show outcome | Controller Spring MVC e vista Thymeleaf | US-11 | Pagina dell’OPT richiedente con stato, motivazione finale se rifiutata e notifica interna dell’esito, persistita nella stessa transazione ([ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md), proposta) |
 
 Abilitanti: l'accesso con credenziali e i quattro ruoli (US-02, US-03) valgono per tutti i passi, vedi [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md).
 
@@ -134,3 +134,7 @@ Lo skeleton è completo quando, sulla repository:
 6. le classi sono nei package della tabella 4.4, senza dipendenze di `domain` da Spring MVC.
 
 Fuori dallo skeleton: account a database (US-02), matrice completa dei ruoli, altre transizioni di stato, scelta dell'erogatore, uso reale delle API degli altri moduli.
+
+## Verifica del ramo MVP al 14/11/2026
+
+La [guida end-to-end](../sviluppo/10-verifica-end-to-end-mvp.md) documenta i percorsi automatici con login reale, due OPT e notifica finale, insieme ai limiti e al copione manuale ancora da provare. La misura usa ancora un riferimento demo; la coda è ordinata ma il vincolo FIFO non è imposto dalla presa in carico. Questa evidenza non dichiara chiusi #45, US-23 o le revisioni del gruppo, né aggiorna implicitamente il perimetro dei cinque moduli.

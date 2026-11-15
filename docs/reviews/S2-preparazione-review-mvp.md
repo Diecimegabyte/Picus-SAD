@@ -1,0 +1,50 @@
+# S2 — Preparazione della review del flusso MVP
+
+**Bozza del 14/11/2026**, a supporto delle issue #46 e #70. Questo file prepara contenuti e demo; non è il verbale di una riunione svolta. Data della review, partecipanti, feedback e approvazioni vanno registrati dopo conferma del gruppo.
+
+## Valore e perimetro da mostrare
+
+Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo manualmente erogatori compatibili e l'OPT conosce l'esito senza vedere i tentativi interni. Due OPT consentono di dimostrare l'isolamento. Account e dati di erogazione sono fittizi e predisposti.
+
+| Storia / attività | Evidenza preparata nel ramo di sviluppo | Cosa resta |
+| --- | --- | --- |
+| US-02, accesso | Baseline a database già su main; riuso di BCrypt, CSRF e sicurezza esistente | Verificare account e avvio nella demo pulita |
+| US-03, isolamento | PR #66/#67, matrice dei ruoli e HTTP tra due OPT | Review della matrice e integrazione |
+| US-07, invio | Pratica con organizzazione corrente, misura demo e persistenza | Review e criteri completi della storia |
+| US-23, lavorazione | Elenco ordinato e presa in carico | FIFO non imposto dal caso d'uso; non dichiarare chiusa la storia |
+| US-09, proposte | PR #68/#69: UUID e storico, A rifiuta → B accetta, erogatori per misura, risposte obsolete respinte | Validazione del perimetro MVP rispetto ai criteri completi; risposte registrate dal Banco |
+| US-11, esito | Notifica interna atomica, area OPT, nuove/vista per account, isolamento | Review di ADR-006, canale K9, stati e ipotesi OQ-11 |
+| #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Demo manuale, limite FIFO e integrazione su main |
+
+Non presentare il codice delle PR dipendenti come già rilasciato su `main`. La sequenza di review/integrazione è #66 → #67 → #68 → #69 → ramo US-11; #65/issue #38 resta una PR architetturale distinta.
+
+## Demo e verifiche
+
+Il [copione riproducibile](../sviluppo/10-verifica-end-to-end-mvp.md) descrive avvio, sessioni Alpha/Beta/Banco, accettazione, rifiuto definitivo e tentativo di accesso estraneo. Prima della review eseguirlo su ambiente pulito e registrare qui l'esito, eventuali screenshot senza dati reali e i problemi effettivi.
+
+I test automatici verificano il flusso attraverso MockMvc/database, inclusi rollback e concorrenza. Numeri della verifica, comando e limiti sono nella stessa guida. Non sono prove di carico o di usabilità in browser.
+
+## Decisioni e feedback da raccogliere
+
+- Confermare il perimetro MVP di US-09 rispetto alle risposte dirette degli erogatori e ai criteri completi dell'issue #13.
+- Validare stati di US-11, canale interno K9, motivazione OQ-11 e consultazione personale; distinguere lo stato «vista» dalla prova di lettura US-14/QS-09.
+- Rivedere ADR-006 e proprietà dei dati coerentemente con i cinque moduli, ADR-001/issue #38 e il lavoro sui confini dell'issue #39.
+- Concordare come completare il vincolo FIFO nel caso d'uso US-23 e la relativa prova concorrente.
+- Confermare la prossima priorità dal MVP corrente: #6, #11, #7, #3, #12, verificandone prerequisiti e domande aperte come indicato in #70. Non sono nuove stime o scadenze.
+
+## Burndown e consuntivo
+
+Il burndown S2 proviene dal workflow e dal branch [burndown](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/tree/burndown), secondo le istruzioni nel [README](README.md). Non è stato rigenerato o interpretato in questa attività; non si inseriscono punti, chiusure o date presunte.
+
+Prima della presentazione verificare il periodo dello Sprint e la disponibilità dell'output S2, poi annotare andamento, cambi di scope e issue senza stima usando i dati effettivi. Se il workflow non produce dati, registrare il motivo senza inventare un grafico.
+
+## Registro da completare dopo la prova e la review
+
+- Data e partecipanti: da registrare.
+- Branch/commit effettivamente dimostrato: da registrare.
+- Esito della demo manuale e problemi: da registrare.
+- Feedback del PO/gruppo e decisioni accettate o rinviate: da registrare.
+- Link al burndown finale e lettura dell'andamento: da registrare.
+- Aggiornamenti effettivi a backlog/Project e responsabili delle azioni: da registrare.
+
+Le checklist di #45/#46/#70 rimangono aperte finché le rispettive attività non sono state svolte. La bozza non sostituisce la presentazione o il verbale finale.

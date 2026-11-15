@@ -23,6 +23,8 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [03-guida-walking-skeleton.md](03-guida-walking-skeleton.md) | Passi della issue #45, test da scrivere prima, criterio di completamento | Mentre sviluppi il primo flusso |
 | [07-us-09-proposte-e-storico.md](07-us-09-proposte-e-storico.md) | Identità e storico delle proposte, risposte obsolete, concorrenza e visibilità | Mentre sviluppi US-09 |
 | [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md) | API erogatori, filtro per misura, dati demo e percorso A rifiuta → B accetta | Mentre sviluppi e verifichi US-09 |
+| [09-us-11-stato-notifiche.md](09-us-11-stato-notifiche.md) | Esiti, notifiche interne, consultazione personale, isolamento e atomicità | Mentre sviluppi e verifichi US-11 |
+| [10-verifica-end-to-end-mvp.md](10-verifica-end-to-end-mvp.md) | Flusso con login reale, evidenze automatiche, copione manuale e limiti aperti | Per #45 e la preparazione della review #46 |
 
 ## Documenti di architettura utili
 

@@ -16,6 +16,9 @@ import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderView;
+import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.OutcomeNotificationRepository;
+import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
 
@@ -29,6 +32,7 @@ public class RequestService {
     private final IdentityQueryService identity;
     private final DemoRequestReferences references;
     private final ProviderQueryService providers;
+    private final OutcomeNotificationRepository notifications;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -155,6 +159,9 @@ public class RequestService {
             .orElseThrow(() -> new RequestNotFoundException());
         UUID proposalId = change.apply(request);
         requests.save(request);
+        if (request.getStatus() == RequestStatus.ACCETTATA || request.getStatus() == RequestStatus.RIFIUTATA) {
+            notifications.save(OutcomeNotification.forRequest(request));
+        }
         audit(event, id, proposalId);
         return proposalId;
     }

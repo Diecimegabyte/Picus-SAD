@@ -24,10 +24,11 @@ class RequestServiceTests {
     @Mock ServiceRequestRepository repository;
     @Mock IdentityQueryService identity;
     @Mock ProviderQueryService providers;
+    @Mock OutcomeNotificationRepository notifications;
     RequestService service;
     UUID org = UUID.randomUUID(), userId = UUID.randomUUID(), id = UUID.randomUUID();
 
-    @BeforeEach void setup() { service = new RequestService(repository, identity, new DemoRequestReferences(), providers); }
+    @BeforeEach void setup() { service = new RequestService(repository, identity, new DemoRequestReferences(), providers, notifications); }
     void as(UserRole role, UUID organization) { when(identity.currentUser()).thenReturn(new CurrentUser(userId,"utente",role,organization)); }
     ServiceRequest request() { return new ServiceRequest(org,DemoRequestReferences.MEASURE_ID,RecipientType.NUCLEO,"Nota"); }
 
