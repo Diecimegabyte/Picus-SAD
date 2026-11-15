@@ -47,3 +47,5 @@ Finché il secret manca il workflow termina con successo e mostra un avviso, sen
 * Vale solo ciò che è sulla board: serve che le issue dello Sprint abbiano il campo `Iteration` e, per avere punti veri, `Estimate`. Con tutte le issue senza stima il grafico conta le issue.
 * Una issue riaperta torna a contare come lavoro rimasto; il grafico riflette lo stato di oggi della sua chiusura, non la storia degli eventi.
 * Il branch `burndown` contiene solo gli output (nessun codice) e viene aggiornato con un commit al giorno, solo se i file cambiano.
+
+Evidenze tecniche della [prova MVP del 15/11/2026](S2-evidenze-demo-2026-11-15.md): avvio pulito, FIFO, proposte/esiti e isolamento, con immagini e limiti. Non sono un verbale della review del gruppo.
