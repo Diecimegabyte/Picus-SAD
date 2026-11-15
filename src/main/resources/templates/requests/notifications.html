@@ -4,13 +4,13 @@
 <style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}article{border:1px solid #ccc;padding:1rem;margin:1rem 0}button{font:inherit}.new{font-weight:bold}</style></head>
 <body>
 <h1>Notifiche degli esiti</h1>
-<p><span th:text="${unseenCount}"></span> nuove notifiche</p>
+<p th:text="${unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche'}"></p>
 <p th:if="${#lists.isEmpty(notifications)}">Nessuna notifica di esito.</p>
 <article th:each="notification : ${notifications}">
     <p class="new" th:if="${notification.unseen}">Nuova</p>
     <h2 th:text="${notification.outcome.name() == 'ACCETTATA' ? 'Richiesta accettata' : 'Richiesta rifiutata'}"></h2>
     <p>Pratica <a th:href="@{/opt/requests/{id}(id=${notification.requestId})}" th:text="${notification.requestId}"></a></p>
-    <p>Esito registrato: <time th:text="${notification.createdAt}"></time></p>
+    <p>Esito registrato: <time th:text="${@dates.format(notification.createdAt)}"></time></p>
     <p th:if="${notification.rejectionReason}" th:text="${notification.rejectionReason}"></p>
     <form th:if="${notification.unseen}" th:action="@{/opt/notifications/{id}/seen(id=${notification.requestId})}" method="post">
         <button type="submit">Segna come vista</button>

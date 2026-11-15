@@ -76,6 +76,11 @@ public class RequestService {
         });
     }
 
+    // shortcut: legge tutta la coda a ogni dettaglio, sostituire con una query dedicata (senza lock) se la coda cresce.
+    public Optional<UUID> nextInQueueForBanco() {
+        return listForBanco().stream().filter(r -> r.status() == RequestStatus.INVIATA).findFirst().map(RequestDetails::id);
+    }
+
     @Transactional
     public void takeCharge(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);

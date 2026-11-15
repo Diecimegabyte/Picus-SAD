@@ -13,12 +13,12 @@
     </style>
 </head>
 <body>
-<p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${' — ' + unseenCount + ' nuove'}"></span></p>
+<p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
 <h1>Dettaglio richiesta</h1>
 <dl>
     <dt>Pratica</dt><dd th:text="${request.id}"></dd>
-    <dt>Misura</dt><dd th:text="${request.measureId}"></dd>
+    <dt>Misura</dt><dd th:text="${@demoRequestReferences.label(request.measureId)}"></dd>
     <dt>Destinatario</dt><dd th:text="${request.recipientType}"></dd>
     <dt>Nota</dt><dd th:text="${request.note}"></dd>
     <dt>Stato</dt><dd th:text="${request.status}"></dd>
@@ -26,10 +26,10 @@
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
-    <form th:if="${request.status.name() == 'INVIATA'}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post">
-        <p>È possibile prendere in carico soltanto la prima richiesta Inviata nell’elenco. Se la coda cambia, aggiorna la pagina.</p>
+    <form th:if="${request.status.name() == 'INVIATA' and request.id.equals(nextInQueue)}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post">
         <button>Prendi in carico</button>
     </form>
+    <p th:if="${request.status.name() == 'INVIATA' and not request.id.equals(nextInQueue)}">In coda: si prende in carico prima la richiesta Inviata più vecchia.</p>
     <div th:if="${request.status.name() == 'IN_LAVORAZIONE'}">
         <p th:if="${pendingProposal == null and #lists.isEmpty(providers)}">Nessun erogatore disponibile per questa misura.</p>
         <form th:if="${pendingProposal == null and not #lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
@@ -42,7 +42,7 @@
         <div th:if="${pendingProposal != null}">
             <h3>Proposta in attesa di risposta</h3>
             <p th:text="${pendingProposal.providerName}"></p>
-            <p>Inviata: <time th:text="${pendingProposal.proposedAt}"></time></p>
+            <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time></p>
             <p>Registra la risposta ricevuta da questo candidato.</p>
             <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post">
                 <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
@@ -67,14 +67,14 @@
             <thead><tr><th scope="col">Candidato</th><th scope="col">Proposta il</th><th scope="col">Esito</th><th scope="col">Esito registrato il</th></tr></thead>
             <tbody><tr th:each="proposal : ${proposals}">
                 <td th:text="${proposal.providerName}"></td>
-                <td><time th:text="${proposal.proposedAt}"></time></td>
+                <td><time th:text="${@dates.format(proposal.proposedAt)}"></time></td>
                 <td th:switch="${proposal.status.name()}">
                     <span th:case="'PENDING'">In attesa</span>
                     <span th:case="'REFUSED'">Rifiutata dal candidato</span>
                     <span th:case="'ACCEPTED'">Accettata</span>
                     <span th:case="'CANCELLED'">Chiusa con il rifiuto finale del Banco</span>
                 </td>
-                <td><time th:text="${proposal.resolvedAt != null ? proposal.resolvedAt : '—'}"></time></td>
+                <td><time th:text="${@dates.format(proposal.resolvedAt)}"></time></td>
             </tr></tbody>
         </table>
     </div>
