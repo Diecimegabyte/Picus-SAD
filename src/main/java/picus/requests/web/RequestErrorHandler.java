@@ -1,0 +1,25 @@
+package picus.requests.web;
+
+import org.springframework.http.HttpStatus;
+import org.springframework.web.bind.annotation.*;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
+import picus.requests.application.RequestNotFoundException;
+
+/** Risposte senza dati della pratica, identiche per identificativo assente o di altra OPT. */
+@ControllerAdvice(basePackages = "picus.requests.web")
+public class RequestErrorHandler {
+    @ExceptionHandler(RequestNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseBody
+    String notFound() { return "Richiesta non trovata."; }
+
+    @ExceptionHandler({IllegalStateException.class, ObjectOptimisticLockingFailureException.class})
+    @ResponseStatus(HttpStatus.CONFLICT)
+    @ResponseBody
+    String conflict() { return "Operazione non consentita nello stato corrente. Aggiornare la pagina."; }
+
+    @ExceptionHandler(IllegalArgumentException.class)
+    @ResponseStatus(HttpStatus.BAD_REQUEST)
+    @ResponseBody
+    String invalid() { return "Dati non validi. Non inserire dati personali dell'assistito."; }
+}
