@@ -1,0 +1,52 @@
+name: Persistence spike
+
+on:
+  pull_request:
+    paths:
+      - 'pom.xml'
+      - 'src/**'
+      - 'tools/spike/**'
+      - '.github/workflows/persistence-spike.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  persistence-spike:
+    runs-on: ubuntu-latest
+    services:
+      postgres:
+        image: postgres:18.7
+        env:
+          POSTGRES_DB: postgres
+          POSTGRES_USER: postgres
+          # Credenziale effimera del solo servizio di test, derivata dall'esecuzione.
+          POSTGRES_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U postgres -d postgres"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 10
+    env:
+      SPIKE_ADMIN_PASSWORD: ${{ github.run_id }}-${{ github.run_attempt }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+      - name: Verifica schema, dati e transazioni su H2 e PostgreSQL
+        run: python3 tools/spike/run_persistence_spike.py
+      - name: Conserva il riepilogo delle prove
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: persistence-spike-summary
+          path: |
+            target/persistence-spike-summary.json
+            target/failsafe-reports/failsafe-summary.xml
+          if-no-files-found: warn
