@@ -10,5 +10,8 @@ public interface ServiceRequestRepository {
     Optional<ServiceRequest> findByIdAndOrganizationId(UUID id, UUID organizationId);
     List<ServiceRequest> findByOrganizationId(UUID organizationId);
     Optional<ServiceRequest> findByIdForBanco(UUID id);
+    /** Ordine FIFO: createdAt, poi UUID nel medesimo ordine del database. */
     List<ServiceRequest> findAllForBanco();
+    /** Prima pratica Inviata, bloccata fino al termine della transazione Banco. */
+    Optional<ServiceRequest> findOldestSubmittedForBanco();
 }

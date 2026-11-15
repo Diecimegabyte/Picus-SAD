@@ -27,6 +27,7 @@
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
     <form th:if="${request.status.name() == 'INVIATA'}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post">
+        <p>È possibile prendere in carico soltanto la prima richiesta Inviata nell’elenco. Se la coda cambia, aggiorna la pagina.</p>
         <button>Prendi in carico</button>
     </form>
     <div th:if="${request.status.name() == 'IN_LAVORAZIONE'}">
