@@ -152,7 +152,8 @@ class ProposalHistoryFlowTests {
         mvc.perform(post("/banco/requests/" + requestId + "/propose")
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
                 .param("providerId", UUID.randomUUID().toString()))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().is3xxRedirection())
+            .andExpect(flash().attribute("error", containsString("erogatore")));
         flushAndClear();
         assertThat(reload().getProposals()).isEmpty();
     }
@@ -168,7 +169,8 @@ class ProposalHistoryFlowTests {
             .andExpect(content().string(not(containsString("Registra proposta"))));
         mvc.perform(post("/banco/requests/" + otherId + "/propose")
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("providerId", A.toString()))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().is3xxRedirection())
+            .andExpect(flash().attribute("error", containsString("erogatore")));
         flushAndClear();
         assertThat(requests.findByIdForBanco(otherId).orElseThrow().getProposals()).isEmpty();
         assertThat(requests.findByIdForBanco(otherId).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);

@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.providers.api.ProviderView;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
@@ -65,8 +66,12 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/propose")
-    String propose(@PathVariable UUID id, @RequestParam UUID providerId) {
-        requests.proposeToProvider(id, providerId);
+    String propose(@PathVariable UUID id, @RequestParam UUID providerId, RedirectAttributes redirect) {
+        try {
+            requests.proposeToProvider(id, providerId);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 
@@ -83,8 +88,13 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/reject")
-    String reject(@PathVariable UUID id, @RequestParam String reason) {
-        requests.rejectRequest(id, reason);
+    String reject(@PathVariable UUID id, @RequestParam String reason, RedirectAttributes redirect) {
+        try {
+            requests.rejectRequest(id, reason);
+        } catch (IllegalArgumentException e) {
+            // Il messaggio non riporta la motivazione: la nota resta fuori dai log e dalla risposta.
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 

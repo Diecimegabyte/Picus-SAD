@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Dettaglio richiesta')}"></header>
 <main id="contenuto">
 <h1>Dettaglio richiesta</h1>
+<p class="error" th:if="${error}" th:text="${error}">Errore</p>
 <p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
 
