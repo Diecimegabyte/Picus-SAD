@@ -1,11 +1,14 @@
 package picus.catalog.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import jakarta.persistence.EntityManager;
+import jakarta.persistence.PersistenceException;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.domain.Measure;
@@ -17,6 +20,9 @@ class JpaMeasureRepositoryTests {
 
     @Autowired
     private MeasureRepository measureRepository;
+
+    @Autowired
+    private EntityManager entityManager;
 
     @Test
     void demoMeasuresAreInitialized() {
@@ -35,6 +41,17 @@ class JpaMeasureRepositoryTests {
         Optional<Measure> found = measureRepository.findById(saved.getId());
         assertThat(found).isPresent();
         assertThat(found.get().getName()).isEqualTo("Nuova Misura");
+    }
+
+    @Test
+    void namesDifferingOnlyByCaseAreRejectedByTheDatabase() {
+        measureRepository.save(new Measure("Alfa", "Desc", true));
+        entityManager.flush();
+
+        assertThatThrownBy(() -> {
+            measureRepository.save(new Measure("alfa", "Desc", true));
+            entityManager.flush();
+        }).isInstanceOf(PersistenceException.class);
     }
 
     @Test
