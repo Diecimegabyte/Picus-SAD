@@ -119,7 +119,7 @@ Classi usate in questa sezione:
 | V-03 | Solo Web App (no app nativa) | Tecnico | appunti della lezione | Vincolo | UI server-rendered responsive, niente push nativo (impatta OQ-04) |
 | V-04 | Nessuna interfaccia diretta con SAP, solo import CSV | Integrazione | appunti della lezione | Vincolo | Adattatore di import file in `infrastructure` (identity/organizations), validazione e idempotenza |
 | V-05 | Portale Ministero senza upload né invii automatici | Integrazione | appunti della lezione | Vincolo | Solo export o vista stampabile (OQ-15), nessuna integrazione |
-| V-06 | Credenziali inviate fuori dall'app | Integrazione | appunti della lezione | Vincolo | Nessun server email nell'MVP; dipendenza esterna documentata |
+| V-06 | Credenziali inviate fuori dall'app | Integrazione | appunti della lezione | Vincolo | Nessun server email nell'MVP per le credenziali; dipendenza esterna documentata. Eccezione: l'email del reset della password (V-16, [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md)); senza server SMTP il link finisce nel log (AB-04) |
 | V-07 | Il Banco non riceve dati identificativi degli assistiti | Dominio/privacy | PDF, QS-03 | Vincolo | Modello dati senza anagrafiche e regola sul codice fiscale |
 | V-08 | Modello centralizzato (il Banco decide) | Dominio | PDF, C4 | Fatto | Il sistema suggerisce, non assegna |
 | V-09 | FIFO stretta senza priorità | Dominio | appunti della lezione, OQ-18 | Vincolo (eccezioni: OQ-18) | Ordinamento per data di invio in `requests` |
