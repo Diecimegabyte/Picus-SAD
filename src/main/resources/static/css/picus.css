@@ -57,10 +57,12 @@ body {
     border: 1px solid rgba(255, 255, 255, .7); font-size: .9375rem;
 }
 .ente button:hover { background: #fff; color: var(--olive-deep); }
+.ente a:hover { color: #fff; }
 
 .brand { background: #fff; }
 .brand .wrap { display: flex; align-items: center; gap: 1rem; padding-top: 1.25rem; padding-bottom: 1.25rem; }
 .wordmark { font: 800 2.25rem/1 var(--display); letter-spacing: -.03em; color: var(--olive); text-decoration: none; }
+.wordmark:hover { color: var(--olive); }
 .wordmark span { color: var(--orange); }
 .tagline { font-size: .875rem; line-height: 1.3; color: var(--muted); border-left: 1px solid var(--line); padding-left: 1rem; }
 
@@ -80,7 +82,7 @@ body {
 .band li { font: 700 .8125rem var(--display); text-transform: uppercase; letter-spacing: .06em; color: var(--ink); }
 .band li + li::before { content: "›"; margin: 0 .75rem; font-weight: 400; }
 .band a { color: var(--ink); text-decoration: none; }
-.band a:hover { text-decoration: underline; }
+.band a:hover { color: var(--ink); text-decoration: underline; }
 
 /* ---- Contenuto ---- */
 
@@ -140,6 +142,19 @@ td form { display: inline-block; margin: 0 0 0 .5rem; }
 td:last-child:has(form) { white-space: nowrap; }
 td:last-child:has(form) > * { vertical-align: middle; }
 td a + form { margin-left: .75rem; }
+
+/* Ricerca e scelta dell'erogatore tra molti candidati. */
+.visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
+.filter label { margin-top: .75rem; }
+.filter input, .filter select { max-width: 20rem; }
+.filter button { margin-top: 0; }
+.filter a { align-self: center; }
+.count { color: var(--muted); margin-bottom: .5rem; }
+.candidates { max-height: 28rem; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); margin-bottom: 1rem; }
+.candidates thead th { position: sticky; top: 0; background: #fff; z-index: 1; }
+.candidates td label { display: block; margin: 0; font-weight: 600; cursor: pointer; }
+.candidates tr:has(input:checked) td { background: var(--beige-soft); }
 
 /* ---- Form ---- */
 

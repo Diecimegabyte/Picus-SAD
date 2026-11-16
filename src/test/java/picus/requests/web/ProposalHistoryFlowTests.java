@@ -173,4 +173,20 @@ class ProposalHistoryFlowTests {
         assertThat(requests.findByIdForBanco(otherId).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
     }
 
+    @Test void candidateSearchFiltersTheProviderTable() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestId).param("q", "opt erogatrice")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            // "Centro PICUS" resta tra le opzioni del filtro per tipo: si controlla la riga del candidato.
+            .andExpect(content().string(not(containsString(">Centro PICUS</label>"))))
+            .andExpect(content().string(not(containsString("Operatore demo del Banco"))))
+            .andExpect(content().string(containsString("Registra proposta")));
+        mvc.perform(get("/banco/requests/" + requestId).param("q", "zzz-nessuno")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nessun erogatore corrisponde alla ricerca.")))
+            .andExpect(content().string(not(containsString("Registra proposta"))));
+    }
+
 }
