@@ -114,6 +114,7 @@ public class UserAccount {
      * @param newPasswordHash hash della nuova password, mai la password in chiaro
      */
     public void changePassword(String newPasswordHash) {
+        requireActive();
         if (newPasswordHash == null || newPasswordHash.isBlank()) {
             throw new IllegalArgumentException("L'hash della nuova password è obbligatorio");
         }
@@ -140,11 +141,18 @@ public class UserAccount {
      * @param at istante della modifica
      */
     public void changeEmail(String newEmail, String actor, Instant at) {
+        requireActive();
         if (newEmail == null || !newEmail.contains("@")) {
             throw new IllegalArgumentException("L'email non è valida");
         }
         this.email = newEmail.trim().toLowerCase(Locale.ROOT);
         recordUpdate(actor, at);
+    }
+
+    private void requireActive() {
+        if (!active) {
+            throw new IllegalStateException("L'account è revocato e non si può modificare");
+        }
     }
 
     /**

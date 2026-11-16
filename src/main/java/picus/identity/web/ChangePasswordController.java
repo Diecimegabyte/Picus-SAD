@@ -64,7 +64,7 @@ class ChangePasswordController {
         }
         try {
             passwordService.changePassword(authentication.getName(), form.currentPassword(), form.newPassword());
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | IllegalStateException e) {
             result.reject("password", e.getMessage());
             return VIEW;
         }

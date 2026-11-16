@@ -7,7 +7,7 @@
 
 
 <p th:if="${banco}">Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p><a th:unless="${banco}" th:href="@{/opt/requests/new}">Nuova richiesta</a>
-<p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{${banco ? '/banco/requests/' : '/opt/requests/'} + ${request.id}}" th:text="${request.id}"></a> — <span th:text="${request.status}"></span></li></ul>
+<p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{${banco ? '/banco/requests/' : '/opt/requests/'} + ${request.id}}" th:text="${request.id}"></a> — <span th:text="${request.status.label}"></span></li></ul>
 <a th:href="@{/}">Home</a>
 </main>
 </body></html>

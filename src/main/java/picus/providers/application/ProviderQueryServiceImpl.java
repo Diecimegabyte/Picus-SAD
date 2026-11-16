@@ -13,6 +13,7 @@ import picus.catalog.api.MeasureView;
 import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
+import picus.providers.domain.ProviderKind;
 import picus.providers.api.ProviderView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.domain.OfferedMeasure;
@@ -61,6 +62,15 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     }
 
     private static ProviderView view(Provider p) {
-        return new ProviderView(p.getId(), p.getDisplayName(), ProviderType.valueOf(p.getKind().name()), p.getMunicipality());
+        return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), p.getMunicipality());
+    }
+
+    /** Switch senza default: un nuovo tipo interno non compila finché non ha un tipo pubblico. */
+    private static ProviderType providerType(ProviderKind kind) {
+        return switch (kind) {
+            case OPT_EROGATRICE -> ProviderType.OPT_EROGATRICE;
+            case OPERATORE_PAGATO_DAL_BANCO -> ProviderType.OPERATORE_PAGATO_DAL_BANCO;
+            case CENTRO_PICUS -> ProviderType.CENTRO_PICUS;
+        };
     }
 }

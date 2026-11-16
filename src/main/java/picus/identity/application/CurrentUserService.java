@@ -10,6 +10,7 @@ import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
+import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
@@ -41,7 +42,17 @@ class CurrentUserService implements IdentityQueryService {
         return new CurrentUser(
             account.getId(),
             account.getUsername(),
-            UserRole.valueOf(account.getRole().name()),
+            userRole(account.getRole()),
             account.getOrganizationId());
+    }
+
+    /** Switch senza default: un nuovo ruolo di dominio non compila finché non ha un ruolo pubblico. */
+    private static UserRole userRole(Role role) {
+        return switch (role) {
+            case OPERATORE_BANCO -> UserRole.OPERATORE_BANCO;
+            case OPERATORE_OPT -> UserRole.OPERATORE_OPT;
+            case OPERATORE_PAGATO_DAL_BANCO -> UserRole.OPERATORE_PAGATO_DAL_BANCO;
+            case AMMINISTRATORE_ACCOUNT -> UserRole.AMMINISTRATORE_ACCOUNT;
+        };
     }
 }

@@ -101,6 +101,18 @@ public class OfferedMeasureService {
             .toList();
     }
 
+    /**
+     * Restituisce una misura erogata dell'OPT autenticata, se dichiarata.
+     *
+     * @param measureId identificativo della misura
+     * @return la misura, o vuoto se l'OPT non la eroga
+     */
+    @Transactional(readOnly = true)
+    public Optional<OfferedMeasureView> findMine(UUID measureId) {
+        UUID organizationId = requireOptOrganizationId();
+        return offeredMeasureRepository.findByOrganizationIdAndMeasureId(organizationId, measureId).map(this::toView);
+    }
+
     /** Consulta tutte le dichiarazioni: ruolo verificato prima della lettura globale. */
     @Transactional(readOnly = true)
     public List<BancoOfferedMeasureView> listForBanco() {

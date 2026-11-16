@@ -2,7 +2,9 @@ package picus.providers.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -17,6 +19,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.DayOfWeek;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -90,7 +93,7 @@ class OfferedMeasureControllerTests {
     void showEditFormReturnsPrepopulatedView() throws Exception {
         UUID measureId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
-        when(offeredMeasureService.myOfferedMeasures()).thenReturn(List.of(
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
             new OfferedMeasureView(UUID.randomUUID(), orgId, measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.FRIDAY, "POMERIGGIO")))
         ));
 
@@ -99,6 +102,31 @@ class OfferedMeasureControllerTests {
             .andExpect(view().name("providers/offered-measures-detail"))
             .andExpect(content().string(containsString("value=\"FRIDAY_POMERIGGIO\"")))
             .andExpect(content().string(containsString("checked=\"checked\"")));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void editFormLocksMeasureAndShowsItsNameEvenIfInactive() throws Exception {
+        UUID measureId = UUID.randomUUID();
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
+            new OfferedMeasureView(UUID.randomUUID(), UUID.randomUUID(), measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.MONDAY, "MATTINA")))
+        ));
+
+        mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Accoglienza")))
+            .andExpect(content().string(containsString("name=\"measureId\"")))
+            .andExpect(content().string(not(containsString("<select id=\"measureId\""))));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void showEditFormForUnknownMeasureReturnsNotFound() throws Exception {
+        UUID measureId = UUID.randomUUID();
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
+            .andExpect(status().isNotFound());
     }
 
     @Test
@@ -119,6 +147,19 @@ class OfferedMeasureControllerTests {
         DeclareOfferedMeasureCommand command = captor.getValue();
         assertThat(command.measureId()).isEqualTo(measureId);
         assertThat(command.slots()).hasSize(2);
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void invalidSlotIsShownAsFormErrorAndNothingIsSaved() throws Exception {
+        mockMvc.perform(post("/opt/measures").with(csrf())
+                .param("measureId", UUID.randomUUID().toString())
+                .param("selectedSlots", "MONDAY_SERA"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("providers/offered-measures-detail"))
+            .andExpect(content().string(containsString("Fascia oraria non valida")));
+
+        verify(offeredMeasureService, never()).declareOfferedMeasure(any());
     }
 
     @Test
