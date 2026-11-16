@@ -1,7 +1,9 @@
 # Module view
 
-> **Versione 0.2 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 0.3 del 16/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
 
+> **Revisione del 16 novembre 2026 (v0.3):** S2-10/#39: colonna dei dati posseduti e aree emerse con il modulo che le possiede (§1), mappa storie MVP → modulo (§1), regola 6 anti-ciclo come Proposta verificata da `ModuleRules.modulesAreFreeOfCycles` (§3, AB-07), uses view completa con matrice delle dipendenze (§4), coesione per confine (§7). Corretto: `requests` non usa `organizations.api`.
+>
 > **Revisione dell'11 novembre 2026 (v0.2):** le dependency rules sono verificate da test ArchUnit a ogni build (Proposta, AB-07).
 
 La module view risponde alla domanda "come è organizzato il codice?": mostra moduli, package e dipendenze. I cinque moduli e le regole di dipendenza vengono dalle slide (**Fonte**). L'assegnazione delle storie ai moduli, i nomi delle API degli altri moduli e le classi oltre agli esempi delle slide sono una **Proposta** del team.
@@ -10,15 +12,44 @@ La module view risponde alla domanda "come è organizzato il codice?": mostra mo
 
 L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo (**Fonte**, slide): gestisce un'area funzionale, ha entità e regole proprie, espone una API controllata agli altri moduli e non può accedere agli interni degli altri.
 
-| Modulo | Responsabilità | Storie coperte (Proposta) | Nell'MVP |
-| --- | --- | --- | --- |
-| `identity` | Utenti, ruoli (quattro), autenticazione e utente corrente | US-01, US-02, US-03, US-19 | US-02 (solo login) e US-03. Gli account sono dati di prova |
-| `organizations` | Anagrafica del Banco e delle OPT | nessuna storia diretta (supporta US-01, US-03, US-07) | Sola lettura su dati di prova |
-| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione e riattivazione (nessuna eliminazione), data e autore dell'ultima modifica) |
-| `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-09, US-11 (US-08b dopo) | US-07, US-23, US-09, US-11 |
-| `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
+| Modulo | Responsabilità | Storie coperte (Proposta) | Dati posseduti | Nell'MVP |
+| --- | --- | --- | --- | --- |
+| `identity` | Utenti, ruoli (quattro), autenticazione e utente corrente | US-01, US-02, US-03, US-19 | `user_accounts`, `operator_profiles`, `password_reset_tokens` | US-02 (solo login) e US-03. Gli account sono dati di prova |
+| `organizations` | Anagrafica del Banco e delle OPT | nessuna storia diretta (supporta US-01, US-03, US-07) | `organizations` | Sola lettura su dati di prova |
+| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | `catalog_measures` | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione e riattivazione (nessuna eliminazione), data e autore dell'ultima modifica) |
+| `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-09, US-11 (US-08b dopo) | `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen` | US-07, US-23, US-09, US-11 |
+| `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
 
-Storie dell'MVP: US-02, US-03, US-07, US-23, US-09, US-11. Nell'MVP `catalog`, `providers`, `organizations` e gli account di `identity` espongono quindi solo lettura su dati precaricati. Le funzioni di scrittura arrivano dopo l'MVP: US-05 e US-04 sono implementate, US-01 resta nell'ordine di ripresa di [07-mvp.md](../requirements/07-mvp.md). La gestione US-04 è interna a `catalog` (`CatalogManagementService`) e non allarga `catalog.api`: le misure si disattivano e non si cancellano, così `findById` risolve ancora il nome di quelle citate da richieste e offerte.
+Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
+
+### Aree emerse e modulo che le possiede
+
+Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirements/03-epic.md) non sono moduli: raggruppano le storie per obiettivo, non per confine tecnico.
+
+* Account e ruoli → `identity` (US-01, US-02, US-03).
+* Anagrafica di Banco e OPT → `organizations`.
+* Catalogo delle misure → `catalog` (US-04).
+* Erogatori, misure offerte e capacità → `providers` (US-05, US-06).
+* Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
+* Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007); le comunicazioni generali (US-12, US-13, US-14, US-24) restano rimandate (AB-03, AB-13).
+* Monitoraggio trimestrale → modulo `reporting`, rimandato (US-15, US-16, US-17, US-18, US-21).
+
+### Mappa storie MVP → modulo
+
+Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realizza la storia (§4), non di una singola classe. Le storie realizzate dopo l'MVP sono in fondo alla tabella.
+
+| Storia | Modulo che la realizza | Moduli usati via api | Nota |
+| --- | --- | --- | --- |
+| US-02 | `identity` | `organizations` | Login per tutti i ruoli, dipende da US-19 |
+| US-03 | `identity` | `organizations` | Quattro ruoli e aree protette per ruolo (matrice in [05-matrice-ruolo-funzione.md](../sviluppo/05-matrice-ruolo-funzione.md)) |
+| US-07 | `requests` | `identity`, `catalog`, `providers` | Invio dall'OPT richiedente al Banco; stato «Inviata» |
+| US-23 | `requests` | `identity`, `catalog`, `providers` | Stati della richiesta (quattro stati, decisione del PO dell'11/11) |
+| US-09 | `requests` | `identity`, `catalog`, `providers` | Inoltro del Banco ai candidati; l'elenco degli erogatori per misura viene da `providers.api` |
+| US-11 | `requests` | `identity`, `catalog`, `providers` | Stato ed esito, notifica interna ([ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md)) |
+| US-01 | `identity` | `organizations` | Creazione e revoca degli account, pagine `/admin/accounts/...` (`AdminController`); verificata nel codice |
+| US-04 | `catalog` | `identity` | Consultazione e gestione Banco (`CatalogManagementService`) |
+| US-05 | `providers` | `identity`, `catalog`, `organizations` | Dichiarazione di misure e capacità OPT |
+
 
 **Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): comunicazioni e notifiche (US-12, US-13, US-14, US-24, canale da decidere in OQ-04), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
 
@@ -76,27 +107,45 @@ Le cinque regole sono dalle slide (**Fonte**).
 3. L'infrastructure implementa i contratti di repository definiti dal dominio.
 4. Gli altri moduli dipendono solo da un'API esposta del modulo.
 5. Un modulo non accede alle entità, alle tabelle o ai repository interni di un altro modulo.
+6. **Proposta** (AB-07): nessun ciclo di dipendenze tra moduli. Verificata da `ModuleRules.modulesAreFreeOfCycles` (test ArchUnit a ogni build).
 
 Estensione **Proposta** (decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): le regole sono verificate da test ArchUnit eseguiti a ogni build. È la voce AB-07 dell'[architecture backlog](07-architecture-backlog.md).
 
 ## 4. Uses view
 
-Vista dopo il primo flusso dell'MVP (**Fonte**, slide): solo `requests` usa le API degli altri moduli, perché la vista è limitata al primo flusso. Le frecce sono dipendenze `uses`.
+Vista del codice di `main` (**Fonte**, slide, per la forma del diagramma; archi verificati con ricerca degli `import picus.<modulo>.`). Le frecce sono dipendenze `uses` verso il package `api` del modulo indicato. Il grafo è aciclico.
 
 ```mermaid
 flowchart TD
-  R["requests"]
-  O["organizations.api"]
-  P["providers.api"]
-  C["catalog.api"]
-  Id["identity.api"]
-  R -->|"uses"| O
-  R -->|"uses"| P
-  R -->|"uses"| C
-  R -->|"uses"| Id
+  R["requests"] -->|"uses"| CA["catalog.api"]
+  R -->|"uses"| IA["identity.api"]
+  R -->|"uses"| PA["providers.api"]
+  P["providers"] -->|"uses"| CA
+  P -->|"uses"| IA
+  P -->|"uses"| OA["organizations.api"]
+  C["catalog"] -->|"uses"| IA
+  I["identity"] -->|"uses"| OA
 ```
 
-Uso previsto, nell'MVP (**Proposta**): `identity.api` per l'utente corrente e l'organizzazione; `organizations.api` per verificare l'OPT richiedente; `catalog.api` per la misura scelta; `providers.api` per l'elenco di erogatori tra cui il Banco sceglie a mano.
+Uso effettivo (archi del grafo): `requests` usa `identity.api` (utente corrente e organizzazione di appartenenza, quindi anche la verifica dell'OPT richiedente), `catalog.api` (nome e verifica della misura) e `providers.api` (erogatori per misura). **Correzione v0.3:** `requests` non usa `organizations.api`. La v0.2 lo indicava come uso previsto per verificare l'OPT richiedente, ma nel codice quella verifica passa da `identity.api`.
+
+### Matrice delle dipendenze ammesse e vietate
+
+Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests`. Ogni modulo può usare solo le api dei moduli più in basso. Una dipendenza verso l'alto chiuderebbe un ciclo, perché ogni modulo più alto dipende già, direttamente o indirettamente, da tutti quelli più in basso.
+
+`organizations` non usa `identity.api`: per il controllo dei ruoli usa `@PreAuthorize` (Spring Security, vedi [09-api-dei-moduli.md](09-api-dei-moduli.md)), proprio per evitare un ciclo con `identity`, che usa `organizations`.
+
+Righe: modulo che usa. Colonne: api usata.
+
+| Modulo che usa | `organizations.api` | `identity.api` | `catalog.api` | `providers.api` | `requests.api` |
+| --- | --- | --- | --- | --- | --- |
+| `organizations` | — | ✗ | ✗ | ✗ | ✗ |
+| `identity` | ✓ | — | ✗ | ✗ | ✗ |
+| `catalog` | – | ✓ | — | ✗ | ✗ |
+| `providers` | ✓ | ✓ | ✓ | — | ✗ |
+| `requests` | – | ✓ | ✓ | ✓ | — |
+
+Legenda: ✓ usata · – ammessa, non usata · ✗ vietata (creerebbe un ciclo) · — stesso modulo.
 
 Con US-05/#79, `providers.application` consulta anche `identity.api` (ruolo/OPT corrente), `catalog.api` (nome misura) e `organizations.api` (nome OPT). La lettura globale Banco resta un caso d'uso di providers, senza accesso diretto alle tabelle degli altri moduli. La relativa [guida](../sviluppo/12-us-05-misure-capacita.md) distingue dichiarazioni modificabili, profili US-09 e anagrafica demo.
 
@@ -107,3 +156,13 @@ Il diagramma nel paragrafo 2 mostra le dipendenze statiche dentro `requests`. Lo
 ## 6. Coerenza con le altre viste
 
 Gli stessi cinque moduli compaiono nella [component-and-connector view](04-component-connector-view.md), come componenti del runtime, e nella [deployment view](05-deployment-view.md), dove sono impacchettati insieme in `picus.jar`.
+
+## 7. Coesione e accoppiamento per confine
+
+Ogni modulo tiene insieme dati e regole che cambiano per le stesse ragioni (coesione). Attraverso il confine passano solo tipi del package `api`, con identificativi UUID (regola 5): nessuna entità o tabella è condivisa.
+
+* **`identity`**: account, password e ruoli cambiano insieme, perché riguardano l'accesso. Espone `IdentityQueryService` (utente corrente, ruolo e organizzazione di appartenenza); `UserAccount` non esce dal modulo.
+* **`organizations`**: anagrafica del Banco e delle OPT, gestita dall'amministrazione. Espone `OrganizationQueryService` (nome e verifica di esistenza); non dipende da altri moduli, e il controllo dei ruoli passa da `@PreAuthorize`.
+* **`catalog`**: misure di sostegno e loro attivazione, gestite dal Banco. Espone `CatalogQueryService` (misure attive, verifica di una misura); le misure si disattivano e non si cancellano, così i riferimenti di richieste e offerte restano risolvibili.
+* **`providers`**: erogatori, misure offerte e disponibilità, che cambiano insieme con le dichiarazioni delle OPT. Espone `ProviderQueryService` (erogatori per misura e comune); usa `identity`, `catalog` e `organizations` solo tramite le loro api.
+* **`requests`**: ciclo di vita della richiesta e notifiche di esito ([ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md)). Espone `RequestQueryService` e `RequestView`; il modulo non contiene dati identificativi dell'assistito (QS-03), e misure e OPT compaiono solo come UUID.

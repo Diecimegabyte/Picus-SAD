@@ -2,6 +2,7 @@ package picus.architecture;
 
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
+import static com.tngtech.archunit.library.dependencies.SlicesRuleDefinition.slices;
 
 import com.tngtech.archunit.core.domain.Dependency;
 import com.tngtech.archunit.core.domain.JavaClass;
@@ -76,6 +77,12 @@ public final class ModuleRules {
             .because("regola 5 di " + DOC + ": l'api espone contratti, non le classi interne del modulo");
     }
 
+    /** Regola 6 (proposta): nessun ciclo di dipendenze tra moduli. */
+    static ArchRule modulesAreFreeOfCycles(String root) {
+        return slices().matching(root + ".(*)..").should().beFreeOfCycles()
+            .because("regola 6 di " + DOC + ": nessun ciclo di dipendenze tra moduli");
+    }
+
     static List<ArchRule> all(String root) {
         return List.of(
             webDoesNotUseRepositoriesOrInfrastructure(root),
@@ -83,7 +90,8 @@ public final class ModuleRules {
             domainDoesNotDependOnOtherLayers(root),
             infrastructureDoesNotDependOnWebOrApplication(root),
             modulesUseOtherModulesOnlyThroughApi(root),
-            apiDoesNotExposeInternals(root));
+            apiDoesNotExposeInternals(root),
+            modulesAreFreeOfCycles(root));
     }
 
     private static ArchCondition<JavaClass> useOtherModulesOnlyThroughApi(String root) {
