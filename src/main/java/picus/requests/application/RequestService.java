@@ -1,6 +1,7 @@
 package picus.requests.application;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -64,6 +65,7 @@ public class RequestService {
 
     public Optional<BancoRequestDetails> findForBanco(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);
+        UUID nextInQueue = nextInQueueForBanco().orElse(null);
         return requests.findByIdForBanco(id).map(request -> {
             List<ProposalDetails> proposals = request.getProposals().stream()
                 .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
@@ -73,9 +75,24 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            return new BancoRequestDetails(details(request), proposals, pending,
-                providers.findProvidersOffering(request.getMeasureId()));
+            List<ProviderView> candidates = providers.findProvidersOffering(request.getMeasureId());
+            return new BancoRequestDetails(details(request), proposals, pending, candidates,
+                actionsFor(request, pending, nextInQueue, candidates));
         });
+    }
+
+    private static BancoActions actionsFor(ServiceRequest request, ProposalDetails pending, UUID nextInQueue,
+            List<ProviderView> candidates) {
+        boolean submitted = request.getStatus() == RequestStatus.INVIATA;
+        boolean inProgress = request.getStatus() == RequestStatus.IN_LAVORAZIONE;
+        boolean first = Objects.equals(request.getId(), nextInQueue);
+        return new BancoActions(
+            submitted && first,
+            submitted && !first,
+            inProgress,
+            inProgress && pending == null && !candidates.isEmpty(),
+            inProgress && pending != null,
+            inProgress);
     }
 
     // shortcut: legge tutta la coda a ogni dettaglio, sostituire con una query dedicata (senza lock) se la coda cresce.

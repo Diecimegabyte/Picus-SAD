@@ -42,7 +42,7 @@ public class BancoController {
         model.addAttribute("providers", filtra(details.candidates(), q, tipo));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
-        model.addAttribute("nextInQueue", requests.nextInQueueForBanco().orElse(null));
+        model.addAttribute("actions", details.actions());
         return "requests/detail";
     }
 

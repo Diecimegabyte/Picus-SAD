@@ -79,7 +79,7 @@ class ProposalHistoryFlowTests {
             .andExpect(content().string(containsString("Rifiutata dal candidato")));
         mvc.perform(get("/opt/requests/" + requestId).with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk()).andExpect(model().attributeDoesNotExist("proposals", "pendingProposal"))
-            .andExpect(content().string(containsString("ACCETTATA")))
+            .andExpect(content().string(containsString("Accettata")))
             .andExpect(content().string(not(containsString("Storico delle proposte"))))
             .andExpect(content().string(not(containsString("Centro PICUS"))))
             .andExpect(content().string(not(containsString(first.toString()))));
