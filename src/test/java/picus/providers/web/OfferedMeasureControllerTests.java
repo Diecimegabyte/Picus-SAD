@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
@@ -146,6 +147,19 @@ class OfferedMeasureControllerTests {
         DeclareOfferedMeasureCommand command = captor.getValue();
         assertThat(command.measureId()).isEqualTo(measureId);
         assertThat(command.slots()).hasSize(2);
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void invalidSlotIsShownAsFormErrorAndNothingIsSaved() throws Exception {
+        mockMvc.perform(post("/opt/measures").with(csrf())
+                .param("measureId", UUID.randomUUID().toString())
+                .param("selectedSlots", "MONDAY_SERA"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("providers/offered-measures-detail"))
+            .andExpect(content().string(containsString("Fascia oraria non valida")));
+
+        verify(offeredMeasureService, never()).declareOfferedMeasure(any());
     }
 
     @Test

@@ -1,6 +1,7 @@
 package picus.providers.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import org.junit.jupiter.api.Test;
 
@@ -21,6 +22,15 @@ class DeclareOfferedMeasureFormTests {
 
         assertThat(form.toSlotSet()).containsExactly(
             new picus.providers.application.WeeklySlotDto(java.time.DayOfWeek.FRIDAY, "POMERIGGIO"));
+    }
+
+    @Test
+    void invalidSlotIsRejectedWithItalianMessage() {
+        for (String bad : java.util.List.of("FUNDAY_MATTINA", "MONDAY_SERA", "MONDAY", "")) {
+            assertThatThrownBy(() -> new DeclareOfferedMeasureForm(null, java.util.List.of(bad)).toSlotSet())
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessage("Fascia oraria non valida");
+        }
     }
 
     @Test

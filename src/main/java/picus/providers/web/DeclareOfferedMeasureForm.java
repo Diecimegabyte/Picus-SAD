@@ -9,11 +9,14 @@ import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import picus.providers.application.WeeklySlotDto;
+import picus.providers.domain.TimeSlot;
 
 /**
  * Form per la dichiarazione delle misure erogate e della capacità (US-05).
  */
 public class DeclareOfferedMeasureForm {
+
+    private static final String INVALID_SLOT = "Fascia oraria non valida";
 
     @NotNull(message = "La misura è obbligatoria")
     private UUID measureId;
@@ -48,19 +51,21 @@ public class DeclareOfferedMeasureForm {
         }
     }
 
+    /** Una voce non valida non viene scartata: il form non deve salvare una capacità diversa da quella scelta. */
     public Set<WeeklySlotDto> toSlotSet() {
         Set<WeeklySlotDto> dtos = new HashSet<>();
         if (selectedSlots != null) {
             for (String s : selectedSlots) {
-                if (s != null && s.contains("_")) {
-                    String[] parts = s.split("_", 2);
-                    try {
-                        DayOfWeek day = DayOfWeek.valueOf(parts[0]);
-                        String timeSlot = parts[1];
-                        dtos.add(new WeeklySlotDto(day, timeSlot));
-                    } catch (IllegalArgumentException e) {
-                        // skip invalid
-                    }
+                String[] parts = s == null ? new String[0] : s.split("_", 2);
+                if (parts.length != 2) {
+                    throw new IllegalArgumentException(INVALID_SLOT);
+                }
+                try {
+                    DayOfWeek day = DayOfWeek.valueOf(parts[0]);
+                    TimeSlot timeSlot = TimeSlot.valueOf(parts[1]);
+                    dtos.add(new WeeklySlotDto(day, timeSlot.name()));
+                } catch (IllegalArgumentException e) {
+                    throw new IllegalArgumentException(INVALID_SLOT);
                 }
             }
         }
