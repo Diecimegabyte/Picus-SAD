@@ -46,7 +46,7 @@ Il profilo erogatore non è un account e non sostituisce l'anagrafica di `organi
 
 ## Dati della demo e riproduzione del flusso
 
-La demo usa la misura provvisoria **Altro**, UUID `33333333-3333-3333-3333-333333333333`, già ammessa dallo skeleton. Catalogo completo e gestione del catalogo non vengono implementati in questo passo.
+Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Gli erogatori demo offrono tutte le misure attive del catalogo caricato all'avvio. La gestione del catalogo non viene implementata in questo passo.
 
 | Erogatore fittizio | UUID del profilo | Tipologia | Misura offerta |
 | --- | --- | --- | --- |

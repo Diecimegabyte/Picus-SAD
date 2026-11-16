@@ -14,7 +14,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.support.TransactionTemplate;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 /** Nessuna transazione esterna al test: la chiamata HTTP deve realmente completare o annullare la propria. */
@@ -22,6 +22,7 @@ import picus.requests.domain.*;
 @AutoConfigureMockMvc
 class OutcomeNotificationAtomicityTests {
     @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
     @Autowired TransactionTemplate transactions;
     @MockitoBean OutcomeNotificationRepository notifications;
@@ -29,7 +30,7 @@ class OutcomeNotificationAtomicityTests {
     @Test void notificationFailureRollsBackAcceptanceAndProposalOutcome() throws Exception {
         UUID[] ids=transactions.execute(status -> {
             var request=new ServiceRequest(UUID.fromString("11111111-1111-1111-1111-111111111111"),
-                DemoRequestReferences.MEASURE_ID,RecipientType.SINGOLO,"Richiesta demo");
+                catalog.activeMeasures().get(0).id(),RecipientType.SINGOLO,"Richiesta demo");
             request.takeCharge();
             UUID proposal=request.proposeToProvider(UUID.fromString("44444444-4444-4444-4444-444444444444"));
             return new UUID[]{requests.save(request).getId(),proposal};

@@ -8,7 +8,7 @@
 <p>Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</p>
 <form th:action="@{/opt/requests}" method="post" th:object="${form}">
 <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
-<label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.label}"></option></select>
+<label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.name}"></option></select>
 <label for="recipientType">Destinatario</label><select id="recipientType" th:field="*{recipientType}" required><option value="">Seleziona</option><option value="SINGOLO">Singolo</option><option value="NUCLEO">Nucleo familiare</option></select>
 <label for="note">Nota sintetica sul bisogno</label><textarea id="note" th:field="*{note}" maxlength="1000" required></textarea>
 <button type="submit">Invia al Banco</button></form><a th:href="@{/opt/requests}">Le mie richieste</a>

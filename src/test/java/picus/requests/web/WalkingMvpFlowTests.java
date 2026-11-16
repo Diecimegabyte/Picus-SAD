@@ -17,7 +17,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 /** Evidenza dimostrativa dello stack #70: sessioni reali e due OPT; non chiude da sola l'issue #45. */
@@ -26,6 +26,7 @@ import picus.requests.domain.*;
 @Transactional
 class WalkingMvpFlowTests {
     @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
     @Autowired OutcomeNotificationRepository notifications;
     @Autowired EntityManager em;
@@ -50,7 +51,7 @@ class WalkingMvpFlowTests {
         var beta=login("operatore-opt-2");
         mvc.perform(get("/opt/requests/new").session(opt)).andExpect(status().isOk());
         var submitted=mvc.perform(post("/opt/requests").session(opt).with(csrf())
-                .param("measureId",DemoRequestReferences.MEASURE_ID.toString()).param("recipientType","SINGOLO")
+                .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO")
                 .param("note","Bisogno dimostrativo senza dati personali"))
             .andExpect(status().isFound()).andReturn();
         UUID id=UUID.fromString(submitted.getResponse().getRedirectedUrl().substring("/opt/requests/".length()));

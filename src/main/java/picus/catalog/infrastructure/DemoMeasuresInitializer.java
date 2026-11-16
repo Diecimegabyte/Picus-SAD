@@ -4,6 +4,7 @@ import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import picus.catalog.domain.Measure;
 import picus.catalog.domain.MeasureRepository;
@@ -12,6 +13,7 @@ import picus.catalog.domain.MeasureRepository;
  * Precarica all'avvio le 11 misure standardizzate ministeriali più la voce «Altro da definire».
  */
 @Component
+@Order(1)
 @RequiredArgsConstructor
 public class DemoMeasuresInitializer implements ApplicationRunner {
 

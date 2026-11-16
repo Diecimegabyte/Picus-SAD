@@ -8,7 +8,7 @@ Evidenze del 14/11/2026 per [issue #45](https://github.com/SAD-2026-UNINA-Projec
 
 La prima traccia di #45 proponeva accesso → creazione account OPT → isolamento → catalogo delle 11 misure. Il [MVP corrente](../requirements/07-mvp.md) e #70 propongono il flusso richiesta/esito con account e dati predisposti. La guida [03](03-guida-walking-skeleton.md) conserva la sequenza storica di costruzione della baseline; questa guida descrive la verifica attuale. US-01 completa e catalogo completo US-04 restano fuori da questa demo.
 
-Il flusso attraversa Spring MVC/Thymeleaf → application → dominio → JPA/H2, con autenticazione reale e offerte degli erogatori tramite `providers.api`. La misura «Altro» usa ancora il riferimento demo di `DemoRequestReferences`: non si dichiara implementata la consultazione completa di `catalog.api`, né il ciclo di gestione delle organizzazioni.
+Il flusso attraversa Spring MVC/Thymeleaf → application → dominio → JPA/H2, con autenticazione reale e offerte degli erogatori tramite `providers.api`. Il modulo `requests` legge le misure da `catalog.api` (`CatalogQueryService`): il form OPT elenca le misure attive e il dettaglio mostra il nome della misura. Non si dichiara implementato il ciclo di gestione delle organizzazioni.
 
 ## Test automatico riproducibile
 
