@@ -50,6 +50,8 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 
 `OrganizationAdministrationService` (**Proposta**, US-01 del 16/11, da validare con il gruppo secondo il §6) è usato da `identity` per creare l'anagrafica di una OPT insieme al suo account. L'anagrafica completa passa come parametri e non come record API, perché `ApiContractsTests` vieta nei record componenti come `address` (QS-03); qui sono dati dell'organizzazione, non degli assistiti. La modifica dell'anagrafica resta interna a `organizations` (pagina `/admin/organizations/{id}/edit`), quindi non serve un record API con indirizzo e codice fiscale.
 
+La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle OPT. Con US-01 l'implementazione legge l'anagrafica persistente (`OrganizationQueryServiceImpl`); le due OPT del seed sono create da `DemoOrganizationsInitializer` con gli stessi identificativi e nomi della precedente implementazione demo.
+
 ### 3.3 `catalog`
 
 Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
@@ -57,7 +59,7 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `CatalogQueryService` | `List<MeasureView> activeMeasures()` | Le misure attive (11 più «Altro»), lista vuota se non ce ne sono | US-07 |
-| `CatalogQueryService` | `Optional<MeasureView> findById(UUID measureId)` | La misura, o `Optional` vuoto se non esiste | US-07 |
+| `CatalogQueryService` | `Optional<MeasureView> findById(UUID measureId)` | La misura, anche se disattivata (serve a mostrare il nome nelle richieste e offerte esistenti), o `Optional` vuoto se non esiste. Per verificare che una misura sia selezionabile si usa `activeMeasures()` | US-07, US-04 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -65,19 +67,22 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 
 ### 3.4 `providers`
 
-Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. Il contratto resta invariato; dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
+Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. I profili erogatori conservano identificativi, nomi, tipologie e comuni propri; non si sostituiscono con gli UUID delle organizzazioni. Dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
 
-Implementazione: livello `application` di `providers` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+Il livello `application` di `providers` aggiunge con US-05 la consultazione delle dichiarazioni di capacità per organizzazione. Il caso d'uso Banco aggiunge la pagina di sola lettura `/banco/offered-measures`, protetta per ruolo anche in application e alimentata da un repository globale esplicitamente riservato al Banco; usa `identity.api`, `catalog.api` e `organizations.api`. Il contratto è esteso dal metodo sotto; il collegamento tra nuove dichiarazioni e profili erogatori US-09 resta un'integrazione distinta, senza presumere identificativi intercambiabili.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre | US-09 |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
+| `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `ProviderView` | record | `id`, `displayName`, `type`, `municipality` |
 | `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
+| `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (senza dati identificativi, QS-03) |
+| `WeeklySlotView` | record | `dayOfWeek`, `timeSlot` |
 
 ### 3.5 `requests`
 
@@ -112,7 +117,7 @@ flowchart TD
   R -->|"uses"| Id
 ```
 
-I dati di `identity`, `organizations`, `catalog` e `providers` sono precaricati e in sola lettura nell'MVP (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
+I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
 
 ## 5. Stato delle firme
 
@@ -121,7 +126,7 @@ I dati di `identity`, `organizations`, `catalog` e `providers` sono precaricati 
 | Nomi di interfacce, metodi e tipi | **Proposta** del team, da validare |
 | Regole d'uso (§2) | **Fonte** (slide) per le regole 4 e 5, **Proposta** per il resto |
 | Chi usa cosa nell'MVP (§4) | **Proposta**, coerente con la uses view |
-| Implementazioni | Presenti per `identity`, `requests`, `providers` e `organizations` (US-01); `catalog` ha ancora solo il contratto |
+| Implementazioni | Presenti per tutti i moduli: `identity`, `requests`, `providers`, `catalog` (`CatalogQueryServiceImpl`) e `organizations` (US-01) |
 
 ## 6. Come si modifica un contratto
 

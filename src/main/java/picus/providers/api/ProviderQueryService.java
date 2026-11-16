@@ -29,4 +29,12 @@ public interface ProviderQueryService {
      * @return l'erogatore, oppure {@link Optional#empty()} se non esiste. Non restituisce mai {@code null}
      */
     Optional<ProviderView> findById(UUID providerId);
+
+    /**
+     * Elenca tutte le misure erogate da una determinata organizzazione (OPT) con la relativa capacità (US-05).
+     *
+     * @param organizationId identificativo dell'organizzazione
+     * @return lista di misure erogate, oppure lista vuota se l'organizzazione non ne eroga alcuna. Non restituisce mai {@code null}
+     */
+    List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId);
 }

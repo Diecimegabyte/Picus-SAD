@@ -45,3 +45,12 @@ Ogni riga è verificata con tutti e quattro i ruoli da `OutcomeNotificationFlowT
 | Segna come vista (`POST /opt/notifications/{requestId}/seen`) | Solo propria organizzazione e account corrente, con CSRF | No | No | No |
 
 Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organizationId`/`userId` non cambiano destinatario o lettore. La consultazione personale non è prova ministeriale di lettura (US-14/QS-09). Dettagli e ipotesi da validare in [guida US-11](09-us-11-stato-notifiche.md) e [ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md).
+
+## Misure e capacità OPT (US-05)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione e modifica `/opt/measures` | Solo propria organizzazione, scritture con CSRF | No | No | No |
+| Consultazione globale `GET /banco/offered-measures` | No | Sì, sola lettura | No | No |
+
+`OfferedMeasureFlowTests` usa account seed reali per il percorso Alpha/Beta/Banco e la matrice della consultazione; `OfferedMeasureControllerTests` verifica anche il rifiuto delle scritture degli altri ruoli e senza CSRF. [Guida US-05](12-us-05-misure-capacita.md).

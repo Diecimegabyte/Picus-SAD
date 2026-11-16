@@ -1,0 +1,154 @@
+package picus.providers.application;
+
+import java.util.List;
+import java.util.Comparator;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.UserRole;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
+import picus.providers.api.OfferedMeasureView;
+import picus.providers.api.WeeklySlotView;
+import picus.providers.domain.OfferedMeasure;
+import picus.providers.domain.OfferedMeasureRepository;
+import picus.providers.domain.TimeSlot;
+import picus.providers.domain.WeeklySlot;
+
+/**
+ * Gestione dei casi d'uso relativi alle misure erogate dalle OPT e alla capacità (US-05).
+ */
+@Service
+@RequiredArgsConstructor
+public class OfferedMeasureService {
+
+    private final OfferedMeasureRepository offeredMeasureRepository;
+    private final CatalogQueryService catalogQueryService;
+    private final IdentityQueryService identityQueryService;
+    private final OrganizationQueryService organizations;
+
+    /**
+     * Dichiara o aggiorna la capacità di erogazione per una misura da parte dell'OPT autenticata.
+     *
+     * <p>L'identificativo dell'organizzazione è sempre ricavato dal contesto di sicurezza (QS-01).
+     *
+     * @param command comando contenente la misura e gli slot
+     */
+    @Transactional
+    public void declareOfferedMeasure(DeclareOfferedMeasureCommand command) {
+        UUID organizationId = requireOptOrganizationId();
+
+        if (command == null || command.measureId() == null) {
+            throw new IllegalArgumentException("La misura da erogare è obbligatoria");
+        }
+        if (command.slots() == null || command.slots().isEmpty()) {
+            throw new IllegalArgumentException("La capacità di erogazione è obbligatoria: indicare almeno uno slot");
+        }
+
+        // Solo misure attive: quelle disattivate dal Banco (US-04) non sono più selezionabili.
+        if (catalogQueryService.activeMeasures().stream().noneMatch(m -> m.id().equals(command.measureId()))) {
+            throw new IllegalArgumentException("Misura non attiva a catalogo: " + command.measureId());
+        }
+
+        Set<WeeklySlot> slots = toDomainSlots(command.slots());
+
+        Optional<OfferedMeasure> existing = offeredMeasureRepository.findByOrganizationIdAndMeasureId(
+            organizationId, command.measureId());
+
+        if (existing.isPresent()) {
+            OfferedMeasure offered = existing.get();
+            offered.updateSlots(slots);
+            offeredMeasureRepository.save(offered);
+        } else {
+            OfferedMeasure offered = new OfferedMeasure(organizationId, command.measureId(), slots);
+            offeredMeasureRepository.save(offered);
+        }
+    }
+
+    /**
+     * Rimuove una misura erogata dall'OPT autenticata.
+     *
+     * @param measureId identificativo della misura
+     */
+    @Transactional
+    public void removeOfferedMeasure(UUID measureId) {
+        if (measureId == null) {
+            throw new IllegalArgumentException("L'identificativo della misura è obbligatorio");
+        }
+        UUID organizationId = requireOptOrganizationId();
+        offeredMeasureRepository.deleteByOrganizationIdAndMeasureId(organizationId, measureId);
+    }
+
+    /**
+     * Restituisce le misure erogate dall'OPT autenticata con i nomi delle misure denormalizzati.
+     *
+     * @return lista delle misure erogate dall'OPT corrente
+     */
+    @Transactional(readOnly = true)
+    public List<OfferedMeasureView> myOfferedMeasures() {
+        UUID organizationId = requireOptOrganizationId();
+        return offeredMeasureRepository.findByOrganizationId(organizationId).stream()
+            .map(this::toView)
+            .toList();
+    }
+
+    /** Consulta tutte le dichiarazioni: ruolo verificato prima della lettura globale. */
+    @Transactional(readOnly = true)
+    public List<BancoOfferedMeasureView> listForBanco() {
+        CurrentUser currentUser = identityQueryService.currentUser();
+        if (currentUser == null || currentUser.role() != UserRole.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Consultazione consentita solo al Banco");
+        }
+        return offeredMeasureRepository.findAllForBanco().stream().map(offered -> {
+            OfferedMeasureView view = toView(offered);
+            String name = organizations.findById(view.organizationId()).map(OrganizationView::name)
+                .orElse("OPT " + view.organizationId());
+            List<WeeklySlotView> slots = view.slots().stream()
+                .sorted(Comparator.comparing(WeeklySlotView::dayOfWeek).thenComparing(WeeklySlotView::timeSlot))
+                .toList();
+            return new BancoOfferedMeasureView(view.organizationId(), name, view.measureName(), slots);
+        }).sorted(Comparator.comparing(BancoOfferedMeasureView::organizationName)
+            .thenComparing(BancoOfferedMeasureView::measureName)).toList();
+    }
+
+    private UUID requireOptOrganizationId() {
+        CurrentUser currentUser = identityQueryService.currentUser();
+        if (currentUser == null || currentUser.role() != UserRole.OPERATORE_OPT || currentUser.organizationId() == null) {
+            throw new AccessDeniedException("Operazione consentita solo agli operatori di una Organizzazione Partner Territoriale");
+        }
+        return currentUser.organizationId();
+    }
+
+    private Set<WeeklySlot> toDomainSlots(Set<WeeklySlotDto> dtos) {
+        return dtos.stream()
+            .map(dto -> new WeeklySlot(dto.dayOfWeek(), TimeSlot.valueOf(dto.timeSlot().trim().toUpperCase())))
+            .collect(Collectors.toSet());
+    }
+
+    private OfferedMeasureView toView(OfferedMeasure offered) {
+        String measureName = catalogQueryService.findById(offered.getMeasureId())
+            .map(MeasureView::name)
+            .orElse("Misura " + offered.getMeasureId());
+
+        Set<WeeklySlotView> slotViews = offered.getAvailabilitySlots().stream()
+            .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getTimeSlot().name()))
+            .collect(Collectors.toSet());
+
+        return new OfferedMeasureView(
+            offered.getId(),
+            offered.getOrganizationId(),
+            offered.getMeasureId(),
+            measureName,
+            slotViews
+        );
+    }
+}

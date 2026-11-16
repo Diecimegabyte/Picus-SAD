@@ -27,8 +27,8 @@ class DemoOrganizationsInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        createIfMissing(OPT_ALPHA_ID, "OPT Alfa demo", "DEMOALFA0000001", "Referente Alfa demo");
-        createIfMissing(OPT_BETA_ID, "OPT Beta demo", "DEMOBETA0000002", "Referente Beta demo");
+        createIfMissing(OPT_ALPHA_ID, "OPT Alpha", "DEMOALFA0000001", "Referente Alfa demo");
+        createIfMissing(OPT_BETA_ID, "OPT Beta", "DEMOBETA0000002", "Referente Beta demo");
     }
 
     private void createIfMissing(UUID id, String name, String taxCode, String contactPerson) {
