@@ -40,6 +40,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-18 | Il promemoria usa il canale di US-12 | PDF seconda tornata |
 | US-05, US-07, US-09 | Nuovi titoli di US-07 ("Invio della Richiesta dall'OPT Richiedente al Banco") e US-09 ("Inoltro della Richiesta dal Banco all'Erogatore: Proposta Sequenziale e Rifiuti"): l'OPT richiedente invia la richiesta al Banco (US-07), il Banco la inoltra a un erogatore, che può essere un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS (US-09). US-05 lega la dichiarazione delle misure al ruolo di OPT erogatrice. Chiariti i due versi OPT richiedente, Banco, erogatore; nessun cambio di perimetro | Chiarimento dell'11/11 |
 | US-07, US-09, US-11, US-23 | Nuovi nomi degli stati: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente). Il Banco prende in carico (stato *In lavorazione*) con US-23 | Decisione del PO dell'11/11 |
+| US-09 | Criterio 3: dopo un rifiuto il Banco può riproporre la richiesta anche a un candidato già interpellato; ogni tentativo ha un proprio identificativo e resta nello storico (decisione del PO del 15/11, da validare con il gruppo) | Issue #13, AB-12 |
 | US-25 | Eliminata nel Refinement del 4/11: gli erogatori esterni non vengono considerati. L'ID resta libero | Refinement del 4/11 |
 | US-19, US-21…US-24 | Nuove storie (import CSV, dati Sezione 1, coda FIFO, gruppi di destinatari) | Appunti, PDF |
 
@@ -190,7 +191,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Criteri di Accettazione:**
   1. Il Banco inoltra la proposta a un solo candidato, che è un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS. La richiesta è *In lavorazione* e i rifiuti intermedi non cambiano lo stato.
   2. Il candidato può accettare o rifiutare la proposta.
-  3. In caso di rifiuto del candidato, il Banco propone la richiesta al candidato successivo dell'elenco.
+  3. In caso di rifiuto del candidato, il Banco propone la richiesta a un altro candidato oppure di nuovo a uno già interpellato.
   4. L'ultimo candidato in elenco è il Centro PICUS in modalità remota (US-08b).
   5. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta (stato *Rifiutata*) e ne informa l'OPT richiedente (US-11). La richiesta si chiude: se serve ancora, l'OPT ne invia una nuova.
   6. Quando un candidato accetta, il Banco registra l'accettazione e lo stato diventa *Accettata*. Conta come appuntamento assegnato a quel candidato (criterio 2 di US-08b).
