@@ -35,7 +35,7 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 
 ### 3.2 `organizations`
 
-Implementazione: livello `application` di `organizations` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+Implementazione: livello `application` di `organizations` (**Proposta**). Usato da `identity` (US-01) e da `providers` (US-05); `requests` non lo usa (verificato il 16/11, S2-10/#39).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -54,7 +54,7 @@ La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle 
 
 ### 3.3 `catalog`
 
-Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**).
+Implementazione: livello `application` di `catalog` (**Proposta**). Usato da `identity` (US-01) e da `providers` (US-05); `requests` non lo usa (verificato il 16/11, S2-10/#39).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
