@@ -11,6 +11,7 @@ import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationType;
 import picus.organizations.api.OrganizationView;
 import picus.organizations.domain.Organization;
+import picus.organizations.domain.OrganizationKind;
 import picus.organizations.domain.OrganizationRepository;
 
 @Service
@@ -41,7 +42,15 @@ class OrganizationQueryServiceImpl implements OrganizationQueryService {
             organization.getId(),
             organization.getName(),
             organization.getMunicipality(),
-            OrganizationType.valueOf(organization.getType().name())
+            organizationType(organization.getType())
         );
+    }
+
+    /** Switch senza default: un nuovo tipo interno non compila finché non ha un tipo pubblico. */
+    private static OrganizationType organizationType(OrganizationKind kind) {
+        return switch (kind) {
+            case BANCO -> OrganizationType.BANCO;
+            case OPT -> OrganizationType.OPT;
+        };
     }
 }
