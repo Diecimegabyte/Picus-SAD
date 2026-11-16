@@ -10,6 +10,7 @@ import static org.hamcrest.Matchers.containsString;
 
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.Arguments;
 import org.junit.jupiter.params.provider.EnumSource;
@@ -57,6 +58,28 @@ class RoleAccessMatrixTests {
     @Test
     void loginPageIsPublic() throws Exception {
         mvc.perform(get("/login")).andExpect(status().isOk());
+    }
+
+    @Test
+    void stylesheetAndFontsArePublic() throws Exception {
+        mvc.perform(get("/css/picus.css")).andExpect(status().isOk());
+        mvc.perform(get("/fonts/poppins-latin-800-normal.woff2")).andExpect(status().isOk());
+    }
+
+    @Test
+    void stylesheetIsServedWhilePasswordChangeIsRequired() throws Exception {
+        mvc.perform(get("/css/picus.css").with(user("utente").authorities(
+                new SimpleGrantedAuthority("ROLE_OPERATORE_OPT"),
+                new SimpleGrantedAuthority(PasswordChangeRequiredFilter.AUTHORITY))))
+            .andExpect(status().isOk());
+    }
+
+    @Test
+    void headerMarksTheMostSpecificMenuEntryAsCurrent() throws Exception {
+        mvc.perform(get("/opt/requests/new").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("href=\"/opt/requests/new\" aria-current=\"page\"")))
+            .andExpect(content().string(not(containsString("href=\"/opt/requests\" aria-current=\"page\""))));
     }
 
     private static String areaOf(UserRole role) {

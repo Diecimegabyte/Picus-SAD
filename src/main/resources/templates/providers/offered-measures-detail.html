@@ -1,15 +1,14 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Dichiarazione misura erogata</title>
-</head>
+<head th:replace="~{fragments/layout :: head('Dichiarazione misura erogata — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Dichiarazione misura')}"></header>
+<main id="contenuto">
 <h1>Dichiarazione misura erogata e capacità</h1>
 <p><a th:href="@{/opt/measures}">Torna all'elenco</a></p>
 
 <form th:action="@{/opt/measures}" method="post" th:object="${form}">
-    <ul th:if="${#fields.hasGlobalErrors()}">
+    <ul class="error" th:if="${#fields.hasGlobalErrors()}">
         <li th:each="error : ${#fields.globalErrors()}" th:text="${error}">Errore</li>
     </ul>
     <p>
@@ -18,13 +17,13 @@
             <option value="">-- Seleziona misura --</option>
             <option th:each="m : ${activeMeasures}" th:value="${m.id()}" th:text="${m.name()}">Misura</option>
         </select>
-        <span th:if="${#fields.hasErrors('measureId')}" th:errors="*{measureId}">Errore</span>
+        <span class="error" th:if="${#fields.hasErrors('measureId')}" th:errors="*{measureId}">Errore</span>
     </p>
 
     <fieldset>
         <legend>Capacità di erogazione (giorni e fasce orarie)</legend>
-        <p th:if="${#fields.hasErrors('selectedSlots')}" th:errors="*{selectedSlots}" style="color:red;">Errore slot</p>
-        <table border="1">
+        <p class="error" th:if="${#fields.hasErrors('selectedSlots')}" th:errors="*{selectedSlots}">Errore slot</p>
+        <div class="table-scroll"><table>
             <thead>
             <tr>
                 <th>Giorno</th>
@@ -43,12 +42,13 @@
                 </td>
             </tr>
             </tbody>
-        </table>
+        </table></div>
     </fieldset>
 
     <p>
         <button type="submit">Salva dichiarazione</button>
     </p>
 </form>
+</main>
 </body>
 </html>

@@ -1,24 +1,16 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Richiesta — PICUS</title>
-    <style>
-        body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}
-        label{display:block;margin-top:1rem}input,select,textarea,button{font:inherit;max-width:100%}
-        textarea{width:100%;min-height:7rem}form{margin:1rem 0}
-        table{border-collapse:collapse;width:100%}th,td{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}
-        .history{overflow-x:auto}
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Richiesta — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Dettaglio richiesta')}"></header>
+<main id="contenuto">
+<h1>Dettaglio richiesta</h1>
 <p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
-<h1>Dettaglio richiesta</h1>
+
 <dl>
     <dt>Pratica</dt><dd th:text="${request.id}"></dd>
-    <dt>Misura</dt><dd th:text="${@demoRequestReferences.label(request.measureId)}"></dd>
+    <dt>Misura</dt><dd th:text="${measureName}"></dd>
     <dt>Destinatario</dt><dd th:text="${request.recipientType}"></dd>
     <dt>Nota</dt><dd th:text="${request.note}"></dd>
     <dt>Stato</dt><dd th:text="${request.status}"></dd>
@@ -31,14 +23,45 @@
     </form>
     <p th:if="${request.status.name() == 'INVIATA' and not request.id.equals(nextInQueue)}">In coda: si prende in carico prima la richiesta Inviata più vecchia.</p>
     <div th:if="${request.status.name() == 'IN_LAVORAZIONE'}">
-        <p th:if="${pendingProposal == null and #lists.isEmpty(providers)}">Nessun erogatore disponibile per questa misura.</p>
-        <form th:if="${pendingProposal == null and not #lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
-            <label for="providerId">Erogatore</label>
-            <select id="providerId" name="providerId" required>
-                <option th:each="p : ${providers}" th:value="${p.id}" th:text="${p.displayName + ' — ' + p.municipality}"></option>
-            </select>
-            <button>Registra proposta</button>
-        </form>
+        <p th:if="${pendingProposal == null and providersTotal == 0}">Nessun erogatore disponibile per questa misura.</p>
+        <th:block th:if="${pendingProposal == null and providersTotal > 0}">
+            <form method="get" th:action="@{/banco/requests/{id}(id=${request.id})}" class="filter">
+                <label for="q">Cerca per nome o comune</label>
+                <input type="search" id="q" name="q" th:value="${q}">
+                <label for="tipo">Tipo di erogatore</label>
+                <select id="tipo" name="tipo">
+                    <option value="" th:selected="${#strings.isEmpty(tipo)}">Tutti</option>
+                    <option value="OPT_EROGATRICE" th:selected="${tipo == 'OPT_EROGATRICE'}">OPT erogatrice</option>
+                    <option value="OPERATORE_PAGATO_DAL_BANCO" th:selected="${tipo == 'OPERATORE_PAGATO_DAL_BANCO'}">Operatore pagato dal Banco</option>
+                    <option value="CENTRO_PICUS" th:selected="${tipo == 'CENTRO_PICUS'}">Centro PICUS</option>
+                </select>
+                <button>Filtra</button>
+                <a th:href="@{/banco/requests/{id}(id=${request.id})}">Azzera</a>
+            </form>
+            <p class="count" th:text="${#lists.size(providers) + ' erogatori su ' + providersTotal}"></p>
+            <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
+            <form th:unless="${#lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
+                <div class="candidates" tabindex="0" role="region" aria-label="Erogatori candidati">
+                    <table>
+                        <caption>Scegli l'erogatore a cui proporre la richiesta</caption>
+                        <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col">Erogatore</th><th scope="col">Tipo</th><th scope="col">Comune</th></tr></thead>
+                        <tbody>
+                            <tr th:each="p : ${providers}">
+                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" required></td>
+                                <td><label th:for="${'p-' + p.id}" th:text="${p.displayName}"></label></td>
+                                <td th:switch="${p.type.name()}">
+                                    <span th:case="'OPT_EROGATRICE'">OPT erogatrice</span>
+                                    <span th:case="'OPERATORE_PAGATO_DAL_BANCO'">Operatore pagato dal Banco</span>
+                                    <span th:case="'CENTRO_PICUS'">Centro PICUS</span>
+                                </td>
+                                <td th:text="${p.municipality}"></td>
+                            </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <button>Registra proposta</button>
+            </form>
+        </th:block>
         <div th:if="${pendingProposal != null}">
             <h3>Proposta in attesa di risposta</h3>
             <p th:text="${pendingProposal.providerName}"></p>
@@ -80,5 +103,6 @@
     </div>
 </section>
 <a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a>
+</main>
 </body>
 </html>

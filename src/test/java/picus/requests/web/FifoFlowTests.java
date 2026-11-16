@@ -14,7 +14,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:fifo-http")
@@ -22,12 +22,13 @@ import picus.requests.domain.*;
 @Transactional
 class FifoFlowTests {
     @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
     @Autowired EntityManager em;
     @Autowired ServiceRequestRepository repository;
 
     UUID queued(Instant created) {
         var request = new ServiceRequest(UUID.fromString("11111111-1111-1111-1111-111111111111"),
-            DemoRequestReferences.MEASURE_ID, RecipientType.SINGOLO, "Richiesta FIFO fittizia");
+            catalog.activeMeasures().get(0).id(), RecipientType.SINGOLO, "Richiesta FIFO fittizia");
         em.persist(request); em.flush();
         UUID id = request.getId();
         em.createNativeQuery("update service_requests set created_at = :date where id = :id")

@@ -47,6 +47,8 @@ public class SecurityConfiguration {
         http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
+                // Stile e font servono anche alla pagina di login.
+                .requestMatchers("/css/**", "/fonts/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")

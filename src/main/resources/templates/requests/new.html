@@ -1,12 +1,16 @@
 <!DOCTYPE html>
-<html lang="it" xmlns:th="http://www.thymeleaf.org"><head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Richieste — PICUS</title>
-<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,select,textarea,button{font:inherit;max-width:100%}textarea{width:100%;min-height:7rem}li{margin:.8rem 0}.error{color:#a00}form{margin:1rem 0}</style></head><body>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Nuova richiesta — PICUS')}"></head><body>
+<header th:replace="~{fragments/layout :: header('Nuova richiesta')}"></header>
+<main id="contenuto">
+<h1>Nuova richiesta</h1>
 <p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
-<h1>Nuova richiesta</h1><p>Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</p>
+<p>Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</p>
 <form th:action="@{/opt/requests}" method="post" th:object="${form}">
 <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
-<label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.label}"></option></select>
+<label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.name}"></option></select>
 <label for="recipientType">Destinatario</label><select id="recipientType" th:field="*{recipientType}" required><option value="">Seleziona</option><option value="SINGOLO">Singolo</option><option value="NUCLEO">Nucleo familiare</option></select>
 <label for="note">Nota sintetica sul bisogno</label><textarea id="note" th:field="*{note}" maxlength="1000" required></textarea>
-<button type="submit">Invia al Banco</button></form><a th:href="@{/opt/requests}">Le mie richieste</a></body></html>
+<button type="submit">Invia al Banco</button></form><a th:href="@{/opt/requests}">Le mie richieste</a>
+</main>
+</body></html>

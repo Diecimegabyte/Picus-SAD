@@ -1,0 +1,17 @@
+{
+  "detector": {
+    "ignoreRules": [],
+    "ignoreFiles": [],
+    "ignoreValues": [
+      {
+        "rule": "flat-type-hierarchy",
+        "value": "*",
+        "files": [
+          "src/main/resources/templates/requests/detail.html"
+        ],
+        "createdAt": "2026-11-16T14:59:15.455Z",
+        "reason": "Claude, verificato con il finish reviewer: il template carica picus.css via th:replace, che il detector non risolve; resa reale h1 ~52px, h2 24px, testo 17px"
+      }
+    ]
+  }
+}

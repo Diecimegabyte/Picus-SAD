@@ -15,7 +15,7 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:proposal-history")
@@ -26,12 +26,13 @@ class ProposalHistoryFlowTests {
     static final UUID A = UUID.fromString("44444444-4444-4444-4444-444444444444");
     static final UUID B = UUID.fromString("55555555-5555-5555-5555-555555555555");
     @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
     @Autowired EntityManager entityManager;
     UUID requestId;
 
     @BeforeEach void createRequest() {
-        var request = new ServiceRequest(ALPHA, DemoRequestReferences.MEASURE_ID, RecipientType.SINGOLO, "Sostegno richiesto");
+        var request = new ServiceRequest(ALPHA, catalog.activeMeasures().get(0).id(), RecipientType.SINGOLO, "Sostegno richiesto");
         request.takeCharge();
         requestId = requests.save(request).getId();
         flushAndClear();
@@ -98,7 +99,7 @@ class ProposalHistoryFlowTests {
 
     @Test void proposalFromAnotherRequestAndProviderOnlyPayloadAreRejected() throws Exception {
         UUID active = propose(A);
-        var other = new ServiceRequest(ALPHA, DemoRequestReferences.MEASURE_ID, RecipientType.NUCLEO, "Altro bisogno");
+        var other = new ServiceRequest(ALPHA, catalog.activeMeasures().get(0).id(), RecipientType.NUCLEO, "Altro bisogno");
         other.takeCharge();
         UUID foreignProposal = other.proposeToProvider(B);
         requests.save(other);
@@ -171,6 +172,22 @@ class ProposalHistoryFlowTests {
         flushAndClear();
         assertThat(requests.findByIdForBanco(otherId).orElseThrow().getProposals()).isEmpty();
         assertThat(requests.findByIdForBanco(otherId).orElseThrow().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+    }
+
+    @Test void candidateSearchFiltersTheProviderTable() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestId).param("q", "opt erogatrice")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            // "Centro PICUS" resta tra le opzioni del filtro per tipo: si controlla la riga del candidato.
+            .andExpect(content().string(not(containsString(">Centro PICUS</label>"))))
+            .andExpect(content().string(not(containsString("Operatore demo del Banco"))))
+            .andExpect(content().string(containsString("Registra proposta")));
+        mvc.perform(get("/banco/requests/" + requestId).param("q", "zzz-nessuno")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nessun erogatore corrisponde alla ricerca.")))
+            .andExpect(content().string(not(containsString("Registra proposta"))));
     }
 
 }

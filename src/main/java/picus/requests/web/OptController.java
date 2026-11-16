@@ -7,7 +7,8 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 import picus.requests.application.OutcomeNotificationService;
@@ -19,7 +20,7 @@ import picus.requests.application.SubmitRequestCommand;
 @RequestMapping("/opt")
 public class OptController {
     private final RequestService requests;
-    private final DemoRequestReferences references;
+    private final CatalogQueryService catalog;
     private final OutcomeNotificationService notifications;
 
     @ModelAttribute("unseenCount")
@@ -38,7 +39,7 @@ public class OptController {
     @GetMapping("/requests/new")
     String newRequest(Model model) {
         model.addAttribute("form", new SubmitRequestForm(null, null, ""));
-        model.addAttribute("measures", references.measures());
+        model.addAttribute("measures", catalog.activeMeasures());
         return "requests/new";
     }
 
@@ -52,13 +53,16 @@ public class OptController {
                 errors.reject("request.invalid", e.getMessage());
             }
         }
-        model.addAttribute("measures", references.measures());
+        model.addAttribute("measures", catalog.activeMeasures());
         return "requests/new";
     }
 
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, Model model) {
-        model.addAttribute("request", requests.findForOpt(id).orElseThrow(RequestNotFoundException::new));
+        var request = requests.findForOpt(id).orElseThrow(RequestNotFoundException::new);
+        model.addAttribute("request", request);
+        model.addAttribute("measureName", catalog.findById(request.measureId()).map(MeasureView::name)
+            .orElse("Misura non presente nel catalogo"));
         model.addAttribute("banco", false);
         return "requests/detail";
     }
