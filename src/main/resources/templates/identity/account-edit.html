@@ -1,0 +1,28 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modifica account — PICUS</title>
+<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,select,button{font:inherit;max-width:100%}.error{color:#a00}</style></head>
+<body>
+<h1>Modifica account <span th:text="${account.username}"></span></h1>
+<p th:text="${account.opt} ? 'Account OPT' : 'Account di Operatore pagato dal Banco'"></p>
+<p th:if="${account.opt and account.organizationName != null}">
+    <a th:href="@{/admin/organizations/{id}/edit(id=${account.organizationId})}">Modifica l'anagrafica dell'OPT</a>
+    (<span th:text="${account.organizationName}"></span>)
+</p>
+<form th:action="@{/admin/accounts/{id}(id=${account.id})}" method="post" th:object="${form}">
+    <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+    <label for="email">Email</label><input id="email" type="email" th:field="*{email}" required>
+    <th:block th:unless="${account.opt}">
+        <label for="type">Tipologia</label>
+        <select id="type" th:field="*{type}" required>
+            <option value="">Seleziona</option>
+            <option th:each="t : ${operatorTypes}" th:value="${t}" th:text="${t.name() == 'INTERNO'} ? 'Interno' : 'Esterno sul territorio'"></option>
+        </select>
+        <label for="fullName">Nome e cognome</label><input id="fullName" th:field="*{fullName}" required>
+        <label for="phone">Telefono</label><input id="phone" type="tel" th:field="*{phone}" required>
+    </th:block>
+    <p><button type="submit">Salva</button></p>
+</form>
+<a th:href="@{/admin}">Torna agli account</a>
+</body>
+</html>

@@ -1,5 +1,7 @@
 package picus.identity.domain;
 
+import java.util.Collection;
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -29,6 +31,22 @@ public interface UserAccountRepository {
      * @return {@code true} se esiste
      */
     boolean existsByUsername(String username);
+
+    /**
+     * Dice se esiste già un account con questa email.
+     *
+     * @param email l'email da cercare, in minuscolo
+     * @return {@code true} se esiste
+     */
+    boolean existsByEmail(String email);
+
+    /**
+     * Elenca gli account con uno dei ruoli indicati, in ordine di username.
+     *
+     * @param roles i ruoli da includere
+     * @return gli account trovati, anche revocati
+     */
+    List<UserAccount> findByRoleInOrderByUsernameAsc(Collection<Role> roles);
 
     /**
      * Salva un account.

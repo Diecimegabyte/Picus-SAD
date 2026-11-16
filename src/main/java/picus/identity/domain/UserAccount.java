@@ -7,7 +7,9 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import java.time.Instant;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -20,6 +22,10 @@ import lombok.NoArgsConstructor;
  * Operatori OPT hanno sempre un'organizzazione; gli utenti del Banco non ne hanno, come dice
  * {@code CurrentUser} in {@code identity.api}. Non contiene dati anagrafici. Username ed email sono
  * salvati in minuscolo, così l'unicità nel database vale anche ignorando maiuscole e minuscole.
+ *
+ * <p>Un account revocato resta nel database ma non può più accedere (US-01). Creazione, modifica e
+ * revoca registrano autore e data (QS-02). I dati anagrafici degli operatori sono in
+ * {@link OperatorProfile}, quelli delle OPT nel modulo {@code organizations}.
  */
 @Entity
 @Table(name = "user_accounts")
@@ -51,6 +57,22 @@ public class UserAccount {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Column(length = 100)
+    private String createdBy;
+
+    private Instant createdAt;
+
+    @Column(length = 100)
+    private String updatedBy;
+
+    private Instant updatedAt;
+
+    @Column(length = 100)
+    private String revokedBy;
+
+    private Instant revokedAt;
+
     /**
      * Crea un account.
      *
@@ -100,10 +122,65 @@ public class UserAccount {
     }
 
     /**
- * Disattiva l'account senza eliminare i dati associati.
- */
-    public void deactivate() {
-    this.active = false;
+     * Registra chi ha creato l'account e quando (US-01, QS-02). Gli account demo non lo registrano.
+     *
+     * @param actor username di chi ha creato l'account
+     * @param at istante della creazione
+     */
+    public void recordCreation(String actor, Instant at) {
+        this.createdBy = requiredActor(actor);
+        this.createdAt = Objects.requireNonNull(at, "La data è obbligatoria");
     }
 
+    /**
+     * Cambia l'email di accesso e registra chi l'ha modificata e quando (US-01, QS-02).
+     *
+     * @param newEmail nuova email
+     * @param actor username di chi modifica
+     * @param at istante della modifica
+     */
+    public void changeEmail(String newEmail, String actor, Instant at) {
+        if (newEmail == null || !newEmail.contains("@")) {
+            throw new IllegalArgumentException("L'email non è valida");
+        }
+        this.email = newEmail.trim().toLowerCase(Locale.ROOT);
+        recordUpdate(actor, at);
+    }
+
+    /**
+     * Registra chi ha modificato l'account, o i suoi dati anagrafici, e quando (US-01, QS-02).
+     *
+     * @param actor username di chi modifica
+     * @param at istante della modifica
+     */
+    public void recordUpdate(String actor, Instant at) {
+        this.updatedBy = requiredActor(actor);
+        this.updatedAt = Objects.requireNonNull(at, "La data è obbligatoria");
+    }
+
+    /**
+     * Revoca l'account senza eliminare i dati associati (US-01, criteri 3 e 4). Dopo la revoca l'utente
+     * non può più accedere; la revoca è definitiva.
+     *
+     * @param actor username di chi revoca
+     * @param at istante della revoca
+     * @throws IllegalStateException se l'account è già revocato
+     */
+    public void revoke(String actor, Instant at) {
+        if (!active) {
+            throw new IllegalStateException("L'account è già revocato");
+        }
+        String author = requiredActor(actor);
+        Instant when = Objects.requireNonNull(at, "La data è obbligatoria");
+        this.active = false;
+        this.revokedBy = author;
+        this.revokedAt = when;
+    }
+
+    private static String requiredActor(String actor) {
+        if (actor == null || actor.isBlank()) {
+            throw new IllegalArgumentException("L'autore dell'operazione è obbligatorio");
+        }
+        return actor;
+    }
 }

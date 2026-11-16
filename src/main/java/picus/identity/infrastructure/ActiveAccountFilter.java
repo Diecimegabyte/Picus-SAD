@@ -14,7 +14,8 @@ import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
 /**
- * Prevents deactivated accounts from using existing sessions.
+ * Chiude le sessioni degli account revocati (US-01, criterio 4): alla prima richiesta dopo la revoca
+ * la sessione viene invalidata e l'utente torna alla pagina di login.
  */
 class ActiveAccountFilter extends OncePerRequestFilter {
 

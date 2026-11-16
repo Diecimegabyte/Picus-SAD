@@ -47,7 +47,7 @@ class ActiveAccountSessionTests {
             .findByUsernameOrEmail("operatore-banco")
             .orElseThrow();
 
-        account.deactivate();
+        account.revoke("amministratore-account", java.time.Instant.now());
         userAccounts.save(account);
 
         // 3. Mario prova a utilizzare la sessione precedente.

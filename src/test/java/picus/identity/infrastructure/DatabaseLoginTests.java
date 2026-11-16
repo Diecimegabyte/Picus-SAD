@@ -99,7 +99,7 @@ void deactivatedAccountCannotLogin() throws Exception {
     );
 
     // Disattiviamo l'account prima di salvarlo.
-    account.deactivate();
+    account.revoke("amministratore-account", java.time.Instant.now());
 
     userAccounts.save(account);
 

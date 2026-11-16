@@ -93,7 +93,7 @@ void deactivatedAccountIsNotActive() {
         false
     );
 
-    account.deactivate();
+    account.revoke("amministratore-account", java.time.Instant.now());
 
     assertThat(account.isActive()).isFalse();
 }

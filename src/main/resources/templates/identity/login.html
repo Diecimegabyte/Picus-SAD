@@ -11,6 +11,7 @@
 <p th:if="${param.logout}">Sei uscito da PICUS.</p>
 <p th:if="${param.passwordChanged}">Password cambiata: accedi con la nuova password.</p>
 <p th:if="${param.reset}">Password reimpostata: accedi con la nuova password.</p>
+<p th:if="${param.revoked}">Il tuo account non è più attivo. Per informazioni rivolgiti all'Amministratore Account.</p>
 
 <form th:action="@{/login}" method="post">
     <p>

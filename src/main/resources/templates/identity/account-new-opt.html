@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nuovo account OPT — PICUS</title>
+<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,button{font:inherit;max-width:100%}.error{color:#a00}fieldset{margin:1rem 0}</style></head>
+<body>
+<h1>Nuovo account OPT</h1>
+<p>Il sistema non invia le credenziali: comunica username e password iniziale all'OPT fuori dall'applicazione. Al primo accesso dovrà cambiare la password.</p>
+<form th:action="@{/admin/accounts/opt}" method="post" th:object="${form}">
+    <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+    <fieldset><legend>Anagrafica dell'OPT</legend>
+        <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
+        <label for="municipality">Comune</label><input id="municipality" th:field="*{municipality}" required>
+        <label for="address">Indirizzo</label><input id="address" th:field="*{address}" required>
+        <label for="taxCode">Codice fiscale</label><input id="taxCode" th:field="*{taxCode}" required>
+        <label for="contactPerson">Referente</label><input id="contactPerson" th:field="*{contactPerson}" required>
+    </fieldset>
+    <fieldset><legend>Accesso</legend>
+        <label for="username">Username (senza @)</label><input id="username" th:field="*{username}" autocomplete="off" required>
+        <label for="email">Email</label><input id="email" type="email" th:field="*{email}" autocomplete="off" required>
+        <label for="initialPassword">Password iniziale (da 12 a 64 caratteri)</label><input id="initialPassword" type="password" th:field="*{initialPassword}" autocomplete="new-password" required>
+        <label for="confirmPassword">Ripeti la password iniziale</label><input id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password" required>
+    </fieldset>
+    <button type="submit">Crea account</button>
+</form>
+<a th:href="@{/admin}">Torna agli account</a>
+</body>
+</html>
