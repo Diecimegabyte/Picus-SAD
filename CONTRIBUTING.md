@@ -19,6 +19,7 @@ An item is Done when:
 - all acceptance criteria have been satisfied;
 - the implementation has been reviewed through a Pull Request;
 - automated tests have been added or updated where appropriate;
+- *(Proposal, S2-12, to be validated by the team)* every fixed bug has a test that failed before the fix, and no test is disabled (`@Disabled`) to make the build pass;
 - all tests and build checks pass;
 - relevant documentation and architectural decisions have been updated;
 - no credentials, personal data or generated build artefacts have been committed;

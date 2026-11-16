@@ -63,29 +63,11 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 
 | Comando | Che cosa fa |
 | --- | --- |
-| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Oggi esegue 74 test. |
+| `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Il 16/11/2026 esegue 382 test in 56 classi. |
 | `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8080/`. Per fermarla: `Ctrl+C` nel terminale. |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
-I 74 test di `mvn verify` sono in quindici classi:
-
-| Classe | Test | Che cosa controlla |
-| --- | --- | --- |
-| `ApiContractsTests` | 7 | Che i contratti API dei moduli esistano e non espongano dati identificativi |
-| `ModuleRulesTests` | 8 | Che ogni regola di architettura funzioni su codice corretto e su codice che la viola |
-| `ProductionArchitectureTests` | 3 | Che il codice di produzione rispetti le dependency rules |
-| `PersistenceConfigurationTests` | 3 | Che la persistenza usi H2 in memoria e che la console H2 sia spenta |
-| `PicusApplicationTests` | 1 | Che il contesto Spring si avvii |
-| `HomeControllerTests` | 2 | Che la pagina iniziale risponda in UTF-8 e che richieda il login |
-| `DatabaseLoginTests` | 8 | Login a database con username o email, password salvata come hash, utenti di prova e due OPT diverse |
-| `CurrentUserServiceTests` | 5 | Utente corrente con ruolo e organizzazione, ed eccezione senza utente autenticato |
-| `UserAccountTests` | 8 | Regole dell'account: niente `@` nello username, organizzazione solo e sempre per gli Operatori OPT, username ed email salvati in minuscolo, cambio password |
-| `PasswordServiceTests` | 6 | Regola della nuova password: password attuale corretta, da 12 a 64 caratteri, al massimo 72 byte, diversa dalla precedente |
-| `PasswordChangeFlowTests` | 5 | Cambio obbligatorio al primo accesso: rimando a `/account/password`, cambio, nuovo login; gli utenti di prova non sono rimandati |
-| `PasswordResetTokenTests` | 3 | Il link di reset vale fino alla scadenza e una sola volta |
-| `PasswordResetServiceTests` | 8 | Richiesta di reset (nessun segnale se l'account non esiste), link con token salvato come hash, scadenza, uso singolo, un nuovo link annulla i precedenti |
-| `MailResetLinkSenderTests` | 2 | Invio dell'email se c'è un server SMTP, altrimenti link nel log |
-| `PasswordResetFlowTests` | 5 | Reset completo dalla pagina di login: richiesta, link, nuova password, nuovo login, link non riutilizzabile |
+Livelli di test, classi principali e conteggi aggiornati: [14-strategia-di-test.md](14-strategia-di-test.md). La tabella per classe che stava qui è stata tolta il 16/11: elencava 74 test in quindici classi e non veniva più aggiornata.
 
 Per eseguire più classi insieme, separale con una virgola: `mvn -Dtest=ServiceRequestTests,RequestNoteTests test`.
 

@@ -52,7 +52,7 @@ python3 tools/spike/run_persistence_spike.py --psql /percorso/di/psql --admin-us
 
 Il runner usa solo localhost/127.0.0.1 e crea risorse con prefissi `picus_spike_` e `picus_probe_`. I test PostgreSQL richiedono inoltre `SPIKE_DISPOSABLE_DATABASE=true` e URL di un database locale con tale prefisso: non avviare questo profilo su archivi da conservare. Non occorre cambiare `application.yml` o introdurre profili Spring.
 
-Il comando eseguito è `mvn --batch-mode --no-transfer-progress -Ppersistence-spike clean verify`. Failsafe esegue `H2PersistenceSpikeIT` e `PostgresPersistenceSpikeIT`; il normale `mvn verify` continua a funzionare senza PostgreSQL. Report generati e ignorati da git:
+Il comando eseguito è `mvn --batch-mode --no-transfer-progress -Ppersistence-spike clean verify`. Failsafe esegue `H2PersistenceSpikeIT`, `PostgresPersistenceSpikeIT` e `PostgresFifoIT` (coda FIFO con lock, #75); il normale `mvn verify` continua a funzionare senza PostgreSQL. Report generati e ignorati da git:
 
 - `target/persistence-spike-summary.json`: versioni, conteggi, esito e teardown; credenziali omesse.
 - `target/persistence-spike-run.log`: log della verifica con credenziali oscurate.
