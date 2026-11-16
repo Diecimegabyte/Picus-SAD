@@ -17,6 +17,13 @@ public interface MeasureRepository {
     List<Measure> findAllActive();
 
     /**
+     * Elenca tutte le misure, attive e disattivate, ordinate per nome (gestione del Banco).
+     *
+     * @return lista di tutte le misure
+     */
+    List<Measure> findAllByOrderByNameAsc();
+
+    /**
      * Cerca una misura per identificativo.
      *
      * @param id identificativo della misura
@@ -25,12 +32,12 @@ public interface MeasureRepository {
     Optional<Measure> findById(UUID id);
 
     /**
-     * Verifica l'esistenza di una misura con il nome specificato.
+     * Verifica l'esistenza di una misura con il nome specificato, senza distinguere maiuscole e minuscole.
      *
      * @param name nome della misura
      * @return {@code true} se esiste già una misura con questo nome
      */
-    boolean existsByName(String name);
+    boolean existsByNameIgnoreCase(String name);
 
     /**
      * Restituisce il numero totale di misure nel catalogo.

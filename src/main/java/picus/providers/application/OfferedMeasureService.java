@@ -54,8 +54,10 @@ public class OfferedMeasureService {
             throw new IllegalArgumentException("La capacità di erogazione è obbligatoria: indicare almeno uno slot");
         }
 
-        catalogQueryService.findById(command.measureId())
-            .orElseThrow(() -> new IllegalArgumentException("Misura non trovata a catalogo: " + command.measureId()));
+        // Solo misure attive: quelle disattivate dal Banco (US-04) non sono più selezionabili.
+        if (catalogQueryService.activeMeasures().stream().noneMatch(m -> m.id().equals(command.measureId()))) {
+            throw new IllegalArgumentException("Misura non attiva a catalogo: " + command.measureId());
+        }
 
         Set<WeeklySlot> slots = toDomainSlots(command.slots());
 

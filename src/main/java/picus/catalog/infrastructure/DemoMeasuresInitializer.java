@@ -38,7 +38,9 @@ public class DemoMeasuresInitializer implements ApplicationRunner {
             return;
         }
         for (String measureName : INITIAL_MEASURES) {
-            measureRepository.save(new Measure(measureName, "Misura di sostegno: " + measureName, true));
+            String typology = measureName.equals("Altro da definire") ? "Altro" : Measure.STANDARD_TYPOLOGY;
+            measureRepository.save(new Measure(measureName, "Misura di sostegno: " + measureName, typology, true,
+                Measure.SYSTEM_ACTOR));
         }
     }
 }
