@@ -56,7 +56,7 @@ Implementazione: livello `application` di `catalog` (**Proposta**). Usato nell'M
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `CatalogQueryService` | `List<MeasureView> activeMeasures()` | Le misure attive (11 più «Altro»), lista vuota se non ce ne sono | US-07 |
-| `CatalogQueryService` | `Optional<MeasureView> findById(UUID measureId)` | La misura, o `Optional` vuoto se non esiste | US-07 |
+| `CatalogQueryService` | `Optional<MeasureView> findById(UUID measureId)` | La misura, anche se disattivata (serve a mostrare il nome nelle richieste e offerte esistenti), o `Optional` vuoto se non esiste. Per verificare che una misura sia selezionabile si usa `activeMeasures()` | US-07, US-04 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -114,7 +114,7 @@ flowchart TD
   R -->|"uses"| Id
 ```
 
-I dati di `identity`, `organizations`, `catalog` e `providers` sono precaricati e in sola lettura nell'MVP (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
+I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
 
 ## 5. Stato delle firme
 
@@ -123,7 +123,7 @@ I dati di `identity`, `organizations`, `catalog` e `providers` sono precaricati 
 | Nomi di interfacce, metodi e tipi | **Proposta** del team, da validare |
 | Regole d'uso (§2) | **Fonte** (slide) per le regole 4 e 5, **Proposta** per il resto |
 | Chi usa cosa nell'MVP (§4) | **Proposta**, coerente con la uses view |
-| Implementazioni | Presenti per `identity`, `requests` e `providers`; `organizations` e `catalog` hanno ancora solo i contratti |
+| Implementazioni | Presenti per `identity`, `requests`, `providers` e `catalog` (`CatalogQueryServiceImpl`); `organizations` ha ancora solo il contratto |
 
 ## 6. Come si modifica un contratto
 

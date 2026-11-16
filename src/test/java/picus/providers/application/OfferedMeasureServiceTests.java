@@ -71,8 +71,8 @@ class OfferedMeasureServiceTests {
     @Test
     void declareNewOfferedMeasureUsesAuthenticatedOptId() {
         authenticateAsOpt(ORG_ALPHA);
-        when(catalogQueryService.findById(MEASURE_ID)).thenReturn(
-            Optional.of(new MeasureView(MEASURE_ID, "Accoglienza e ascolto", "Descrizione")));
+        when(catalogQueryService.activeMeasures()).thenReturn(
+            List.of(new MeasureView(MEASURE_ID, "Accoglienza e ascolto", "Descrizione")));
         when(offeredMeasureRepository.findByOrganizationIdAndMeasureId(ORG_ALPHA, MEASURE_ID))
             .thenReturn(Optional.empty());
 
@@ -90,8 +90,8 @@ class OfferedMeasureServiceTests {
     @Test
     void updateSlotsIfMeasureAlreadyDeclared() {
         authenticateAsOpt(ORG_ALPHA);
-        when(catalogQueryService.findById(MEASURE_ID)).thenReturn(
-            Optional.of(new MeasureView(MEASURE_ID, "Accoglienza e ascolto", "Descrizione")));
+        when(catalogQueryService.activeMeasures()).thenReturn(
+            List.of(new MeasureView(MEASURE_ID, "Accoglienza e ascolto", "Descrizione")));
 
         OfferedMeasure existing = new OfferedMeasure(ORG_ALPHA, MEASURE_ID, Set.of(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA)));
         when(offeredMeasureRepository.findByOrganizationIdAndMeasureId(ORG_ALPHA, MEASURE_ID))
@@ -105,9 +105,9 @@ class OfferedMeasureServiceTests {
     }
 
     @Test
-    void rejectsIfMeasureDoesNotExistInCatalog() {
+    void rejectsIfMeasureIsNotActiveInCatalog() {
         authenticateAsOpt(ORG_ALPHA);
-        when(catalogQueryService.findById(MEASURE_ID)).thenReturn(Optional.empty());
+        when(catalogQueryService.activeMeasures()).thenReturn(List.of());
 
         DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, Set.of(SLOT_MON_AM));
 

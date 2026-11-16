@@ -14,11 +14,11 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | --- | --- | --- | --- |
 | `identity` | Utenti, ruoli (quattro), autenticazione e utente corrente | US-01, US-02, US-03, US-19 | US-02 (solo login) e US-03. Gli account sono dati di prova |
 | `organizations` | Anagrafica del Banco e delle OPT | nessuna storia diretta (supporta US-01, US-03, US-07) | Sola lettura su dati di prova |
-| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | Implementato (consultazione e dati di prova) |
+| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione, data e autore dell'ultima modifica) |
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-09, US-11 (US-08b dopo) | US-07, US-23, US-09, US-11 |
 | `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
 
-Storie dell'MVP: US-02, US-03, US-07, US-23, US-09, US-11. Nell'MVP `catalog`, `providers`, `organizations` e gli account di `identity` espongono quindi solo lettura su dati precaricati. Le funzioni di scrittura (US-04, US-05, US-01) arrivano nell'ordine di ripresa di [07-mvp.md](../requirements/07-mvp.md).
+Storie dell'MVP: US-02, US-03, US-07, US-23, US-09, US-11. Nell'MVP `catalog`, `providers`, `organizations` e gli account di `identity` espongono quindi solo lettura su dati precaricati. Le funzioni di scrittura arrivano dopo l'MVP: US-05 e US-04 sono implementate, US-01 resta nell'ordine di ripresa di [07-mvp.md](../requirements/07-mvp.md). La gestione US-04 è interna a `catalog` (`CatalogManagementService`) e non allarga `catalog.api`: le misure si disattivano e non si cancellano, così `findById` risolve ancora il nome di quelle citate da richieste e offerte.
 
 **Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): comunicazioni e notifiche (US-12, US-13, US-14, US-24, canale da decidere in OQ-04), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
 

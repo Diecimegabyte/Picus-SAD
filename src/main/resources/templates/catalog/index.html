@@ -1,0 +1,44 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catalogo misure - PICUS</title>
+</head>
+<body>
+<h1>Catalogo misure</h1>
+<p th:if="${success}" th:text="${success}" role="status"></p>
+<p><a th:href="@{/}">Torna alla home</a></p>
+<p><a th:href="@{/banco/catalog/new}">Aggiungi misura</a></p>
+<table>
+    <thead>
+    <tr>
+        <th>Nome</th>
+        <th>Descrizione</th>
+        <th>Tipologia</th>
+        <th>Stato</th>
+        <th>Ultima modifica</th>
+        <th>Autore</th>
+        <th>Azioni</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="measure : ${measures}">
+        <td th:text="${measure.name}"></td>
+        <td th:text="${measure.description}"></td>
+        <td th:text="${measure.typology}"></td>
+        <td th:text="${measure.active ? 'Attiva' : 'Disattivata'}"></td>
+        <td th:text="${measure.lastModifiedAt}"></td>
+        <td th:text="${measure.lastModifiedBy}"></td>
+        <td>
+            <a th:href="@{/banco/catalog/{id}/edit(id=${measure.id})}">Modifica</a>
+            <form th:if="${measure.active}"
+                  th:action="@{/banco/catalog/{id}/deactivate(id=${measure.id})}" method="post">
+                <button type="submit">Disattiva</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table>
+</body>
+</html>
