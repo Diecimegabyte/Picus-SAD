@@ -8,11 +8,11 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import picus.catalog.api.CatalogQueryService;
-import picus.catalog.api.MeasureView;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 import picus.requests.application.OutcomeNotificationService;
 import picus.requests.application.SubmitRequestCommand;
+import picus.requests.domain.InvalidNoteException;
 
 /** Pagine dell'OPT richiedente; l'organizzazione è ricavata dal caso d'uso. */
 @Controller
@@ -49,6 +49,8 @@ public class OptController {
             try {
                 UUID id = requests.submitRequest(new SubmitRequestCommand(form.measureId(), form.recipientType(), form.note()));
                 return "redirect:/opt/requests/" + id;
+            } catch (InvalidNoteException e) {
+                errors.rejectValue("note", "request.invalid", e.getMessage());
             } catch (IllegalArgumentException e) {
                 errors.reject("request.invalid", e.getMessage());
             }
@@ -61,8 +63,6 @@ public class OptController {
     String detail(@PathVariable UUID id, Model model) {
         var request = requests.findForOpt(id).orElseThrow(RequestNotFoundException::new);
         model.addAttribute("request", request);
-        model.addAttribute("measureName", catalog.findById(request.measureId()).map(MeasureView::name)
-            .orElse("Misura non presente nel catalogo"));
         model.addAttribute("banco", false);
         return "requests/detail";
     }

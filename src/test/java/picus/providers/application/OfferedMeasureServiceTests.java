@@ -105,6 +105,15 @@ class OfferedMeasureServiceTests {
     }
 
     @Test
+    void findMineSearchesOnlyTheAuthenticatedOptDeclarations() {
+        authenticateAsOpt(ORG_ALPHA);
+        when(offeredMeasureRepository.findByOrganizationIdAndMeasureId(ORG_ALPHA, MEASURE_ID))
+            .thenReturn(Optional.empty());
+
+        assertThat(service.findMine(MEASURE_ID)).isEmpty();
+    }
+
+    @Test
     void rejectsIfMeasureIsNotActiveInCatalog() {
         authenticateAsOpt(ORG_ALPHA);
         when(catalogQueryService.activeMeasures()).thenReturn(List.of());

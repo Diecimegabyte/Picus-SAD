@@ -16,7 +16,7 @@ Questo documento compila i sette passi del ciclo ADD (slide "The ADD design cycl
 
 ## 1. Review inputs
 
-Input del round, nel dettaglio in [01-driver-architetturali.md](01-driver-architetturali.md): design purpose (baseline e primo walking skeleton), primary functions (le 6 storie dell'MVP), quality scenarios (QS-01, QS-03, QS-05, QS-07, QS-08), constraints (Spring Boot, Spring MVC, monolite, Maven, Java 21) e concerns (esperienza del team, tempo, requisiti aperti). Driver scelti per questa iterazione: i due ASR di sicurezza e privacy (QS-01, QS-03), il ciclo di vita con stati espliciti e la modificabilità dei moduli.
+Input del round, nel dettaglio in [01-driver-architetturali.md](01-driver-architetturali.md): design purpose (baseline e primo walking skeleton), primary functions (le 6 storie dell'MVP), quality scenarios (QS-01, QS-03, QS-05, QS-07, QS-08), constraints (Spring Boot, Spring MVC e monolite dalle slide; Maven e Java 21 dallo stato della repo, V-02, motivati in [ADR-008](../adr/ADR-008-stack-tecnologico.md)) e concerns (esperienza del team, tempo, requisiti aperti). Driver scelti per questa iterazione: i due ASR di sicurezza e privacy (QS-01, QS-03), il ciclo di vita con stati espliciti e la modificabilità dei moduli.
 
 ## 2. Set the goal
 

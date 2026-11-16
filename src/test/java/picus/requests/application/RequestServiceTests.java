@@ -13,6 +13,7 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.*;
@@ -82,6 +83,35 @@ class RequestServiceTests {
         assertThat(service.findForBanco(id)).isEmpty();
         assertThatThrownBy(() -> service.takeCharge(id)).isInstanceOf(RequestNotFoundException.class);
         verify(repository,never()).save(any());
+    }
+
+    @Test void bancoActionsFollowQueueAndStatus() {
+        as(UserRole.OPERATORE_BANCO,null);
+        ServiceRequest first = request();
+        ServiceRequest second = request();
+        ReflectionTestUtils.setField(first, "id", UUID.randomUUID());
+        ReflectionTestUtils.setField(second, "id", UUID.randomUUID());
+        when(repository.findAllForBanco()).thenReturn(List.of(first, second));
+        when(repository.findByIdForBanco(first.getId())).thenReturn(Optional.of(first));
+        when(repository.findByIdForBanco(second.getId())).thenReturn(Optional.of(second));
+
+        assertThat(service.findForBanco(first.getId())).hasValueSatisfying(d -> {
+            assertThat(d.actions().canTakeCharge()).isTrue();
+            assertThat(d.actions().waitingInQueue()).isFalse();
+        });
+        assertThat(service.findForBanco(second.getId())).hasValueSatisfying(d -> {
+            assertThat(d.actions().canTakeCharge()).isFalse();
+            assertThat(d.actions().waitingInQueue()).isTrue();
+        });
+    }
+
+    @Test void detailsCarryMeasureNameOrFallback() {
+        as(UserRole.OPERATORE_OPT,org);
+        when(repository.findByIdAndOrganizationId(id,org)).thenReturn(Optional.of(request()));
+        when(catalog.findById(MEASURE_ID)).thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
+        assertThat(service.findForOpt(id)).hasValueSatisfying(d -> assertThat(d.measureName()).isEqualTo("Tutela legale"));
+        when(catalog.findById(MEASURE_ID)).thenReturn(Optional.empty());
+        assertThat(service.findForOpt(id)).hasValueSatisfying(d -> assertThat(d.measureName()).isEqualTo("Misura non presente nel catalogo"));
     }
 
     @Test void invalidReferencesAreRejectedBeforeSaving() {

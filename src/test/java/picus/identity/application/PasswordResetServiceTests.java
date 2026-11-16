@@ -164,6 +164,16 @@ class PasswordResetServiceTests {
         assertThat(token.isUsed()).isFalse();
     }
 
+    @Test
+    void revokedAccountGetsNoResetLink() {
+        account.revoke("amministratore-account", Instant.now());
+        when(userAccounts.findByUsernameOrEmail("banco@example.org")).thenReturn(Optional.of(account));
+
+        service.requestReset("banco@example.org");
+
+        verifyNoInteractions(tokens, resetLinkSender);
+    }
+
     /** Richiede un reset per l'account di prova e restituisce il token salvato. */
     private PasswordResetToken requestAndCaptureToken() {
         when(userAccounts.findByUsernameOrEmail("banco@example.org")).thenReturn(Optional.of(account));

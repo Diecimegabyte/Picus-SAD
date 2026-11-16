@@ -29,7 +29,7 @@ Ogni proposta conserva:
 | Accettazione | Il tentativo corrente diventa `ACCEPTED` | Diventa `ACCETTATA` |
 | Rifiuto finale del Banco | L'eventuale tentativo aperto diventa `CANCELLED`, senza essere eliminato | Diventa `RIFIUTATA`, con motivazione |
 
-`CANCELLED` è soltanto l'esito di una proposta rimasta aperta quando il Banco chiude la pratica. Non introduce lo stato *Annullata* per la richiesta e non attribuisce un rifiuto al candidato quando è il Banco a chiudere. La possibilità di riproporre allo stesso candidato non viene vietata da una regola nuova: si distinguono i tentativi per impedire che risposte vecchie alterino quelli nuovi.
+`CANCELLED` è soltanto l'esito di una proposta rimasta aperta quando il Banco chiude la pratica. Non introduce lo stato *Annullata* per la richiesta e non attribuisce un rifiuto al candidato quando è il Banco a chiudere. Il Banco può riproporre la pratica a un candidato che l'ha già rifiutata: l'erogatore può tornare disponibile nei giorni interessati, anche per accordi presi fuori da PICUS. La decisione del PO del 15/11 è stata validata da Matteo e Suman il 16/11 ed è registrata in AB-12 e nel criterio 3 di US-09. Ogni riproposta apre un nuovo tentativo con un UUID distinto, per impedire che risposte vecchie alterino quello nuovo.
 
 ## Persistenza e concorrenza
 

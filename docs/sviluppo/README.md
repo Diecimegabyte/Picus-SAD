@@ -25,6 +25,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md) | API erogatori, filtro per misura, dati demo e percorso A rifiuta → B accetta | Mentre sviluppi e verifichi US-09 |
 | [09-us-11-stato-notifiche.md](09-us-11-stato-notifiche.md) | Esiti, notifiche interne, consultazione personale, isolamento e atomicità | Mentre sviluppi e verifichi US-11 |
 | [10-verifica-end-to-end-mvp.md](10-verifica-end-to-end-mvp.md) | Flusso con login reale, evidenze automatiche, copione manuale e limiti aperti | Per #45 e la preparazione della review #46 |
+| [13-audit-mvc-antipattern.md](13-audit-mvc-antipattern.md) | Audit MVC: anti-pattern trovati, correzioni e commit collegati | Quando verifichi che un cambio rispetti MVC e le module rules |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 
@@ -47,3 +48,5 @@ Lo [spike S2-14](../architecture/11-spike-persistenza.md) descrive confronto, co
 La [prova nel browser del 15/11/2026](../reviews/S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, commit, passi eseguiti, immagini e attività ancora da validare con il gruppo.
 
 [US-05: dichiarazioni OPT e consultazione Banco](12-us-05-misure-capacita.md), con autorizzazioni, prova riproducibile e proposta di validazione OQ-07/OQ-21.
+
+[Strategia di test](14-strategia-di-test.md): livelli, strumenti, comandi e conteggi del 16/11/2026 (S2-12/#41).

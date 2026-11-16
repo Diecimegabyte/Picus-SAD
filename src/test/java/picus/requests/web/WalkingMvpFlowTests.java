@@ -65,7 +65,7 @@ class WalkingMvpFlowTests {
         UUID first=requests.findByIdForBanco(id).orElseThrow().getPendingProposalId();
         banco(banco,id,"provider-refusal","proposalId",first.toString());
         mvc.perform(get("/opt/requests/"+id).session(opt)).andExpect(status().isOk())
-            .andExpect(content().string(containsString("IN_LAVORAZIONE")));
+            .andExpect(content().string(containsString("In lavorazione")));
         assertThat(notifications.findByOrganizationId(ALPHA)).isEmpty();
         banco(banco,id,"propose","providerId",B.toString());
         UUID second=requests.findByIdForBanco(id).orElseThrow().getPendingProposalId();
@@ -73,7 +73,7 @@ class WalkingMvpFlowTests {
         else { banco(banco,id,"reject","reason","Nessuna soluzione disponibile"); }
         mvc.perform(get("/opt/notifications").session(opt)).andExpect(status().isOk())
             .andExpect(model().attribute("unseenCount",1L))
-            .andExpect(content().string(containsString(accepted?"Richiesta accettata":"Richiesta rifiutata")))
+            .andExpect(content().string(containsString(accepted?"Accettata":"Rifiutata")))
             .andExpect(content().string(not(containsString("Centro PICUS"))))
             .andExpect(content().string(not(containsString(first.toString()))));
         mvc.perform(get("/opt/notifications").session(beta)).andExpect(status().isOk())

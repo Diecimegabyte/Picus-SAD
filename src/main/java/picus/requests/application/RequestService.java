@@ -1,6 +1,7 @@
 package picus.requests.application;
 
 import java.util.List;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
@@ -11,6 +12,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -48,21 +50,22 @@ public class RequestService {
     }
 
     public List<RequestDetails> listForOpt() {
-        return requests.findByOrganizationId(optOrganization()).stream().map(RequestService::details).toList();
+        return requests.findByOrganizationId(optOrganization()).stream().map(this::details).toList();
     }
 
     public Optional<RequestDetails> findForOpt(UUID id) {
-        return findEntityForOpt(id).map(RequestService::details);
+        return findEntityForOpt(id).map(this::details);
     }
 
     public List<RequestDetails> listForBanco() {
         requireRole(UserRole.OPERATORE_BANCO);
         return requests.findAllForBanco().stream()
-            .map(RequestService::details).toList();
+            .map(this::details).toList();
     }
 
     public Optional<BancoRequestDetails> findForBanco(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);
+        UUID nextInQueue = nextInQueueForBanco().orElse(null);
         return requests.findByIdForBanco(id).map(request -> {
             List<ProposalDetails> proposals = request.getProposals().stream()
                 .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
@@ -72,9 +75,24 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            return new BancoRequestDetails(details(request), proposals, pending,
-                providers.findProvidersOffering(request.getMeasureId()));
+            List<ProviderView> candidates = providers.findProvidersOffering(request.getMeasureId());
+            return new BancoRequestDetails(details(request), proposals, pending, candidates,
+                actionsFor(request, pending, nextInQueue, candidates));
         });
+    }
+
+    private static BancoActions actionsFor(ServiceRequest request, ProposalDetails pending, UUID nextInQueue,
+            List<ProviderView> candidates) {
+        boolean submitted = request.getStatus() == RequestStatus.INVIATA;
+        boolean inProgress = request.getStatus() == RequestStatus.IN_LAVORAZIONE;
+        boolean first = Objects.equals(request.getId(), nextInQueue);
+        return new BancoActions(
+            submitted && first,
+            submitted && !first,
+            inProgress,
+            inProgress && pending == null && !candidates.isEmpty(),
+            inProgress && pending != null,
+            inProgress);
     }
 
     // shortcut: legge tutta la coda a ogni dettaglio, sostituire con una query dedicata (senza lock) se la coda cresce.
@@ -187,8 +205,10 @@ public class RequestService {
             event, identity.currentUser().userId(), requestId, proposalId);
     }
 
-    private static RequestDetails details(ServiceRequest request) {
-        return new RequestDetails(request.getId(), request.getMeasureId(), request.getRecipientType(),
+    private RequestDetails details(ServiceRequest request) {
+        String measureName = catalog.findById(request.getMeasureId()).map(MeasureView::name)
+            .orElse("Misura non presente nel catalogo");
+        return new RequestDetails(request.getId(), request.getMeasureId(), measureName, request.getRecipientType(),
             request.getNote().getValue(), request.getStatus(), request.getCreatedAt(), request.getRejectionReason());
     }
 }

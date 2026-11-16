@@ -110,6 +110,24 @@ class RequestFlowTests {
         assertThat(repository.findByOrganizationId(ALPHA)).hasSize(1);
     }
 
+    @Test void newRequestFormShowsPrivacyNoticeAndNoteHint() throws Exception {
+        mvc.perform(get("/opt/requests/new").with(opt())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("role=\"note\"")))
+            .andExpect(content().string(containsString("Non inserire nomi")))
+            .andExpect(content().string(containsString("id=\"note-hint\"")))
+            .andExpect(content().string(containsString("Descrivi il bisogno, non la persona")));
+    }
+
+    @Test void fiscalCodeInNoteShowsErrorUnderNoteField() throws Exception {
+        mvc.perform(post("/opt/requests").with(opt()).with(csrf())
+            .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO")
+            .param("note","CF RSSMRA85T10A562S"))
+            .andExpect(status().isOk()).andExpect(view().name("requests/new"))
+            .andExpect(model().attributeHasFieldErrors("form","note"))
+            .andExpect(content().string(containsString("id=\"note-error\"")))
+            .andExpect(content().string(containsString("contenere codici fiscali")));
+    }
+
     @Test void csrfAndAuthenticationAreRequired() throws Exception {
         mvc.perform(post("/opt/requests").with(opt())).andExpect(status().isForbidden());
         mvc.perform(get("/opt/requests")).andExpect(status().is3xxRedirection());
@@ -154,7 +172,7 @@ class RequestFlowTests {
         action("propose");action("accept");
         assertThat(alpha.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         mvc.perform(get("/opt/requests/"+alpha.getId()).with(opt())).andExpect(status().isOk())
-            .andExpect(content().string(containsString("ACCETTATA")))
+            .andExpect(content().string(containsString("Accettata")))
             .andExpect(content().string(not(containsString(UUID.fromString("44444444-4444-4444-4444-444444444444").toString()))));
         assertThat(output).contains("evento=ACCETTATA").doesNotContain("Bisogno Alpha");
     }
@@ -172,7 +190,8 @@ class RequestFlowTests {
         mvc.perform(post("/banco/requests/"+UUID.randomUUID()+"/take-charge").with(banco()).with(csrf())).andExpect(status().isNotFound());
         alpha.takeCharge();
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/reject").with(banco()).with(csrf()).param("reason"," "))
-            .andExpect(status().isBadRequest());
+            .andExpect(status().is3xxRedirection())
+            .andExpect(flash().attributeExists("error"));
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/reject").with(banco()).with(csrf()).param("reason","Nessuna disponibilità"))
             .andExpect(status().is3xxRedirection());
         mvc.perform(get("/opt/requests/"+alpha.getId()).with(opt())).andExpect(status().isOk())

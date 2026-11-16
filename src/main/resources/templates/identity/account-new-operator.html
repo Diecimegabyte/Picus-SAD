@@ -12,7 +12,7 @@
         <label for="type">Tipologia</label>
         <select id="type" th:field="*{type}" required>
             <option value="">Seleziona</option>
-            <option th:each="t : ${operatorTypes}" th:value="${t}" th:text="${t.name() == 'INTERNO'} ? 'Interno' : 'Esterno sul territorio'"></option>
+            <option th:each="t : ${operatorTypes}" th:value="${t}" th:text="${t.label}"></option>
         </select>
         <label for="fullName">Nome e cognome</label><input id="fullName" th:field="*{fullName}" required>
         <label for="phone">Telefono</label><input id="phone" type="tel" th:field="*{phone}" required>

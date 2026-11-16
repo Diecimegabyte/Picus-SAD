@@ -61,6 +61,16 @@ class UserAccountTests {
     }
 
     @Test
+    void revokedAccountCannotChangePassword() {
+        UserAccount account = new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}vecchio", Role.OPERATORE_BANCO, null, true);
+        account.revoke("amministratore-account", java.time.Instant.now());
+
+        assertThatThrownBy(() -> account.changePassword("{bcrypt}nuovo"))
+            .isInstanceOf(IllegalStateException.class);
+        assertThat(account.getPasswordHash()).isEqualTo("{bcrypt}vecchio");
+    }
+
+    @Test
     void blankHashIsRejectedOnChangePassword() {
         UserAccount account = new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}vecchio", Role.OPERATORE_BANCO, null, true);
 

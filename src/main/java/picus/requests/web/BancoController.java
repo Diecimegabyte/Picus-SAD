@@ -8,8 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
-import picus.catalog.api.CatalogQueryService;
-import picus.catalog.api.MeasureView;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.providers.api.ProviderView;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
@@ -20,7 +19,6 @@ import picus.requests.application.RequestService;
 @RequestMapping("/banco")
 public class BancoController {
     private final RequestService requests;
-    private final CatalogQueryService catalog;
 
     @GetMapping
     String dashboard() { return "requests/banco"; }
@@ -37,8 +35,6 @@ public class BancoController {
                   @RequestParam(required = false) String tipo, Model model) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         model.addAttribute("request", details.request());
-        model.addAttribute("measureName", catalog.findById(details.request().measureId()).map(MeasureView::name)
-            .orElse("Misura non presente nel catalogo"));
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
@@ -46,7 +42,7 @@ public class BancoController {
         model.addAttribute("providers", filtra(details.candidates(), q, tipo));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
-        model.addAttribute("nextInQueue", requests.nextInQueueForBanco().orElse(null));
+        model.addAttribute("actions", details.actions());
         return "requests/detail";
     }
 
@@ -70,26 +66,43 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/propose")
-    String propose(@PathVariable UUID id, @RequestParam UUID providerId) {
-        requests.proposeToProvider(id, providerId);
+    String propose(@PathVariable UUID id, @RequestParam UUID providerId, RedirectAttributes redirect) {
+        try {
+            requests.proposeToProvider(id, providerId);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 
     @PostMapping("/requests/{id}/provider-refusal")
-    String refusal(@PathVariable UUID id, @RequestParam UUID proposalId) {
-        requests.recordProviderRefusal(id, proposalId);
+    String refusal(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
+        try {
+            requests.recordProviderRefusal(id, proposalId);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 
     @PostMapping("/requests/{id}/accept")
-    String accept(@PathVariable UUID id, @RequestParam UUID proposalId) {
-        requests.recordAcceptance(id, proposalId);
+    String accept(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
+        try {
+            requests.recordAcceptance(id, proposalId);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 
     @PostMapping("/requests/{id}/reject")
-    String reject(@PathVariable UUID id, @RequestParam String reason) {
-        requests.rejectRequest(id, reason);
+    String reject(@PathVariable UUID id, @RequestParam String reason, RedirectAttributes redirect) {
+        try {
+            requests.rejectRequest(id, reason);
+        } catch (IllegalArgumentException e) {
+            // Il messaggio non riporta la motivazione: la nota resta fuori dai log e dalla risposta.
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 

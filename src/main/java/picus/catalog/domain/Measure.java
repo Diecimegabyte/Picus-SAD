@@ -7,6 +7,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -32,6 +33,14 @@ public class Measure {
 
     @Column(nullable = false, length = 150)
     private String name;
+
+    /**
+     * Nome in minuscolo: chiave di unicità senza distinzione di maiuscole. Il nome mostrato non cambia.
+     * Lunga il doppio del nome perché {@code toLowerCase} può allungare il testo (per esempio «İ» diventa
+     * «i» più un accento combinante): in {@code Locale.ROOT} un carattere produce al massimo due caratteri.
+     */
+    @Column(nullable = false, unique = true, length = 300)
+    private String normalizedName;
 
     @Column(length = 1000)
     private String description;
@@ -73,6 +82,7 @@ public class Measure {
             throw new IllegalArgumentException("Il nome della misura è obbligatorio");
         }
         this.name = name.trim();
+        this.normalizedName = this.name.toLowerCase(Locale.ROOT);
         this.description = description;
         this.typology = requireText(typology, "La tipologia della misura è obbligatoria");
         this.active = active;
