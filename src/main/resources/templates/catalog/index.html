@@ -1,11 +1,9 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Catalogo misure - PICUS</title>
-</head>
+<head th:replace="~{fragments/layout :: head('Catalogo misure — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Catalogo misure')}"></header>
+<main id="contenuto">
 <h1>Catalogo misure</h1>
 <p th:if="${success}" th:text="${success}" role="status"></p>
 <p><a th:href="@{/}">Torna alla home</a></p>
@@ -40,5 +38,6 @@
     </tr>
     </tbody>
 </table>
+</main>
 </body>
 </html>

@@ -1,6 +1,10 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Area Amministratore Account — PICUS</title></head>
-<body><h1>Area Amministratore Account</h1><p>La gestione degli account sarà disponibile con US-01.</p><a th:href="@{/}">Home</a>
-<form th:action="@{/logout}" method="post"><button type="submit">Esci</button></form></body>
+<head th:replace="~{fragments/layout :: head('Area Amministratore Account — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Panoramica')}"></header>
+<main id="contenuto">
+<h1>Area Amministratore Account</h1><p>La gestione degli account sarà disponibile con US-01.</p><a th:href="@{/}">Home</a>
+</main>
+</body>
 </html>

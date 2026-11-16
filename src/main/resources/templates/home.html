@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>PICUS</title>
-</head>
+<head th:replace="~{fragments/layout :: head('PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Pagina iniziale')}"></header>
+<main id="contenuto">
 <h1>PICUS</h1>
 <p>Programma Integrativo Contro Urgenze Sociali</p>
 <p>Il sistema è attivo.</p>
 <p><a th:if="${areaPath}" th:href="@{${areaPath}}" th:text="${areaLabel}"></a></p>
+</main>
 </body>
 </html>

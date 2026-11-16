@@ -1,21 +1,13 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Richiesta — PICUS</title>
-    <style>
-        body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}
-        label{display:block;margin-top:1rem}input,select,textarea,button{font:inherit;max-width:100%}
-        textarea{width:100%;min-height:7rem}form{margin:1rem 0}
-        table{border-collapse:collapse;width:100%}th,td{padding:.6rem;text-align:left;border-bottom:1px solid #ccc}
-        .history{overflow-x:auto}
-    </style>
-</head>
+<head th:replace="~{fragments/layout :: head('Richiesta — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Dettaglio richiesta')}"></header>
+<main id="contenuto">
+<h1>Dettaglio richiesta</h1>
 <p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
-<h1>Dettaglio richiesta</h1>
+
 <dl>
     <dt>Pratica</dt><dd th:text="${request.id}"></dd>
     <dt>Misura</dt><dd th:text="${@demoRequestReferences.label(request.measureId)}"></dd>
@@ -80,5 +72,6 @@
     </div>
 </section>
 <a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a>
+</main>
 </body>
 </html>

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Offerta delle OPT — PICUS</title></head>
+<head th:replace="~{fragments/layout :: head('Offerta delle OPT — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Offerta delle OPT')}"></header>
+<main id="contenuto">
 <h1>Misure e capacità dichiarate dalle OPT</h1>
 <p>Le fasce settimanali indicano quando l’OPT dichiara di erogare una misura. Non indicano posti liberi o appuntamenti.</p>
 <p>Le dichiarazioni sono aggiornate dalle rispettive OPT. Questa pagina è di sola consultazione.</p>
@@ -18,5 +19,6 @@
     </tr></tbody>
 </table>
 <p><a th:href="@{/banco}">Area Banco</a> | <a th:href="@{/}">Home</a></p>
+</main>
 </body>
 </html>
