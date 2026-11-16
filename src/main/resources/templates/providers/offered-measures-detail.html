@@ -39,10 +39,10 @@
             <tr th:each="d : ${days}">
                 <td th:text="${d.name()}">Lunedì</td>
                 <td>
-                    <input type="checkbox" th:field="*{selectedSlots}" th:value="${d.day() + '_MATTINA'}">
+                    <input type="checkbox" th:field="*{selectedSlots}" th:value="${d.morningValue()}">
                 </td>
                 <td>
-                    <input type="checkbox" th:field="*{selectedSlots}" th:value="${d.day() + '_POMERIGGIO'}">
+                    <input type="checkbox" th:field="*{selectedSlots}" th:value="${d.afternoonValue()}">
                 </td>
             </tr>
             </tbody>

@@ -80,6 +80,11 @@ public class DeclareOfferedMeasureForm {
         };
     }
 
+    /** Valore di una casella del form: formato letto da {@link #toSlotSet()}. */
+    public static String slotValue(DayOfWeek day, String timeSlot) {
+        return day.name() + "_" + timeSlot;
+    }
+
     /** Traduce MATTINA/POMERIGGIO; ogni altro valore torna invariato. */
     public static String formatTimeSlot(String timeSlot) {
         if ("MATTINA".equalsIgnoreCase(timeSlot)) return "Mattina";

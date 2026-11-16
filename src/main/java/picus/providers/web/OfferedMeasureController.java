@@ -24,6 +24,7 @@ import picus.providers.api.WeeklySlotView;
 import picus.providers.application.DeclareOfferedMeasureCommand;
 import picus.providers.application.OfferedMeasureNotFoundException;
 import picus.providers.application.OfferedMeasureService;
+import picus.providers.domain.TimeSlot;
 
 /**
  * Controller Web Spring MVC per la gestione delle misure erogate dalle OPT e della capacità (US-05).
@@ -36,7 +37,7 @@ public class OfferedMeasureController {
     private final OfferedMeasureService offeredMeasureService;
     private final CatalogQueryService catalogQueryService;
 
-    public record DayOption(DayOfWeek day, String name) {}
+    public record DayOption(DayOfWeek day, String name, String morningValue, String afternoonValue) {}
 
     public record SlotDisplay(String dayItalian, String timeSlotItalian) {}
 
@@ -44,14 +45,20 @@ public class OfferedMeasureController {
 
     static List<DayOption> getDaysList() {
         return List.of(
-            new DayOption(DayOfWeek.MONDAY, "Lunedì"),
-            new DayOption(DayOfWeek.TUESDAY, "Martedì"),
-            new DayOption(DayOfWeek.WEDNESDAY, "Mercoledì"),
-            new DayOption(DayOfWeek.THURSDAY, "Giovedì"),
-            new DayOption(DayOfWeek.FRIDAY, "Venerdì"),
-            new DayOption(DayOfWeek.SATURDAY, "Sabato"),
-            new DayOption(DayOfWeek.SUNDAY, "Domenica")
+            dayOption(DayOfWeek.MONDAY, "Lunedì"),
+            dayOption(DayOfWeek.TUESDAY, "Martedì"),
+            dayOption(DayOfWeek.WEDNESDAY, "Mercoledì"),
+            dayOption(DayOfWeek.THURSDAY, "Giovedì"),
+            dayOption(DayOfWeek.FRIDAY, "Venerdì"),
+            dayOption(DayOfWeek.SATURDAY, "Sabato"),
+            dayOption(DayOfWeek.SUNDAY, "Domenica")
         );
+    }
+
+    private static DayOption dayOption(DayOfWeek day, String name) {
+        return new DayOption(day, name,
+            DeclareOfferedMeasureForm.slotValue(day, TimeSlot.MATTINA.name()),
+            DeclareOfferedMeasureForm.slotValue(day, TimeSlot.POMERIGGIO.name()));
     }
 
     /**
@@ -104,7 +111,7 @@ public class OfferedMeasureController {
         List<String> slots = new ArrayList<>();
         if (om.slots() != null) {
             for (WeeklySlotView slot : om.slots()) {
-                slots.add(slot.dayOfWeek() + "_" + slot.timeSlot());
+                slots.add(DeclareOfferedMeasureForm.slotValue(slot.dayOfWeek(), slot.timeSlot()));
             }
         }
         DeclareOfferedMeasureForm form = new DeclareOfferedMeasureForm(om.measureId(), slots);

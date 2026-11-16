@@ -15,6 +15,15 @@ class DeclareOfferedMeasureFormTests {
     }
 
     @Test
+    void slotValueIsReadBackByToSlotSet() {
+        var form = new DeclareOfferedMeasureForm(null, java.util.List.of(
+            DeclareOfferedMeasureForm.slotValue(java.time.DayOfWeek.FRIDAY, "POMERIGGIO")));
+
+        assertThat(form.toSlotSet()).containsExactly(
+            new picus.providers.application.WeeklySlotDto(java.time.DayOfWeek.FRIDAY, "POMERIGGIO"));
+    }
+
+    @Test
     void returnsUnknownTimeSlotUnchanged() {
         assertThat(DeclareOfferedMeasureForm.formatTimeSlot("SERA")).isEqualTo("SERA");
         assertThat(DeclareOfferedMeasureForm.formatTimeSlot(null)).isNull();
