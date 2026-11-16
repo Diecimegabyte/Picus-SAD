@@ -72,7 +72,8 @@ body {
     color: var(--olive); text-decoration: none; border-bottom: 4px solid transparent;
 }
 .area-nav a:hover { border-bottom-color: var(--line-strong); }
-.area-nav a[aria-current="page"] { border-bottom-color: var(--orange); }
+/* Voce corrente: arancio scuro, perché l'arancio pieno sul bianco è sotto 3:1 (WCAG 1.4.11). */
+.area-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--orange-ink); }
 
 .band { background: var(--orange); }
 .band ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0 auto; list-style: none; min-height: 2.75rem; }
@@ -85,7 +86,8 @@ body {
 
 main { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter) 4rem; }
 
-/* Il titolo della pagina si allarga a tutta la finestra su beige. */
+/* Il titolo della pagina si allarga a tutta la finestra su beige.
+   shortcut: ombra + clip-path per uscire dalla colonna senza toccare i template; passare a un contenitore a tutta larghezza se si rifà la testata. */
 main h1 {
     margin: 0 0 2rem;
     padding: 2rem 0 1.75rem;
@@ -149,7 +151,7 @@ label + br { display: none; } /* i form di identity mettono <br> dopo l'etichett
 input:not([type="checkbox"]):not([type="radio"]), select, textarea {
     display: block; width: 100%; max-width: 36rem; min-height: 2.75rem;
     padding: .5rem .75rem; font: inherit; color: var(--ink);
-    background: #fff; border: 1px solid var(--line-strong); border-bottom: 2px solid var(--muted); border-radius: var(--radius);
+    background: #fff; border: 1px solid #8A8270; border-bottom: 2px solid var(--muted); border-radius: var(--radius);
 }
 textarea { max-width: 70ch; min-height: 8rem; resize: vertical; }
 input:hover, select:hover, textarea:hover { border-color: var(--muted); }
@@ -186,7 +188,7 @@ p.error { padding-left: 1.25rem; }
 [role="alert"] { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
 .new { display: inline-block; margin-bottom: .5rem; padding: .125rem .625rem; font: 700 .8125rem var(--display); text-transform: uppercase; letter-spacing: .06em; background: var(--orange); color: var(--ink); border-radius: var(--radius); }
 
-.history { overflow-x: auto; }
+.history, .table-scroll { overflow-x: auto; }
 
 /* ---- Telefono ---- */
 
@@ -197,7 +199,7 @@ p.error { padding-left: 1.25rem; }
     .ente .wrap > span { font-size: .8125rem; }
     .ente-actions > a { display: none; } /* l'area resta nel percorso */
     main h1 { padding: 1.5rem 0 1.25rem; margin-bottom: 1.5rem; }
-    table { display: block; overflow-x: auto; }
+    .area-nav .wrap { flex-wrap: wrap; overflow: visible; column-gap: 1.25rem; }
     dl { grid-template-columns: 1fr; gap: .125rem; }
     dd + dt { margin-top: .75rem; }
     input:not([type="checkbox"]):not([type="radio"]), select, textarea { max-width: none; }

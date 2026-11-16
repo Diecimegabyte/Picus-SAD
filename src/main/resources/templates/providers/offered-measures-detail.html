@@ -23,7 +23,7 @@
     <fieldset>
         <legend>Capacità di erogazione (giorni e fasce orarie)</legend>
         <p class="error" th:if="${#fields.hasErrors('selectedSlots')}" th:errors="*{selectedSlots}">Errore slot</p>
-        <table>
+        <div class="table-scroll"><table>
             <thead>
             <tr>
                 <th>Giorno</th>
@@ -42,7 +42,7 @@
                 </td>
             </tr>
             </tbody>
-        </table>
+        </table></div>
     </fieldset>
 
     <p>
