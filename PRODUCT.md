@@ -33,7 +33,9 @@ Sostituire telefonate, email, fogli di calcolo e moduli cartacei con un unico si
 - La terminologia del dominio va mantenuta: OPT, Banco, misura, erogatore, presa in carico, proposta, esito.
 
 ## Brand Commitments
-Solo il nome: PICUS, Programma Integrativo Contro Urgenze Sociali. Nessun logo, colore o asset esistente. Matteo fornirà foto di riferimento per lo stile (da recepire in new-work).
+- Nome: PICUS, Programma Integrativo Contro Urgenze Sociali. Nessun logo o asset proprio.
+- Riferimento di stile vincolante, scelto da Matteo: il sito del committente, Banco Alimentare (screenshot fuori dal repo, in `D:\UNI\SAD\foto`). Se ne riprendono il carattere visivo, cioè arancio pieno, verde oliva scuro, fondo beige caldo, titoli in un sans geometrico molto pesante, corpo umanista arioso e la fascia arancio a tutta larghezza con il breadcrumb, ma non il logo, il nome o le fotografie di Banco Alimentare. PICUS ha una wordmark propria.
+- Preferenza stabile di Matteo (16/11/2026): PICUS deve sembrare un gestionale istituzionale per un ente regionale, non un sito di campagna. L'asticella di cura è Bootstrap Italia (Designers Italia): header istituzionale, breadcrumb, form e tabelle accessibili, componenti standard. I colori e i titoli del riferimento Banco restano dentro questa struttura.
 
 ## Evidence on Hand
 Niente testimonianze, metriche d'uso o clienti reali: non vanno inventati. Ci sono i dati demo dei seed (utenti, misure, erogatori).
