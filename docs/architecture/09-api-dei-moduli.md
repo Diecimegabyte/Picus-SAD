@@ -4,7 +4,7 @@
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
-**Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. `providers.api` è implementata da `ProviderQueryServiceImpl`, con erogatori e misure offerte nel database e dati demo precaricati; `requests` usa il filtro per misura sia nella consultazione Banco sia prima di registrare una proposta. `organizations` e `catalog` hanno ancora solo i contratti. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
+**Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. `providers.api` è implementata da `ProviderQueryServiceImpl`, con erogatori e misure offerte nel database e dati demo precaricati; `requests` usa il filtro per misura sia nella consultazione Banco sia prima di registrare una proposta. `catalog` (`CatalogQueryServiceImpl`) e `organizations` (`OrganizationQueryServiceImpl`, US-01) sono implementate, vedi §5. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
 
 ## 1. Perché le API in un monolite
 
@@ -54,7 +54,7 @@ La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle 
 
 ### 3.3 `catalog`
 
-Implementazione: livello `application` di `catalog` (**Proposta**). Usato da `identity` (US-01) e da `providers` (US-05); `requests` non lo usa (verificato il 16/11, S2-10/#39).
+Implementazione: livello `application` di `catalog` (`CatalogQueryServiceImpl`). Usato da `requests` (US-07: `RequestService` valida la misura con `activeMeasures()`; nomi delle misure nelle pagine) e da `providers` (US-05, US-09). `identity` e `organizations` non lo usano; è `catalog` a usare `identity.api` per l'autore dell'ultima modifica (US-04). Verificato sul codice il 17/11 (S2-10/#39, review della PR #89).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -102,19 +102,18 @@ Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP ne
 
 ## 4. Chi usa cosa nell'MVP
 
-Coerente con la uses view di [03-module-view.md](03-module-view.md) §4: nel primo flusso solo `requests` usa le API degli altri moduli (**Fonte**).
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 17/11, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
 
 ```mermaid
 flowchart TD
-  R["requests"]
-  O["organizations.api<br/>OrganizationQueryService"]
-  P["providers.api<br/>ProviderQueryService"]
-  C["catalog.api<br/>CatalogQueryService"]
-  Id["identity.api<br/>IdentityQueryService"]
-  R -->|"uses"| O
-  R -->|"uses"| P
-  R -->|"uses"| C
-  R -->|"uses"| Id
+  R["requests"] -->|"uses"| P["providers.api<br/>ProviderQueryService"]
+  R -->|"uses"| C["catalog.api<br/>CatalogQueryService"]
+  R -->|"uses"| Id["identity.api<br/>IdentityQueryService"]
+  Pr["providers"] -->|"uses"| C
+  Pr -->|"uses"| Id
+  Pr -->|"uses"| O["organizations.api<br/>OrganizationQueryService"]
+  Cat["catalog"] -->|"uses"| Id
+  Idm["identity"] -->|"uses"| O
 ```
 
 I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
