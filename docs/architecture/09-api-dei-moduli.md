@@ -41,13 +41,16 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 | --- | --- | --- | --- |
 | `OrganizationQueryService` | `Optional<OrganizationView> findById(UUID organizationId)` | L'organizzazione, o `Optional` vuoto se non esiste | US-07, US-03 |
 | `OrganizationQueryService` | `boolean exists(UUID organizationId)` | `true` se l'organizzazione esiste | US-07 |
+| `OrganizationAdministrationService` | `UUID registerOpt(String name, String municipality, String address, String taxCode, String contactPerson)` | Identificativo della nuova OPT. Solo per l'Amministratore Account | US-01 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `OrganizationView` | record | `id`, `name`, `municipality`, `type` |
 | `OrganizationType` | enum | `BANCO`, `OPT` |
 
-La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle OPT: implementazione demo delle due organizzazioni del seed, senza nuova anagrafica persistente.
+`OrganizationAdministrationService` (**Proposta**, US-01 del 16/11, da validare con il gruppo secondo il §6) è usato da `identity` per creare l'anagrafica di una OPT insieme al suo account. L'anagrafica completa passa come parametri e non come record API, perché `ApiContractsTests` vieta nei record componenti come `address` (QS-03); qui sono dati dell'organizzazione, non degli assistiti. La modifica dell'anagrafica resta interna a `organizations` (pagina `/admin/organizations/{id}/edit`), quindi non serve un record API con indirizzo e codice fiscale.
+
+La consultazione US-05 usa `OrganizationQueryService.findById` per i nomi delle OPT. Con US-01 l'implementazione legge l'anagrafica persistente (`OrganizationQueryServiceImpl`); le due OPT del seed sono create da `DemoOrganizationsInitializer` con gli stessi identificativi e nomi della precedente implementazione demo.
 
 ### 3.3 `catalog`
 
@@ -123,7 +126,7 @@ I dati di `identity`, `organizations` e `providers` sono precaricati e in sola l
 | Nomi di interfacce, metodi e tipi | **Proposta** del team, da validare |
 | Regole d'uso (§2) | **Fonte** (slide) per le regole 4 e 5, **Proposta** per il resto |
 | Chi usa cosa nell'MVP (§4) | **Proposta**, coerente con la uses view |
-| Implementazioni | Presenti per `identity`, `requests`, `providers` e `catalog` (`CatalogQueryServiceImpl`); `organizations` ha ancora solo il contratto |
+| Implementazioni | Presenti per tutti i moduli: `identity`, `requests`, `providers`, `catalog` (`CatalogQueryServiceImpl`) e `organizations` (US-01) |
 
 ## 6. Come si modifica un contratto
 
@@ -138,7 +141,8 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 ## 7. Punti aperti
 
 - `IdentityQueryService.currentUser()` non restituisce `null`. Senza utente autenticato lancia `AuthenticationCredentialsNotFoundException` di Spring Security (**Proposta**, US-02 del 14/11). Nella pratica non succede, perché ogni pagina richiede il login.
-- `OrganizationQueryService.exists` verifica solo l'esistenza. La module view parla di OPT "esistente e attiva": lo stato di attività non è ancora nel contratto.
+- `OrganizationQueryService.exists` verifica solo l'esistenza. La module view parla di OPT "esistente e attiva": lo stato di attività non è ancora nel contratto. Con US-01 la revoca riguarda solo l'account dell'OPT, non la sua anagrafica.
+- `OrganizationAdministrationService` introduce una dipendenza `identity → organizations.api`. Per non creare il ciclo inverso, `organizations` controlla il ruolo con `@PreAuthorize` di Spring Security e non tramite `identity.api`.
 - `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
 - Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
 

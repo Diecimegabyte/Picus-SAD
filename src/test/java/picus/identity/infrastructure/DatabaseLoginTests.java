@@ -4,7 +4,8 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestBuilders.formLogin;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.authenticated;
 import static org.springframework.security.test.web.servlet.response.SecurityMockMvcResultMatchers.unauthenticated;
-
+import java.util.UUID;
+import picus.identity.domain.Role;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -84,4 +85,28 @@ class DatabaseLoginTests {
         assertThat(alpha.getOrganizationId()).isEqualTo(DemoUsersInitializer.OPT_ALPHA_ID);
         assertThat(beta.getOrganizationId()).isEqualTo(DemoUsersInitializer.OPT_BETA_ID);
     }
+    @Test
+void deactivatedAccountCannotLogin() throws Exception {
+    String username = "revoked-" + UUID.randomUUID();
+
+    UserAccount account = new UserAccount(
+        username,
+        username + "@picus.example",
+        passwordEncoder.encode("test-password"),
+        Role.OPERATORE_BANCO,
+        null,
+        false
+    );
+
+    // Disattiviamo l'account prima di salvarlo.
+    account.revoke("amministratore-account", java.time.Instant.now());
+
+    userAccounts.save(account);
+
+    // L'account disattivato non deve poter effettuare il login.
+    mockMvc.perform(formLogin()
+            .user(username)
+            .password("test-password"))
+        .andExpect(unauthenticated());
+}
 }

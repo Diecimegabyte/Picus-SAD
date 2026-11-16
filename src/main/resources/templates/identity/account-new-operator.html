@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Nuovo account operatore — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Nuovo account operatore')}"></header>
+<main id="contenuto">
+<h1>Nuovo account di Operatore pagato dal Banco</h1>
+<p>Il sistema non invia le credenziali: comunica username e password iniziale all'operatore fuori dall'applicazione. Al primo accesso dovrà cambiare la password.</p>
+<form th:action="@{/admin/accounts/operator}" method="post" th:object="${form}">
+    <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+    <fieldset><legend>Operatore</legend>
+        <label for="type">Tipologia</label>
+        <select id="type" th:field="*{type}" required>
+            <option value="">Seleziona</option>
+            <option th:each="t : ${operatorTypes}" th:value="${t}" th:text="${t.name() == 'INTERNO'} ? 'Interno' : 'Esterno sul territorio'"></option>
+        </select>
+        <label for="fullName">Nome e cognome</label><input id="fullName" th:field="*{fullName}" required>
+        <label for="phone">Telefono</label><input id="phone" type="tel" th:field="*{phone}" required>
+    </fieldset>
+    <fieldset><legend>Accesso</legend>
+        <label for="username">Username (senza @)</label><input id="username" th:field="*{username}" autocomplete="off" required>
+        <label for="email">Email (anche contatto)</label><input id="email" type="email" th:field="*{email}" autocomplete="off" required>
+        <label for="initialPassword">Password iniziale (da 12 a 64 caratteri)</label><input id="initialPassword" type="password" th:field="*{initialPassword}" autocomplete="new-password" required>
+        <label for="confirmPassword">Ripeti la password iniziale</label><input id="confirmPassword" type="password" th:field="*{confirmPassword}" autocomplete="new-password" required>
+    </fieldset>
+    <button type="submit">Crea account</button>
+</form>
+<a th:href="@{/admin}">Torna agli account</a>
+</main>
+</body>
+</html>

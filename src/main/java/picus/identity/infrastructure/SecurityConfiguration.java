@@ -1,14 +1,20 @@
 package picus.identity.infrastructure;
 
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.security.config.Customizer;
+import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.access.AccessDeniedHandler;
+import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import picus.identity.domain.UserAccountRepository;
 
 /**
  * Configurazione di Spring Security della base tecnica. Approccio di autenticazione e autorizzazione
@@ -20,9 +26,14 @@ import org.springframework.security.web.access.intercept.AuthorizationFilter;
  * creati da {@link DemoUsersInitializer}, con la password della proprietà
  * {@code picus.security.demo-password}. Le aree operative sono protette per ruolo (US-03).
  * Chi deve ancora cambiare la password al primo accesso viene reindirizzato a {@code /account/password}.
+ *
+ * <p>I servizi della gestione account ripetono il controllo del ruolo con {@code @PreAuthorize} (US-01,
+ * QS-02). Ogni accesso negato viene registrato nel log con utente e indirizzo (QS-02).
  */
+@Slf4j
 @Configuration
 @EnableWebSecurity
+@EnableMethodSecurity
 public class SecurityConfiguration {
 
     /**
@@ -30,27 +41,45 @@ public class SecurityConfiguration {
      * reset della password sono pubbliche. Le aree operative seguono la matrice ruolo-funzione (ADR-005, US-03).
      */
     @Bean
-    SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
-        return http
+    SecurityFilterChain securityFilterChain(
+            HttpSecurity http,
+            ObjectProvider<UserAccountRepository> userAccounts) throws Exception {
+        http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
+                // Stile e font servono anche alla pagina di login.
+                .requestMatchers("/css/**", "/fonts/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
                 .requestMatchers("/operatore").hasRole("OPERATORE_PAGATO_DAL_BANCO")
-                // Nessun accesso alle richieste finché non esistono proposte indirizzate al candidato.
                 .requestMatchers("/operatore/**").denyAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")
                 .successHandler(new OptHomeAuthenticationSuccessHandler()).permitAll())
             .logout(Customizer.withDefaults())
-            .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class)
-            .build();
+            .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler()))
+            .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
+
+        userAccounts.ifAvailable(repository ->
+            http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
+
+        return http.build();
     }
 
     /** Hash delle password con BCrypt, con il formato delegante di Spring Security. */
     @Bean
     PasswordEncoder passwordEncoder() {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
+    }
+
+    /** Registra l'accesso negato (QS-02) e risponde con il 403 standard. */
+    private static AccessDeniedHandler loggingAccessDeniedHandler() {
+        AccessDeniedHandlerImpl delegate = new AccessDeniedHandlerImpl();
+        return (request, response, exception) -> {
+            String user = request.getUserPrincipal() == null ? "anonimo" : request.getUserPrincipal().getName();
+            log.warn("Accesso negato a {} {} per l'utente {}", request.getMethod(), request.getRequestURI(), user);
+            delegate.handle(request, response, exception);
+        };
     }
 }

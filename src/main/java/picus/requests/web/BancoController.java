@@ -1,5 +1,8 @@
 package picus.requests.web;
 
+import java.util.Comparator;
+import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -7,6 +10,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.providers.api.ProviderView;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 
@@ -29,7 +33,8 @@ public class BancoController {
     }
 
     @GetMapping("/requests/{id}")
-    String detail(@PathVariable UUID id, Model model) {
+    String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
+                  @RequestParam(required = false) String tipo, Model model) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         model.addAttribute("request", details.request());
         model.addAttribute("measureName", catalog.findById(details.request().measureId()).map(MeasureView::name)
@@ -37,9 +42,25 @@ public class BancoController {
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
-        model.addAttribute("providers", details.candidates());
+        model.addAttribute("providersTotal", details.candidates().size());
+        model.addAttribute("providers", filtra(details.candidates(), q, tipo));
+        model.addAttribute("q", q);
+        model.addAttribute("tipo", tipo);
         model.addAttribute("nextInQueue", requests.nextInQueueForBanco().orElse(null));
         return "requests/detail";
+    }
+
+    /** Filtra per nome o comune (senza distinzione di maiuscole) e per tipo; ordina per comune e nome. */
+    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo) {
+        String ricerca = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
+        return candidati.stream()
+            .filter(p -> ricerca.isEmpty()
+                || p.displayName().toLowerCase(Locale.ROOT).contains(ricerca)
+                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca))
+            .filter(p -> tipo == null || tipo.isBlank() || p.type().name().equals(tipo))
+            .sorted(Comparator.comparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER))
+            .toList();
     }
 
     @PostMapping("/requests/{id}/take-charge")

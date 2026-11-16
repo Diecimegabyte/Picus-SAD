@@ -1,0 +1,22 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Modifica anagrafica OPT — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Anagrafica OPT')}"></header>
+<main id="contenuto">
+<h1>Modifica anagrafica OPT</h1>
+<p th:if="${details.updatedBy != null}">Ultima modifica: <span th:text="${details.updatedBy}"></span>,
+    <span th:text="${@dates.format(details.updatedAt)}"></span></p>
+<form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}">
+    <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+    <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
+    <label for="municipality">Comune</label><input id="municipality" th:field="*{municipality}" required>
+    <label for="address">Indirizzo</label><input id="address" th:field="*{address}" required>
+    <label for="taxCode">Codice fiscale</label><input id="taxCode" th:field="*{taxCode}" required>
+    <label for="contactPerson">Referente</label><input id="contactPerson" th:field="*{contactPerson}" required>
+    <p><button type="submit">Salva</button></p>
+</form>
+<a th:href="@{/admin}">Torna agli account</a>
+</main>
+</body>
+</html>

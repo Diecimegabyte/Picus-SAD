@@ -51,18 +51,29 @@ public class PasswordService {
      * @throws IllegalArgumentException se la nuova password non è valida
      */
     void applyNewPassword(UserAccount account, String newPassword) {
-        int length = newPassword.codePointCount(0, newPassword.length());
-        if (length < MIN_LENGTH || length > MAX_LENGTH) {
-            throw new IllegalArgumentException("La nuova password deve avere da 12 a 64 caratteri");
-        }
-        // BCrypt usa solo i primi 72 byte: oltre, Spring Security rifiuta la password.
-        if (newPassword.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
-            throw new IllegalArgumentException("La nuova password è troppo lunga");
-        }
+        checkLength(newPassword);
         if (passwordEncoder.matches(newPassword, account.getPasswordHash())) {
             throw new IllegalArgumentException("La nuova password deve essere diversa da quella attuale");
         }
         account.changePassword(passwordEncoder.encode(newPassword));
         userAccounts.save(account);
+    }
+
+    /**
+     * Controlla la lunghezza secondo ADR-005. Usata anche per la password iniziale scelta
+     * dall'Amministratore Account (US-01).
+     *
+     * @param password password in chiaro
+     * @throws IllegalArgumentException se la password è troppo corta o troppo lunga
+     */
+    static void checkLength(String password) {
+        int length = password.codePointCount(0, password.length());
+        if (length < MIN_LENGTH || length > MAX_LENGTH) {
+            throw new IllegalArgumentException("La password deve avere da 12 a 64 caratteri");
+        }
+        // BCrypt usa solo i primi 72 byte: oltre, Spring Security rifiuta la password.
+        if (password.getBytes(StandardCharsets.UTF_8).length > MAX_BYTES) {
+            throw new IllegalArgumentException("La password è troppo lunga");
+        }
     }
 }

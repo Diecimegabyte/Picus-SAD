@@ -41,9 +41,12 @@ class DatabaseUserDetailsService implements UserDetailsService {
         if (account.isPasswordChangeRequired()) {
             authorities.add(new SimpleGrantedAuthority(PasswordChangeRequiredFilter.AUTHORITY));
         }
-        return User.withUsername(account.getUsername())
-            .password(account.getPasswordHash())
-            .authorities(authorities)
-            .build();
+        UserDetails delegate = User.withUsername(account.getUsername())
+    .password(account.getPasswordHash())
+    .authorities(authorities)
+    .disabled(!account.isActive())
+    .build();
+
+    return new DatabaseUserPrincipal(delegate);
     }
 }

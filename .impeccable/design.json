@@ -1,0 +1,137 @@
+{
+  "schemaVersion": 2,
+  "generatedAt": "2026-11-16T12:00:00Z",
+  "title": "Design System: PICUS",
+  "extensions": {
+    "colorMeta": {
+      "orange": { "role": "accent", "displayName": "Arancio Campitura", "canonical": "oklch(73.5% 0.161 58.8)", "tonalRamp": ["#150701", "#470F00", "#7B1B00", "#A04100", "#C66400", "#ED8821", "#FFB67A", "#FCEBDF"] },
+      "orange-ink": { "role": "accent", "displayName": "Arancio Testo", "canonical": "oklch(52.9% 0.139 50.5)", "tonalRamp": ["#140803", "#451200", "#772000", "#9C4300", "#C26627", "#E9894E", "#FEB68D", "#FBEBE2"] },
+      "olive": { "role": "primary", "displayName": "Oliva Banco", "canonical": "oklch(45.4% 0.095 124.4)", "tonalRamp": ["#090D05", "#1F2A02", "#374A00", "#566A28", "#768C4A", "#98B06C", "#BFD1A1", "#ECF0E6"] },
+      "olive-deep": { "role": "primary", "displayName": "Oliva Profondo", "canonical": "oklch(33.6% 0.073 124.2)", "tonalRamp": ["#0A0C06", "#20290D", "#3A4819", "#586839", "#798A59", "#9BAD7B", "#C2D0AA", "#EDF0E8"] },
+      "beige": { "role": "neutral", "displayName": "Beige Titolo", "canonical": "oklch(91.1% 0.016 86.4)", "tonalRamp": ["#0C0B0A", "#27251F", "#464239", "#656157", "#868278", "#A9A59A", "#CCC9C1", "#EFEEED"] },
+      "beige-soft": { "role": "neutral", "displayName": "Beige Morbido", "canonical": "oklch(96.2% 0.009 84.6)", "tonalRamp": ["#0B0B0A", "#262522", "#44423D", "#63615C", "#85827D", "#A7A59F", "#CBC9C5", "#EFEEED"] },
+      "ink": { "role": "neutral", "displayName": "Inchiostro", "canonical": "oklch(23.9% 0.000 89.9)", "tonalRamp": ["#0B0B0B", "#252525", "#424242", "#616161", "#828282", "#A5A5A5", "#C9C9C9", "#EEEEEE"] },
+      "muted": { "role": "neutral", "displayName": "Grigio Caldo", "canonical": "oklch(44.3% 0.015 86.9)", "tonalRamp": ["#0C0B0A", "#272520", "#454239", "#656158", "#868278", "#A9A59A", "#CCC9C1", "#EFEEED"] },
+      "line": { "role": "neutral", "displayName": "Filetto", "canonical": "oklch(85.6% 0.023 87.2)", "tonalRamp": ["#0C0B09", "#28251D", "#474134", "#676153", "#888273", "#ABA495", "#CEC9BD", "#EFEEEC"] },
+      "line-strong": { "role": "neutral", "displayName": "Filetto Forte", "canonical": "oklch(75.9% 0.030 86.7)", "tonalRamp": ["#0C0B08", "#29251A", "#494130", "#69604E", "#8A826E", "#ADA490", "#CFC9BA", "#F0EEEB"] },
+      "danger": { "role": "danger", "displayName": "Rosso Errore", "canonical": "oklch(47.3% 0.170 28.7)", "tonalRamp": ["#170604", "#4E0000", "#860000", "#AD2921", "#D55043", "#FD7565", "#FFAA9B", "#FFE9E5"] },
+      "danger-soft": { "role": "neutral", "displayName": "Rosso Errore Morbido", "canonical": "oklch(95.7% 0.015 22.4)", "tonalRamp": ["#0C0B0B", "#2A2323", "#4A3F3E", "#6A5E5D", "#8B7F7E", "#AEA1A1", "#D0C6C6", "#F0EEEE"] },
+      "ok-soft": { "role": "success", "displayName": "Verde Esito", "canonical": "oklch(95.4% 0.020 118.9)", "tonalRamp": ["#0B0B09", "#24261F", "#414438", "#606356", "#818477", "#A3A799", "#C8CBC0", "#EEEFEC"] },
+      "surface": { "role": "neutral", "displayName": "Bianco", "canonical": "oklch(100% 0.000 89.9)", "tonalRamp": ["#0B0B0B", "#252525", "#424242", "#616161", "#828282", "#A5A5A5", "#C9C9C9", "#EEEEEE"] }
+    },
+    "typographyMeta": {
+      "display": { "displayName": "Display", "purpose": "Titolo h1 di pagina, una volta per pagina, su fondo beige a tutta larghezza." },
+      "headline": { "displayName": "Headline", "purpose": "Titoli di sezione h2, oliva." },
+      "title": { "displayName": "Title", "purpose": "Titoli h3 e legend dei fieldset." },
+      "body": { "displayName": "Body", "purpose": "Testo corrente, paragrafi fino a 70ch. Titillium Web." },
+      "label": { "displayName": "Label", "purpose": "Fascia del percorso, badge, menu d'area in maiuscolo; le intestazioni di tabella usano Titillium Web 600 nella stessa scala." }
+    },
+    "shadows": [
+      { "name": "focus-ring", "value": "0 0 0 6px #F28C28", "purpose": "Anello esterno del focus da tastiera, insieme a outline: 3px solid #1F1F1F con outline-offset 2px. Non elevazione." },
+      { "name": "scroll-edge", "value": "radial-gradient(farthest-side at 0 50%, rgba(31, 31, 31, .22), transparent) left / .875rem 100% no-repeat scroll", "purpose": "Bordo di scorrimento su tabelle e riquadri scorrevoli. Indica contenuto oltre il bordo, non elevazione." }
+    ],
+    "motion": [
+      { "name": "state-transition", "value": "color .15s ease-out, background-color .15s ease-out, border-color .15s ease-out", "purpose": "Cambi di stato di link, bottoni e voci di menu. Solo con prefers-reduced-motion: no-preference." }
+    ],
+    "breakpoints": [
+      { "name": "phone-max", "value": "47.99rem", "purpose": "Soglia sotto cui si applicano le regole del telefono (max-width). Pari a 768px." },
+      { "name": "floor", "value": "375px", "purpose": "Larghezza minima di progetto: il layout deve funzionare senza scorrimento orizzontale della pagina." }
+    ]
+  },
+  "components": [
+    {
+      "name": "Primary Button",
+      "kind": "button",
+      "refersTo": "button-primary",
+      "description": "Azione principale della pagina, oliva pieno; primo bottone di ogni form.",
+      "html": "<button class=\"ds-btn-primary\" type=\"button\">Invia richiesta</button>",
+      "css": ".ds-btn-primary { display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; padding: .5rem 1.25rem; font: 700 1rem 'Poppins', 'Titillium Web', system-ui, sans-serif; color: #FFFFFF; background: #4B5F1C; border: 2px solid #4B5F1C; border-radius: 4px; cursor: pointer; transition: background-color .15s ease-out, border-color .15s ease-out; } .ds-btn-primary:hover { background: #2F3D0C; border-color: #2F3D0C; } .ds-btn-primary:focus-visible { outline: 3px solid #1F1F1F; outline-offset: 2px; box-shadow: 0 0 0 6px #F28C28; }"
+    },
+    {
+      "name": "Secondary Button",
+      "kind": "button",
+      "refersTo": "button-secondary",
+      "description": "Azione secondaria a contorno, per tabelle e pannelli.",
+      "html": "<button class=\"ds-btn-secondary\" type=\"button\">Dettagli</button>",
+      "css": ".ds-btn-secondary { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: .25rem .875rem; font: 700 .9375rem 'Poppins', 'Titillium Web', system-ui, sans-serif; color: #4B5F1C; background: #FFFFFF; border: 2px solid #4B5F1C; border-radius: 4px; cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out; } .ds-btn-secondary:hover { color: #FFFFFF; background: #2F3D0C; border-color: #2F3D0C; } .ds-btn-secondary:focus-visible { outline: 3px solid #1F1F1F; outline-offset: 2px; box-shadow: 0 0 0 6px #F28C28; }"
+    },
+    {
+      "name": "Danger Button",
+      "kind": "button",
+      "refersTo": "button-danger",
+      "description": "Azione che toglie qualcosa (disattiva, elimina, rifiuta): contorno rosso.",
+      "html": "<button class=\"ds-btn-danger\" type=\"button\">Disattiva</button>",
+      "css": ".ds-btn-danger { display: inline-flex; align-items: center; justify-content: center; min-height: 2.25rem; padding: .25rem .875rem; font: 700 .9375rem 'Poppins', 'Titillium Web', system-ui, sans-serif; color: #A6211A; background: #FFFFFF; border: 2px solid #A6211A; border-radius: 4px; cursor: pointer; transition: background-color .15s ease-out, color .15s ease-out; } .ds-btn-danger:hover { color: #FFFFFF; background: #A6211A; } .ds-btn-danger:focus-visible { outline: 3px solid #1F1F1F; outline-offset: 2px; box-shadow: 0 0 0 6px #F28C28; }"
+    },
+    {
+      "name": "Input Field",
+      "kind": "input",
+      "refersTo": "input-field",
+      "description": "Campo di testo di un form, con etichetta sopra.",
+      "html": "<label class=\"ds-label\">Note sul bisogno<input class=\"ds-input\" type=\"text\"></label>",
+      "css": ".ds-label { display: block; margin: 1.25rem 0 .375rem; font-weight: 600; color: #1F1F1F; } .ds-input { display: block; width: 100%; max-width: 36rem; min-height: 2.75rem; padding: .5rem .75rem; font: 400 1.0625rem 'Titillium Web', system-ui, sans-serif; color: #1F1F1F; background: #FFFFFF; border: 1px solid #8A8270; border-bottom: 2px solid #57534A; border-radius: 4px; } .ds-input:hover { border-color: #57534A; } .ds-input:focus-visible { outline: 3px solid #1F1F1F; outline-offset: 2px; box-shadow: 0 0 0 6px #F28C28; } .ds-input[aria-invalid='true'] { border-color: #A6211A; }"
+    },
+    {
+      "name": "Band",
+      "kind": "nav",
+      "refersTo": "band",
+      "description": "Fascia arancio a tutta larghezza con il percorso (breadcrumb) in inchiostro.",
+      "html": "<nav class=\"ds-band\" aria-label=\"Percorso\"><ol><li><a href=\"#\">Area Banco</a></li><li aria-current=\"page\">Richieste</li></ol></nav>",
+      "css": ".ds-band { background: #F28C28; } .ds-band ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0 auto; padding: 0 1rem; list-style: none; min-height: 2.75rem; } .ds-band li { font: 700 .8125rem 'Poppins', 'Titillium Web', system-ui, sans-serif; text-transform: uppercase; letter-spacing: .06em; color: #1F1F1F; } .ds-band li + li::before { content: '›'; margin: 0 .75rem; font-weight: 400; } .ds-band a { color: #1F1F1F; text-decoration: none; } .ds-band a:hover { text-decoration: underline; }"
+    },
+    {
+      "name": "Page Title",
+      "kind": "custom",
+      "refersTo": "page-title",
+      "description": "Titolo h1 di pagina, oliva su beige. Nel sito il fondo occupa tutta la larghezza della finestra.",
+      "html": "<h1 class=\"ds-page-title\">Catalogo misure</h1>",
+      "css": ".ds-page-title { margin: 0 0 2rem; padding: 2rem 1rem 1.75rem; background: #E6E1D6; font: 800 clamp(2rem, 1.2rem + 3vw, 3.25rem)/1.1 'Poppins', 'Titillium Web', system-ui, sans-serif; letter-spacing: -.025em; color: #4B5F1C; text-wrap: balance; }"
+    },
+    {
+      "name": "Error Message",
+      "kind": "custom",
+      "refersTo": "alert-error",
+      "description": "Riquadro di errore sopra un form o una pagina.",
+      "html": "<div class=\"ds-alert-error\" role=\"alert\">Il campo è obbligatorio.</div>",
+      "css": ".ds-alert-error { padding: .875rem 1.25rem; background: #FBEDEC; border: 1px solid #A6211A; border-radius: 4px; color: #A6211A; }"
+    }
+  ],
+  "narrative": {
+    "northStar": "Il Gestionale dell'Ente",
+    "overview": "PICUS è un gestionale istituzionale. Chi lo apre deve riconoscere subito l'ente, il prodotto, l'area e la pagina, nell'ordine in cui la testata li dispone. Il sistema è sobrio e leggibile, con la struttura di un sito della pubblica amministrazione e la cura dei componenti Bootstrap Italia. Il carattere visivo viene dal riferimento scelto dal committente: arancio pieno, verde oliva scuro, fondo beige nel titolo, titoli in un sans geometrico molto pesante. Il logo e le fotografie di quel sito non sono usati.\n\nLa densità è media e il contenuto sta in una colonna di circa 72rem. Il colore lavora per ruoli fissi: l'oliva è l'azione e il titolo, l'arancio è la campitura della fascia del percorso, il beige segna il titolo della pagina. Nessun accento decorativo. Non ci sono cruscotti a card, né pagine di campagna, né grigio di prodotto SaaS con un solo accento.",
+    "keyCharacteristics": [
+      "Testata a tre fasce (ente oliva scuro, prodotto bianco, fascia arancio) sopra il contenuto.",
+      "Titoli pesanti in Poppins, corpo in Titillium Web.",
+      "Azioni piene in oliva, azioni secondarie a contorno, azioni distruttive in rosso a contorno.",
+      "Tabelle a filetti, senza righe a zebra e senza card.",
+      "Focus a doppio anello, inchiostro e arancio, visibile su ogni elemento interattivo."
+    ],
+    "rules": [
+      { "name": "The Orange Is Not Text Rule", "body": "L'arancio pieno non porta mai testo bianco e non è mai testo su bianco. Il testo e gli indicatori arancio su bianco usano l'Arancio Testo (#A84E00). Il testo sopra la fascia arancio è inchiostro.", "section": "colors" },
+      { "name": "The Olive Action Rule", "body": "Il verde oliva è l'unico colore dell'azione. Un'azione piena è oliva; un'azione secondaria è bianca con contorno oliva; un'azione che toglie qualcosa è rossa con contorno rosso.", "section": "colors" },
+      { "name": "The One Display Rule", "body": "Il titolo grande a tutta larghezza compare una volta per pagina, come h1. Titoli di sezione e di tabella restano nella scala più piccola.", "section": "typography" },
+      { "name": "The Flat Surface Rule", "body": "Nessuna superficie ha ombra a riposo. Le superfici si distinguono per fondo e filetto.", "section": "elevation" }
+    ],
+    "dos": [
+      "Do usare l'oliva per titoli, link, bottoni pieni; il rosso solo per errori e per azioni che tolgono qualcosa.",
+      "Do mettere il testo sopra la fascia arancio in inchiostro (#1F1F1F).",
+      "Do usare l'Arancio Testo (#A84E00) per ogni testo o indicatore arancio su bianco.",
+      "Do mettere il bottone principale come primo elemento d'azione del contenuto, in oliva pieno.",
+      "Do usare il titolo h1 una sola volta per pagina, con il fondo beige a tutta larghezza.",
+      "Do usare i componenti di templates/fragments/layout.html (head e header) in ogni pagina.",
+      "Do mantenere ogni focus visibile con l'anello di focus a doppio colore.",
+      "Do lasciare tutti i testi visibili invariati quando si cambia lo stile: i test MVC verificano le stringhe."
+    ],
+    "donts": [
+      "Don't mettere testo bianco sopra l'arancio pieno (#F28C28): il contrasto è 2,4:1.",
+      "Don't usare l'arancio pieno come colore del testo su bianco.",
+      "Don't aggiungere <style> nei template né attributi style=\"...\": lo stile sta in static/css/picus.css.",
+      "Don't introdurre card, cruscotti a riquadri o pagine di campagna: il sistema è un gestionale.",
+      "Don't usare ombre di elevazione sulle superfici a riposo, né ombre a spostamento netto.",
+      "Don't usare caratteri-icona, icone a font o loghi del riferimento Banco Alimentare.",
+      "Don't usare un font di sistema come display: il titolo è sempre Poppins.",
+      "Don't aggiungere un'etichetta sopra il titolo (kicker, eyebrow) né cambiare il testo visibile per ragioni di stile.",
+      "Don't usare il rosso per azioni normali: il rosso è riservato a errori e rimozioni."
+    ]
+  }
+}

@@ -1,13 +1,14 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Offerta delle OPT — PICUS</title></head>
+<head th:replace="~{fragments/layout :: head('Offerta delle OPT — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Offerta delle OPT')}"></header>
+<main id="contenuto">
 <h1>Misure e capacità dichiarate dalle OPT</h1>
 <p>Le fasce settimanali indicano quando l’OPT dichiara di erogare una misura. Non indicano posti liberi o appuntamenti.</p>
 <p>Le dichiarazioni sono aggiornate dalle rispettive OPT. Questa pagina è di sola consultazione.</p>
 <p th:if="${#lists.isEmpty(offeredMeasures)}">Nessuna misura dichiarata dalle OPT.</p>
-<table th:unless="${#lists.isEmpty(offeredMeasures)}">
+<div class="table-scroll"><table th:unless="${#lists.isEmpty(offeredMeasures)}">
     <caption>Offerta dichiarata per organizzazione e misura</caption>
     <thead><tr><th scope="col">OPT</th><th scope="col">Misura</th><th scope="col">Fasce settimanali</th></tr></thead>
     <tbody><tr th:each="offered : ${offeredMeasures}">
@@ -16,7 +17,8 @@
         <td><ul><li th:each="slot : ${offered.slots()}"
             th:text="${slot}">Fascia</li></ul></td>
     </tr></tbody>
-</table>
+</table></div>
 <p><a th:href="@{/banco}">Area Banco</a> | <a th:href="@{/}">Home</a></p>
+</main>
 </body>
 </html>

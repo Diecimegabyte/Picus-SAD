@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Parti comuni di ogni pagina. Uso: th:replace="~{fragments/layout :: head('Titolo — PICUS')}" e "~{fragments/layout :: header('Voce del percorso')}". -->
+<head th:fragment="head(title)">
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title th:text="${title}">PICUS</title>
+    <link rel="preload" th:href="@{/fonts/titillium-web-latin-400-normal.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="preload" th:href="@{/fonts/poppins-latin-800-normal.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+</head>
+<body>
+<header th:fragment="header(trail)">
+    <a class="skip" href="#contenuto">Vai al contenuto</a>
+    <div class="ente">
+        <div class="wrap">
+            <span>Banco · Centro Operativo Regionale</span>
+            <div class="ente-actions" th:if="${shellArea != null}">
+                <a th:href="@{${shellArea.path}}" th:text="${shellArea.label}">Area</a>
+                <form th:action="@{/logout}" method="post"><button type="submit">Esci</button></form>
+            </div>
+        </div>
+    </div>
+    <div class="brand">
+        <div class="wrap">
+            <a class="wordmark" th:href="@{/}" aria-label="PICUS, pagina iniziale">PIC<span>US</span></a>
+            <span class="tagline">Programma Integrativo<br>Contro Urgenze Sociali</span>
+        </div>
+    </div>
+    <nav class="area-nav" th:if="${shellArea != null and !#lists.isEmpty(shellArea.links)}" th:aria-label="${'Menu ' + shellArea.label}">
+        <div class="wrap">
+            <a th:each="link : ${shellArea.links}" th:href="@{${link.path}}" th:text="${link.label}"
+               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}">Voce</a>
+        </div>
+    </nav>
+    <nav class="band" aria-label="Percorso">
+        <ol class="wrap">
+            <li th:if="${shellArea != null}"><a th:href="@{${shellArea.path}}" th:text="${shellArea.label}">Area</a></li>
+            <li th:unless="${shellArea != null}">PICUS</li>
+            <li aria-current="page" th:text="${trail}">Pagina</li>
+        </ol>
+    </nav>
+</header>
+</body>
+</html>
