@@ -47,3 +47,5 @@ Lo [spike S2-14](../architecture/11-spike-persistenza.md) descrive confronto, co
 La [prova nel browser del 15/11/2026](../reviews/S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, commit, passi eseguiti, immagini e attività ancora da validare con il gruppo.
 
 [US-05: dichiarazioni OPT e consultazione Banco](12-us-05-misure-capacita.md), con autorizzazioni, prova riproducibile e proposta di validazione OQ-07/OQ-21.
+
+[Strategia di test](14-strategia-di-test.md): livelli, strumenti, comandi e conteggi del 16/11/2026 (S2-12/#41).

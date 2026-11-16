@@ -6,6 +6,8 @@
 
 > **Revisione del 13 novembre 2026 (v0.3):** aggiunte alla base tecnica `spring-boot-starter-security` e `spring-security-test` (scope test), decisione del PO del 13/11, da validare con il gruppo.
 
+> **Revisione del 16 novembre 2026:** criteri, alternative dello stack e elenco completo delle dipendenze e dei plugin del `pom.xml` (con `spring-boot-starter-mail`, non presente nella lista di questa ADR) sono in [ADR-008](ADR-008-stack-tecnologico.md). Proposta, da validare con il gruppo.
+
 ## Contesto
 
 Gli operatori delle OPT usano il sistema soprattutto da smartphone (QS-05). Le slide indicano Spring MVC e Thymeleaf come baseline per il web e Spring Boot come framework (**Fonte**): un'interfaccia renderizzata sul server tiene semplice il primo artefatto distribuibile.
