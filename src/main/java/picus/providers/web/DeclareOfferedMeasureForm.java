@@ -79,4 +79,11 @@ public class DeclareOfferedMeasureForm {
             case SUNDAY -> "Domenica";
         };
     }
+
+    /** Traduce MATTINA/POMERIGGIO; ogni altro valore torna invariato. */
+    public static String formatTimeSlot(String timeSlot) {
+        if ("MATTINA".equalsIgnoreCase(timeSlot)) return "Mattina";
+        if ("POMERIGGIO".equalsIgnoreCase(timeSlot)) return "Pomeriggio";
+        return timeSlot;
+    }
 }

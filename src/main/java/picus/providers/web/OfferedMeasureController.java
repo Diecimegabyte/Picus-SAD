@@ -61,7 +61,7 @@ public class OfferedMeasureController {
         List<OfferedMeasureDisplay> offeredMeasures = rawMeasures.stream().map(om -> {
             List<SlotDisplay> slots = om.slots().stream().map(slot -> new SlotDisplay(
                 DeclareOfferedMeasureForm.formatDay(slot.dayOfWeek()),
-                "MATTINA".equalsIgnoreCase(slot.timeSlot()) ? "Mattina" : "Pomeriggio"
+                DeclareOfferedMeasureForm.formatTimeSlot(slot.timeSlot())
             )).toList();
             return new OfferedMeasureDisplay(om.measureId(), om.organizationId(), om.measureName(), slots);
         }).toList();
