@@ -58,7 +58,7 @@ public class PasswordResetService {
     @Transactional
     public void requestReset(String usernameOrEmail) {
         UserAccount account = userAccounts.findByUsernameOrEmail(usernameOrEmail).orElse(null);
-        if (account == null) {
+        if (account == null || !account.isActive()) {
             return;
         }
         byte[] bytes = new byte[32];
@@ -82,6 +82,7 @@ public class PasswordResetService {
             .filter(t -> t.isUsableAt(Instant.now()))
             .orElseThrow(() -> new IllegalArgumentException("Il link non è valido o è scaduto. Chiedine uno nuovo."));
         UserAccount account = userAccounts.findById(token.getUserAccountId())
+            .filter(UserAccount::isActive)
             .orElseThrow(() -> new IllegalArgumentException("Il link non è valido o è scaduto. Chiedine uno nuovo."));
         passwordService.applyNewPassword(account, newPassword);
         invalidateUnusedTokens(account.getId());
