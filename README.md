@@ -48,6 +48,7 @@ mvn verify
 mvn spring-boot:run
 ```
 
+Aprire `http://localhost:8080/login` ed entrare con username o email di un account demo, password `picus-demo`. Le email sono `<username>@picus.example`, per esempio `operatore-banco@picus.example` oppure `operatore-opt@picus.example`. L'elenco completo è in [Accesso all'applicazione](docs/sviluppo/01-ambiente-e-comandi.md#accesso-allapplicazione).
 
 ## Repository visibility and licensing
 

@@ -18,4 +18,5 @@ picus:
     from: noreply@picus.example
   security:
     # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
+    # Username ed email degli account: docs/sviluppo/01-ambiente-e-comandi.md, sezione "Accesso all'applicazione".
     demo-password: picus-demo
