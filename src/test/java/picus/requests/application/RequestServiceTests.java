@@ -13,6 +13,8 @@ import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.identity.api.*;
 import picus.requests.domain.*;
 import picus.providers.api.ProviderQueryService;
@@ -24,20 +26,25 @@ class RequestServiceTests {
     @Mock ServiceRequestRepository repository;
     @Mock IdentityQueryService identity;
     @Mock ProviderQueryService providers;
+    @Mock CatalogQueryService catalog;
     @Mock OutcomeNotificationRepository notifications;
+    static final UUID MEASURE_ID = UUID.randomUUID();
     RequestService service;
     UUID org = UUID.randomUUID(), userId = UUID.randomUUID(), id = UUID.randomUUID();
 
-    @BeforeEach void setup() { service = new RequestService(repository, identity, new DemoRequestReferences(), providers, notifications); }
+    @BeforeEach void setup() {
+        service = new RequestService(repository, identity, catalog, providers, notifications);
+        lenient().when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
+    }
     void as(UserRole role, UUID organization) { when(identity.currentUser()).thenReturn(new CurrentUser(userId,"utente",role,organization)); }
-    ServiceRequest request() { return new ServiceRequest(org,DemoRequestReferences.MEASURE_ID,RecipientType.NUCLEO,"Nota"); }
+    ServiceRequest request() { return new ServiceRequest(org,MEASURE_ID,RecipientType.NUCLEO,"Nota"); }
 
     @ParameterizedTest @EnumSource(value=UserRole.class, names="OPERATORE_OPT", mode=EnumSource.Mode.EXCLUDE)
     void nonOptCannotAccessOptUseCases(UserRole role) {
         as(role,null);
         assertThatThrownBy(() -> service.listForOpt()).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.findForOpt(id)).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(DemoRequestReferences.MEASURE_ID,RecipientType.SINGOLO,"Nota"))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(MEASURE_ID,RecipientType.SINGOLO,"Nota"))).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(repository, providers);
     }
 
@@ -84,7 +91,7 @@ class RequestServiceTests {
         as(UserRole.OPERATORE_BANCO,null);
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request()));
         assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
-        verify(providers).findProvidersOffering(DemoRequestReferences.MEASURE_ID);
+        verify(providers).findProvidersOffering(MEASURE_ID);
         verify(repository, never()).save(any());
     }
 
@@ -97,7 +104,7 @@ class RequestServiceTests {
         var view=api.findById(id).orElseThrow();
         assertThat(view.requestingOrganizationId()).isEqualTo(org);
         assertThat(view.state()).isEqualTo(picus.requests.api.RequestState.INVIATA);
-        assertThat(view.measureId()).isEqualTo(DemoRequestReferences.MEASURE_ID);
+        assertThat(view.measureId()).isEqualTo(MEASURE_ID);
         verify(repository,never()).findAllForBanco();
         verify(repository,never()).findByIdForBanco(any());
     }

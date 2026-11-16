@@ -5,6 +5,8 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 
@@ -14,6 +16,7 @@ import picus.requests.application.RequestService;
 @RequestMapping("/banco")
 public class BancoController {
     private final RequestService requests;
+    private final CatalogQueryService catalog;
 
     @GetMapping
     String dashboard() { return "requests/banco"; }
@@ -29,6 +32,8 @@ public class BancoController {
     String detail(@PathVariable UUID id, Model model) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         model.addAttribute("request", details.request());
+        model.addAttribute("measureName", catalog.findById(details.request().measureId()).map(MeasureView::name)
+            .orElse("Misura non presente nel catalogo"));
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
