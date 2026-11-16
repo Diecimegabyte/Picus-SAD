@@ -79,7 +79,7 @@ class OutcomeNotificationFlowTests {
         assertThat(notifications.findByOrganizationId(BETA)).isEmpty();
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk()).andExpect(model().attribute("unseenCount",1L))
-            .andExpect(content().string(containsString("Richiesta accettata")))
+            .andExpect(content().string(containsString("Accettata")))
             .andExpect(content().string(containsString(requestId.toString())))
             .andExpect(content().string(not(containsString("Nota riservata della pratica"))))
             .andExpect(content().string(not(containsString("Centro PICUS"))))
@@ -96,7 +96,7 @@ class OutcomeNotificationFlowTests {
         var notification=notifications.findByRequestIdAndOrganizationId(requestId,ALPHA).orElseThrow();
         assertThat(notification.getOutcome()).isEqualTo(RequestStatus.RIFIUTATA);
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Richiesta rifiutata")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Rifiutata")))
             .andExpect(content().string(containsString("Nessuna soluzione disponibile")));
         mvc.perform(post("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())
                 .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO").param("note","Nuovo bisogno"))

@@ -26,7 +26,7 @@
         <td>
             <span th:if="${account.opt}" th:text="${account.municipality} ?: '—'"></span>
             <span th:unless="${account.opt}">
-                <span th:text="${account.operatorType == null} ? '—' : (${account.operatorType.name() == 'INTERNO'} ? 'Interno' : 'Esterno')"></span>
+                <span th:text="${account.operatorType == null} ? '—' : ${account.operatorType.label}"></span>
                 <span th:if="${account.phone}" th:text="'· ' + ${account.phone}"></span>
             </span>
         </td>
