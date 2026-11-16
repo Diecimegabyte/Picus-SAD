@@ -18,7 +18,7 @@
 <h1>Dettaglio richiesta</h1>
 <dl>
     <dt>Pratica</dt><dd th:text="${request.id}"></dd>
-    <dt>Misura</dt><dd th:text="${@demoRequestReferences.label(request.measureId)}"></dd>
+    <dt>Misura</dt><dd th:text="${measureName}"></dd>
     <dt>Destinatario</dt><dd th:text="${request.recipientType}"></dd>
     <dt>Nota</dt><dd th:text="${request.note}"></dd>
     <dt>Stato</dt><dd th:text="${request.status}"></dd>

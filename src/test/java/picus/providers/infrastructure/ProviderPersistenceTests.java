@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import picus.catalog.api.CatalogQueryService;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.domain.*;
@@ -17,6 +18,7 @@ import picus.providers.domain.*;
 class ProviderPersistenceTests {
     @Autowired ProviderRepository providers;
     @Autowired ProviderQueryService api;
+    @Autowired CatalogQueryService catalog;
     @Autowired DemoProvidersInitializer initializer;
     @Autowired EntityManager entityManager;
 
@@ -34,17 +36,17 @@ class ProviderPersistenceTests {
     }
 
     @Test void normalStartupSeedsThreeKindsAndRepeatedInitializationDoesNotDuplicateThem() {
-        assertThat(api.findProvidersOffering(DemoProvidersInitializer.DEMO_MEASURE_ID)).hasSize(3)
+        assertThat(api.findProvidersOffering(catalog.activeMeasures().get(0).id())).hasSize(3)
             .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.values());
         initializer.run(null); initializer.run(null);
         entityManager.flush(); entityManager.clear();
-        assertThat(api.findProvidersOffering(DemoProvidersInitializer.DEMO_MEASURE_ID)).hasSize(3);
+        assertThat(api.findProvidersOffering(catalog.activeMeasures().get(0).id())).hasSize(3);
         assertThat(api.findById(DemoProvidersInitializer.CENTRO_ID).orElseThrow().displayName()).isEqualTo("Centro PICUS");
     }
 
     @Test void initializerDoesNotOverwriteAnExistingProvider() {
         providers.save(new Provider(DemoProvidersInitializer.CENTRO_ID, "Centro demo modificato", ProviderKind.CENTRO_PICUS,
-            "Comune modificato", Set.of(DemoProvidersInitializer.DEMO_MEASURE_ID)));
+            "Comune modificato", Set.of(catalog.activeMeasures().get(0).id())));
         entityManager.flush(); entityManager.clear();
         initializer.run(null);
         assertThat(api.findById(DemoProvidersInitializer.CENTRO_ID).orElseThrow().displayName()).isEqualTo("Centro demo modificato");

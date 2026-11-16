@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.catalog.api.CatalogQueryService;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -30,14 +31,14 @@ public class RequestService {
     private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
     private final ServiceRequestRepository requests;
     private final IdentityQueryService identity;
-    private final DemoRequestReferences references;
+    private final CatalogQueryService catalog;
     private final ProviderQueryService providers;
     private final OutcomeNotificationRepository notifications;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
         UUID organizationId = optOrganization();
-        if (!references.hasMeasure(command.measureId())) {
+        if (!catalog.activeMeasures().stream().anyMatch(measure -> measure.id().equals(command.measureId()))) {
             throw new IllegalArgumentException("Selezionare una misura disponibile.");
         }
         ServiceRequest request = requests.save(new ServiceRequest(organizationId,

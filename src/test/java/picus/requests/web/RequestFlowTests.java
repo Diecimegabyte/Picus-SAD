@@ -24,7 +24,7 @@ import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.UserRole;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:request-flow")
@@ -35,14 +35,15 @@ class RequestFlowTests {
     static final UUID ALPHA=UUID.fromString("11111111-1111-1111-1111-111111111111");
     static final UUID BETA=UUID.fromString("22222222-2222-2222-2222-222222222222");
     @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository repository;
     ServiceRequest alpha, beta;
 
     @BeforeEach void data() throws InterruptedException {
-        alpha=repository.save(new ServiceRequest(ALPHA,DemoRequestReferences.MEASURE_ID,RecipientType.SINGOLO,"Bisogno Alpha"));
+        alpha=repository.save(new ServiceRequest(ALPHA,catalog.activeMeasures().get(0).id(),RecipientType.SINGOLO,"Bisogno Alpha"));
         // createdAt uguali su Windows: l'ordine FIFO dipenderebbe dall'UUID casuale.
         Thread.sleep(5);
-        beta=repository.save(new ServiceRequest(BETA,DemoRequestReferences.MEASURE_ID,RecipientType.NUCLEO,"Contenuto riservato Beta"));
+        beta=repository.save(new ServiceRequest(BETA,catalog.activeMeasures().get(0).id(),RecipientType.NUCLEO,"Contenuto riservato Beta"));
     }
     static RequestPostProcessor as(UserRole role) {
         String username=switch(role) {
@@ -77,11 +78,18 @@ class RequestFlowTests {
             .andExpect(status().isOk());
     }
 
+    @Test void newRequestFormOffersTheCatalogMeasures() throws Exception {
+        mvc.perform(get("/opt/requests/new").with(opt())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("Accoglienza e ascolto")))
+            .andExpect(content().string(containsString("Sostegno psicologico")))
+            .andExpect(content().string(containsString("Tutela legale")));
+    }
+
     @Test void organizationFromFormCannotOverrideAuthenticatedOrganization() throws Exception {
         mvc.perform(get("/opt/requests/new").with(opt())).andExpect(status().isOk())
             .andExpect(content().string(containsString("Non inserire nomi")));
         mvc.perform(post("/opt/requests").with(opt()).with(csrf())
-            .param("measureId",DemoRequestReferences.MEASURE_ID.toString()).param("recipientType","NUCLEO")
+            .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","NUCLEO")
             .param("note","Nuova richiesta").param("organizationId",BETA.toString()))
             .andExpect(status().is3xxRedirection()).andExpect(redirectedUrlPattern("/opt/requests/*"));
         assertThat(repository.findByOrganizationId(ALPHA)).hasSize(2);
@@ -91,7 +99,7 @@ class RequestFlowTests {
     @Test void invalidFormAndFiscalCodeDoNotSaveAnything() throws Exception {
         for(String note:List.of("", "CF RSSMRA85T10A562S", "x".repeat(1001))) {
             mvc.perform(post("/opt/requests").with(opt()).with(csrf())
-                .param("measureId",DemoRequestReferences.MEASURE_ID.toString()).param("recipientType","SINGOLO").param("note",note))
+                .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO").param("note",note))
                 .andExpect(status().isOk()).andExpect(view().name("requests/new")).andExpect(model().hasErrors());
         }
         mvc.perform(post("/opt/requests").with(opt()).with(csrf()).param("note","Nota"))
@@ -177,7 +185,7 @@ class RequestFlowTests {
     @ParameterizedTest(name="{0} invia una richiesta") @MethodSource("roles")
     void onlyOptCanSubmit(UserRole role) throws Exception {
         mvc.perform(post("/opt/requests").with(as(role)).with(csrf())
-            .param("measureId",DemoRequestReferences.MEASURE_ID.toString())
+            .param("measureId",catalog.activeMeasures().get(0).id().toString())
             .param("recipientType","SINGOLO").param("note","Sostegno richiesto"))
             .andExpect(role==UserRole.OPERATORE_OPT?status().is3xxRedirection():status().isForbidden());
         assertThat(repository.findByOrganizationId(ALPHA)).hasSize(role==UserRole.OPERATORE_OPT?2:1);

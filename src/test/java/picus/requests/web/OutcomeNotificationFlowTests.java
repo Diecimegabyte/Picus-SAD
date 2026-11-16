@@ -25,7 +25,7 @@ import picus.identity.api.UserRole;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
-import picus.requests.application.DemoRequestReferences;
+import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 @SpringBootTest(properties="spring.datasource.url=jdbc:h2:mem:outcome-flow")
@@ -37,6 +37,7 @@ class OutcomeNotificationFlowTests {
     static final UUID A=UUID.fromString("44444444-4444-4444-4444-444444444444");
     static final UUID B=UUID.fromString("55555555-5555-5555-5555-555555555555");
     @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
     @Autowired OutcomeNotificationRepository notifications;
     @Autowired EntityManager em;
@@ -46,7 +47,7 @@ class OutcomeNotificationFlowTests {
     UUID requestId;
 
     @BeforeEach void request() {
-        requestId=requests.save(new ServiceRequest(ALPHA,DemoRequestReferences.MEASURE_ID,RecipientType.SINGOLO,"Nota riservata della pratica")).getId();
+        requestId=requests.save(new ServiceRequest(ALPHA,catalog.activeMeasures().get(0).id(),RecipientType.SINGOLO,"Nota riservata della pratica")).getId();
         reload();
     }
     void reload() { em.flush(); em.clear(); }
@@ -98,7 +99,7 @@ class OutcomeNotificationFlowTests {
             .andExpect(status().isOk()).andExpect(content().string(containsString("Richiesta rifiutata")))
             .andExpect(content().string(containsString("Nessuna soluzione disponibile")));
         mvc.perform(post("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())
-                .param("measureId",DemoRequestReferences.MEASURE_ID.toString()).param("recipientType","SINGOLO").param("note","Nuovo bisogno"))
+                .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO").param("note","Nuovo bisogno"))
             .andExpect(status().isFound());
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
     }
