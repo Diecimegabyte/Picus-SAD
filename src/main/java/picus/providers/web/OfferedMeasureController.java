@@ -109,6 +109,7 @@ public class OfferedMeasureController {
         }
         DeclareOfferedMeasureForm form = new DeclareOfferedMeasureForm(om.measureId(), slots);
 
+        addLockedMeasure(model, om);
         model.addAttribute("form", form);
         model.addAttribute("activeMeasures", catalogQueryService.activeMeasures());
         model.addAttribute("days", getDaysList());
@@ -129,6 +130,7 @@ public class OfferedMeasureController {
             BindingResult result,
             Model model) {
         if (result.hasErrors()) {
+            addLockedMeasure(model, form.getMeasureId());
             model.addAttribute("activeMeasures", catalogQueryService.activeMeasures());
             model.addAttribute("days", getDaysList());
             return "providers/offered-measures-detail";
@@ -139,11 +141,24 @@ public class OfferedMeasureController {
             );
         } catch (IllegalArgumentException e) {
             result.reject("declaration", e.getMessage());
+            addLockedMeasure(model, form.getMeasureId());
             model.addAttribute("activeMeasures", catalogQueryService.activeMeasures());
             model.addAttribute("days", getDaysList());
             return "providers/offered-measures-detail";
         }
         return "redirect:/opt/measures";
+    }
+
+    /** Una misura già dichiarata non si cambia nel form di modifica: si mostra il nome, senza selezione. */
+    private void addLockedMeasure(Model model, UUID measureId) {
+        if (measureId != null) {
+            offeredMeasureService.findMine(measureId).ifPresent(om -> addLockedMeasure(model, om));
+        }
+    }
+
+    private static void addLockedMeasure(Model model, OfferedMeasureView om) {
+        model.addAttribute("editing", true);
+        model.addAttribute("measureName", om.measureName());
     }
 
     @ExceptionHandler(OfferedMeasureNotFoundException.class)

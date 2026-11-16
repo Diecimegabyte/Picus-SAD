@@ -11,7 +11,11 @@
     <ul class="error" th:if="${#fields.hasGlobalErrors()}">
         <li th:each="error : ${#fields.globalErrors()}" th:text="${error}">Errore</li>
     </ul>
-    <p>
+    <p th:if="${editing}">
+        <strong>Misura di sostegno:</strong> <span th:text="${measureName}">Misura</span>
+        <input type="hidden" th:field="*{measureId}">
+    </p>
+    <p th:unless="${editing}">
         <label for="measureId">Misura di sostegno</label><br>
         <select id="measureId" th:field="*{measureId}">
             <option value="">-- Seleziona misura --</option>

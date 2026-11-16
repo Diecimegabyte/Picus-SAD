@@ -2,6 +2,7 @@ package picus.providers.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -100,6 +101,21 @@ class OfferedMeasureControllerTests {
             .andExpect(view().name("providers/offered-measures-detail"))
             .andExpect(content().string(containsString("value=\"FRIDAY_POMERIGGIO\"")))
             .andExpect(content().string(containsString("checked=\"checked\"")));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void editFormLocksMeasureAndShowsItsNameEvenIfInactive() throws Exception {
+        UUID measureId = UUID.randomUUID();
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
+            new OfferedMeasureView(UUID.randomUUID(), UUID.randomUUID(), measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.MONDAY, "MATTINA")))
+        ));
+
+        mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Accoglienza")))
+            .andExpect(content().string(containsString("name=\"measureId\"")))
+            .andExpect(content().string(not(containsString("<select id=\"measureId\""))));
     }
 
     @Test
