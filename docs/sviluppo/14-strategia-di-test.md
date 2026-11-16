@@ -88,7 +88,7 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 
 **Strumenti.** Failsafe (`maven-failsafe-plugin`) con i test `*IT`, attivati solo dal profilo Maven `persistence-spike`. Il driver PostgreSQL è in scope `test` solo in quel profilo.
 
-**Cosa verificano.** Lo schema generato contiene ogni entità e collezione attuale; i dati committati si leggono da un'altra sessione; un grafo con rollback non lascia tracce; un conflitto ottimistico non sovrascrive la proposta vincente; la coda FIFO e i lock si comportano allo stesso modo su H2 e su PostgreSQL. Sono le prove dello spike S2-14 (#43), descritte in [11-spike-persistenza](../architecture/11-spike-persistenza.md).
+**Cosa verificano.** Lo schema generato contiene le otto tabelle della baseline controllate da `AbstractPersistenceSpike` (`user_accounts`, `password_reset_tokens`, `providers`, `provider_measures`, `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen`); le tabelle aggiunte dopo lo spike (per esempio `catalog_measures`, `organizations`, `operator_profiles`, `offered_measures`) non sono verificate esplicitamente, e la loro aggiunta al controllo è un follow-up; i dati committati si leggono da un'altra sessione; un grafo con rollback non lascia tracce; un conflitto ottimistico non sovrascrive la proposta vincente; la coda FIFO e i lock si comportano allo stesso modo su H2 e su PostgreSQL. Sono le prove dello spike S2-14 (#43), descritte in [11-spike-persistenza](../architecture/11-spike-persistenza.md).
 
 **Classi.**
 
