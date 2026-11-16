@@ -2,15 +2,23 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Nuova richiesta — PICUS')}"></head><body>
 <header th:replace="~{fragments/layout :: header('Nuova richiesta')}"></header>
 <main id="contenuto">
+<style>
+.privacy-alert { border-left: 4px solid var(--danger); background: var(--danger-soft); padding: .875rem 1.25rem; border-radius: var(--radius); }
+.field-hint { color: var(--muted); font-size: .875rem; margin: .25rem 0 0; }
+</style>
 <h1>Nuova richiesta</h1>
 <p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
-<p>Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</p>
+<div class="privacy-alert" role="note"><strong>Privacy:</strong> Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</div>
 <form th:action="@{/opt/requests}" method="post" th:object="${form}">
-<ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
-<label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.name}"></option></select>
-<label for="recipientType">Destinatario</label><select id="recipientType" th:field="*{recipientType}" required><option value="">Seleziona</option><option value="SINGOLO">Singolo</option><option value="NUCLEO">Nucleo familiare</option></select>
-<label for="note">Nota sintetica sul bisogno</label><textarea id="note" th:field="*{note}" maxlength="1000" required></textarea>
+<ul class="error" th:if="${#fields.hasGlobalErrors()}"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
+<label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required th:aria-invalid="${#fields.hasErrors('measureId')}" th:aria-describedby="${#fields.hasErrors('measureId') ? 'measureId-error' : null}"><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.name}"></option></select>
+<p class="error" id="measureId-error" th:if="${#fields.hasErrors('measureId')}" th:errors="*{measureId}"></p>
+<label for="recipientType">Destinatario</label><select id="recipientType" th:field="*{recipientType}" required th:aria-invalid="${#fields.hasErrors('recipientType')}" th:aria-describedby="${#fields.hasErrors('recipientType') ? 'recipientType-error' : null}"><option value="">Seleziona</option><option value="SINGOLO">Singolo</option><option value="NUCLEO">Nucleo familiare</option></select>
+<p class="error" id="recipientType-error" th:if="${#fields.hasErrors('recipientType')}" th:errors="*{recipientType}"></p>
+<label for="note">Nota sintetica sul bisogno</label><textarea id="note" th:field="*{note}" maxlength="1000" required th:aria-invalid="${#fields.hasErrors('note')}" th:aria-describedby="${#fields.hasErrors('note') ? 'note-hint note-error' : 'note-hint'}"></textarea>
+<p id="note-hint" class="field-hint">Descrivi il bisogno, non la persona.</p>
+<p class="error" id="note-error" th:if="${#fields.hasErrors('note')}" th:errors="*{note}"></p>
 <button type="submit">Invia al Banco</button></form><a th:href="@{/opt/requests}">Le mie richieste</a>
 </main>
 </body></html>

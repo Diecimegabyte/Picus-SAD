@@ -13,6 +13,7 @@ import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 import picus.requests.application.OutcomeNotificationService;
 import picus.requests.application.SubmitRequestCommand;
+import picus.requests.domain.RequestNote;
 
 /** Pagine dell'OPT richiedente; l'organizzazione è ricavata dal caso d'uso. */
 @Controller
@@ -45,6 +46,13 @@ public class OptController {
 
     @PostMapping("/requests")
     String submit(@Valid @ModelAttribute("form") SubmitRequestForm form, BindingResult errors, Model model) {
+        if (!errors.hasErrors()) {
+            try {
+                new RequestNote(form.note()); // stessa regola del dominio, ma l'errore va sotto il campo nota
+            } catch (IllegalArgumentException e) {
+                errors.rejectValue("note", "request.invalid", e.getMessage());
+            }
+        }
         if (!errors.hasErrors()) {
             try {
                 UUID id = requests.submitRequest(new SubmitRequestCommand(form.measureId(), form.recipientType(), form.note()));

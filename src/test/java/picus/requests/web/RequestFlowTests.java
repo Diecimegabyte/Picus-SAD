@@ -110,6 +110,24 @@ class RequestFlowTests {
         assertThat(repository.findByOrganizationId(ALPHA)).hasSize(1);
     }
 
+    @Test void newRequestFormShowsPrivacyNoticeAndNoteHint() throws Exception {
+        mvc.perform(get("/opt/requests/new").with(opt())).andExpect(status().isOk())
+            .andExpect(content().string(containsString("role=\"note\"")))
+            .andExpect(content().string(containsString("Non inserire nomi")))
+            .andExpect(content().string(containsString("id=\"note-hint\"")))
+            .andExpect(content().string(containsString("Descrivi il bisogno, non la persona")));
+    }
+
+    @Test void fiscalCodeInNoteShowsErrorUnderNoteField() throws Exception {
+        mvc.perform(post("/opt/requests").with(opt()).with(csrf())
+            .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO")
+            .param("note","CF RSSMRA85T10A562S"))
+            .andExpect(status().isOk()).andExpect(view().name("requests/new"))
+            .andExpect(model().attributeHasFieldErrors("form","note"))
+            .andExpect(content().string(containsString("id=\"note-error\"")))
+            .andExpect(content().string(containsString("contenere codici fiscali")));
+    }
+
     @Test void csrfAndAuthenticationAreRequired() throws Exception {
         mvc.perform(post("/opt/requests").with(opt())).andExpect(status().isForbidden());
         mvc.perform(get("/opt/requests")).andExpect(status().is3xxRedirection());
