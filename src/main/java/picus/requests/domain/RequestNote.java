@@ -22,12 +22,12 @@ public class RequestNote {
     public RequestNote(String value) {
         value = value == null ? null : value.trim();
         if (value == null || value.isBlank() || value.length() > MAX_LENGTH) {
-            throw new IllegalArgumentException("Inserire una nota da 1 a 1000 caratteri, senza dati personali.");
+            throw new InvalidNoteException("Inserire una nota da 1 a 1000 caratteri, senza dati personali.");
         }
         var matcher = FISCAL_CODE.matcher(value.toUpperCase(Locale.ROOT));
         while (matcher.find()) {
             if (validChecksum(matcher.group())) {
-                throw new IllegalArgumentException("La nota non può contenere codici fiscali.");
+                throw new InvalidNoteException("La nota non può contenere codici fiscali.");
             }
         }
         this.value = value;

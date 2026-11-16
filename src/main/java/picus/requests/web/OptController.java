@@ -13,6 +13,7 @@ import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 import picus.requests.application.OutcomeNotificationService;
 import picus.requests.application.SubmitRequestCommand;
+import picus.requests.domain.InvalidNoteException;
 
 /** Pagine dell'OPT richiedente; l'organizzazione è ricavata dal caso d'uso. */
 @Controller
@@ -49,6 +50,8 @@ public class OptController {
             try {
                 UUID id = requests.submitRequest(new SubmitRequestCommand(form.measureId(), form.recipientType(), form.note()));
                 return "redirect:/opt/requests/" + id;
+            } catch (InvalidNoteException e) {
+                errors.rejectValue("note", "request.invalid", e.getMessage());
             } catch (IllegalArgumentException e) {
                 errors.reject("request.invalid", e.getMessage());
             }
