@@ -55,6 +55,17 @@ class JpaMeasureRepositoryTests {
     }
 
     @Test
+    void maximumLengthNameThatGrowsWhenLowercasedIsSaved() {
+        String name = "A".repeat(149) + "İ"; // 150 caratteri, 151 in minuscolo (review #91)
+        assertThat(name.toLowerCase(java.util.Locale.ROOT)).hasSize(151);
+
+        Measure saved = measureRepository.save(new Measure(name, "Desc", true));
+        entityManager.flush();
+
+        assertThat(measureRepository.findById(saved.getId())).get().extracting(Measure::getName).isEqualTo(name);
+    }
+
+    @Test
     void inactiveMeasuresAreNotReturnedByFindAllActive() {
         Measure inactive = new Measure("Misura Disattivata", "Desc", false);
         measureRepository.save(inactive);

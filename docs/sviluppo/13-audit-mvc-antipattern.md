@@ -183,7 +183,7 @@ Un secondo giro di audit ha trovato altri finding. Tutti sono corretti, con un c
 
 **Gravità:** media (catalogo con duplicati).
 
-**Fix:** commit `f82a7de`. Nuova colonna `normalizedName` (minuscolo, senza spazi ai bordi) con vincolo `unique`, popolata dal costruttore. Il nome mostrato non cambia. Lo schema è `ddl-auto` create-drop (ADR-004): nessuna migrazione, e il seed non ha duplicati senza distinzione di maiuscole. Test: `JpaMeasureRepositoryTests.namesDifferingOnlyByCaseAreRejectedByTheDatabase`.
+**Fix:** commit `f82a7de`. Nuova colonna `normalizedName` (minuscolo, senza spazi ai bordi) con vincolo `unique`, popolata dal costruttore. Il nome mostrato non cambia. Lo schema è `ddl-auto` create-drop (ADR-004): nessuna migrazione, e il seed non ha duplicati senza distinzione di maiuscole. Test: `JpaMeasureRepositoryTests.namesDifferingOnlyByCaseAreRejectedByTheDatabase`. Correzione dalla review della PR #91: con un nome di 150 caratteri che si allunga in minuscolo (149 «A» più «İ» diventano 151) il salvataggio falliva per lunghezza della colonna; `normalizedName` è ora lunga 300, perché in `Locale.ROOT` un carattere diventa al massimo due. Test: `maximumLengthNameThatGrowsWhenLowercasedIsSaved`.
 
 ## Verificato corretto
 

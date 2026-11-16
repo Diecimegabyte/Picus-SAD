@@ -34,8 +34,12 @@ public class Measure {
     @Column(nullable = false, length = 150)
     private String name;
 
-    /** Nome in minuscolo: chiave di unicità senza distinzione di maiuscole. Il nome mostrato non cambia. */
-    @Column(nullable = false, unique = true, length = 150)
+    /**
+     * Nome in minuscolo: chiave di unicità senza distinzione di maiuscole. Il nome mostrato non cambia.
+     * Lunga il doppio del nome perché {@code toLowerCase} può allungare il testo (per esempio «İ» diventa
+     * «i» più un accento combinante): in {@code Locale.ROOT} un carattere produce al massimo due caratteri.
+     */
+    @Column(nullable = false, unique = true, length = 300)
     private String normalizedName;
 
     @Column(length = 1000)
