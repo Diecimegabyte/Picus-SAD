@@ -1,0 +1,27 @@
+package picus.organizations.application;
+
+import java.time.Instant;
+import java.util.UUID;
+
+/**
+ * Anagrafica di una OPT mostrata all'Amministratore Account (US-01). Resta interna al modulo.
+ *
+ * @param id identificativo dell'OPT
+ * @param name ragione sociale
+ * @param municipality comune
+ * @param address indirizzo
+ * @param taxCode codice fiscale
+ * @param contactPerson referente
+ * @param updatedBy username dell'ultimo che l'ha modificata, {@code null} se mai modificata
+ * @param updatedAt data dell'ultima modifica, {@code null} se mai modificata
+ */
+public record OptDetails(
+        UUID id,
+        String name,
+        String municipality,
+        String address,
+        String taxCode,
+        String contactPerson,
+        String updatedBy,
+        Instant updatedAt) {
+}
