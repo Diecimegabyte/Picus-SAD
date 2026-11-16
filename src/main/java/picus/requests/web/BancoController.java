@@ -76,14 +76,22 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/provider-refusal")
-    String refusal(@PathVariable UUID id, @RequestParam UUID proposalId) {
-        requests.recordProviderRefusal(id, proposalId);
+    String refusal(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
+        try {
+            requests.recordProviderRefusal(id, proposalId);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 
     @PostMapping("/requests/{id}/accept")
-    String accept(@PathVariable UUID id, @RequestParam UUID proposalId) {
-        requests.recordAcceptance(id, proposalId);
+    String accept(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
+        try {
+            requests.recordAcceptance(id, proposalId);
+        } catch (IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
         return redirect(id);
     }
 

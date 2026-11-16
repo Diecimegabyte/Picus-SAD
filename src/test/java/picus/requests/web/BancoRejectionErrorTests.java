@@ -46,6 +46,24 @@ class BancoRejectionErrorTests {
 
     @Test
     @WithMockUser(roles = "OPERATORE_BANCO")
+    void acceptAndRefusalWithDomainErrorReturnToDetailWithMessage() throws Exception {
+        UUID id = UUID.randomUUID();
+        UUID proposalId = UUID.randomUUID();
+        doThrow(new IllegalArgumentException("Proposta non in attesa.")).when(requests).recordAcceptance(eq(id), any());
+        doThrow(new IllegalArgumentException("Proposta non in attesa.")).when(requests).recordProviderRefusal(eq(id), any());
+
+        mockMvc.perform(post("/banco/requests/" + id + "/accept").with(csrf()).param("proposalId", proposalId.toString()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/banco/requests/" + id))
+            .andExpect(flash().attribute("error", "Proposta non in attesa."));
+        mockMvc.perform(post("/banco/requests/" + id + "/provider-refusal").with(csrf()).param("proposalId", proposalId.toString()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/banco/requests/" + id))
+            .andExpect(flash().attribute("error", "Proposta non in attesa."));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_BANCO")
     void proposeWithDomainErrorReturnsToDetailWithMessage() throws Exception {
         UUID id = UUID.randomUUID();
         UUID providerId = UUID.randomUUID();
