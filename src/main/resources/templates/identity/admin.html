@@ -1,20 +1,21 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Area Amministratore Account — PICUS</title>
-<style>body{font-family:system-ui,sans-serif;max-width:70rem;margin:2rem auto;padding:0 1rem}table{border-collapse:collapse;width:100%}th,td{border-bottom:1px solid #ccc;padding:.4rem;text-align:left;vertical-align:top}.wrap{overflow-x:auto}.revoked{color:#777}.error{color:#a00}form.inline{display:inline}button{font:inherit}</style></head>
+<head th:replace="~{fragments/layout :: head('Area Amministratore Account — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Account')}"></header>
+<main id="contenuto">
 <h1>Area Amministratore Account</h1>
 <p>Le credenziali non vengono inviate dal sistema: comunica username e password iniziale all'utente fuori dall'applicazione. Al primo accesso l'utente deve cambiare la password.</p>
 
-<p th:if="${created}">Account <strong th:text="${created}"></strong> creato.</p>
-<p th:if="${updated}">Account <strong th:text="${updated}"></strong> modificato.</p>
-<p th:if="${revoked}">Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</p>
-<p th:if="${param.optUpdated}">Anagrafica dell'OPT modificata.</p>
-<p class="error" th:if="${error}" th:text="${error}"></p>
+<p role="status" th:if="${created}">Account <strong th:text="${created}"></strong> creato.</p>
+<p role="status" th:if="${updated}">Account <strong th:text="${updated}"></strong> modificato.</p>
+<p role="status" th:if="${revoked}">Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</p>
+<p role="status" th:if="${param.optUpdated}">Anagrafica dell'OPT modificata.</p>
+<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
 
 <p><a th:href="@{/admin/accounts/new-opt}">Nuovo account OPT</a> · <a th:href="@{/admin/accounts/new-operator}">Nuovo account operatore</a></p>
 
-<div class="wrap">
+<div class="table-scroll">
 <table>
     <thead><tr><th>Username</th><th>Tipo</th><th>Nome</th><th>Dettagli</th><th>Email</th><th>Stato</th><th>Azioni</th></tr></thead>
     <tbody>
@@ -33,14 +34,14 @@
         <td>
             <span th:if="${account.active}">Attivo</span>
             <span th:unless="${account.active}" th:text="'Revocato da ' + ${account.revokedBy} + ' il ' + ${@dates.format(account.revokedAt)}"></span>
-            <br th:if="${account.createdBy}"><small th:if="${account.createdBy}" th:text="'Creato da ' + ${account.createdBy} + ' il ' + ${@dates.format(account.createdAt)}"></small>
-            <br th:if="${account.updatedBy}"><small th:if="${account.updatedBy}" th:text="'Modificato da ' + ${account.updatedBy} + ' il ' + ${@dates.format(account.updatedAt)}"></small>
+            <small th:if="${account.createdBy}" th:text="'Creato da ' + ${account.createdBy} + ' il ' + ${@dates.format(account.createdAt)}"></small>
+            <small th:if="${account.updatedBy}" th:text="'Modificato da ' + ${account.updatedBy} + ' il ' + ${@dates.format(account.updatedAt)}"></small>
         </td>
         <td>
             <th:block th:if="${account.active}">
                 <a th:href="@{/admin/accounts/{id}/edit(id=${account.id})}">Modifica</a>
                 <a th:if="${account.opt and account.organizationName != null}" th:href="@{/admin/organizations/{id}/edit(id=${account.organizationId})}">Anagrafica OPT</a>
-                <form class="inline" th:action="@{/admin/accounts/{id}/revoke(id=${account.id})}" method="post"
+                <form th:action="@{/admin/accounts/{id}/revoke(id=${account.id})}" method="post"
                       onsubmit="return confirm('Revocare l\'account? L\'utente non potrà più accedere e l\'operazione non si può annullare.');">
                     <button type="submit">Revoca</button>
                 </form>
@@ -53,6 +54,6 @@
 </div>
 
 <p><a th:href="@{/}">Home</a></p>
-<form th:action="@{/logout}" method="post"><button type="submit">Esci</button></form>
+</main>
 </body>
 </html>

@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modifica account — PICUS</title>
-<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,select,button{font:inherit;max-width:100%}.error{color:#a00}</style></head>
+<head th:replace="~{fragments/layout :: head('Modifica account — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Modifica account')}"></header>
+<main id="contenuto">
 <h1>Modifica account <span th:text="${account.username}"></span></h1>
 <p th:text="${account.opt} ? 'Account OPT' : 'Account di Operatore pagato dal Banco'"></p>
 <p th:if="${account.opt and account.organizationName != null}">
@@ -24,5 +25,6 @@
     <p><button type="submit">Salva</button></p>
 </form>
 <a th:href="@{/admin}">Torna agli account</a>
+</main>
 </body>
 </html>

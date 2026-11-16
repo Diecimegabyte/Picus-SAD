@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Nuovo account operatore — PICUS</title>
-<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,select,button{font:inherit;max-width:100%}.error{color:#a00}fieldset{margin:1rem 0}</style></head>
+<head th:replace="~{fragments/layout :: head('Nuovo account operatore — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Nuovo account operatore')}"></header>
+<main id="contenuto">
 <h1>Nuovo account di Operatore pagato dal Banco</h1>
 <p>Il sistema non invia le credenziali: comunica username e password iniziale all'operatore fuori dall'applicazione. Al primo accesso dovrà cambiare la password.</p>
 <form th:action="@{/admin/accounts/operator}" method="post" th:object="${form}">
@@ -25,5 +26,6 @@
     <button type="submit">Crea account</button>
 </form>
 <a th:href="@{/admin}">Torna agli account</a>
+</main>
 </body>
 </html>

@@ -46,7 +46,10 @@ public class ShellModelAdvice {
             new Link("/banco/offered-measures", "Offerta delle OPT"),
             new Link("/banco/catalog", "Catalogo misure")), null),
         "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "Area operatore", List.of(), null),
-        "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Area account", List.of(), null));
+        "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Area account", List.of(
+            new Link("/admin", "Account"),
+            new Link("/admin/accounts/new-opt", "Nuovo account OPT"),
+            new Link("/admin/accounts/new-operator", "Nuovo account operatore")), null));
 
     /**
      * Area del ruolo dell'utente autenticato, o {@code null} per chi non ha fatto l'accesso.

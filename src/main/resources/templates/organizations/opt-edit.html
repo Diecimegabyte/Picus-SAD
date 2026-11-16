@@ -1,8 +1,9 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head><meta charset="UTF-8"><meta name="viewport" content="width=device-width, initial-scale=1"><title>Modifica anagrafica OPT — PICUS</title>
-<style>body{font-family:system-ui,sans-serif;max-width:60rem;margin:2rem auto;padding:0 1rem}label{display:block;margin-top:1rem}input,button{font:inherit;max-width:100%}.error{color:#a00}form{margin:1rem 0}</style></head>
+<head th:replace="~{fragments/layout :: head('Modifica anagrafica OPT — PICUS')}"></head>
 <body>
+<header th:replace="~{fragments/layout :: header('Anagrafica OPT')}"></header>
+<main id="contenuto">
 <h1>Modifica anagrafica OPT</h1>
 <p th:if="${details.updatedBy != null}">Ultima modifica: <span th:text="${details.updatedBy}"></span>,
     <span th:text="${@dates.format(details.updatedAt)}"></span></p>
@@ -16,5 +17,6 @@
     <p><button type="submit">Salva</button></p>
 </form>
 <a th:href="@{/admin}">Torna agli account</a>
+</main>
 </body>
 </html>
