@@ -16,7 +16,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.application.CatalogManagementService;
 import picus.catalog.application.MeasureManagementView;
+import java.util.List;
+import java.util.function.Supplier;
 import org.junit.jupiter.api.Test;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -103,7 +108,7 @@ class CatalogManagementTests {
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/banco/catalog"));
 
-        MeasureManagementView updated = catalogManagementService.findForManagement(created.id());
+        MeasureManagementView updated = asBanco(() -> catalogManagementService.findForManagement(created.id()));
         assertThat(updated.description()).isEqualTo("Descrizione aggiornata");
         assertThat(updated.typology()).isEqualTo("Aggiornata");
         assertThat(updated.lastModifiedBy()).isEqualTo("operatore-banco");
@@ -114,7 +119,7 @@ class CatalogManagementTests {
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/banco/catalog"));
 
-        assertThat(catalogManagementService.findForManagement(created.id()).active()).isFalse();
+        assertThat(asBanco(() -> catalogManagementService.findForManagement(created.id())).active()).isFalse();
         assertThat(catalogQueryService.activeMeasures())
             .extracting(measure -> measure.name())
             .doesNotContain("Supporto sperimentale");
@@ -137,7 +142,7 @@ class CatalogManagementTests {
                 .param("typology", "Tipo aggiornato"))
             .andExpect(status().is3xxRedirection());
 
-        MeasureManagementView updated = catalogManagementService.findForManagement(standardMeasure.id());
+        MeasureManagementView updated = asBanco(() -> catalogManagementService.findForManagement(standardMeasure.id()));
         assertThat(updated.description()).isEqualTo("Descrizione aggiornata");
         assertThat(updated.typology()).isEqualTo("Tipo aggiornato");
         assertThat(updated.lastModifiedBy()).isEqualTo("operatore-banco");
@@ -203,9 +208,16 @@ class CatalogManagementTests {
     }
 
     private MeasureManagementView findMeasure(String name) {
-        return catalogManagementService.managementMeasures().stream()
+        return asBanco(catalogManagementService::managementMeasures).stream()
             .filter(measure -> measure.name().equals(name))
             .findFirst()
             .orElseThrow();
+    }
+
+    /** MockMvc svuota il SecurityContext dopo ogni richiesta: le letture dirette dal servizio lo reimpostano. */
+    private static <T> T asBanco(Supplier<T> action) {
+        SecurityContextHolder.getContext().setAuthentication(new UsernamePasswordAuthenticationToken(
+            "operatore-banco", null, List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO"))));
+        return action.get();
     }
 }
