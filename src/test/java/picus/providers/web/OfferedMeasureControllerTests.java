@@ -17,6 +17,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.DayOfWeek;
 import java.util.List;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -90,7 +91,7 @@ class OfferedMeasureControllerTests {
     void showEditFormReturnsPrepopulatedView() throws Exception {
         UUID measureId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
-        when(offeredMeasureService.myOfferedMeasures()).thenReturn(List.of(
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
             new OfferedMeasureView(UUID.randomUUID(), orgId, measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.FRIDAY, "POMERIGGIO")))
         ));
 
@@ -99,6 +100,16 @@ class OfferedMeasureControllerTests {
             .andExpect(view().name("providers/offered-measures-detail"))
             .andExpect(content().string(containsString("value=\"FRIDAY_POMERIGGIO\"")))
             .andExpect(content().string(containsString("checked=\"checked\"")));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void showEditFormForUnknownMeasureReturnsNotFound() throws Exception {
+        UUID measureId = UUID.randomUUID();
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.empty());
+
+        mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
+            .andExpect(status().isNotFound());
     }
 
     @Test

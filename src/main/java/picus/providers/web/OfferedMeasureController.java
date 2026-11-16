@@ -6,18 +6,23 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
+import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
+import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.bind.annotation.ResponseStatus;
 import picus.catalog.api.CatalogQueryService;
 import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.application.DeclareOfferedMeasureCommand;
+import picus.providers.application.OfferedMeasureNotFoundException;
 import picus.providers.application.OfferedMeasureService;
 
 /**
@@ -94,19 +99,15 @@ public class OfferedMeasureController {
      */
     @GetMapping("/{measureId}/edit")
     String showEditForm(@PathVariable UUID measureId, Model model) {
-        DeclareOfferedMeasureForm form = offeredMeasureService.myOfferedMeasures().stream()
-            .filter(om -> om.measureId().equals(measureId))
-            .findFirst()
-            .map(om -> {
-                List<String> slots = new ArrayList<>();
-                if (om.slots() != null) {
-                    for (WeeklySlotView slot : om.slots()) {
-                        slots.add(slot.dayOfWeek() + "_" + slot.timeSlot());
-                    }
-                }
-                return new DeclareOfferedMeasureForm(om.measureId(), slots);
-            })
-            .orElseGet(DeclareOfferedMeasureForm::new);
+        OfferedMeasureView om = offeredMeasureService.findMine(measureId)
+            .orElseThrow(OfferedMeasureNotFoundException::new);
+        List<String> slots = new ArrayList<>();
+        if (om.slots() != null) {
+            for (WeeklySlotView slot : om.slots()) {
+                slots.add(slot.dayOfWeek() + "_" + slot.timeSlot());
+            }
+        }
+        DeclareOfferedMeasureForm form = new DeclareOfferedMeasureForm(om.measureId(), slots);
 
         model.addAttribute("form", form);
         model.addAttribute("activeMeasures", catalogQueryService.activeMeasures());
@@ -143,6 +144,13 @@ public class OfferedMeasureController {
             return "providers/offered-measures-detail";
         }
         return "redirect:/opt/measures";
+    }
+
+    @ExceptionHandler(OfferedMeasureNotFoundException.class)
+    @ResponseStatus(HttpStatus.NOT_FOUND)
+    @ResponseBody
+    String notFound() {
+        return "Misura erogata non trovata.";
     }
 
     /**
