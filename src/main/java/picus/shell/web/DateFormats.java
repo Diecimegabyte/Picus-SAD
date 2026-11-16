@@ -1,4 +1,4 @@
-package picus.requests.web;
+package picus.shell.web;
 
 import java.time.Instant;
 import java.time.ZoneId;
