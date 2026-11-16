@@ -84,6 +84,15 @@ class RequestServiceTests {
         verify(repository,never()).save(any());
     }
 
+    @Test void detailsCarryMeasureNameOrFallback() {
+        as(UserRole.OPERATORE_OPT,org);
+        when(repository.findByIdAndOrganizationId(id,org)).thenReturn(Optional.of(request()));
+        when(catalog.findById(MEASURE_ID)).thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
+        assertThat(service.findForOpt(id)).hasValueSatisfying(d -> assertThat(d.measureName()).isEqualTo("Tutela legale"));
+        when(catalog.findById(MEASURE_ID)).thenReturn(Optional.empty());
+        assertThat(service.findForOpt(id)).hasValueSatisfying(d -> assertThat(d.measureName()).isEqualTo("Misura non presente nel catalogo"));
+    }
+
     @Test void invalidReferencesAreRejectedBeforeSaving() {
         as(UserRole.OPERATORE_OPT,org);
         assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(UUID.randomUUID(),RecipientType.SINGOLO,"Nota"))).isInstanceOf(IllegalArgumentException.class);

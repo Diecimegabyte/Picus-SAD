@@ -11,6 +11,7 @@ import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -48,17 +49,17 @@ public class RequestService {
     }
 
     public List<RequestDetails> listForOpt() {
-        return requests.findByOrganizationId(optOrganization()).stream().map(RequestService::details).toList();
+        return requests.findByOrganizationId(optOrganization()).stream().map(this::details).toList();
     }
 
     public Optional<RequestDetails> findForOpt(UUID id) {
-        return findEntityForOpt(id).map(RequestService::details);
+        return findEntityForOpt(id).map(this::details);
     }
 
     public List<RequestDetails> listForBanco() {
         requireRole(UserRole.OPERATORE_BANCO);
         return requests.findAllForBanco().stream()
-            .map(RequestService::details).toList();
+            .map(this::details).toList();
     }
 
     public Optional<BancoRequestDetails> findForBanco(UUID id) {
@@ -187,8 +188,10 @@ public class RequestService {
             event, identity.currentUser().userId(), requestId, proposalId);
     }
 
-    private static RequestDetails details(ServiceRequest request) {
-        return new RequestDetails(request.getId(), request.getMeasureId(), request.getRecipientType(),
+    private RequestDetails details(ServiceRequest request) {
+        String measureName = catalog.findById(request.getMeasureId()).map(MeasureView::name)
+            .orElse("Misura non presente nel catalogo");
+        return new RequestDetails(request.getId(), request.getMeasureId(), measureName, request.getRecipientType(),
             request.getNote().getValue(), request.getStatus(), request.getCreatedAt(), request.getRejectionReason());
     }
 }
