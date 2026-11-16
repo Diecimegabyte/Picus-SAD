@@ -14,7 +14,7 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | --- | --- | --- | --- |
 | `identity` | Utenti, ruoli (quattro), autenticazione e utente corrente | US-01, US-02, US-03, US-19 | US-02 (solo login) e US-03. Gli account sono dati di prova |
 | `organizations` | Anagrafica del Banco e delle OPT | nessuna storia diretta (supporta US-01, US-03, US-07) | Sola lettura su dati di prova |
-| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione, data e autore dell'ultima modifica) |
+| `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione e riattivazione (nessuna eliminazione), data e autore dell'ultima modifica) |
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-09, US-11 (US-08b dopo) | US-07, US-23, US-09, US-11 |
 | `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
 

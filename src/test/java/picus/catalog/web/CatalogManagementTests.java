@@ -207,6 +207,61 @@ class CatalogManagementTests {
             .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl()).isNotEqualTo("/opt/measures"));
     }
 
+    @Test
+    @WithMockUser(username = "operatore-banco", roles = "OPERATORE_BANCO")
+    void bancoCanReactivateADeactivatedMeasure() throws Exception {
+        var measure = catalogQueryService.activeMeasures().get(0);
+        mockMvc.perform(post("/banco/catalog/{id}/deactivate", measure.id()).with(csrf()))
+            .andExpect(redirectedUrl("/banco/catalog"));
+        assertThat(catalogQueryService.activeMeasures())
+            .extracting(item -> item.name())
+            .doesNotContain(measure.name());
+
+        mockMvc.perform(post("/banco/catalog/{id}/reactivate", measure.id()).with(csrf()))
+            .andExpect(status().is3xxRedirection())
+            .andExpect(redirectedUrl("/banco/catalog"));
+
+        assertThat(asBanco(() -> catalogManagementService.findForManagement(measure.id())).active()).isTrue();
+        assertThat(catalogQueryService.activeMeasures())
+            .extracting(item -> item.name())
+            .contains(measure.name());
+    }
+
+    @Test
+    void onlyBancoCanReactivateMeasures() throws Exception {
+        var banco = user("operatore-banco").roles("OPERATORE_BANCO");
+        var opt = user("operatore-opt").roles("OPERATORE_OPT");
+        var measure = catalogQueryService.activeMeasures().get(0);
+        mockMvc.perform(post("/banco/catalog/{id}/deactivate", measure.id()).with(banco).with(csrf()))
+            .andExpect(redirectedUrl("/banco/catalog"));
+
+        mockMvc.perform(post("/banco/catalog/{id}/reactivate", measure.id()).with(opt).with(csrf()))
+            .andExpect(status().isForbidden());
+
+        assertThat(asBanco(() -> catalogManagementService.findForManagement(measure.id())).active()).isFalse();
+    }
+
+    @Test
+    @WithMockUser(username = "operatore-banco", roles = "OPERATORE_BANCO")
+    void catalogListShowsLastModifiedDateToTheMinute() throws Exception {
+        mockMvc.perform(post("/banco/catalog")
+                .with(csrf())
+                .param("name", "Misura con data")
+                .param("description", "")
+                .param("typology", "Personalizzata"))
+            .andExpect(redirectedUrl("/banco/catalog"));
+        MeasureManagementView created = findMeasure("Misura con data");
+
+        String html = mockMvc.perform(get("/banco/catalog"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(html)
+            .contains(created.lastModifiedLabel())
+            .doesNotContain(created.lastModifiedAt().toString())
+            .containsPattern("\\d{2}/\\d{2}/\\d{4} \\d{2}:\\d{2}");
+    }
+
     private MeasureManagementView findMeasure(String name) {
         return asBanco(catalogManagementService::managementMeasures).stream()
             .filter(measure -> measure.name().equals(name))
