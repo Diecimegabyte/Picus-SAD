@@ -49,12 +49,14 @@ class ModuleRulesTests {
             Arguments.of("modulesUseOtherModulesOnlyThroughApi",
                 ModuleRules.modulesUseOtherModulesOnlyThroughApi(BAD), "OrderEntityReader"),
             Arguments.of("apiDoesNotExposeInternals",
-                ModuleRules.apiDoesNotExposeInternals(BAD), "LeakingApi")
+                ModuleRules.apiDoesNotExposeInternals(BAD), "LeakingApi"),
+            Arguments.of("modulesAreFreeOfCycles",
+                ModuleRules.modulesAreFreeOfCycles(BAD), "StockAwareService")
         );
     }
 
     @Test
-    void allReturnsTheSixRules() {
-        assertThat(ModuleRules.all(GOOD)).hasSize(6);
+    void allReturnsTheSevenRules() {
+        assertThat(ModuleRules.all(GOOD)).hasSize(7);
     }
 }
