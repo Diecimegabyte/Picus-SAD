@@ -121,6 +121,16 @@ public class Measure {
         markModified(modifiedBy);
     }
 
+    /**
+     * Riattiva una misura disattivata, che torna selezionabile nelle nuove richieste e offerte.
+     *
+     * @param modifiedBy nome utente di chi riattiva
+     */
+    public void reactivate(String modifiedBy) {
+        this.active = true;
+        markModified(modifiedBy);
+    }
+
     private void markModified(String modifiedBy) {
         this.lastModifiedBy = requireText(modifiedBy, "L'autore della modifica è obbligatorio");
         this.lastModifiedAt = Instant.now();

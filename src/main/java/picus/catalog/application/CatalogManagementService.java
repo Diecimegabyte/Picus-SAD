@@ -64,6 +64,14 @@ public class CatalogManagementService {
         repository.save(measure);
     }
 
+    @Transactional
+    public void reactivateMeasure(UUID measureId) {
+        String actor = requireBanco();
+        Measure measure = load(measureId);
+        measure.reactivate(actor);
+        repository.save(measure);
+    }
+
     private String requireBanco() {
         CurrentUser currentUser = identityQueryService.currentUser();
         if (currentUser == null || currentUser.role() != UserRole.OPERATORE_BANCO) {

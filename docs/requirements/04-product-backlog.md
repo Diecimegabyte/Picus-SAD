@@ -99,12 +99,12 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 ### US-04: Gestione del Catalogo Misure da parte del Banco
 * **ID:** US-04 | **Epic:** EPIC-01 | **Priorità:** Alta
 * **Stakeholder Principale:** Operatore Banco
-* **Descrizione:** Come **Operatore del Banco**, voglio **aggiungere, modificare o disattivare le misure presenti nel catalogo**, in modo da **adeguare tempestivamente l'offerta di aiuti senza richiedere l'intervento di uno sviluppatore**.
+* **Descrizione:** Come **Operatore del Banco**, voglio **aggiungere, modificare, disattivare o riattivare le misure presenti nel catalogo**, in modo da **adeguare tempestivamente l'offerta di aiuti senza richiedere l'intervento di uno sviluppatore**.
 * **Criteri di Accettazione:**
   1. Il Banco può consultare l'elenco iniziale delle 11 misure standardizzate dal Ministero (es. *Accoglienza e ascolto*, *Sostegno psicologico*, *Educativa alimentare*, ecc.).
-  2. Il Banco può modificare la descrizione, la tipologia o disattivare una misura esistente.
+  2. Il Banco può modificare la descrizione o la tipologia di una misura esistente, disattivarla e riattivarla. Le misure non si eliminano: la disattivazione è reversibile e conserva lo storico delle richieste.
   3. Il Banco può inserire nuove misure, che diventano subito selezionabili nelle richieste.
-* **Ipotesi e Dubbi:** Le misure sono 11 più la voce «Altro da definire» (le 12 voci del PDF 01 contano anche «Altro», C2). Si ipotizza una tracciabilità leggera (data e autore dell'ultima modifica) senza storico completo.
+* **Ipotesi e Dubbi:** Le misure sono 11 più la voce «Altro da definire» (le 12 voci del PDF 01 contano anche «Altro», C2). Si ipotizza una tracciabilità leggera (data e autore dell'ultima modifica) senza storico completo. Decisione del PO del 16/11/2026: niente eliminazione, la disattivazione si annulla con Riattiva.
 * **Dipendenze:** US-02.
 
 ---

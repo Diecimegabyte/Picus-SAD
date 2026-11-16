@@ -107,6 +107,15 @@ public class CatalogController {
         return "redirect:/banco/catalog";
     }
 
+    @PostMapping("/banco/catalog/{measureId}/reactivate")
+    String reactivateMeasure(
+            @PathVariable UUID measureId,
+            RedirectAttributes redirectAttributes) {
+        catalogManagementService.reactivateMeasure(measureId);
+        redirectAttributes.addFlashAttribute("success", "Misura riattivata.");
+        return "redirect:/banco/catalog";
+    }
+
     @ExceptionHandler(MeasureNotFoundException.class)
     @ResponseStatus(HttpStatus.NOT_FOUND)
     String measureNotFound() {

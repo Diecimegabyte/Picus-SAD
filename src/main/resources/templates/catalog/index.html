@@ -28,13 +28,17 @@
         <td th:text="${measure.description}"></td>
         <td th:text="${measure.typology}"></td>
         <td th:text="${measure.active ? 'Attiva' : 'Disattivata'}"></td>
-        <td th:text="${measure.lastModifiedAt}"></td>
+        <td th:text="${measure.lastModifiedLabel()}"></td>
         <td th:text="${measure.lastModifiedBy}"></td>
         <td>
             <a th:href="@{/banco/catalog/{id}/edit(id=${measure.id})}">Modifica</a>
             <form th:if="${measure.active}"
                   th:action="@{/banco/catalog/{id}/deactivate(id=${measure.id})}" method="post">
                 <button type="submit">Disattiva</button>
+            </form>
+            <form th:unless="${measure.active}"
+                  th:action="@{/banco/catalog/{id}/reactivate(id=${measure.id})}" method="post">
+                <button type="submit">Riattiva</button>
             </form>
         </td>
     </tr>
