@@ -46,8 +46,11 @@ class OutcomeNotificationFlowTests {
     @Autowired PasswordEncoder encoder;
     UUID requestId;
 
+    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
+
     @BeforeEach void request() {
-        requestId=requests.save(new ServiceRequest(ALPHA,catalog.activeMeasures().get(0).id(),RecipientType.SINGOLO,"Nota riservata della pratica")).getId();
+        requestId=requests.save(new ServiceRequest(ALPHA,altro(),RecipientType.SINGOLO,"Nota riservata della pratica")).getId();
         reload();
     }
     void reload() { em.flush(); em.clear(); }
@@ -99,7 +102,7 @@ class OutcomeNotificationFlowTests {
             .andExpect(status().isOk()).andExpect(content().string(containsString("Rifiutata")))
             .andExpect(content().string(containsString("Nessuna soluzione disponibile")));
         mvc.perform(post("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())
-                .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO").param("note","Nuovo bisogno"))
+                .param("measureId",altro().toString()).param("recipientType","SINGOLO").param("note","Nuovo bisogno"))
             .andExpect(status().isFound());
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
     }

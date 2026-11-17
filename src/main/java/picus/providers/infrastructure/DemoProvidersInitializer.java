@@ -1,7 +1,9 @@
 package picus.providers.infrastructure;
 
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
@@ -26,16 +28,22 @@ class DemoProvidersInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Comune demo");
-        createIfMissing(OPT_ID, "OPT erogatrice demo", ProviderKind.OPT_EROGATRICE, "Comune demo");
-        createIfMissing(OPERATOR_ID, "Operatore demo del Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO, "Comune demo");
+        createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS,
+            List.of("Sostegno psicologico", "Altro da definire"));
+        createIfMissing(OPT_ID, "OPT erogatrice demo", ProviderKind.OPT_EROGATRICE,
+            List.of("Accoglienza e ascolto", "Educativa alimentare", "Altro da definire"));
+        createIfMissing(OPERATOR_ID, "Operatore demo del Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+            List.of("Sostegno psicologico", "Orientamento alla ricerca di lavoro", "Altro da definire"));
     }
 
-    private void createIfMissing(UUID id, String name, ProviderKind kind, String municipality) {
+    private void createIfMissing(UUID id, String name, ProviderKind kind, List<String> offeredMeasureNames) {
         if (!providers.existsById(id)) {
-            // Ogni erogatore demo offre tutte le misure attive, così il Banco trova candidati.
-            providers.save(new Provider(id, name, kind, municipality,
-                Set.copyOf(catalog.activeMeasures().stream().map(MeasureView::id).toList())));
+            // Offerte decise il 15/11 (US-07): alcune misure restano senza candidati di proposito, per la demo.
+            Set<UUID> offered = catalog.activeMeasures().stream()
+                .filter(m -> offeredMeasureNames.contains(m.name()))
+                .map(MeasureView::id)
+                .collect(Collectors.toSet());
+            providers.save(new Provider(id, name, kind, "Comune demo", offered));
         }
     }
 }
