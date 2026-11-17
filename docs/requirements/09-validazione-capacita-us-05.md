@@ -41,4 +41,4 @@ Il [percorso US-05](../sviluppo/12-us-05-misure-capacita.md) permette di mostrar
 | 3. Aggiornamento autonomo dell'OPT, Banco in sola lettura (OQ-21) | Coerente con la risposta («impostabili dalle Opt»), ma il controllo del Banco non è stato chiesto esplicitamente: OQ-21 resta ipotesi |
 | 4. Rimozione senza calendario di sospensioni | Non trattata: resta ipotesi |
 
-OQ-07 è chiusa per quanto riguarda gli orari. L'adeguamento va tracciato in una issue a parte, collegata a #7. Conservare `Refs #7` finché adeguamento e review non permettono di dichiarare soddisfatta la storia. Nessuna stima o scadenza viene assegnata qui.
+OQ-07 è chiusa per quanto riguarda gli orari. L'adeguamento è tracciato in [#98](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/98), collegata a #7. Conservare `Refs #7` finché adeguamento e review non permettono di dichiarare soddisfatta la storia. Nessuna stima o scadenza viene assegnata qui.
