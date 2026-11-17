@@ -6,6 +6,8 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.time.format.TextStyle;
+import java.util.Locale;
 import java.util.Objects;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -92,6 +94,6 @@ public class WeeklySlot implements Comparable<WeeklySlot> {
 
     @Override
     public String toString() {
-        return dayOfWeek + " " + startTime + "–" + endTime;
+        return dayOfWeek.getDisplayName(TextStyle.FULL, Locale.ITALIAN) + " " + startTime + "–" + endTime;
     }
 }
