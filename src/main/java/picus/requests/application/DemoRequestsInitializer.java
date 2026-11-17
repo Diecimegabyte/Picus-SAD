@@ -42,26 +42,28 @@ class DemoRequestsInitializer implements ApplicationRunner {
         if (!repository.findAllForBanco().isEmpty()) {
             return;
         }
-        // Gli UUID delle misure sono casuali: si cerca per nome. «Altro da definire» ha sempre dei candidati.
-        UUID altro = measureId("Altro da definire");
+        // Gli UUID delle misure sono casuali: si cerca per nome. Ogni misura usata ha un erogatore demo.
+        UUID alimentare = measureId("Educativa alimentare");
+        UUID psicologico = measureId("Sostegno psicologico");
+        UUID lavoro = measureId("Orientamento alla ricerca di lavoro");
         UUID scolastico = measureId("Sostegno scolastico");
 
         // Una richiesta alla volta: ogni presa in carico è l'unica Inviata in coda, quindi la più vecchia.
-        UUID accettata = submit(altro, RecipientType.NUCLEO,
+        UUID accettata = submit(alimentare, RecipientType.NUCLEO,
             "Nucleo con due minori, richiesta di supporto alimentare per tre mesi");
         runAsBanco(() -> requests.takeCharge(accettata));
-        UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(altro)));
+        UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare)));
         runAsBanco(() -> requests.recordAcceptance(accettata, proposta));
 
-        UUID rifiutata = submit(altro, RecipientType.SINGOLO,
-            "Richiesta di aiuto per pratiche online, fuori dalle misure previste");
+        UUID rifiutata = submit(lavoro, RecipientType.SINGOLO,
+            "Adulto disoccupato da un anno, richiesta di orientamento al lavoro");
         runAsBanco(() -> requests.takeCharge(rifiutata));
-        runAsBanco(() -> requests.rejectRequest(rifiutata, "Bisogno non coperto dalle misure offerte dagli erogatori"));
+        runAsBanco(() -> requests.rejectRequest(rifiutata, "Bisogno già seguito da un altro servizio del territorio"));
 
-        UUID inLavorazione = submit(altro, RecipientType.SINGOLO,
-            "Persona sola over 65, richiesta di accompagnamento ai servizi sanitari");
+        UUID inLavorazione = submit(psicologico, RecipientType.SINGOLO,
+            "Persona sola over 65, richiesta di colloqui di sostegno psicologico");
         runAsBanco(() -> requests.takeCharge(inLavorazione));
-        callAsBanco(() -> requests.proposeToProvider(inLavorazione, candidate(altro)));
+        callAsBanco(() -> requests.proposeToProvider(inLavorazione, candidate(psicologico)));
 
         submit(scolastico, RecipientType.SINGOLO,
             "Studente delle superiori, richiesta di sostegno scolastico nel pomeriggio");
