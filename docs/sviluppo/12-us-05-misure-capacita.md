@@ -1,6 +1,6 @@
 # US-05 — Dichiarazioni OPT e consultazione Banco
 
-Contributo della PR #79 alla issue #7. Le etichette Mattina/Pomeriggio descritte qui sono superate dalla [decisione del PO su OQ-07](../requirements/09-validazione-capacita-us-05.md#registro-della-decisione) del 16/11 (orari precisi impostati dall'OPT) e vanno adeguate. OQ-21 riguarda chi mantiene il dato. La presenza della funzione non costituisce approvazione del committente.
+Contributo della PR #79 alla issue #7. Il formato della capacità resta l'[ipotesi OQ-07 da validare](../requirements/09-validazione-capacita-us-05.md); OQ-21 riguarda chi mantiene il dato. La presenza della funzione non costituisce approvazione del committente.
 
 ## Percorso e autorizzazioni
 
