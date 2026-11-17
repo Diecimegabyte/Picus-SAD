@@ -5,9 +5,9 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import jakarta.persistence.EntityManager;
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -17,7 +17,6 @@ import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.transaction.annotation.Transactional;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
-import picus.providers.domain.TimeSlot;
 import picus.providers.domain.WeeklySlot;
 
 @SpringBootTest
@@ -29,8 +28,8 @@ class JpaOfferedMeasureRepositoryTests {
     private static final UUID MEASURE_1 = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
     private static final UUID MEASURE_2 = UUID.fromString("bbbbbbbb-bbbb-bbbb-bbbb-bbbbbbbbbbbb");
 
-    private static final WeeklySlot SLOT_MON_AM = new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA);
-    private static final WeeklySlot SLOT_TUE_PM = new WeeklySlot(DayOfWeek.TUESDAY, TimeSlot.POMERIGGIO);
+    private static final WeeklySlot SLOT_MON_AM = new WeeklySlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0));
+    private static final WeeklySlot SLOT_TUE_PM = new WeeklySlot(DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(18, 0));
 
     @Autowired
     private OfferedMeasureRepository repository;
@@ -43,7 +42,7 @@ class JpaOfferedMeasureRepositoryTests {
 
     @Test
     void savesAndReloadsOfferedMeasureWithSlots() {
-        OfferedMeasure measure = new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_MON_AM, SLOT_TUE_PM));
+        OfferedMeasure measure = new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_MON_AM, SLOT_TUE_PM));
         OfferedMeasure saved = repository.save(measure);
 
         entityManager.flush();
@@ -58,8 +57,8 @@ class JpaOfferedMeasureRepositoryTests {
 
     @Test
     void organizationIsolationWithFindByOrganizationId() {
-        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_MON_AM)));
-        repository.save(new OfferedMeasure(ORG_BETA, MEASURE_2, Set.of(SLOT_TUE_PM)));
+        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_MON_AM)));
+        repository.save(new OfferedMeasure(ORG_BETA, MEASURE_2, List.of(SLOT_TUE_PM)));
 
         entityManager.flush();
         entityManager.clear();
@@ -78,7 +77,7 @@ class JpaOfferedMeasureRepositoryTests {
 
     @Test
     void findByOrganizationIdAndMeasureId() {
-        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_MON_AM)));
+        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_MON_AM)));
 
         entityManager.flush();
         entityManager.clear();
@@ -94,10 +93,10 @@ class JpaOfferedMeasureRepositoryTests {
 
     @Test
     void enforcesUniqueConstraintOnOrganizationAndMeasure() {
-        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_MON_AM)));
+        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_MON_AM)));
         entityManager.flush();
 
-        OfferedMeasure duplicate = new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_TUE_PM));
+        OfferedMeasure duplicate = new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_TUE_PM));
         repository.save(duplicate);
 
         assertThatThrownBy(() -> entityManager.flush())
@@ -109,8 +108,8 @@ class JpaOfferedMeasureRepositoryTests {
 
     @Test
     void findByMeasureIdReturnsAllProvidersOfferingMeasure() {
-        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_MON_AM)));
-        repository.save(new OfferedMeasure(ORG_BETA, MEASURE_1, Set.of(SLOT_TUE_PM)));
+        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_MON_AM)));
+        repository.save(new OfferedMeasure(ORG_BETA, MEASURE_1, List.of(SLOT_TUE_PM)));
 
         entityManager.flush();
         entityManager.clear();
@@ -123,7 +122,7 @@ class JpaOfferedMeasureRepositoryTests {
 
     @Test
     void deleteByOrganizationIdAndMeasureIdRemovesMeasureAndSlots() {
-        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, Set.of(SLOT_MON_AM, SLOT_TUE_PM)));
+        repository.save(new OfferedMeasure(ORG_ALPHA, MEASURE_1, List.of(SLOT_MON_AM, SLOT_TUE_PM)));
         entityManager.flush();
         entityManager.clear();
 
