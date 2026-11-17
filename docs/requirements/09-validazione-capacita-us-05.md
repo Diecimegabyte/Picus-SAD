@@ -1,6 +1,6 @@
-# US-05 — Proposta da validare per OQ-07 e OQ-21
+# US-05 — Validazione di OQ-07 e OQ-21
 
-**Stato: proposta, 15/11/2026.** Nessuna risposta del committente o approvazione del PO è stata trovata nei documenti e nei commenti delle issue #7/#79 consultati. Il codice rende l'ipotesi dimostrabile, senza chiudere le domande.
+**Stato: decisione del PO del 16/11/2026 sugli orari; il resto rimane un'ipotesi.** La proposta del 15/11 è sotto. Il PO ha risposto alla domanda 2 in [#80](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/80#issuecomment-6918842021): servono fasce orarie precise impostate dall'OPT. Il codice attuale (Mattina/Pomeriggio) va adeguato. Vedi il [registro](#registro-della-decisione).
 
 Fonti: [US-05 nel backlog](04-product-backlog.md#us-05-dichiarazione-delle-misure-erogate-e-della-capacità-di-erogazione), [contesto e stakeholder](01-contesto-e-stakeholder.md), [OQ-07/OQ-21](06-open-questions-log.md). Sono già richiesti misura, capacità obbligatoria, modifica OPT e consultazione Banco; il formato resta da concordare.
 
@@ -31,9 +31,14 @@ Il [percorso US-05](../sviluppo/12-us-05-misure-capacita.md) permette di mostrar
 
 ## Registro della decisione
 
-- Referente PO e interlocutore del committente: **da indicare**.
-- Data, canale e collegamento alla risposta: **da registrare**.
-- Risposte ai quattro punti, eventuali correzioni e perimetro approvato: **in attesa**.
-- Indicazione di Suman nella chat del 15/11/2026: «Mantieni come ipotesi da validare». Conferma lo stato di proposta; non è una risposta del PO/committente e non chiude OQ-07/OQ-21.
+- Indicazione di Suman nella chat del 15/11/2026: «Mantieni come ipotesi da validare». Conferma lo stato di proposta; non è una risposta del PO/committente.
+- **Risposta del PO**: Matteo Navato (`Diecimegabyte`), Product Owner, 16/11/2026, commento nella issue [#80](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/80#issuecomment-6918842021): «Bisogna introdurre le fasce orarie (ES: 8:00 - 17.00) che siano impostabili dalle Opt». È una decisione del PO, non una risposta diretta del committente.
 
-Dopo la risposta, aggiornare questo registro, OQ-07/OQ-21, backlog e issue #7; adeguare codice/test se necessario. Conservare `Refs #7` nella #79 finché validazione e review non consentono di dichiarare soddisfatta la storia. Nessuna stima o scadenza viene assegnata da questa proposta.
+| Domanda | Esito |
+| --- | --- |
+| 1. Fasce settimanali ricorrenti per misura | Non trattata: resta ipotesi |
+| 2. Etichette o orari precisi | **Decisa dal PO**: orari precisi di inizio e fine (es. 08:00–17:00) al posto di Mattina/Pomeriggio. Richiede un adeguamento di codice e test |
+| 3. Aggiornamento autonomo dell'OPT, Banco in sola lettura (OQ-21) | Coerente con la risposta («impostabili dalle Opt»), ma il controllo del Banco non è stato chiesto esplicitamente: OQ-21 resta ipotesi |
+| 4. Rimozione senza calendario di sospensioni | Non trattata: resta ipotesi |
+
+OQ-07 è chiusa per quanto riguarda gli orari. L'adeguamento va tracciato in una issue a parte, collegata a #7. Conservare `Refs #7` finché adeguamento e review non permettono di dichiarare soddisfatta la storia. Nessuna stima o scadenza viene assegnata qui.
