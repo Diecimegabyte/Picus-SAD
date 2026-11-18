@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -18,9 +19,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
@@ -39,6 +40,7 @@ import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.application.DeclareOfferedMeasureCommand;
 import picus.providers.application.OfferedMeasureService;
+import picus.providers.application.WeeklySlotDto;
 
 @WebMvcTest(OfferedMeasureController.class)
 @Import(SecurityConfiguration.class)
@@ -59,7 +61,8 @@ class OfferedMeasureControllerTests {
         UUID measureId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
         when(offeredMeasureService.myOfferedMeasures()).thenReturn(List.of(
-            new OfferedMeasureView(UUID.randomUUID(), orgId, measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.MONDAY, "MATTINA")))
+            new OfferedMeasureView(UUID.randomUUID(), orgId, measureId, "Accoglienza",
+                List.of(new WeeklySlotView(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0))))
         ));
         when(catalogQueryService.activeMeasures()).thenReturn(List.of(
             new MeasureView(measureId, "Accoglienza", "Descrizione")
@@ -69,21 +72,20 @@ class OfferedMeasureControllerTests {
             .andExpect(status().isOk())
             .andExpect(view().name("providers/offered-measures"))
             .andExpect(content().string(containsString("Accoglienza")))
-            .andExpect(content().string(containsString("Lunedì")))
+            .andExpect(content().string(containsString("Lunedì 08:00–13:00")))
             .andExpect(content().string(containsString("Modifica")));
     }
 
     @Test
     @WithMockUser(roles = "OPERATORE_OPT")
-    void showNewFormReturnsDetailViewWithAllCheckboxes() throws Exception {
+    void showNewFormReturnsDetailViewWithBlankSlotRows() throws Exception {
         String content = mockMvc.perform(get("/opt/measures/new"))
             .andExpect(status().isOk())
             .andExpect(view().name("providers/offered-measures-detail"))
             .andReturn().getResponse().getContentAsString();
 
-        // Count occurrences of checkbox inputs
-        int checkboxCount = countMatches(content, "type=\"checkbox\"");
-        assertThat(checkboxCount).isEqualTo(14); // 7 days * 2 time slots
+        assertThat(countMatches(content, "name=\"slotRows[")).isEqualTo(3 * 3); // 3 righe x (giorno, dalle, alle)
+        assertThat(countMatches(content, "type=\"time\"")).isEqualTo(6);
         assertThat(content).contains("Lunedì");
         assertThat(content).contains("Domenica");
     }
@@ -94,14 +96,16 @@ class OfferedMeasureControllerTests {
         UUID measureId = UUID.randomUUID();
         UUID orgId = UUID.randomUUID();
         when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
-            new OfferedMeasureView(UUID.randomUUID(), orgId, measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.FRIDAY, "POMERIGGIO")))
+            new OfferedMeasureView(UUID.randomUUID(), orgId, measureId, "Accoglienza",
+                List.of(new WeeklySlotView(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 30))))
         ));
 
         mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
             .andExpect(status().isOk())
             .andExpect(view().name("providers/offered-measures-detail"))
-            .andExpect(content().string(containsString("value=\"FRIDAY_POMERIGGIO\"")))
-            .andExpect(content().string(containsString("checked=\"checked\"")));
+            .andExpect(content().string(containsString("<option value=\"FRIDAY\" selected=\"selected\">")))
+            .andExpect(content().string(containsString("value=\"14:00\"")))
+            .andExpect(content().string(containsString("value=\"18:30\"")));
     }
 
     @Test
@@ -109,7 +113,8 @@ class OfferedMeasureControllerTests {
     void editFormLocksMeasureAndShowsItsNameEvenIfInactive() throws Exception {
         UUID measureId = UUID.randomUUID();
         when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
-            new OfferedMeasureView(UUID.randomUUID(), UUID.randomUUID(), measureId, "Accoglienza", Set.of(new WeeklySlotView(DayOfWeek.MONDAY, "MATTINA")))
+            new OfferedMeasureView(UUID.randomUUID(), UUID.randomUUID(), measureId, "Accoglienza",
+                List.of(new WeeklySlotView(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0))))
         ));
 
         mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
@@ -137,8 +142,9 @@ class OfferedMeasureControllerTests {
         mockMvc.perform(post("/opt/measures")
                 .with(csrf())
                 .param("measureId", measureId.toString())
-                .param("selectedSlots", "MONDAY_MATTINA")
-                .param("selectedSlots", "FRIDAY_POMERIGGIO"))
+                .param("slotRows[0].day", "MONDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "13:00")
+                .param("slotRows[1].day", "FRIDAY").param("slotRows[1].start", "14:00").param("slotRows[1].end", "18:00")
+                .param("slotRows[2].day", "").param("slotRows[2].start", "").param("slotRows[2].end", ""))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/opt/measures"));
 
@@ -146,20 +152,38 @@ class OfferedMeasureControllerTests {
         verify(offeredMeasureService).declareOfferedMeasure(captor.capture());
         DeclareOfferedMeasureCommand command = captor.getValue();
         assertThat(command.measureId()).isEqualTo(measureId);
-        assertThat(command.slots()).hasSize(2);
+        assertThat(command.slots()).containsExactly(
+            new WeeklySlotDto(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0)),
+            new WeeklySlotDto(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 0)));
     }
 
     @Test
     @WithMockUser(roles = "OPERATORE_OPT")
-    void invalidSlotIsShownAsFormErrorAndNothingIsSaved() throws Exception {
+    void invalidDayIsShownAsFormErrorAndNothingIsSaved() throws Exception {
         mockMvc.perform(post("/opt/measures").with(csrf())
                 .param("measureId", UUID.randomUUID().toString())
-                .param("selectedSlots", "MONDAY_SERA"))
+                .param("slotRows[0].day", "FUNDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "12:00"))
             .andExpect(status().isOk())
             .andExpect(view().name("providers/offered-measures-detail"))
-            .andExpect(content().string(containsString("Fascia oraria non valida")));
+            .andExpect(content().string(containsString("Giorno non valido")));
 
         verify(offeredMeasureService, never()).declareOfferedMeasure(any());
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void domainRejectionIsShownAsFormErrorAndKeepsTheRows() throws Exception {
+        UUID measureId = UUID.randomUUID();
+        doThrow(new IllegalArgumentException("L'orario di fine deve essere successivo a quello di inizio"))
+            .when(offeredMeasureService).declareOfferedMeasure(any());
+
+        mockMvc.perform(post("/opt/measures").with(csrf())
+                .param("measureId", measureId.toString())
+                .param("slotRows[0].day", "MONDAY").param("slotRows[0].start", "13:00").param("slotRows[0].end", "08:00"))
+            .andExpect(status().isOk())
+            .andExpect(view().name("providers/offered-measures-detail"))
+            .andExpect(content().string(containsString("successivo a quello di inizio")))
+            .andExpect(content().string(containsString("value=\"13:00\"")));
     }
 
     @Test

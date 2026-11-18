@@ -120,7 +120,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   1. L'OPT visualizza il catalogo e seleziona le misure effettivamente svolte presso la propria struttura.
   2. Per ogni misura selezionata l'OPT indica la **capacità di erogazione** (quando può erogarla). Il dato è obbligatorio.
   3. Le informazioni sono consultabili dal Banco e modificabili dall'OPT in qualsiasi momento.
-* **Ipotesi e Dubbi:** Il formato della capacità di erogazione (fasce settimanali, per misura) è da definire (OQ-07). La disponibilità in tempo reale non è richiesta. Ipotesi di lavoro: l'OPT modifica in autonomia le proprie misure e la capacità, come nel criterio 3. Se il controllo debba restare al Banco è da chiedere al committente (OQ-21).
+* **Ipotesi e Dubbi:** Capacità di erogazione: il PO ha deciso il 16/11 fasce orarie precise impostate dall'OPT (es. 08:00–17:00; OQ-07, #80). La ricorrenza settimanale per misura resta un'ipotesi. La disponibilità in tempo reale non è richiesta. Il PO ha deciso il 18/11 che l'OPT modifica in autonomia le proprie misure e la capacità, come nel criterio 3, e che il Banco le consulta in sola lettura (OQ-21).
 * **Dipendenze:** US-02, US-04.
 
 ### US-06: Profilazione e Mappatura degli Operatori

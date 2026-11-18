@@ -10,8 +10,8 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
-import java.util.Collections;
 import java.util.HashSet;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 import lombok.AccessLevel;
@@ -52,9 +52,9 @@ public class OfferedMeasure {
      *
      * @param organizationId identificativo dell'OPT erogatrice
      * @param measureId identificativo della misura di sostegno a catalogo
-     * @param availabilitySlots insieme di slot settimanali (obbligatorio, non vuoto)
+     * @param availabilitySlots slot settimanali (obbligatorio, non vuoto, senza sovrapposizioni)
      */
-    public OfferedMeasure(UUID organizationId, UUID measureId, Set<WeeklySlot> availabilitySlots) {
+    public OfferedMeasure(UUID organizationId, UUID measureId, List<WeeklySlot> availabilitySlots) {
         if (organizationId == null) {
             throw new IllegalArgumentException("L'identificativo dell'organizzazione è obbligatorio");
         }
@@ -73,9 +73,9 @@ public class OfferedMeasure {
      * @param id identificativo dell'entità
      * @param organizationId identificativo dell'OPT erogatrice
      * @param measureId identificativo della misura
-     * @param availabilitySlots insieme di slot settimanali (obbligatorio, non vuoto)
+     * @param availabilitySlots slot settimanali (obbligatorio, non vuoto, senza sovrapposizioni)
      */
-    public OfferedMeasure(UUID id, UUID organizationId, UUID measureId, Set<WeeklySlot> availabilitySlots) {
+    public OfferedMeasure(UUID id, UUID organizationId, UUID measureId, List<WeeklySlot> availabilitySlots) {
         this(organizationId, measureId, availabilitySlots);
         this.id = id;
     }
@@ -83,26 +83,35 @@ public class OfferedMeasure {
     /**
      * Aggiorna le fasce orarie settimanali di disponibilità (capacità di erogazione).
      *
-     * @param newSlots nuove fasce orarie (obbligatorio, non vuoto)
+     * @param newSlots nuove fasce orarie (obbligatorio, non vuoto, senza sovrapposizioni)
      */
-    public void updateSlots(Set<WeeklySlot> newSlots) {
+    public void updateSlots(List<WeeklySlot> newSlots) {
         validateSlots(newSlots);
         this.availabilitySlots.clear();
         this.availabilitySlots.addAll(newSlots);
     }
 
     /**
-     * Restituisce una vista non modificabile degli slot di disponibilità.
+     * Restituisce una vista non modificabile degli slot, da lunedì a domenica e poi per orario di inizio.
      *
-     * @return insieme non modificabile degli slot settimanali
+     * @return lista non modificabile degli slot settimanali
      */
-    public Set<WeeklySlot> getAvailabilitySlots() {
-        return Collections.unmodifiableSet(availabilitySlots);
+    public List<WeeklySlot> getAvailabilitySlots() {
+        return availabilitySlots.stream().sorted().toList();
     }
 
-    private void validateSlots(Set<WeeklySlot> slots) {
+    /** Lista e non insieme: due slot identici devono arrivare qui, non essere scartati in silenzio. */
+    private static void validateSlots(List<WeeklySlot> slots) {
         if (slots == null || slots.isEmpty()) {
             throw new IllegalArgumentException("La capacità di erogazione è obbligatoria: selezionare almeno uno slot");
+        }
+        for (int i = 0; i < slots.size(); i++) {
+            for (int j = i + 1; j < slots.size(); j++) {
+                if (slots.get(i).overlaps(slots.get(j))) {
+                    throw new IllegalArgumentException(
+                        "Fasce orarie sovrapposte nello stesso giorno: " + slots.get(i) + " e " + slots.get(j));
+                }
+            }
         }
     }
 }

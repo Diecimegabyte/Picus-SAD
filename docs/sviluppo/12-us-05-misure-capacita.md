@@ -1,6 +1,6 @@
 # US-05 — Dichiarazioni OPT e consultazione Banco
 
-Contributo della PR #79 alla issue #7. Il formato della capacità resta l'[ipotesi OQ-07 da validare](../requirements/09-validazione-capacita-us-05.md); OQ-21 riguarda chi mantiene il dato. La presenza della funzione non costituisce approvazione del committente.
+Contributo della PR #79 alla issue #7. Le fasce sono orari precisi impostati dall'OPT, come da [decisione del PO su OQ-07](../requirements/09-validazione-capacita-us-05.md#registro-della-decisione) del 16/11; l'adeguamento a tale decisione è della issue #98. Su OQ-21 il PO ha deciso il 18/11: l'OPT mantiene il dato, il Banco consulta in sola lettura. La presenza della funzione non costituisce approvazione del committente.
 
 ## Percorso e autorizzazioni
 
@@ -10,7 +10,7 @@ Contributo della PR #79 alla issue #7. Il formato della capacità resta l'[ipote
 | Banco | Area Banco → Offerta delle OPT (`/banco/offered-measures`) | Consulta organizzazione, misura e fasce settimanali di tutte le dichiarazioni, senza comandi di modifica |
 | Altri ruoli | Consultazione Banco | Accesso negato; un anonimo viene rinviato al login |
 
-Le fasce sono mostrate in italiano e in ordine dal lunedì alla domenica, Mattina prima di Pomeriggio. Nessun posto libero, capacità quantitativa o appuntamento è dedotto dalla dichiarazione.
+Ogni misura dichiarata ha almeno una fascia, obbligatoria: senza fasce il salvataggio è respinto. Ogni fascia indica giorno della settimana, orario di inizio e orario di fine (HH:mm); la fine deve essere successiva all'inizio. Un giorno può avere più fasce, ma due fasce dello stesso giorno non possono sovrapporsi: fasce contigue (08:00–12:00 e 12:00–13:00) sono ammesse, fasce con un orario in comune (08:00–12:00 e 11:00–13:00, oppure due fasce identiche) sono respinte con un messaggio nel form. Nel form le righe vuote sono ignorate. Le fasce sono mostrate in italiano come «Lunedì 08:00–17:00», in ordine dal lunedì alla domenica e poi per orario di inizio. Nessun posto libero, capacità quantitativa o appuntamento è dedotto dalla dichiarazione.
 
 ## Proprietà e confini
 
@@ -29,7 +29,7 @@ mvn --batch-mode --no-transfer-progress clean verify
 mvn spring-boot:run
 ```
 
-Con gli [account demo](01-ambiente-e-comandi.md): Alpha dichiara una misura lunedì mattina; Beta la stessa misura martedì pomeriggio. Banco apre Offerta delle OPT e vede entrambe. Alpha modifica in mercoledì mattina: alla successiva consultazione Banco vede il nuovo dato. Alpha può rimuovere la propria dichiarazione; Beta resta presente. Le OPT non accedono alla pagina globale.
+Con gli [account demo](01-ambiente-e-comandi.md): Alpha dichiara una misura lunedì 08:00–13:00; Beta la stessa misura martedì 14:00–18:00. Banco apre Offerta delle OPT e vede entrambe. Alpha modifica in mercoledì 08:00–13:00: alla successiva consultazione Banco vede il nuovo dato. Alpha può rimuovere la propria dichiarazione; Beta resta presente. Le OPT non accedono alla pagina globale.
 
 ## Evidenze automatiche
 

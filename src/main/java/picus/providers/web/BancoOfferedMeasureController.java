@@ -19,8 +19,7 @@ public class BancoOfferedMeasureController {
     String list(Model model) {
         model.addAttribute("offeredMeasures", offeredMeasures.listForBanco().stream().map(offered ->
             new OfferedMeasureDisplay(offered.organizationName(), offered.measureName(), offered.slots().stream()
-                .map(slot -> DeclareOfferedMeasureForm.formatDay(slot.dayOfWeek()) + " — "
-                    + DeclareOfferedMeasureForm.formatTimeSlot(slot.timeSlot()))
+                .map(slot -> DeclareOfferedMeasureForm.formatSlot(slot.dayOfWeek(), slot.startTime(), slot.endTime()))
                 .toList())).toList());
         return "providers/banco-offered-measures";
     }

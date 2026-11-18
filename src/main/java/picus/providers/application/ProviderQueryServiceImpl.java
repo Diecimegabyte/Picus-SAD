@@ -2,9 +2,7 @@ package picus.providers.application;
 
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -54,9 +52,9 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
         String measureName = catalog.findById(offered.getMeasureId())
             .map(MeasureView::name)
             .orElse("Misura " + offered.getMeasureId());
-        Set<WeeklySlotView> slots = offered.getAvailabilitySlots().stream()
-            .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getTimeSlot().name()))
-            .collect(Collectors.toSet());
+        List<WeeklySlotView> slots = offered.getAvailabilitySlots().stream()
+            .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getStartTime(), slot.getEndTime()))
+            .toList();
         return new OfferedMeasureView(offered.getId(), offered.getOrganizationId(),
             offered.getMeasureId(), measureName, slots);
     }

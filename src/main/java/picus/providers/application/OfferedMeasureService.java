@@ -1,11 +1,9 @@
 package picus.providers.application;
 
-import java.util.List;
 import java.util.Comparator;
+import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
-import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -21,7 +19,6 @@ import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
-import picus.providers.domain.TimeSlot;
 import picus.providers.domain.WeeklySlot;
 
 /**
@@ -59,7 +56,7 @@ public class OfferedMeasureService {
             throw new IllegalArgumentException("Misura non attiva a catalogo: " + command.measureId());
         }
 
-        Set<WeeklySlot> slots = toDomainSlots(command.slots());
+        List<WeeklySlot> slots = toDomainSlots(command.slots());
 
         Optional<OfferedMeasure> existing = offeredMeasureRepository.findByOrganizationIdAndMeasureId(
             organizationId, command.measureId());
@@ -124,10 +121,7 @@ public class OfferedMeasureService {
             OfferedMeasureView view = toView(offered);
             String name = organizations.findById(view.organizationId()).map(OrganizationView::name)
                 .orElse("OPT " + view.organizationId());
-            List<WeeklySlotView> slots = view.slots().stream()
-                .sorted(Comparator.comparing(WeeklySlotView::dayOfWeek).thenComparing(WeeklySlotView::timeSlot))
-                .toList();
-            return new BancoOfferedMeasureView(view.organizationId(), name, view.measureName(), slots);
+            return new BancoOfferedMeasureView(view.organizationId(), name, view.measureName(), view.slots());
         }).sorted(Comparator.comparing(BancoOfferedMeasureView::organizationName)
             .thenComparing(BancoOfferedMeasureView::measureName)).toList();
     }
@@ -140,10 +134,10 @@ public class OfferedMeasureService {
         return currentUser.organizationId();
     }
 
-    private Set<WeeklySlot> toDomainSlots(Set<WeeklySlotDto> dtos) {
+    private List<WeeklySlot> toDomainSlots(List<WeeklySlotDto> dtos) {
         return dtos.stream()
-            .map(dto -> new WeeklySlot(dto.dayOfWeek(), TimeSlot.valueOf(dto.timeSlot().trim().toUpperCase())))
-            .collect(Collectors.toSet());
+            .map(dto -> new WeeklySlot(dto.dayOfWeek(), dto.startTime(), dto.endTime()))
+            .toList();
     }
 
     private OfferedMeasureView toView(OfferedMeasure offered) {
@@ -151,9 +145,9 @@ public class OfferedMeasureService {
             .map(MeasureView::name)
             .orElse("Misura " + offered.getMeasureId());
 
-        Set<WeeklySlotView> slotViews = offered.getAvailabilitySlots().stream()
-            .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getTimeSlot().name()))
-            .collect(Collectors.toSet());
+        List<WeeklySlotView> slotViews = offered.getAvailabilitySlots().stream()
+            .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getStartTime(), slot.getEndTime()))
+            .toList();
 
         return new OfferedMeasureView(
             offered.getId(),

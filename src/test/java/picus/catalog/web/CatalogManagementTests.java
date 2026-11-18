@@ -203,7 +203,7 @@ class CatalogManagementTests {
         mockMvc.perform(get("/opt/measures/new").with(opt))
             .andExpect(content().string(not(containsString("Misura QS-08"))));
         mockMvc.perform(post("/opt/measures").with(opt).with(csrf())
-                .param("measureId", created.id().toString()).param("selectedSlots", "MONDAY_MATTINA"))
+                .param("measureId", created.id().toString()).param("slotRows[0].day", "MONDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "13:00"))
             .andExpect(result -> assertThat(result.getResponse().getRedirectedUrl()).isNotEqualTo("/opt/measures"));
     }
 

@@ -85,7 +85,7 @@ Ordine di ripresa se avanza capacità: **US-04, US-08a, US-05, US-01**. Poi il r
 | :--- | :---: | :--- |
 | **US-04** (catalogo misure) | Alta | Nell'MVP il catalogo è precaricato e in sola lettura. Prima ripresa |
 | **US-08a** (candidati per misura e prossimità) | Alta | Il Banco sceglie a mano da un elenco. Seconda ripresa. Dipende da OQ-08 |
-| **US-05** (misure erogate e capacità) | Alta | Le misure degli erogatori sono dati di prova. Formato della capacità da chiarire (OQ-07, OQ-21) |
+| **US-05** (misure erogate e capacità) | Alta | Le misure degli erogatori sono dati di prova. Orari precisi (OQ-07) e custode del dato (OQ-21) decisi dal PO; ricorrenza settimanale e rimozione restano ipotesi |
 | **US-01** (gestione manuale e revoca account) | Media | Gli account sono dati di prova |
 | **US-08b** (precedenza operatori, carico, Centro PICUS) | Alta | Raffinamento dell'ordine. Prima del rilascio reale |
 | **US-19** (import CSV) | Alta | Formato del CSV non noto (OQ-05). **Necessaria prima dell'uso reale** |

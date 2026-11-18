@@ -73,7 +73,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | OQ-18 | US-23 | Eccezioni alla coda cronologica |
 | OQ-19 | US-11 | Stati visibili all'OPT: i quattro stati *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11), da validare (C8) |
 | OQ-20 | QS-06, QS-07 | Volumi e orari reali (fermo tollerato, C9) |
-| OQ-21 | US-05 | Chi modifica le misure erogate: ipotesi, l'OPT in autonomia |
+| OQ-21 | US-05 | Chi modifica le misure erogate: decisa dal PO il 18/11, l'OPT in autonomia e il Banco in sola lettura |
 
 ## 4. Controlli di coerenza
 
