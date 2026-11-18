@@ -44,6 +44,7 @@ Sono le domande che cambiano il backlog, l'MVP o il ciclo di vita della richiest
 | OQ-18 | Come funziona la FIFO tra richieste? Esistono eccezioni per urgenza? | Bassa | FIFO stretta senza priorità, come detto dal docente. |
 | OQ-19 | **Chiusa dalla scelta del team (Refinement 4/11), da validare; stati ridefiniti dal PO l'11/11.** Esiste lo stato *Annullata*? Quali stati vede l'OPT? | Media | Non esiste *Annullata*. L'OPT vede lo stato, anche intermedio (decisione del Refinement). Quattro stati, decisione del PO dell'11/11 da validare con il gruppo e il committente: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (al posto di *In coda*, *In attesa di risposta*, *Accettata*, *Rifiutata dal Banco*). I rifiuti intermedi dei candidati non cambiano lo stato. Una richiesta rifiutata si chiude e se ne invia una nuova. Il PDF 01 (§5.3) suggerisce invece *In programmazione*, *Completata*, *Annullata*, *Rifiutata*: contraddizione C8, domanda da riproporre al committente. |
 | OQ-20 | Quali sono i volumi e gli orari reali: utenti attivi contemporanei alla scadenza trimestrale, orario di servizio, fermo tollerato, conservazione dei dati? | Media | Usare le soglie dei Quality Scenarios (100 utenti contemporanei, 99,5% in orario di lavoro) come ipotesi. Il PDF 01 (§7) tollera un fermo di alcune ore o, eccezionalmente, di un paio di giorni (C9). |
+| OQ-22 | é necessario permettere anche il recupero dell'username oltre alla password | è possibile solo recuperare la password al momento. |
 
 ---
 
