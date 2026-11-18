@@ -8,7 +8,26 @@
 
 <a th:href="@{/opt/requests/new}">Nuova richiesta</a>
 <h2>Richieste inviate al Banco</h2>
-<p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{/opt/requests/{id}(id=${request.id})}" th:text="${request.id}"></a> — <span th:text="${request.status.label}"></span></li></ul>
+<nav class="request-status-nav" aria-label="Richieste per stato">
+    <a th:each="state : ${states}" th:href="${'#sez-' + state.name()}"
+       th:text="${state.label + ' (' + #lists.size(groups.get(state)) + ')'}"></a>
+</nav>
+<section th:each="state : ${states}" th:with="rows=${groups.get(state)}" th:aria-labelledby="${'sez-' + state.name()}">
+    <h2 th:id="${'sez-' + state.name()}" th:text="${state.label}"></h2>
+    <p th:if="${#lists.isEmpty(rows)}">Nessuna richiesta.</p>
+    <div class="table-scroll" th:unless="${#lists.isEmpty(rows)}" tabindex="0" role="region" th:aria-labelledby="${'sez-' + state.name()}">
+        <table>
+            <caption class="visually-hidden" th:text="${state.label}"></caption>
+            <thead><tr><th scope="col">Richiesta</th><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Inviata il</th></tr></thead>
+            <tbody><tr th:each="request : ${rows}">
+                <td><a th:href="@{/opt/requests/{id}(id=${request.id})}" th:text="${request.reference}"></a></td>
+                <td th:text="${request.measureName}"></td>
+                <td th:text="${request.recipientType.label}"></td>
+                <td><time th:text="${@dates.format(request.createdAt)}"></time></td>
+            </tr></tbody>
+        </table>
+    </div>
+</section>
 <th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
 <a th:href="@{/opt}">Torna all'area</a>
 </main>

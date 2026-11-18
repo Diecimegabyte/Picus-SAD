@@ -5,6 +5,7 @@ import static org.mockito.Mockito.*;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -93,6 +94,7 @@ class RequestServiceTests {
         ReflectionTestUtils.setField(second, "id", UUID.randomUUID());
         when(repository.findAllForBanco()).thenReturn(List.of(first, second));
         when(repository.findByIdForBanco(first.getId())).thenReturn(Optional.of(first));
+        ReflectionTestUtils.setField(second, "number", 35L);
         when(repository.findByIdForBanco(second.getId())).thenReturn(Optional.of(second));
 
         assertThat(service.findForBanco(first.getId())).hasValueSatisfying(d -> {
@@ -119,13 +121,15 @@ class RequestServiceTests {
         ServiceRequest second = withStatus(RequestStatus.INVIATA);
         ServiceRequest accepted = withStatus(RequestStatus.ACCETTATA);
         ServiceRequest rejected = withStatus(RequestStatus.RIFIUTATA);
+        ReflectionTestUtils.setField(head, "number", 21L);
+        ReflectionTestUtils.setField(second, "number", 35L);
         when(repository.findAllForBanco()).thenReturn(List.of(head, working, second, accepted, rejected));
 
         BancoRequestList list = service.listGroupedForBanco();
 
         assertThat(list.submitted()).extracting(BancoRequestRow::id, BancoRequestRow::number,
                 BancoRequestRow::canOpen, BancoRequestRow::queuePosition)
-            .containsExactly(tuple(head.getId(), 1, true, 1), tuple(second.getId(), 3, false, 2));
+            .containsExactly(tuple(head.getId(), 21L, true, 1), tuple(second.getId(), 35L, false, 2));
         assertThat(list.inProgress()).extracting(BancoRequestRow::id, BancoRequestRow::canOpen, BancoRequestRow::queuePosition)
             .containsExactly(tuple(working.getId(), true, null));
         assertThat(list.accepted()).extracting(BancoRequestRow::id).containsExactly(accepted.getId());
@@ -138,10 +142,11 @@ class RequestServiceTests {
         ServiceRequest head = withStatus(RequestStatus.INVIATA);
         ServiceRequest second = withStatus(RequestStatus.INVIATA);
         when(repository.findAllForBanco()).thenReturn(List.of(head, second));
+        ReflectionTestUtils.setField(second, "number", 35L);
         when(repository.findByIdForBanco(second.getId())).thenReturn(Optional.of(second));
 
         assertThat(service.findForBanco(second.getId())).hasValueSatisfying(d -> {
-            assertThat(d.number()).isEqualTo(2);
+            assertThat(d.number()).isEqualTo(35L);
             assertThat(d.actions().waitingInQueue()).isTrue();
         });
     }

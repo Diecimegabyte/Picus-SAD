@@ -29,6 +29,7 @@ import org.hibernate.annotations.OptimisticLock;
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OutcomeNotification {
     @Id @Column(name = "request_id") private UUID requestId;
+    @Column(updatable = false) private Long requestNumber;
     @Version private long version;
     @Column(nullable = false, updatable = false) private UUID organizationId;
     @Enumerated(EnumType.STRING) @Column(nullable = false, updatable = false) private RequestStatus outcome;
@@ -51,6 +52,7 @@ public class OutcomeNotification {
         }
         var notification = new OutcomeNotification();
         notification.requestId = Objects.requireNonNull(request.getId(), "Pratica salvata obbligatoria");
+        notification.requestNumber = request.getNumber();
         notification.organizationId = request.getOrganizationId();
         notification.outcome = request.getStatus();
         notification.createdAt = Objects.requireNonNull(request.getResolvedAt(), "Data dell'esito obbligatoria");

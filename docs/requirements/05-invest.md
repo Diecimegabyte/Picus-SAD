@@ -6,7 +6,7 @@
 
 La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable, **S**mall, **T**estable) analizza il Product Backlog per individuare dipendenze eccessive, storie troppo ampie, requisiti ambigui e criteri di accettazione incompleti, in modo che il backlog sia pronto per la stima e lo sviluppo.
 
-> **Revisione del 4 novembre 2026 (esiti del Refinement):** US-08 è stata divisa in US-08a e US-08b. US-09 non viene divisa. US-10, US-22 e US-25 sono state eliminate (gli erogatori esterni non vengono considerati). US-11 mostra all'OPT anche lo stato intermedio. Il backlog passa a 22 storie. La stima in Planning Poker del team è riportata nel documento sull'MVP (07).
+> **Revisione del 4 novembre 2026 (esiti del Refinement):** US-08 è stata divisa in US-08a e US-08b. US-09 non viene divisa. US-10, US-22 e US-25 sono state eliminate (gli erogatori fuori programma sono esclusi dalla baseline). US-11 mostra all'OPT anche lo stato intermedio. Il backlog passa a 22 storie. La stima in Planning Poker del team è riportata nel documento sull'MVP (07).
 >
 > **Revisione dell'11 novembre 2026:** l'MVP è ridotto a 6 storie (US-02, US-03, US-07, US-23, US-09, US-11, 25 punti), decisione del PO da validare. US-04, US-05, US-08a e US-01 escono dall'MVP e restano nel backlog con le stesse valutazioni. Gli stati della richiesta sono quattro (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*). Dettagli in [07-mvp.md](07-mvp.md).
 >
@@ -39,16 +39,16 @@ La verifica INVEST (**I**ndependent, **N**egotiable, **V**aluable, **E**stimable
 ### EPIC-02: Disponibilità degli Erogatori
 * **US-05** (fuori dall'MVP dall'11/11): *Estimable* ⚠️. Il formato della capacità di erogazione non è definito (OQ-07). Il team l'ha stimata 6, un valore fuori dalla scala di Planning Poker: segnale che la storia è ancora poco chiara.
 * **US-06:** *Estimable* ⚠️. Non sappiamo come contattare gli operatori di tipo 3, che non hanno account (OQ-01).
-* **US-25 (Erogatori esterni):** eliminata nel Refinement del 4/11: il team non li considera (OQ-09 chiusa dalla decisione, da validare con il committente).
+* **US-25 (Erogatori esterni):** eliminata nel Refinement del 4/11: la baseline li esclude per scelta del team (OQ-09, da validare con il committente).
 
 ### EPIC-03: Richieste di Servizio
 * **US-07:** *Testable* ⚠️. Il blocco dei dati personali nei campi strutturati è verificabile, nel testo libero no. Il criterio resta una misura di minimizzazione e va testato solo sui campi strutturati.
 * **US-23 (Coda FIFO):** conforme.
 * **US-08a e US-08b (Ordine dei candidati):** US-08 era troppo grande (*Small* ⚠️, sei criteri, stima 8 prima dello split). Il Refinement l'ha divisa. **US-08a** (misura, prossimità, scelta libera del Banco): *Estimable* ⚠️ per il calcolo della distanza tra comuni (OQ-08). **US-08b** (operatori del programma prima delle OPT, minor numero di appuntamenti, Centro PICUS a distanza): dipende da US-08a. Il conteggio degli appuntamenti nasce dalle accettazioni registrate in US-09.
-* **US-09 (Inoltro all'erogatore: proposta sequenziale e rifiuti):** *Independent* ⚠️ (dipende da US-08a e dal contatto con gli operatori). *Estimable* ⚠️ e *Small* ⚠️ (stima 8). **Il Refinement ha deciso di non dividerla.** Il passaggio avviene solo per rifiuto esplicito, senza timeout (scelta del team). Manca il contatto del tipo 3 (OQ-01).
+* **US-09 (Inoltro all'erogatore: proposta sequenziale e rifiuti):** *Independent* ⚠️ (dipende da US-08a e dal contatto con gli operatori). *Estimable* ⚠️ e *Small* ⚠️ (stima 8). **Il Refinement ha deciso di non dividerla.** Il passaggio avviene solo per rifiuto esplicito, senza timeout (scelta del team). Il PO ha definito la risposta per gli erogatori con account e il Centro PICUS (PR #109). Restano da chiarire il contatto del tipo 3 (OQ-01) e i dettagli dell’appuntamento (OQ-17).
 
 ### EPIC-04: Stato ed Esito delle Richieste
-* **US-11 (Stato della richiesta e notifica dell'esito):** conforme. Gli stati visibili all'OPT (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*, decisione del PO dell'11/11) sono una proposta nostra da confermare (OQ-19). Il PDF 01 ne suggerisce altri (C8). Dipende dal canale di notifica (OQ-04), che non ne blocca la stima.
+* **US-11 (Stato della richiesta e notifica dell'esito):** conforme. Gli stati visibili all'OPT (*Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*, decisione del PO dell'11/11) sono una proposta nostra da confermare (OQ-19). Il PDF 01 ne suggerisce altri (C8). La verifica copre notifica interna, motivazione finale facoltativa ed erogatore visibile dopo l’accettazione (OQ-04, OQ-11, PR #114).
 
 ### EPIC-05: Comunicazioni e Notifiche
 * **US-12:** *Estimable* ⚠️. Il canale di notifica è da decidere (OQ-04).

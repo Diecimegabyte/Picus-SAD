@@ -42,7 +42,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-07, US-09, US-11, US-23 | Nuovi nomi degli stati: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente). Il Banco prende in carico (stato *In lavorazione*) con US-23 | Decisione del PO dell'11/11 |
 | US-09 | Criterio 2 e 6: la risposta del candidato con account (OPT erogatrice, Operatore pagato dal Banco) la dà il candidato dal proprio account; per il Centro PICUS la registra il Banco | Decisione del PO del 18/11/2026, OQ-01 |
 | US-09 | Criterio 3: dopo un rifiuto il Banco può riproporre la richiesta anche a un candidato già interpellato; ogni tentativo ha un proprio identificativo e resta nello storico. L'erogatore può tornare disponibile nei giorni interessati, anche per accordi presi fuori da PICUS (decisione del PO del 15/11, validata da Matteo e Suman il 16/11) | Issue #13, AB-12 |
-| US-25 | Eliminata nel Refinement del 4/11: gli erogatori esterni non vengono considerati. L'ID resta libero | Refinement del 4/11 |
+| US-25 | Eliminata nel Refinement del 4/11: gli erogatori fuori programma sono esclusi dalla baseline in attesa di conferma (OQ-09). L’ID resta libero | Refinement del 4/11 |
 | US-19, US-21…US-24 | Nuove storie (import CSV, dati Sezione 1, coda FIFO, gruppi di destinatari) | Appunti, PDF |
 
 ---
@@ -209,10 +209,10 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Descrizione:** Come **Operatore OPT**, voglio **vedere a che punto è la mia richiesta e ricevere una notifica quando viene accettata o rifiutata**, in modo da **conoscere l'esito senza chiedere al Banco e comunicarlo all'assistito**.
 * **Criteri di Accettazione:**
   1. L'OPT vede lo stato di ogni propria richiesta. Stati proposti: *Inviata* (creata dall'OPT, in coda), *In lavorazione* (presa in carico dal Banco, proposta ai candidati uno per volta), *Accettata*, *Rifiutata*.
-  2. Quando un candidato accetta e il Banco registra l'accettazione, lo stato diventa *Accettata* e l'OPT richiedente riceve una notifica.
+  2. Quando la proposta corrente è accettata secondo US-09, lo stato diventa *Accettata* e l’OPT richiedente riceve una notifica interna. Nel dettaglio l’OPT vede nome operativo, tipo e comune dell’erogatore finale (feedback PO del 18/11, PR #114).
   3. Quando il Banco rifiuta la richiesta, lo stato diventa *Rifiutata* e l'OPT riceve una notifica con l'eventuale motivazione sintetica (facoltativa, OQ-11). L'OPT può inviare una nuova richiesta.
-  4. L'OPT non vede a quale candidato è stata proposta la richiesta né i rifiuti intermedi dei candidati: lo stato resta *In lavorazione*.
-* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco dei quattro stati è una nostra proposta**, decisione del PO dell'11/11 da validare con il gruppo e il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è facoltativa (OQ-11, decisione del PO del 18/11/2026). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
+  4. Durante i tentativi, l’OPT vede *In lavorazione*. Candidati intermedi e storico dei tentativi restano riservati al Banco.
+* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco dei quattro stati è una nostra proposta**, decisione del PO dell'11/11 da validare con il gruppo e il committente. Per OQ-04 il PO ha scelto il canale interno il 13/11, da validare con il committente. La motivazione del rifiuto è facoltativa (OQ-11, decisione del PO del 18/11/2026). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
 * **Dipendenze:** US-07, US-09.
 
 ---

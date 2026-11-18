@@ -37,3 +37,7 @@ Non è stata verificata storia per storia durante la sessione. La verifica dei c
 
 - Daily Scrum e gestione degli impedimenti: vedi [README delle review](README.md#daily-scrum-e-impedimenti).
 - La retrospettiva di S1 ([S2-03 #32](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/32)) non è stata svolta prima del planning e resta aperta.
+
+## Aggiornamento del 18/11/2026
+
+La retrospettiva S1 è ancora da svolgere, come confermato da Suman. È disponibile la [traccia con evidenze, agenda e azioni da concordare](S1-retrospettiva.md). Questa nota successiva non attesta una sessione o decisioni già avvenute.

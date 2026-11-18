@@ -1,6 +1,10 @@
 package picus.requests.web;
 
 import java.util.UUID;
+import java.util.EnumMap;
+import java.util.List;
+import picus.requests.domain.RequestStatus;
+import picus.requests.application.RequestDetails;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Controller;
@@ -31,7 +35,14 @@ public class OptController {
 
     @GetMapping("/requests")
     String list(Model model) {
-        model.addAttribute("requests", requests.listForOpt());
+        var ownRequests = requests.listForOpt();
+        var states = RequestStatus.values();
+        var groups = new EnumMap<RequestStatus, List<RequestDetails>>(RequestStatus.class);
+        for (var state : states) {
+            groups.put(state, ownRequests.stream().filter(request -> request.status() == state).toList());
+        }
+        model.addAttribute("states", states);
+        model.addAttribute("groups", groups);
         model.addAttribute("assigned", requests.listAssignedToCandidate());
         model.addAttribute("banco", false);
         return "requests/list";
