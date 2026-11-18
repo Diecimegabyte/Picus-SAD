@@ -67,6 +67,8 @@ Per provare il percorso:
 
 La pratica «Sostegno psicologico» della demo è in attesa della risposta dell'Operatore demo del Banco: la risponde `operatore-pagato-dal-banco` da «Proposte ricevute» (`/operatore/proposals`).
 
+Dopo l'accettazione la richiesta compare nella sezione «Richieste assegnate a me» dell'erogatore che l'ha accettata, in «Le mie richieste» (`/opt/requests`) per l'OPT e in `/operatore/proposals` per l'Operatore pagato dal Banco: solo misura, destinatario, nota e data di accettazione, senza l'OPT richiedente né gli altri candidati.
+
 Nella consultazione l'ordine è alfabetico, con UUID come discriminante a parità di nome, per dare un risultato stabile. Non rappresenta una priorità: vicinanza, carico e Centro PICUS come ultimo candidato restano nel perimetro US-08a/US-08b.
 
 ## Casi limite e autorizzazioni

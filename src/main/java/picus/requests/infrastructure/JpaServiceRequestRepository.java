@@ -43,6 +43,11 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
         + "and p.providerId in :providerIds order by r.createdAt, r.id")
     List<ServiceRequest> findWithOpenProposalTo(@Param("providerIds") Collection<UUID> providerIds);
 
+    @Override
+    @Query("select r from ServiceRequest r join r.proposals p where p.status = picus.requests.domain.ProposalStatus.ACCEPTED "
+        + "and p.providerId in :providerIds order by r.createdAt, r.id")
+    List<ServiceRequest> findWithAcceptedProposalTo(@Param("providerIds") Collection<UUID> providerIds);
+
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA order by r.createdAt, r.id")
     List<ServiceRequest> lockSubmittedForBanco(Pageable limit);

@@ -32,6 +32,7 @@ public class OptController {
     @GetMapping("/requests")
     String list(Model model) {
         model.addAttribute("requests", requests.listForOpt());
+        model.addAttribute("assigned", requests.listAssignedToCandidate());
         model.addAttribute("banco", false);
         return "requests/list";
     }
