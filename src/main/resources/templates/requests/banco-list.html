@@ -11,7 +11,7 @@
 <th:block th:replace="~{requests/banco-list :: sezione('sez-accettate', 'Accettate', ${list.accepted})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-rifiutate', 'Rifiutate', ${list.rejected})}"></th:block>
 
-<a th:href="@{/}">Home</a>
+<a th:href="@{/banco}">Torna all'area</a>
 </main>
 <section th:fragment="sezione(id, titolo, righe)" th:aria-labelledby="${id}">
 <h2 th:id="${id}" th:text="${titolo}">Sezione</h2>
