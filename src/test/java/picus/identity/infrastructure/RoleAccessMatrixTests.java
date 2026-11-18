@@ -7,6 +7,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.hamcrest.Matchers.not;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -45,7 +46,8 @@ class RoleAccessMatrixTests {
     @EnumSource(UserRole.class)
     void homeLinksToTheAreaOfEachRole(UserRole role) throws Exception {
         mvc.perform(get("/").with(user("utente").roles(role.name())))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("href=\"" + areaOf(role) + "\"")));
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl(areaOf(role)));
     }
 
     @ParameterizedTest

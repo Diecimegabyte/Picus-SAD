@@ -89,7 +89,7 @@ All'avvio ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: In
 
 ### La pagina iniziale
 
-Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. La home presenta il collegamento all’area del ruolo autenticato. L’Operatore OPT arriva direttamente all’Area OPT dopo il login; gli altri ruoli trovano il collegamento dalla home.
+Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. Non c'è una pagina iniziale comune: dopo il login, e aprendo `/`, ogni ruolo arriva direttamente alla propria area (`/opt`, `/banco`, `/operatore`, `/admin`).
 
 ### Configurazione tramite variabili d'ambiente
 

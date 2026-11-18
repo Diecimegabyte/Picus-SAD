@@ -182,12 +182,16 @@ class OutcomeNotificationFlowTests {
     @Test void loginDefaultsToOptAreaAndUnseenCountIsVisible() throws Exception {
         accept();
         var login=mvc.perform(formLogin().user("operatore-opt").password("picus-demo"))
-            .andExpect(redirectedUrl("/opt")).andReturn();
+                .andExpect(redirectedUrl("/opt")).andReturn();
         var session=(MockHttpSession)login.getRequest().getSession();
         mvc.perform(get("/opt").session(session)).andExpect(status().isOk())
-            .andExpect(model().attribute("unseenCount",1L)).andExpect(content().string(containsString("Notifiche degli esiti")));
+                .andExpect(model().attribute("unseenCount",1L)).andExpect(content().string(containsString("Notifiche degli esiti")));
         mvc.perform(formLogin().user("operatore-banco").password("picus-demo"))
-            .andExpect(redirectedUrl("/"));
+                .andExpect(redirectedUrl("/banco"));
+        mvc.perform(formLogin().user("operatore-pagato-dal-banco").password("picus-demo"))
+                .andExpect(redirectedUrl("/operatore"));
+        mvc.perform(formLogin().user("amministratore-account").password("picus-demo"))
+                .andExpect(redirectedUrl("/admin"));
     }
 
     @Test void loginPreservesSavedOptDestinationAndStillShowsNotificationEntry() throws Exception {

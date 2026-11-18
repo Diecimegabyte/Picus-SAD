@@ -10,6 +10,6 @@
 <h2>Richieste inviate al Banco</h2>
 <p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{/opt/requests/{id}(id=${request.id})}" th:text="${request.id}"></a> — <span th:text="${request.status.label}"></span></li></ul>
 <th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
-<a th:href="@{/}">Home</a>
+<a th:href="@{/opt}">Torna all'area</a>
 </main>
 </body></html>
