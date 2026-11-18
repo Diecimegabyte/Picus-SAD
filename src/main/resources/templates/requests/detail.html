@@ -47,11 +47,11 @@
                         <caption>Scegli l'erogatore a cui proporre la richiesta</caption>
                         <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col">Erogatore</th><th scope="col">Tipo</th><th scope="col">Comune</th></tr></thead>
                         <tbody>
-                            <tr th:each="p, pStat : ${providers}">
-                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${pStat.first}" required></td>
+                            <tr th:each="p : ${providers}">
+                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${p.id == suggestedProviderId}" required></td>
                                 <td>
                                     <label th:for="${'p-' + p.id}" th:text="${p.displayName}"></label>
-                                    <strong th:if="${pStat.first}">Suggerito</strong>
+                                    <strong th:if="${p.id == suggestedProviderId}">Suggerito</strong>
                                 </td>
                                 <td th:switch="${p.type.name()}">
                                     <span th:case="'OPT_EROGATRICE'">OPT erogatrice</span>

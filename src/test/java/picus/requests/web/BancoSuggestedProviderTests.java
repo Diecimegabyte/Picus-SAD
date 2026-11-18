@@ -1,0 +1,61 @@
+package picus.requests.web;
+
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
+import picus.catalog.api.CatalogQueryService;
+import picus.requests.domain.RecipientType;
+import picus.requests.domain.ServiceRequest;
+import picus.requests.domain.ServiceRequestRepository;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:banco-suggested")
+@AutoConfigureMockMvc
+@Transactional
+class BancoSuggestedProviderTests {
+    static final UUID ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    @Autowired MockMvc mvc;
+    @Autowired CatalogQueryService catalog;
+    @Autowired ServiceRequestRepository requests;
+
+    // «Altro da definire» è offerta da tutti e tre gli erogatori demo; il primo in ordine di prossimità è l'OPT erogatrice (Comune demo).
+    // I candidati si mostrano solo a richiesta presa in carico: la presa in carico avviene via Banco.
+    UUID requestIdInProgress() throws Exception {
+        UUID altro = catalog.activeMeasures().stream()
+            .filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id();
+        UUID id = requests.save(new ServiceRequest(ALPHA, altro, RecipientType.SINGOLO, "Nota di prova")).getId();
+        mvc.perform(post("/banco/requests/" + id + "/take-charge")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()))
+            .andExpect(status().isFound());
+        return id;
+    }
+
+    @Test
+    void suggestedProviderIsMarkedWithoutFilters() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestIdInProgress()).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Suggerito")));
+    }
+
+    @Test
+    void filterDoesNotMoveTheSuggestion() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestIdInProgress()).param("tipo", "CENTRO_PICUS")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            // Id fisso del Centro PICUS demo (DemoProvidersInitializer): la riga filtrata è davvero presente.
+            .andExpect(content().string(containsString("value=\"44444444-4444-4444-4444-444444444444\"")))
+            .andExpect(content().string(not(containsString("Suggerito"))));
+    }
+}

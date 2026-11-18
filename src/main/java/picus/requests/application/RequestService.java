@@ -77,7 +77,9 @@ public class RequestService {
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
             List<ProviderView> candidates = providers.findProvidersOffering(
                 request.getMeasureId(), request.getOrganizationId());
-            return new BancoRequestDetails(details(request), proposals, pending, candidates,
+            // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
+            UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
+            return new BancoRequestDetails(details(request), proposals, pending, candidates, suggested,
                 actionsFor(request, pending, nextInQueue, candidates));
         });
     }

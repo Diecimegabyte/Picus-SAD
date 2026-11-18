@@ -39,6 +39,7 @@ public class BancoController {
         model.addAttribute("banco", true);
         model.addAttribute("providersTotal", details.candidates().size());
         model.addAttribute("providers", filtra(details.candidates(), q, tipo));
+        model.addAttribute("suggestedProviderId", details.suggestedProviderId());
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
         model.addAttribute("actions", details.actions());
