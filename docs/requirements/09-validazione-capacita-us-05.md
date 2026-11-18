@@ -1,6 +1,6 @@
 # US-05 — Validazione di OQ-07 e OQ-21
 
-**Stato: decisione del PO del 16/11/2026 sugli orari; il resto rimane un'ipotesi.** La proposta del 15/11 è sotto. Il PO ha risposto alla domanda 2 in [#80](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/80#issuecomment-6918842021): servono fasce orarie precise impostate dall'OPT. Il codice è adeguato nella PR #101 (issue #98). Vedi il [registro](#registro-della-decisione).
+**Stato: decisioni del PO del 16/11/2026 sugli orari e del 18/11/2026 su OQ-21; il resto rimane un'ipotesi.** La proposta del 15/11 è sotto. Il PO ha risposto alla domanda 2 in [#80](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/80#issuecomment-6918842021): servono fasce orarie precise impostate dall'OPT. Il codice è adeguato nella PR #101 (issue #98). Vedi il [registro](#registro-della-decisione).
 
 Fonti: [US-05 nel backlog](04-product-backlog.md#us-05-dichiarazione-delle-misure-erogate-e-della-capacità-di-erogazione), [contesto e stakeholder](01-contesto-e-stakeholder.md), [OQ-07/OQ-21](06-open-questions-log.md). Sono già richiesti misura, capacità obbligatoria, modifica OPT e consultazione Banco; il formato resta da concordare.
 
@@ -38,9 +38,11 @@ Il [percorso US-05](../sviluppo/12-us-05-misure-capacita.md) permette di mostrar
 | --- | --- |
 | 1. Fasce settimanali ricorrenti per misura | Non trattata: resta ipotesi |
 | 2. Etichette o orari precisi | **Decisa dal PO**: orari precisi di inizio e fine (es. 08:00–17:00) al posto di Mattina/Pomeriggio. Richiede un adeguamento di codice e test |
-| 3. Aggiornamento autonomo dell'OPT, Banco in sola lettura (OQ-21) | Coerente con la risposta («impostabili dalle Opt»), ma il controllo del Banco non è stato chiesto esplicitamente: OQ-21 resta ipotesi |
+| 3. Aggiornamento autonomo dell'OPT, Banco in sola lettura (OQ-21) | **Decisa dal PO il 18/11/2026**: l'OPT aggiorna in autonomia misure e fasce, senza approvazione del Banco; il Banco consulta in sola lettura. Il codice fa già così |
 | 4. Rimozione senza calendario di sospensioni | Non trattata: resta ipotesi |
 
 - **Precisazione del PO del 17/11/2026**, sessione di lavoro sulla #98: un giorno può avere più fasce orarie, impostate dall'OPT. Resta obbligatoria almeno una fascia per ogni misura dichiarata, come chiede il committente («dato obbligatorio», [04-product-backlog.md](04-product-backlog.md), criterio 2 di US-05).
 
-OQ-07 è chiusa per quanto riguarda gli orari. L'adeguamento è tracciato in [#98](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/98), collegata a #7. Conservare `Refs #7` finché adeguamento e review non permettono di dichiarare soddisfatta la storia. Nessuna stima o scadenza viene assegnata qui.
+- **Decisione del PO del 18/11/2026** su OQ-21, nella review delle PR aperte: confermati aggiornamento autonomo dell'OPT e Banco in sola lettura. Le domande 1 e 4 restano ipotesi.
+
+OQ-07 è chiusa per quanto riguarda gli orari; OQ-21 è chiusa. L'adeguamento è tracciato in [#98](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/98), collegata a #7. Conservare `Refs #7` finché adeguamento e review non permettono di dichiarare soddisfatta la storia. Nessuna stima o scadenza viene assegnata qui.

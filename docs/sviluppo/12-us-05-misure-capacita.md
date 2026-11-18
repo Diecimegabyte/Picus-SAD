@@ -1,6 +1,6 @@
 # US-05 — Dichiarazioni OPT e consultazione Banco
 
-Contributo della PR #79 alla issue #7. Le fasce sono orari precisi impostati dall'OPT, come da [decisione del PO su OQ-07](../requirements/09-validazione-capacita-us-05.md#registro-della-decisione) del 16/11; l'adeguamento a tale decisione è della issue #98. OQ-21 riguarda chi mantiene il dato. La presenza della funzione non costituisce approvazione del committente.
+Contributo della PR #79 alla issue #7. Le fasce sono orari precisi impostati dall'OPT, come da [decisione del PO su OQ-07](../requirements/09-validazione-capacita-us-05.md#registro-della-decisione) del 16/11; l'adeguamento a tale decisione è della issue #98. Su OQ-21 il PO ha deciso il 18/11: l'OPT mantiene il dato, il Banco consulta in sola lettura. La presenza della funzione non costituisce approvazione del committente.
 
 ## Percorso e autorizzazioni
 
