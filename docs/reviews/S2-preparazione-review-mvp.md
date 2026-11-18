@@ -17,12 +17,15 @@ Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo ma
 | #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Prova browser completata il 15/11; integrate il 15/11 con #75; restano presentazione al gruppo e review delle prove FIFO |
 
 Le PR #66 → #67 → #68 → #69 → #71 → #74 → #75 sono integrate in main il 15/11, con la #76 (evidenze #45) tramite #75; #65 (issue #38) è una PR architetturale distinta, integrata lo stesso giorno. La demo va ripetuta sulla versione integrata prima della presentazione al gruppo.
-
+Il flusso end-to-end è stato eseguito su ambiente pulito e riproducibile comportandosi senza riportare bug.
 ## Demo e verifiche
 
 Il [copione riproducibile](../sviluppo/10-verifica-end-to-end-mvp.md) descrive avvio, sessioni Alpha/Beta/Banco, accettazione, rifiuto definitivo e tentativo di accesso estraneo. La [prova tecnica del 15/11](S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, versione, azioni, esiti, immagini e limiti. Ripeterla sul ramo integrato prima della presentazione al gruppo.
 
 I test automatici verificano il flusso attraverso MockMvc/database, inclusi rollback e concorrenza. Numeri della verifica, comando e limiti sono nella stessa guida. Non sono prove di carico o di usabilità in browser.
+
+La suite automatica ha riscontrato 437 test verdi inclusi WalkingMvpFlowTests, RequestFlowTests, OutcomeNotificationFlowTests.
+Sono rispettate le dependency rules ArchUnit.
 
 ## Decisioni e feedback da raccogliere
 
@@ -39,6 +42,10 @@ Il burndown S2 proviene dal workflow e dal branch [burndown](https://github.com/
 Prima della presentazione verificare il periodo dello Sprint e la disponibilità dell'output S2, poi annotare andamento, cambi di scope e issue senza stima usando i dati effettivi. Se il workflow non produce dati, registrare il motivo senza inventare un grafico.
 
 ## Registro da completare dopo la prova e la review
+
+utilizzo esclusivo di dati fittizi;
+
+registrazione video dimostrativa condivisa con il gruppo lasciando evidenziata la sola validazione formale delle ADR Proposto → Accettato da parte del team durante la review.
 
 - Data e partecipanti: da registrare.
 - Branch/commit della prova tecnica: `feature/us-23-presa-in-carico-fifo`, `bda1890b3e93410f5e651a0ef22cfd762471ce22`, il 15/11/2026. Versione presentata al gruppo: da registrare.

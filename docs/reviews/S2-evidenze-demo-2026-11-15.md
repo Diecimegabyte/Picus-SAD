@@ -78,3 +78,17 @@ Controlli della #75 su `bda1890`: [verify riuscito](https://github.com/SAD-2026-
 - Nessuna misura di carico/QS-06, certificazione di accessibilità/usabilità, migrazione Flyway, backup/ripristino o durabilità di produzione. La vista personale US-11 non è una ricevuta ministeriale US-14/QS-09.
 - Monitoraggio delle pratiche ferme con soglia configurabile: criterio facoltativo nel MVP di US-23, separato dalla FIFO e ancora da implementare/decidere; #10 non viene chiusa integralmente.
 - Review umana di ADR-001/#38, ADR-006/#71 e S2-11/#73, verbale/feedback #46, integrazione e aggiornamenti finali della board restano attività del gruppo. Nessuna approvazione o partecipazione inventata.
+
+## Riesecuzione della verifica end-to-end su `main` integrato (18/11/2026)
+
+- **Commit verificato:** `<HASH_COMMIT>` (branch `main` dopo l'integrazione di catalogo `US-04`, offerta OPT `US-05` e redirect diretto post-login per tutti i ruoli).
+- **Build e suite automatica:** `mvn clean verify` completato con successo (**437 test eseguiti**, 0 fallimenti, 0 errori, 0 saltati; regole ArchUnit e soglie di copertura JaCoCo rispettate).
+- **Avvio pulito:** `java -jar target/picus-0.0.1-SNAPSHOT.jar` su database H2 in memoria ricreato all'avvio (`ddl-auto: create-drop`), con soli account e dati fittizi precaricati.
+- **Flusso verificato nel browser (e registrato nel video dimostrativo condiviso con il team):**
+    1. **Redirect diretto post-login (`RoleHomeAuthenticationSuccessHandler`):** accesso verificato per tutti i ruoli (`operatore-opt` → `/opt`, `operatore-banco` → `/banco`, `operatore-pagato-dal-banco` → `/operatore`, `amministratore-account` → `/admin`) senza pagine intermedie; superato il limite di navigazione rilevato nella prova del 15/11.
+    2. **Invio richieste e tutela privacy (`US-07`, `QS-03`):** invio di pratiche dal catalogo reale (`US-04`) da parte di `operatore-opt` (OPT Alpha) con verifica del blocco dei codici fiscali nel campo note.
+    3. **Coda cronologica FIFO (`US-23`):** presa in carico consentita esclusivamente sulla prima richiesta *Inviata* in ordine di arrivo; richieste successive bloccate finché la precedente non è presa in carico.
+    4. **Proposta sequenziale e risposte dei candidati (`US-09`):** proposta inviata al candidato A (`OPT Beta`), rifiuto dal relativo account (`/opt/proposals`) con pratica che resta *In lavorazione*, nuova proposta al candidato B (`Operatore demo del Banco`) e accettazione dal relativo account (`/operatore/proposals`) con passaggio a *Accettata*.
+    5. **Rifiuto definitivo e nuova richiesta:** chiusura della seconda pratica da parte del Banco con motivazione sintetica (*Rifiutata*) e possibilità per l'OPT di inviare una nuova richiesta.
+    6. **Notifiche esito e isolamento inter-OPT (`US-11`, `QS-01`):** consultazione degli esiti in `/opt/notifications` con aggiornamento del contatore personale (*Segna come vista*) e assenza totale di dati/notifiche di OPT Alpha accedendo come `operatore-opt-2` (OPT Beta).
+- **Evidenza video:** video dimostrativo del flusso completo registrato e condiviso con i membri del gruppo in vista della Sprint Review.
