@@ -69,7 +69,7 @@ Implementazione: livello `application` di `catalog` (`CatalogQueryServiceImpl`).
 
 Implementazione di lettura presente con US-09: filtro JPA per misura e dati demo di tre tipologie. I profili erogatori conservano identificativi, nomi, tipologie e comuni propri; non si sostituiscono con gli UUID delle organizzazioni. Dettagli e limiti in [08-us-09-erogatori-per-misura.md](../sviluppo/08-us-09-erogatori-per-misura.md).
 
-Il livello `application` di `providers` aggiunge con US-05 la consultazione delle dichiarazioni di capacità per organizzazione. Il caso d'uso Banco aggiunge la pagina di sola lettura `/banco/offered-measures`, protetta per ruolo anche in application e alimentata da un repository globale esplicitamente riservato al Banco; usa `identity.api`, `catalog.api` e `organizations.api`. Il contratto è esteso dal metodo sotto; il collegamento tra nuove dichiarazioni e profili erogatori US-09 resta un'integrazione distinta, senza presumere identificativi intercambiabili.
+Il livello `application` di `providers` aggiunge con US-05 la consultazione delle dichiarazioni di capacità per organizzazione. Il caso d'uso Banco aggiunge la pagina di sola lettura `/banco/offered-measures`, protetta per ruolo anche in application e alimentata da un repository globale esplicitamente riservato al Banco; usa `identity.api`, `catalog.api` e `organizations.api`. Il contratto è esteso dai metodi sotto. Dal 18/11/2026 (US-09) il profilo erogatore indica l'OPT o l'utente che risponde alle proposte (`organizationId`, `accountUserId`); le dichiarazioni di capacità (US-05) restano legate all'organizzazione e non presumono identificativi intercambiabili con i profili.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -77,10 +77,11 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Gli erogatori che offrono la misura ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (`picus.municipality-adjacencies`), altri comuni; lista vuota se nessuno la offre | US-08a |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
 | `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
+| `ProviderQueryService` | `List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId)` | Gli identificativi degli erogatori collegati all'utente (Operatore pagato dal Banco) o all'organizzazione (OPT erogatrice) che risponde alle proposte; lista vuota se nessuno | US-09 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
-| `ProviderView` | record | `id`, `displayName`, `type`, `municipality` |
+| `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde) |
 | `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
 | `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (lista ordinata da lunedì a domenica e per orario di inizio; senza dati identificativi, QS-03) |
 | `WeeklySlotView` | record | `dayOfWeek`, `startTime`, `endTime` |
@@ -137,6 +138,8 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 3. ottenere l'approvazione del gruppo prima del merge.
 
 `ApiContractsTests` verifica i nomi delle interfacce e dei metodi e che nessun record API abbia componenti con nomi di dati identificativi. Non verifica i tipi dei parametri: questo controllo resta alla revisione.
+
+**Modifica registrata (US-09, 18/11/2026):** `ProviderView` ha i due componenti `organizationId` e `accountUserId` e `ProviderQueryService` ha il metodo `findProviderIdsAnsweredBy(UUID userId, UUID organizationId)`. Chi li usa: il livello `application` di `requests` (risposta del candidato e proposte ricevute). Il gruppo deve ancora approvare la modifica prima del merge. Il controllo degli accessi di `/operatore/proposals` è nella configurazione di sicurezza (`/operatore/proposals` e `/operatore/proposals/**` per il solo ruolo Operatore pagato dal Banco).
 
 ## 7. Punti aperti
 

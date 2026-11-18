@@ -42,7 +42,7 @@ Il diagramma mostra le implementazioni collegate a runtime da Spring. Le dipende
 
 Le tabelle `providers` e `provider_measures` appartengono a `providers`. L'associazione contiene UUID delle misure, non entità di `catalog`. Non si leggono tabelle di altri moduli. `requests` conserva gli UUID degli erogatori nei propri tentativi; lo stato della pratica e lo storico restano di sua proprietà.
 
-Il profilo erogatore non è un account e non sostituisce l'anagrafica di `organizations`. Non si assume alcuna coincidenza tra UUID di profilo, account e organizzazione. L'associazione a utenti reali servirà per eventuali risposte dirette dei candidati nell'app, fuori da questo passo.
+Il profilo erogatore non sostituisce l'anagrafica di `organizations` e non è un account. Dal 18/11/2026 l'OPT erogatrice porta l'identificativo dell'organizzazione che risponde (`organizationId`) e l'Operatore pagato dal Banco quello dell'utente che risponde (`accountUserId`); il Centro PICUS non ha collegamenti. Gli UUID di profilo, account e organizzazione restano distinti: il collegamento è esplicito e si legge da `providers.api` (`findProviderIdsAnsweredBy`).
 
 ## Dati della demo e riproduzione del flusso
 
@@ -51,10 +51,10 @@ Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Le offe
 | Erogatore fittizio | UUID del profilo | Tipologia | Misure offerte |
 | --- | --- | --- | --- |
 | Centro PICUS | `44444444-4444-4444-4444-444444444444` | Centro PICUS | Sostegno psicologico, Altro da definire |
-| OPT erogatrice demo | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Accoglienza e ascolto, Educativa alimentare, Altro da definire |
+| OPT Beta | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Accoglienza e ascolto, Educativa alimentare, Altro da definire |
 | Operatore demo del Banco | `77777777-7777-7777-7777-777777777777` | Operatore pagato dal Banco | Sostegno psicologico, Orientamento alla ricerca di lavoro, Altro da definire |
 
-I comuni operativi fittizi sono tre: l'OPT erogatrice demo e l'OPT Alpha sono in «Comune demo», l'Operatore demo del Banco in «Comune confinante», il Centro PICUS in «Altro comune». «Comune demo» e «Comune confinante» sono adiacenti in `picus.municipality-adjacencies`, così l'ordinamento per prossimità di US-08a è visibile. Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
+I comuni operativi fittizi sono tre: l'OPT Beta e l'OPT Alpha sono in «Comune demo», l'Operatore demo del Banco in «Comune confinante», il Centro PICUS in «Altro comune». «Comune demo» e «Comune confinante» sono adiacenti in `picus.municipality-adjacencies`, così l'ordinamento per prossimità di US-08a è visibile. Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
 
 Per provare il percorso:
 
@@ -62,8 +62,10 @@ Per provare il percorso:
 2. Il Banco apre la pratica e la prende in carico.
 3. Il Banco seleziona Centro PICUS e registra la proposta.
 4. Registra il rifiuto del candidato: la pratica resta In lavorazione e il tentativo rimane nello storico.
-5. Seleziona OPT erogatrice demo, registra una nuova proposta e poi l'accettazione.
-6. Il Banco vede entrambi i tentativi; l'OPT richiedente vede Accettata senza i candidati o i rifiuti intermedi.
+5. Seleziona OPT Beta e registra una nuova proposta: il Banco non registra l'accettazione, perché OPT Beta risponde dal proprio account (`operatore-opt-2`, sezione «Proposte ricevute»).
+6. Il Banco vede entrambi i tentativi e, ricaricando la pagina, lo stato Accettata; l'OPT richiedente vede Accettata senza i candidati o i rifiuti intermedi.
+
+La pratica «Sostegno psicologico» della demo è in attesa della risposta dell'Operatore demo del Banco: la risponde `operatore-pagato-dal-banco` da «Proposte ricevute» (`/operatore/proposals`).
 
 Nella consultazione l'ordine è alfabetico, con UUID come discriminante a parità di nome, per dare un risultato stabile. Non rappresenta una priorità: vicinanza, carico e Centro PICUS come ultimo candidato restano nel perimetro US-08a/US-08b.
 
