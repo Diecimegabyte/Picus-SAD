@@ -46,7 +46,7 @@ flowchart LR
 flowchart LR
   subgraph OPTL["OPT richiedente"]
     A1(["Rileva il bisogno"]) --> A2["Invia la richiesta al Banco in PICUS<br/>misura e note, senza dati dell'assistito"]
-    A9(["Vede lo stato, riceve la notifica dell'esito<br/>e avvisa l'assistito"])
+    A9(["Vede stato ed esito<br/>e l’erogatore in caso di accettazione"])
   end
   subgraph BAN["Banco con PICUS"]
     B1["La richiesta entra in coda<br/>in ordine di arrivo"] --> B2["PICUS suggerisce i candidati in ordine"]
@@ -54,11 +54,11 @@ flowchart LR
     B5{"Altri candidati?"}
     B6["Centro PICUS in remoto"]
     B7{"Soluzione trovata?"}
-    B8["Rifiuta la richiesta<br/>con motivazione sintetica"]
-    B9["Registra l'accettazione<br/>conta come appuntamento assegnato"]
+    B8["Rifiuta la richiesta<br/>motivazione sintetica facoltativa"]
+    B9["PICUS registra l’esito<br/>e notifica l’OPT richiedente"]
   end
   subgraph ERO["Erogatore (OPT erogatrice, operatore o Centro PICUS)"]
-    E1["Riceve la proposta<br/>per il tipo 3 senza account<br/>canale da chiarire, OQ-01 (da verificare)"] --> E2{"Accetta?"}
+    E1["Riceve la proposta<br/>per il tipo 3 senza account<br/>canale da chiarire, OQ-01 (da verificare)"] --> E2{"Risposta del candidato<br/>dal proprio account o tramite Banco per il Centro PICUS"}
     E3(["Concorda giorno, data e ora<br/>direttamente con l'OPT richiedente<br/>fuori da PICUS"])
   end
   A2 --> B1
@@ -154,9 +154,9 @@ Le richieste vengono trattate in ordine di arrivo, senza priorità per urgenza. 
 2. La richiesta entra nella coda del Banco, in ordine cronologico, con stato *Inviata* visibile all'OPT.
 3. Quando il Banco prende in carico la richiesta (la più vecchia in attesa), lo stato diventa *In lavorazione*. Il sistema suggerisce al Banco i candidati nell'ordine voluto dal committente: misura erogata, prossimità (stesso comune, poi comuni confinanti), operatori del programma prima delle OPT, minor numero di appuntamenti assegnati.
 4. Il Banco sceglie l'erogatore, che può essere un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS (può discostarsi dal suggerimento), e gli inoltra la richiesta come proposta. **Un candidato per volta.** Lo stato per l'OPT richiedente resta *In lavorazione*.
-5. Il candidato accetta o rifiuta. In caso di rifiuto si passa al successivo, senza che lo stato visibile all'OPT cambi.
+5. L’OPT erogatrice o l’operatore pagato dal Banco risponde dal proprio account. Il Banco registra la risposta per il Centro PICUS. Un rifiuto intermedio lascia la pratica *In lavorazione* e consente al Banco di aprire una nuova proposta (US-09).
 6. Se nessuno è disponibile, la richiesta va al Centro PICUS in modalità remota. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT, che può inviarne una nuova.
-7. Se il candidato accetta, il Banco registra l'accettazione (conta come appuntamento assegnato) e l'OPT riceve una notifica. Giorno, data e ora dell'appuntamento non sono gestiti dal sistema: li concordano direttamente l'operatore (interno o esterno) o l'OPT erogatrice con l'OPT richiedente.
+7. L’accettazione porta la pratica ad *Accettata*. L’OPT richiedente riceve una notifica interna e consulta nome operativo, tipo e comune dell’erogatore finale. Per la baseline, erogatore e OPT richiedente concordano l’appuntamento all’esterno di PICUS. La conferma e i dettagli dell’appuntamento restano da chiarire (OQ-17/C7).
 
 Il sistema garantisce la presa in carico, non la soddisfazione della richiesta.
 
@@ -182,7 +182,7 @@ stateDiagram-v2
   state "In lavorazione" as InLavorazione
   [*] --> Inviata: l'OPT invia la richiesta
   Inviata --> InLavorazione: il Banco la prende in carico
-  InLavorazione --> Accettata: un candidato accetta e il Banco registra l'accettazione
+  InLavorazione --> Accettata: esito positivo della proposta corrente
   InLavorazione --> Rifiutata: il Banco chiude la richiesta con motivazione
   Accettata --> [*]
   Rifiutata --> [*]
