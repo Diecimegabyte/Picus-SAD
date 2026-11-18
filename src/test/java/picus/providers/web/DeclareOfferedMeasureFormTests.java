@@ -5,6 +5,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.DayOfWeek;
 import java.time.LocalTime;
+import java.util.ArrayList;
 import java.util.List;
 import org.junit.jupiter.api.Test;
 import picus.providers.application.WeeklySlotDto;
@@ -19,6 +20,13 @@ class DeclareOfferedMeasureFormTests {
         return row;
     }
 
+    /** Come fa il POST: le righe arrivano dal binding, senza passare dal costruttore che raggruppa per giorno. */
+    private static DeclareOfferedMeasureForm formWithRows(DeclareOfferedMeasureForm.SlotRow... rows) {
+        var form = new DeclareOfferedMeasureForm();
+        form.setSlotRows(new ArrayList<>(List.of(rows)));
+        return form;
+    }
+
     @Test
     void formatsSlotAsDayAndTimeRange() {
         assertThat(DeclareOfferedMeasureForm.formatSlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(17, 0)))
@@ -29,10 +37,10 @@ class DeclareOfferedMeasureFormTests {
 
     @Test
     void convertsFilledRowsAndIgnoresBlankOnes() {
-        var form = new DeclareOfferedMeasureForm(null, List.of(
+        var form = formWithRows(
             row("FRIDAY", "14:00", "18:30"),
             row("", "", ""),
-            row(null, null, null)));
+            row(null, null, null));
 
         assertThat(form.toSlots()).containsExactly(
             new WeeklySlotDto(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 30)));
@@ -47,7 +55,7 @@ class DeclareOfferedMeasureFormTests {
 
     @Test
     void invalidDayIsRejectedWithItalianMessage() {
-        var form = new DeclareOfferedMeasureForm(null, List.of(row("FUNDAY", "08:00", "12:00")));
+        var form = formWithRows(row("FUNDAY", "08:00", "12:00"));
 
         assertThatThrownBy(form::toSlots)
             .isInstanceOf(IllegalArgumentException.class)
@@ -74,9 +82,30 @@ class DeclareOfferedMeasureFormTests {
     }
 
     @Test
-    void formIsCreatedWithBlankRowsAfterExistingOnes() {
-        var form = new DeclareOfferedMeasureForm(null, List.of(row("MONDAY", "08:00", "12:00")));
+    void formGroupsExistingRowsByDayWithOneBlankRowPerDay() {
+        var form = new DeclareOfferedMeasureForm(null, List.of(row("TUESDAY", "08:00", "12:00")));
 
-        assertThat(form.getSlotRows()).hasSize(1 + DeclareOfferedMeasureForm.BLANK_ROWS);
+        assertThat(form.getSlotRows()).extracting(DeclareOfferedMeasureForm.SlotRow::getDay).containsExactly(
+            "MONDAY", "TUESDAY", "TUESDAY", "WEDNESDAY", "THURSDAY", "FRIDAY", "SATURDAY", "SUNDAY");
+        assertThat(form.getSlotRows().get(1).getStart()).isEqualTo("08:00");
+        assertThat(form.getSlotRows().get(2).getStart()).isNull();
+        assertThat(form.getSlotRows().get(2).getEnd()).isNull();
+    }
+
+    @Test
+    void rowWithOnlyDayIsIgnored() {
+        assertThat(new DeclareOfferedMeasureForm().toSlots()).isEmpty();
+        assertThat(new DeclareOfferedMeasureForm(null, List.of(row("MONDAY", null, null))).toSlots()).isEmpty();
+    }
+
+    @Test
+    void hasSlotsIsTrueOnlyForDaysWithAFilledRow() {
+        var form = new DeclareOfferedMeasureForm(null, List.of(
+            row("FRIDAY", "14:00", "18:00"),
+            row("MONDAY", "", "")));
+
+        assertThat(form.hasSlots("FRIDAY")).isTrue();
+        assertThat(form.hasSlots("MONDAY")).isFalse();
+        assertThat(form.hasSlots("SUNDAY")).isFalse();
     }
 }
