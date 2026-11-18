@@ -73,8 +73,8 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
-| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre | US-09 |
-| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Gli erogatori che offrono la misura ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (`picus.municipality-adjacencies`), altri comuni; lista vuota se nessuno la offre | US-08a |
+| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre. Centro PICUS e Operatori dalla griglia; un'OPT erogatrice solo se la sua organizzazione dichiara la misura (US-05) | US-09, US-05 |
+| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Come sopra, esclusa l'OPT richiedente, ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (`picus.municipality-adjacencies`), altri comuni; lista vuota se nessuno la offre | US-08a |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
 | `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
 | `ProviderQueryService` | `List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId)` | Gli identificativi degli erogatori collegati all'utente (Operatore pagato dal Banco) o all'organizzazione (OPT erogatrice) che risponde alle proposte; lista vuota se nessuno | US-09 |
@@ -138,6 +138,8 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 3. ottenere l'approvazione del gruppo prima del merge.
 
 `ApiContractsTests` verifica i nomi delle interfacce e dei metodi e che nessun record API abbia componenti con nomi di dati identificativi. Non verifica i tipi dei parametri: questo controllo resta alla revisione.
+
+**Modifica di semantica (US-05, 18/11/2026):** nessuna firma cambia. `findProvidersOffering` tratta le OPT erogatrici in modo diverso: sono candidate per una misura solo se la loro organizzazione la dichiara (`providers.domain.OfferedMeasureRepository`), non per la griglia `offeredMeasureIds`; la versione con `requestingOrganizationId` esclude l'OPT richiedente. Chi usa il contratto: `requests` (dettaglio Banco e verifica della proposta). Il gruppo deve ancora approvare la modifica.
 
 **Modifica registrata (US-09, 18/11/2026):** `ProviderView` ha i due componenti `organizationId` e `accountUserId` e `ProviderQueryService` ha il metodo `findProviderIdsAnsweredBy(UUID userId, UUID organizationId)`. Chi li usa: il livello `application` di `requests` (risposta del candidato e proposte ricevute). Il gruppo deve ancora approvare la modifica prima del merge. Il controllo degli accessi di `/operatore/proposals` è nella configurazione di sicurezza (`/operatore/proposals` e `/operatore/proposals/**` per il solo ruolo Operatore pagato dal Banco).
 

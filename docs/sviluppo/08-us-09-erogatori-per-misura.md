@@ -51,8 +51,11 @@ Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Le offe
 | Erogatore fittizio | UUID del profilo | Tipologia | Misure offerte |
 | --- | --- | --- | --- |
 | Centro PICUS | `44444444-4444-4444-4444-444444444444` | Centro PICUS | Sostegno psicologico, Altro da definire |
-| OPT Beta | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Accoglienza e ascolto, Educativa alimentare, Altro da definire |
+| OPT Alpha | `66666666-6666-6666-6666-666666666666` | OPT erogatrice | Nessuna dalla griglia: le misure sono quelle dichiarate (US-05) |
+| OPT Beta | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Nessuna dalla griglia: le misure sono quelle dichiarate (US-05) |
 | Operatore demo del Banco | `77777777-7777-7777-7777-777777777777` | Operatore pagato dal Banco | Sostegno psicologico, Orientamento alla ricerca di lavoro, Altro da definire |
+
+Per un'OPT erogatrice la griglia non conta: è candidata per una misura solo se la sua organizzazione la dichiara con fasce (US-05, dati demo in `DemoOfferedMeasuresInitializer`). Il profilo erogatore di un'OPT che dichiara una misura viene creato automaticamente, se manca, con il nome e il comune dell'organizzazione. Nella consultazione dei candidati l'OPT richiedente non compare mai per la propria richiesta.
 
 I comuni operativi fittizi sono tre: l'OPT Beta e l'OPT Alpha sono in «Comune demo», l'Operatore demo del Banco in «Comune confinante», il Centro PICUS in «Altro comune». «Comune demo» e «Comune confinante» sono adiacenti in `picus.municipality-adjacencies`, così l'ordinamento per prossimità di US-08a è visibile. Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
 
