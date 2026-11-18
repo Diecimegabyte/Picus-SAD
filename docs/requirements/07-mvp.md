@@ -25,7 +25,7 @@ L'MVP si compone di **6 storie** su 22, dalle Epic 1, 3 e 4:
         │
  Richiesta           US-07 Invio richiesta (OPT richiedente → Banco) ──► US-23 Coda cronologica
         │
- Assegnazione        US-09 Inoltro all'erogatore: il Banco sceglie il candidato da un elenco e registra accetta o rifiuta
+ Assegnazione        US-09 Inoltro all'erogatore: il Banco sceglie il candidato, che risponde dal proprio account o tramite il Banco per il Centro PICUS
         │
  Stato ed esito      US-11 Stato visibile all'OPT nell'applicazione
 ```
@@ -55,8 +55,8 @@ Il flusso copre i cinque passi del flusso MVP delle slide della docente: l'OPT i
 * **US-03:** quattro ruoli e isolamento dei dati tra OPT. L'Amministratore Account non ha schermate nell'MVP, perché gli account sono dati di prova.
 * **US-07:** la misura si sceglie dal catalogo precaricato. Non serve US-04 (gestione del catalogo).
 * **US-23:** coda in ordine di arrivo e presa in carico della richiesta più vecchia, che porta lo stato da *Inviata* a *In lavorazione*. L'elenco delle richieste ferme da più giorni (criterio 3) è facoltativo.
-* **US-09:** il Banco **sceglie a mano** il candidato da un elenco di erogatori (senza il suggerimento ordinato di US-08a) e registra accetta o rifiuto. Nessun passaggio automatico per mancata risposta (scelta del team) e nessun canale di risposta per gli operatori di tipo 3 (OQ-01): sono ipotesi di lavoro. Il criterio 4 (Centro PICUS a distanza) non è dimostrabile.
-* **US-11:** stato visibile **nell'applicazione**, con i quattro stati *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata*. Il canale di notifica esterno (email o SMS) viene dopo (OQ-04).
+* **US-09:** il Banco sceglie un candidato per volta tra quelli compatibili con la misura. La baseline dell’11/11 prevedeva la sola scelta manuale. La PR #104 aggiunge il suggerimento per prossimità e lascia la scelta al Banco. OPT erogatrice e operatore pagato dal Banco rispondono dal proprio account. Per il Centro PICUS risponde il Banco (decisione PO del 18/11, PR #109). Il timeout automatico e la gestione degli appuntamenti restano fuori dal flusso. Contatto del tipo 3 e dettagli dell’appuntamento restano da chiarire (OQ-01 e OQ-17).
+* **US-11:** l’OPT vede le proprie richieste nei quattro stati e riceve una notifica interna per l’esito (OQ-04). Il rifiuto definitivo può includere un motivo sintetico (OQ-11). Dopo l’accettazione il dettaglio indica l’erogatore finale (PR #114).
 * **Dipendenze del backlog sostituite:** US-07 dipende da US-04 e US-09 da US-08a. Nell'MVP le sostituiscono i dati di prova e la scelta manuale.
 
 ---
@@ -66,7 +66,7 @@ Il flusso copre i cinque passi del flusso MVP delle slide della docente: l'OPT i
 ### Valore per gli stakeholder
 * **Banco:** una coda unica e ordinata e un elenco di erogatori da cui scegliere. Meno telefonate di ricerca e nessun foglio di calcolo.
 * **OPT:** invio della richiesta da smartphone e stato visibile, senza solleciti.
-* **Operatori e OPT erogatrici:** ricevono proposte chiare e rispondono (tramite il Banco, nell'ipotesi attuale).
+* **Operatori pagati dal Banco e OPT erogatrici:** ricevono le proposte e rispondono dal proprio account. Il Banco registra l’esito per il Centro PICUS.
 
 ### Ipotesi da validare con l'MVP
 1. **Privacy:** una richiesta senza dati identificativi, con misura e comune, basta al Banco per trovare un erogatore.

@@ -56,14 +56,14 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | OQ-01 | US-06, US-09 | Contatto degli operatori di tipo 3 |
 | OQ-02 | Nessuna (chiusa) | Nessun timeout: scelta del team, da validare |
 | OQ-03 | US-08a | Il Banco può scavalcare l'ordine suggerito |
-| OQ-04 | US-11, US-12, US-14 | Canale di notifica |
+| OQ-04 | US-11, US-12, US-14 | Canale interno scelto dal PO il 13/11, da validare con il committente |
 | OQ-05 | US-01, US-02, US-19 | Creazione degli account |
 | OQ-06 | US-15, US-16 | Campi della scheda: risposta parziale dal PDF 01 (Appendice B), in attesa di validazione |
 | OQ-07 | US-05 | Formato della capacità di erogazione |
 | OQ-08 | US-08a | Distanza tra comuni |
-| OQ-09 | Nessuna (chiusa) | Erogatori esterni: non considerati (Refinement 4/11), da validare |
+| OQ-09 | US-25 rimossa | Erogatori fuori programma esclusi dalla baseline (Refinement 4/11), da validare |
 | OQ-10 | US-08b, US-09 | Copertura del Centro PICUS |
-| OQ-11 | US-09, US-11 | Motivo del rifiuto |
+| OQ-11 | US-09, US-11 | Motivo facoltativo per il rifiuto finale, decisione PO del 18/11 (PR #105) |
 | OQ-12 | US-12, US-24 | Gruppi di destinatari |
 | OQ-13 | US-14, US-18 | Elenco dei non lettori e solleciti |
 | OQ-14 | US-15, US-21 | Dati di Sezione 1 |
@@ -83,6 +83,6 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 * **Domande che bloccano di più:** OQ-01 incide sul cuore dell'MVP (US-09). Le ipotesi di lavoro sono scritte nel log.
 * **QS senza storia diretta:** QS-07 è trasversale.
 * **MVP:** 6 storie (US-02, US-03, US-07, US-23, US-09, US-11), 25 punti, decisione del PO dell'11/11 da validare con il gruppo. Le altre 16 storie sono fuori, in ordine di ripresa US-04, US-08a, US-05, US-01.
-* **Storie MVP con domande aperte:** US-02 (OQ-05), US-09 (OQ-01, OQ-11, OQ-17), US-11 (OQ-04, OQ-11, OQ-19), US-23 (OQ-18). Sono rischi da dichiarare in review. OQ-03, OQ-07, OQ-08 e OQ-21 riguardano storie rimandate (US-08a, US-05).
+* **Storie MVP con domande aperte:** US-02 (OQ-05), US-09 (OQ-01 e OQ-17), US-11 (OQ-04 e OQ-19, in attesa di validazione), US-23 (OQ-18). Sono rischi da dichiarare in review. OQ-03, OQ-07, OQ-08 e OQ-21 riguardano storie rimandate (US-08a, US-05).
 * **Contraddizioni tra le fonti:** C1…C10 sono nel [log](06-open-questions-log.md). Quelle nuove dal PDF 01 sono C7 (appuntamenti, OQ-17), C8 (stati, OQ-19), C9 (fermo tollerato, QS-07) e C10 (responsabile privacy, OQ-16).
 * **Da fare:** la matrice va rigenerata quando cambiano storie, QS o OQ. Nel prossimo Refinement si verifica che ogni nuova storia entri qui.

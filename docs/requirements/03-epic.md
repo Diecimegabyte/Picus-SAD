@@ -52,7 +52,7 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
   * Registrazione da parte delle OPT delle misure effettivamente erogate presso la propria sede e della **capacità di erogazione** (quando l'OPT può erogarle: dato obbligatorio).
   * Profilazione degli operatori in **tre tipologie** (interno pagato dal Banco, esterno sul territorio pagato dal Banco, esterno messo a disposizione da un'OPT con indicazione dell'OPT di appartenenza), con territorio, misure erogabili e contatti (telefono ed email).
   * Centro PICUS con due psicologi interni per le visite a distanza, usato come soluzione quando nessuno è disponibile in zona.
-  * **Non coperto:** la disponibilità in tempo reale delle OPT esterne (non richiesta) e gli erogatori esterni al programma, come i centri antiviolenza (esclusi nel Refinement del 4/11).
+  * **Non coperto:** la disponibilità in tempo reale delle OPT esterne (non richiesta) e gli erogatori fuori programma, come i centri antiviolenza (scelta del team del 4/11 da validare, OQ-09). Sono distinti dagli operatori sul territorio pagati dal Banco.
 
 ### EPIC-03: Inoltro e Coordinamento delle Richieste di Servizio
 * **Descrizione:** La richiesta segue due passaggi. Primo, l'OPT richiedente la invia al Banco (US-07), che la mette in coda cronologica (US-23). Secondo, il Banco la inoltra a un erogatore, un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS, uno per volta (US-09), con decisione finale del Banco.
@@ -64,10 +64,10 @@ Le funzionalità del sistema **PICUS** sono state raggruppate in **6 Epic princi
   * Fallback sul Centro PICUS in modalità remota. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta e ne informa l'OPT richiedente, che può inviarne una nuova.
 
 ### EPIC-04: Stato ed Esito delle Richieste
-* **Descrizione:** Stato della richiesta visibile all'OPT e notifica dell'esito (accettata o rifiutata). PICUS fa da tramite tra operatori e OPT: giorno, data e ora dell'appuntamento non sono gestiti dal sistema.
+* **Descrizione:** Stato della richiesta visibile all'OPT e notifica dell'esito (accettata o rifiutata). Nella baseline, erogatori e OPT concordano giorno, data e ora fuori da PICUS. La conferma e i dettagli dell’appuntamento restano da chiarire con il committente (OQ-17/C7).
 * **Copertura Requisiti:**
   * Stato della richiesta visibile all'OPT, anche quello intermedio (esito del Refinement del 4/11). Stati proposti: *Inviata*, *In lavorazione*, *Accettata*, *Rifiutata* (decisione del PO dell'11/11, da validare con il gruppo e il committente).
-  * Notifica all'OPT quando un candidato accetta e quando il Banco rifiuta la richiesta, con motivazione sintetica. Una richiesta rifiutata si chiude: l'OPT ne invia una nuova.
+  * Notifica interna all’OPT all’accettazione o al rifiuto finale, con motivazione sintetica facoltativa per il rifiuto (OQ-11). Dopo l’accettazione il dettaglio mostra l’erogatore finale. Una richiesta rifiutata si chiude e, se necessario, l’OPT ne invia una nuova.
 
 ### EPIC-05: Modulo Comunicazioni e Notifiche Centralizzate
 
