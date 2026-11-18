@@ -25,6 +25,9 @@ import picus.providers.domain.ProviderKind;
 import picus.providers.domain.ProviderRepository;
 import picus.providers.domain.OfferedMeasureRepository;
 import picus.providers.domain.WeeklySlot;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
+import picus.organizations.api.OrganizationType;
 
 @ExtendWith(MockitoExtension.class)
 class ProviderQueryServiceImplTests {
@@ -41,11 +44,16 @@ class ProviderQueryServiceImplTests {
     @Mock
     private ProviderRepository providerRepository;
 
+    @Mock
+    private OrganizationQueryService organizationQueryService;
+
     private ProviderQueryServiceImpl service;
 
     @BeforeEach
     void setUp() {
-        service = new ProviderQueryServiceImpl(providerRepository, offeredMeasureRepository, catalogQueryService);
+        service = new ProviderQueryServiceImpl(providerRepository, offeredMeasureRepository,
+            catalogQueryService, organizationQueryService,
+            new String[]{"Comune demo=Comune confinante"});
     }
 
     @Test
@@ -108,5 +116,24 @@ class ProviderQueryServiceImplTests {
 
         assertThat(service.findOfferedMeasuresByOrganization(ORG_ALPHA)).singleElement()
             .satisfies(view -> assertThat(view.measureName()).isEqualTo("Misura " + MEASURE_1));
+    }
+
+    @Test
+    void candidatesAreOrderedBySameMunicipalityThenAdjacentMunicipality() {
+        UUID sameId = UUID.fromString("aaaaaaaa-1111-1111-1111-111111111111");
+        UUID adjacentId = UUID.fromString("aaaaaaaa-2222-2222-2222-222222222222");
+        UUID distantId = UUID.fromString("aaaaaaaa-3333-3333-3333-333333333333");
+        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Comune demo", OrganizationType.OPT)));
+        when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(
+            new Provider(distantId, "Distant", ProviderKind.CENTRO_PICUS, "Altro comune", Set.of(MEASURE_1)),
+            new Provider(sameId, "Same", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(MEASURE_1)),
+            new Provider(adjacentId, "Adjacent", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+                "Comune confinante", Set.of(MEASURE_1))));
+
+        List<ProviderView> ordered = service.findProvidersOffering(MEASURE_1, ORG_ALPHA);
+
+        assertThat(ordered).extracting(ProviderView::municipality)
+            .containsExactly("Comune demo", "Comune confinante", "Altro comune");
     }
 }

@@ -13,8 +13,9 @@ import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import picus.providers.api.ProviderType;
 import picus.catalog.api.CatalogQueryService;
+import picus.organizations.api.OrganizationQueryService;
+import picus.providers.api.ProviderType;
 import picus.providers.domain.*;
 
 @ExtendWith(MockitoExtension.class)
@@ -24,7 +25,9 @@ class ProviderQueryServiceTests {
     @Mock CatalogQueryService catalog;
     ProviderQueryServiceImpl service;
     UUID measure = UUID.randomUUID();
-    @BeforeEach void setup() { service = new ProviderQueryServiceImpl(repository, offeredMeasures, catalog); }
+    @BeforeEach void setup() {
+        service = new ProviderQueryServiceImpl(repository, offeredMeasures, catalog, mock(OrganizationQueryService.class), new String[0]);
+    }
 
     @ParameterizedTest @EnumSource(ProviderKind.class)
     void mapsEveryDomainKindWithoutExposingTheEntity(ProviderKind kind) {

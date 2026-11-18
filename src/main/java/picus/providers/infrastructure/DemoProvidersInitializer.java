@@ -28,22 +28,25 @@ class DemoProvidersInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS,
+        // Tre comuni: "Comune demo" e "Comune confinante" sono adiacenti in picus.municipality-adjacencies (US-08a).
+        createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Altro comune",
             List.of("Sostegno psicologico", "Altro da definire"));
-        createIfMissing(OPT_ID, "OPT erogatrice demo", ProviderKind.OPT_EROGATRICE,
+        createIfMissing(OPT_ID, "OPT erogatrice demo", ProviderKind.OPT_EROGATRICE, "Comune demo",
             List.of("Accoglienza e ascolto", "Educativa alimentare", "Altro da definire"));
         createIfMissing(OPERATOR_ID, "Operatore demo del Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+            "Comune confinante",
             List.of("Sostegno psicologico", "Orientamento alla ricerca di lavoro", "Altro da definire"));
     }
 
-    private void createIfMissing(UUID id, String name, ProviderKind kind, List<String> offeredMeasureNames) {
+    private void createIfMissing(UUID id, String name, ProviderKind kind, String municipality,
+                                 List<String> offeredMeasureNames) {
         if (!providers.existsById(id)) {
             // Offerte decise il 15/11 (US-07): alcune misure restano senza candidati di proposito, per la demo.
             Set<UUID> offered = catalog.activeMeasures().stream()
                 .filter(m -> offeredMeasureNames.contains(m.name()))
                 .map(MeasureView::id)
                 .collect(Collectors.toSet());
-            providers.save(new Provider(id, name, kind, "Comune demo", offered));
+            providers.save(new Provider(id, name, kind, municipality, offered));
         }
     }
 }

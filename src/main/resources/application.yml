@@ -11,6 +11,8 @@ spring:
     console:
       enabled: false
 picus:
+  # Coppie di comuni confinanti separate da virgola, nella forma ComuneA=ComuneB.
+  municipality-adjacencies: "Comune demo=Comune confinante"
   # Indirizzo pubblico dell'app, usato nei link di reset (mai l'header Host della richiesta).
   base-url: http://localhost:8080
   mail:

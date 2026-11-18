@@ -54,7 +54,7 @@ Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Le offe
 | OPT erogatrice demo | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Accoglienza e ascolto, Educativa alimentare, Altro da definire |
 | Operatore demo del Banco | `77777777-7777-7777-7777-777777777777` | Operatore pagato dal Banco | Sostegno psicologico, Orientamento alla ricerca di lavoro, Altro da definire |
 
-Tutti hanno il comune operativo fittizio «Comune demo». Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
+I comuni operativi fittizi sono tre: l'OPT erogatrice demo e l'OPT Alpha sono in «Comune demo», l'Operatore demo del Banco in «Comune confinante», il Centro PICUS in «Altro comune». «Comune demo» e «Comune confinante» sono adiacenti in `picus.municipality-adjacencies`, così l'ordinamento per prossimità di US-08a è visibile. Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
 
 Per provare il percorso:
 

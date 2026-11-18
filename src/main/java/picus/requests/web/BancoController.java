@@ -1,6 +1,5 @@
 package picus.requests.web;
 
-import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
@@ -40,13 +39,14 @@ public class BancoController {
         model.addAttribute("banco", true);
         model.addAttribute("providersTotal", details.candidates().size());
         model.addAttribute("providers", filtra(details.candidates(), q, tipo));
+        model.addAttribute("suggestedProviderId", details.suggestedProviderId());
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
         model.addAttribute("actions", details.actions());
         return "requests/detail";
     }
 
-    /** Filtra per nome o comune (senza distinzione di maiuscole) e per tipo; ordina per comune e nome. */
+    /** Filtra per nome o comune (senza distinzione di maiuscole) e per tipo, preservando la vicinanza. */
     private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo) {
         String ricerca = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return candidati.stream()
@@ -54,8 +54,6 @@ public class BancoController {
                 || p.displayName().toLowerCase(Locale.ROOT).contains(ricerca)
                 || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca))
             .filter(p -> tipo == null || tipo.isBlank() || p.type().name().equals(tipo))
-            .sorted(Comparator.comparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
-                .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER))
             .toList();
     }
 

@@ -1,13 +1,21 @@
 package picus.providers.application;
 
+import java.util.Arrays;
+import java.util.Comparator;
+import java.util.HashSet;
 import java.util.List;
+import java.util.Locale;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
 import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
@@ -21,17 +29,77 @@ import picus.providers.domain.ProviderRepository;
 
 /** Consulta i profili erogatori US-09 e le dichiarazioni di capacità US-05. */
 @Service
-@RequiredArgsConstructor
 @Transactional(readOnly = true)
 class ProviderQueryServiceImpl implements ProviderQueryService {
     private final ProviderRepository providers;
     private final OfferedMeasureRepository offeredMeasures;
     private final CatalogQueryService catalog;
+    private final OrganizationQueryService organizations;
+    private final Set<Set<String>> adjacentMunicipalities;
+
+    @Autowired
+    public ProviderQueryServiceImpl(ProviderRepository providers,
+                                    OfferedMeasureRepository offeredMeasures,
+                                    CatalogQueryService catalog,
+                                    OrganizationQueryService organizations,
+                                    @Value("${picus.municipality-adjacencies:}") String[] adjacencies) {
+        this.providers = providers;
+        this.offeredMeasures = offeredMeasures;
+        this.catalog = catalog;
+        this.organizations = organizations;
+        this.adjacentMunicipalities = parseAdjacencies(adjacencies);
+    }
 
     @Override
     public List<ProviderView> findProvidersOffering(UUID measureId) {
         if (measureId == null) { return List.of(); }
         return providers.findOffering(measureId).stream().map(ProviderQueryServiceImpl::view).toList();
+    }
+
+    @Override
+    public List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId) {
+        if (measureId == null) { return List.of(); }
+        List<ProviderView> candidates = findProvidersOffering(measureId);
+        if (requestingOrganizationId == null) { return candidates; }
+        Optional<String> requestingMunicipality = organizations.findById(requestingOrganizationId)
+            .map(OrganizationView::municipality);
+        if (requestingMunicipality.isEmpty()) { return candidates; }
+
+        String municipality = normalize(requestingMunicipality.get());
+        return candidates.stream()
+            .sorted(Comparator
+                .comparingInt((ProviderView provider) -> proximityRank(municipality, provider.municipality()))
+                .thenComparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(provider -> provider.id().toString()))
+            .toList();
+    }
+
+    private int proximityRank(String requestingMunicipality, String candidateMunicipality) {
+        String candidate = normalize(candidateMunicipality);
+        if (candidate.equals(requestingMunicipality)) { return 0; }
+        Set<String> pair = new HashSet<>();
+        pair.add(requestingMunicipality);
+        pair.add(candidate);
+        if (adjacentMunicipalities.contains(pair)) { return 1; }
+        return 2;
+    }
+
+    private static Set<Set<String>> parseAdjacencies(String[] adjacencies) {
+        Set<Set<String>> result = new HashSet<>();
+        if (adjacencies == null) { return result; }
+        Arrays.stream(adjacencies).filter(value -> value != null && value.contains("="))
+            .forEach(value -> {
+                String[] pair = value.split("=", -1);
+                if (pair.length == 2 && !pair[0].isBlank() && !pair[1].isBlank()) {
+                    result.add(Set.of(normalize(pair[0]), normalize(pair[1])));
+                }
+            });
+        return result;
+    }
+
+    private static String normalize(String municipality) {
+        return municipality == null ? "" : municipality.trim().toLowerCase(Locale.ROOT);
     }
 
     @Override

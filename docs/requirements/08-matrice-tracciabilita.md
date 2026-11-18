@@ -21,7 +21,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-06 Profilazione operatori | 2 | Media | | OQ-01 | No |
 | US-07 Invio richiesta (OPT richiedente → Banco) | 3 | Alta | QS-01, QS-03, QS-05 | | Sì |
 | US-23 Coda cronologica | 3 | Alta | | OQ-18 | Sì |
-| US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | No (scelta manuale) |
+| US-08a Candidati per misura e prossimità | 3 | Alta | | OQ-03, OQ-08 | No (scelta manuale; implementata in PR #104 dopo il taglio MVP, con l'ipotesi di OQ-08) |
 | US-08b Affinamento dell'ordine | 3 | Alta | | OQ-10 | No |
 | US-09 Inoltro all'erogatore: proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
 | US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 (C8) | Sì |
