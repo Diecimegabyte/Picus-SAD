@@ -28,7 +28,12 @@ class DemoOfferedMeasuresInitializerTests {
         assertThat(accoglienza.slots()).hasSize(3)
             .contains(new WeeklySlotView(DayOfWeek.WEDNESDAY, LocalTime.of(14, 0), LocalTime.of(17, 0)));
 
-        assertThat(providers.findOfferedMeasuresByOrganization(OPT_BETA_ID)).singleElement()
+        assertThat(providers.findOfferedMeasuresByOrganization(OPT_BETA_ID))
+            .extracting(OfferedMeasureView::measureName)
+            .containsExactlyInAnyOrder("Sostegno scolastico", "Accoglienza e ascolto",
+                "Educativa alimentare", "Altro da definire");
+        assertThat(providers.findOfferedMeasuresByOrganization(OPT_BETA_ID))
+            .filteredOn(m -> m.measureName().equals("Sostegno scolastico")).singleElement()
             .satisfies(m -> assertThat(m.slots()).hasSize(2));
     }
 
@@ -36,6 +41,6 @@ class DemoOfferedMeasuresInitializerTests {
         initializer.run(null);
 
         assertThat(providers.findOfferedMeasuresByOrganization(OPT_ALPHA_ID)).hasSize(2);
-        assertThat(providers.findOfferedMeasuresByOrganization(OPT_BETA_ID)).hasSize(1);
+        assertThat(providers.findOfferedMeasuresByOrganization(OPT_BETA_ID)).hasSize(4);
     }
 }

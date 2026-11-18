@@ -15,7 +15,8 @@ import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.domain.*;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:providers-query")
+/** Con le dichiarazioni demo accese: le OPT erogatrici sono candidate solo per le misure che dichiarano (US-05). */
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:providers-query", "picus.demo.offered-measures=true"})
 @Transactional
 class ProviderPersistenceTests {
     @Autowired ProviderRepository providers;
@@ -27,7 +28,7 @@ class ProviderPersistenceTests {
     @Test void actualQuerySelectsOnlyMatchingOffersWithoutDuplicates() {
         UUID firstMeasure = UUID.randomUUID(), secondMeasure = UUID.randomUUID();
         UUID a = UUID.randomUUID(), b = UUID.randomUUID(), c = UUID.randomUUID();
-        providers.save(new Provider(a, "Provider A", ProviderKind.OPT_EROGATRICE, "Comune A", Set.of(firstMeasure)));
+        providers.save(new Provider(a, "Provider A", ProviderKind.CENTRO_PICUS, "Comune A", Set.of(firstMeasure)));
         providers.save(new Provider(b, "Provider B", ProviderKind.OPERATORE_PAGATO_DAL_BANCO, "Comune B", Set.of(firstMeasure, secondMeasure)));
         providers.save(new Provider(c, "Provider C", ProviderKind.CENTRO_PICUS, "Comune C", Set.of(secondMeasure)));
         entityManager.flush(); entityManager.clear();
@@ -48,8 +49,10 @@ class ProviderPersistenceTests {
 
     @Test void seededOffersFollowTheDecidedGrid() {
         var byName = catalog.activeMeasures().stream().collect(Collectors.toMap(MeasureView::name, MeasureView::id));
-        assertThat(api.findProvidersOffering(byName.get("Accoglienza e ascolto"))).extracting(p -> p.type())
-            .containsExactly(ProviderType.OPT_EROGATRICE);
+        assertThat(api.findProvidersOffering(byName.get("Accoglienza e ascolto"))).extracting(p -> p.displayName())
+            .containsExactly("OPT Alpha", "OPT Beta");
+        assertThat(api.findProvidersOffering(byName.get("Sostegno scolastico"))).extracting(p -> p.displayName())
+            .containsExactly("OPT Beta");
         assertThat(api.findProvidersOffering(byName.get("Sostegno psicologico"))).extracting(p -> p.type())
             .containsExactlyInAnyOrder(ProviderType.CENTRO_PICUS, ProviderType.OPERATORE_PAGATO_DAL_BANCO);
         assertThat(api.findProvidersOffering(byName.get("Tutela legale"))).isEmpty();

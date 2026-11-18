@@ -41,7 +41,7 @@ class ProviderQueryServiceTests {
     }
 
     @Test void measureIsPassedToTheRepositoryAndResultIsReadOnly() {
-        var provider = new Provider(UUID.randomUUID(), "Demo", ProviderKind.OPT_EROGATRICE, "Comune", Set.of(measure));
+        var provider = new Provider(UUID.randomUUID(), "Demo", ProviderKind.CENTRO_PICUS, "Comune", Set.of(measure));
         when(repository.findOffering(measure)).thenReturn(List.of(provider));
         var result = service.findProvidersOffering(measure);
         assertThat(result).extracting(p -> p.id()).containsExactly(provider.getId());

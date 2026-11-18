@@ -18,7 +18,7 @@ Ogni misura dichiarata ha almeno una fascia, obbligatoria: senza fasce il salvat
 
 I nomi delle misure arrivano da `catalog.api`, quelli delle organizzazioni da `organizations.api`. La nuova implementazione demo dell'anagrafica riconosce le due OPT fittizie Alpha/Beta del seed; non realizza una gestione anagrafica o account. Per un riferimento non presente, la vista conserva l'identificativo con etichetta OPT/Misura, senza inventare nomi.
 
-I profili erogatori US-09 e le dichiarazioni US-05 restano distinti: non si presume che UUID di organizzazione e profilo siano uguali. La consultazione Banco non aggiunge automaticamente un candidato al flusso richieste, né un nuovo matching.
+I profili erogatori US-09 e le dichiarazioni US-05 restano distinti: non si presume che UUID di organizzazione e profilo siano uguali. Per un'OPT erogatrice la dichiarazione è però la fonte dei candidati: `ProviderQueryService.findProvidersOffering` la considera candidata per la misura dichiarata, escluso l'OPT richiedente, e crea il profilo erogatore se manca alla prima dichiarazione. La consultazione Banco non aggiunge da sola un candidato: lo fa la dichiarazione. Non c'è un nuovo matching.
 
 ## Riproduzione
 

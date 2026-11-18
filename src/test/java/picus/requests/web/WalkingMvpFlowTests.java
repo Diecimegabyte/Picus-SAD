@@ -21,7 +21,7 @@ import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
 /** Evidenza dimostrativa dello stack #70: sessioni reali e due OPT; non chiude da sola l'issue #45. */
-@SpringBootTest(properties="spring.datasource.url=jdbc:h2:mem:walking-mvp")
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:walking-mvp", "picus.demo.offered-measures=true"})
 @AutoConfigureMockMvc
 @Transactional
 class WalkingMvpFlowTests {
@@ -45,7 +45,7 @@ class WalkingMvpFlowTests {
         mvc.perform(call).andExpect(status().isFound()); reload();
     }
 
-    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    // «Altro da definire» è offerta da OPT Beta (dichiarazione demo US-05), Centro PICUS e Operatore demo.
     UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
 
     @ParameterizedTest(name="Esito finale: accettata={0}") @ValueSource(booleans={true,false})
