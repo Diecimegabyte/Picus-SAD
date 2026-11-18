@@ -28,6 +28,7 @@ public class Provider {
     @Column(nullable = false) private String displayName;
     @Enumerated(EnumType.STRING) @Column(nullable = false, length = 40) private ProviderKind kind;
     @Column(nullable = false) private String municipality;
+    @Column(unique = true) private UUID operatorAccountId;
     @ElementCollection
     @CollectionTable(name = "provider_measures", joinColumns = @JoinColumn(name = "provider_id"),
         uniqueConstraints = @UniqueConstraint(columnNames = {"provider_id", "measure_id"}))
@@ -43,6 +44,18 @@ public class Provider {
     }
 
     public Set<UUID> getOfferedMeasureIds() { return Set.copyOf(offeredMeasureIds); }
+
+    /** Associazione esplicita al solo account operatore; gli UUID di account ed erogatore restano distinti. */
+    public void assignOperatorAccount(UUID accountId) {
+        if (kind != ProviderKind.OPERATORE_PAGATO_DAL_BANCO) {
+            throw new IllegalArgumentException("Solo un operatore può essere associato a un account operatore.");
+        }
+        Objects.requireNonNull(accountId, "Account operatore obbligatorio");
+        if (operatorAccountId != null && !operatorAccountId.equals(accountId)) {
+            throw new IllegalStateException("L'erogatore ha già un account associato.");
+        }
+        operatorAccountId = accountId;
+    }
 
     private static String requiredText(String value) {
         if (value == null || value.isBlank()) {

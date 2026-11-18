@@ -68,7 +68,7 @@ class BancoRejectionErrorTests {
         UUID id = UUID.randomUUID();
         UUID providerId = UUID.randomUUID();
         doThrow(new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta."))
-            .when(requests).proposeToProvider(eq(id), any());
+            .when(requests).proposeToProvider(eq(id), any(), any());
 
         mockMvc.perform(post("/banco/requests/" + id + "/propose").with(csrf()).param("providerId", providerId.toString()))
             .andExpect(status().is3xxRedirection())

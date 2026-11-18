@@ -39,6 +39,9 @@ public interface ProviderQueryService {
      */
     Optional<ProviderView> findById(UUID providerId);
 
+    /** Profilo erogatore del solo operatore autenticato; nessun identificativo scelto dal client. */
+    Optional<ProviderView> findForCurrentOperator();
+
     /**
      * Elenca tutte le misure erogate da una determinata organizzazione (OPT) con la relativa capacità (US-05).
      *

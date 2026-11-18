@@ -16,6 +16,16 @@ import picus.requests.domain.ServiceRequestRepository;
 /** Adattatore JPA; non viene mai iniettato nei casi d'uso application. */
 public interface JpaServiceRequestRepository extends JpaRepository<ServiceRequest, UUID>, ServiceRequestRepository {
     @Override
+    @Query("select distinct r from ServiceRequest r join r.proposals p where p.providerId = :providerId")
+    List<ServiceRequest> findByProviderIdForOperator(@Param("providerId") UUID providerId);
+
+    @Override
+    @Query("select r from ServiceRequest r join r.proposals p "
+        + "where r.id = :id and p.id = :proposalId and p.providerId = :providerId")
+    Optional<ServiceRequest> findByIdAndProposalForOperator(@Param("id") UUID id,
+        @Param("proposalId") UUID proposalId, @Param("providerId") UUID providerId);
+
+    @Override
     @Query("select r from ServiceRequest r where r.id = :id")
     Optional<ServiceRequest> findByIdForBanco(@Param("id") UUID id);
 

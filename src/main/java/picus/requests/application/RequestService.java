@@ -1,6 +1,7 @@
 package picus.requests.application;
 
 import java.util.List;
+import java.util.Comparator;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +20,7 @@ import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.Appointment;
 import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.InvalidTransitionException;
 import picus.requests.domain.RequestStatus;
@@ -72,7 +74,9 @@ public class RequestService {
                     providers.findById(p.getProviderId()).map(ProviderView::displayName)
                         .orElse("Erogatore non presente nell'elenco"),
                     p.getProposedAt(),
-                    p.getResolvedAt(), p.getStatus())).toList();
+                    p.getResolvedAt(), p.getStatus(),
+                    p.getAppointment() == null ? null : p.getAppointment().getScheduledAt(),
+                    p.getAppointment() == null ? null : p.getAppointment().getLocation())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
             List<ProviderView> candidates = providers.findProvidersOffering(
@@ -120,13 +124,18 @@ public class RequestService {
 
     @Transactional
     public UUID proposeToProvider(UUID id, UUID providerId) {
+        return proposeToProvider(id, providerId, null);
+    }
+
+    @Transactional
+    public UUID proposeToProvider(UUID id, UUID providerId, Appointment appointment) {
         return changeForBanco(id, "PROPOSTA", request -> {
             boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId()).stream()
                 .anyMatch(provider -> provider.id().equals(providerId));
             if (!offersMeasure) {
                 throw new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta.");
             }
-            return request.proposeToProvider(providerId);
+            return request.proposeToProvider(providerId, appointment);
         });
     }
 
@@ -153,6 +162,52 @@ public class RequestService {
             request.reject(reason);
             return cancelledProposalId;
         });
+    }
+
+    public List<OperatorProposalDetails> listForOperator() {
+        requireRole(UserRole.OPERATORE_PAGATO_DAL_BANCO);
+        return providers.findForCurrentOperator().map(provider ->
+            requests.findByProviderIdForOperator(provider.id()).stream()
+                .flatMap(request -> request.getProposals().stream()
+                    .filter(proposal -> proposal.getProviderId().equals(provider.id()))
+                    .map(proposal -> {
+                        Appointment appointment = proposal.getAppointment();
+                        return new OperatorProposalDetails(request.getId(), proposal.getId(),
+                            catalog.findById(request.getMeasureId()).map(MeasureView::name)
+                                .orElse("Misura non presente nel catalogo"),
+                            request.getRecipientType(), request.getNote().getValue(), proposal.getProposedAt(),
+                            proposal.getStatus(), appointment == null ? null : appointment.getScheduledAt(),
+                            appointment == null ? null : appointment.getLocation(),
+                            proposal.getId().equals(request.getPendingProposalId()));
+                    }))
+                .sorted(Comparator.comparing(OperatorProposalDetails::canRespond).reversed()
+                    .thenComparing(OperatorProposalDetails::proposedAt, Comparator.reverseOrder()))
+                .toList()).orElseGet(List::of);
+    }
+
+    @Transactional
+    public void acceptForOperator(UUID id, UUID proposalId, Appointment appointment) {
+        ServiceRequest request = findForOperatorResponse(id, proposalId);
+        request.acceptByOperator(proposalId, appointment);
+        requests.save(request);
+        notifications.save(OutcomeNotification.forRequest(request));
+        audit("ACCETTATA_OPERATORE", id, proposalId);
+    }
+
+    @Transactional
+    public void refuseForOperator(UUID id, UUID proposalId) {
+        ServiceRequest request = findForOperatorResponse(id, proposalId);
+        request.recordProviderRefusal(proposalId);
+        requests.save(request);
+        audit("RIFIUTO_OPERATORE", id, proposalId);
+    }
+
+    private ServiceRequest findForOperatorResponse(UUID id, UUID proposalId) {
+        requireRole(UserRole.OPERATORE_PAGATO_DAL_BANCO);
+        UUID providerId = providers.findForCurrentOperator().map(ProviderView::id)
+            .orElseThrow(RequestNotFoundException::new);
+        return requests.findByIdAndProposalForOperator(id, proposalId, providerId)
+            .orElseThrow(RequestNotFoundException::new);
     }
 
     // Usato anche dall'API del modulo, con gli stessi vincoli delle pagine.
@@ -212,6 +267,8 @@ public class RequestService {
         String measureName = catalog.findById(request.getMeasureId()).map(MeasureView::name)
             .orElse("Misura non presente nel catalogo");
         return new RequestDetails(request.getId(), request.getMeasureId(), measureName, request.getRecipientType(),
-            request.getNote().getValue(), request.getStatus(), request.getCreatedAt(), request.getRejectionReason());
+            request.getNote().getValue(), request.getStatus(), request.getCreatedAt(), request.getRejectionReason(),
+            request.acceptedAppointment() == null ? null : request.acceptedAppointment().getScheduledAt(),
+            request.acceptedAppointment() == null ? null : request.acceptedAppointment().getLocation());
     }
 }

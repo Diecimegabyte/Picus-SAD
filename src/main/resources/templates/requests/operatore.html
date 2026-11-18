@@ -2,9 +2,47 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Area operatore pagato dal Banco — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Panoramica')}"></header>
+<header th:replace="~{fragments/layout :: header('Proposte ricevute')}"></header>
 <main id="contenuto">
-<h1>Area operatore pagato dal Banco</h1><p>Le proposte indirizzate a te non sono ancora disponibili.</p><a th:href="@{/}">Home</a>
+<h1>Proposte ricevute dal Banco</h1>
+<p>Consulta le richieste indirizzate a te e conferma l’appuntamento quando accetti. Gli orari sono espressi nell’ora italiana.</p>
+<p role="status" th:if="${message}" th:text="${message}"></p>
+<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+<p th:if="${#lists.isEmpty(proposals)}">Non hai ancora proposte indirizzate a te.</p>
+<section th:each="proposal : ${proposals}">
+    <h2 th:text="${proposal.measureName}"></h2>
+    <dl>
+        <dt>Pratica</dt><dd th:text="${proposal.requestId}"></dd>
+        <dt>Destinatario</dt><dd th:text="${proposal.recipientType.label}"></dd>
+        <dt>Bisogno</dt><dd th:text="${proposal.note}"></dd>
+        <dt>Proposta ricevuta il</dt><dd th:text="${@dates.format(proposal.proposedAt)}"></dd>
+        <dt>Esito della tua proposta</dt><dd th:text="${proposal.status.label}"></dd>
+    </dl>
+    <div th:if="${proposal.appointmentAt != null}">
+        <h3 th:text="${proposal.canRespond ? 'Appuntamento proposto' : 'Appuntamento'}"></h3>
+        <dl>
+            <dt>Data e ora</dt><dd th:text="${@dates.format(proposal.appointmentAt)}"></dd>
+            <dt>Luogo o modalità a distanza</dt><dd th:text="${proposal.appointmentLocation}"></dd>
+        </dl>
+    </div>
+    <th:block th:if="${proposal.canRespond}">
+        <form th:action="@{/operatore/proposals/{id}/{proposalId}/accept(id=${proposal.requestId},proposalId=${proposal.proposalId})}" method="post">
+            <th:block th:if="${proposal.appointmentAt == null}">
+                <h3>Concorda l’appuntamento</h3>
+                <label th:for="${'at-' + proposal.proposalId}">Data e ora dell’appuntamento</label>
+                <input type="datetime-local" name="appointmentAt" th:id="${'at-' + proposal.proposalId}" required>
+                <label th:for="${'location-' + proposal.proposalId}">Luogo o modalità a distanza</label>
+                <input type="text" name="appointmentLocation" th:id="${'location-' + proposal.proposalId}" maxlength="200" required>
+                <p>Indica la sede del servizio o la modalità a distanza. Non inserire il domicilio o dati personali dell’assistito.</p>
+            </th:block>
+            <button>Accetta e conferma appuntamento</button>
+        </form>
+        <form th:action="@{/operatore/proposals/{id}/{proposalId}/refuse(id=${proposal.requestId},proposalId=${proposal.proposalId})}" method="post">
+            <button>Rifiuta proposta</button>
+        </form>
+    </th:block>
+</section>
+<a th:href="@{/}">Home</a>
 </main>
 </body>
 </html>

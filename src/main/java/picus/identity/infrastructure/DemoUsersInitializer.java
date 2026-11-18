@@ -10,6 +10,9 @@ import org.springframework.stereotype.Component;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.identity.domain.OperatorProfile;
+import picus.identity.domain.OperatorProfileRepository;
+import picus.identity.domain.OperatorType;
 
 /**
  * Crea gli account demo all'avvio, se non esistono già.
@@ -27,14 +30,17 @@ class DemoUsersInitializer implements ApplicationRunner {
 
     private final UserAccountRepository userAccounts;
     private final PasswordEncoder passwordEncoder;
+    private final OperatorProfileRepository operatorProfiles;
     private final String demoPassword;
 
     DemoUsersInitializer(
             UserAccountRepository userAccounts,
             PasswordEncoder passwordEncoder,
+            OperatorProfileRepository operatorProfiles,
             @Value("${picus.security.demo-password}") String demoPassword) {
         this.userAccounts = userAccounts;
         this.passwordEncoder = passwordEncoder;
+        this.operatorProfiles = operatorProfiles;
         this.demoPassword = demoPassword;
     }
 
@@ -49,7 +55,17 @@ class DemoUsersInitializer implements ApplicationRunner {
         createIfMissing("operatore-opt", Role.OPERATORE_OPT, OPT_ALPHA_ID);
         createIfMissing("operatore-opt-2", Role.OPERATORE_OPT, OPT_BETA_ID);
         createIfMissing("operatore-pagato-dal-banco", Role.OPERATORE_PAGATO_DAL_BANCO, null);
+        createIfMissing("operatore-interno", Role.OPERATORE_PAGATO_DAL_BANCO, null);
+        createOperatorProfileIfMissing("operatore-pagato-dal-banco", OperatorType.ESTERNO, "Operatore esterno demo");
+        createOperatorProfileIfMissing("operatore-interno", OperatorType.INTERNO, "Operatore interno demo");
         createIfMissing("amministratore-account", Role.AMMINISTRATORE_ACCOUNT, null);
+    }
+
+    private void createOperatorProfileIfMissing(String username, OperatorType type, String name) {
+        UUID accountId = userAccounts.findByUsernameOrEmail(username).orElseThrow().getId();
+        if (operatorProfiles.findById(accountId).isEmpty()) {
+            operatorProfiles.save(new OperatorProfile(accountId, type, name, "0000000000"));
+        }
     }
 
     /**

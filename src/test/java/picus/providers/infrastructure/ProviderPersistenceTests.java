@@ -51,7 +51,8 @@ class ProviderPersistenceTests {
         assertThat(api.findProvidersOffering(byName.get("Accoglienza e ascolto"))).extracting(p -> p.type())
             .containsExactly(ProviderType.OPT_EROGATRICE);
         assertThat(api.findProvidersOffering(byName.get("Sostegno psicologico"))).extracting(p -> p.type())
-            .containsExactlyInAnyOrder(ProviderType.CENTRO_PICUS, ProviderType.OPERATORE_PAGATO_DAL_BANCO);
+            .containsExactlyInAnyOrder(ProviderType.CENTRO_PICUS, ProviderType.OPT_EROGATRICE,
+                ProviderType.OPERATORE_PAGATO_DAL_BANCO, ProviderType.OPERATORE_PAGATO_DAL_BANCO);
         assertThat(api.findProvidersOffering(byName.get("Tutela legale"))).isEmpty();
     }
 

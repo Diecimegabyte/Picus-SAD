@@ -64,9 +64,10 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/propose")
-    String propose(@PathVariable UUID id, @RequestParam UUID providerId, RedirectAttributes redirect) {
+    String propose(@PathVariable UUID id, @RequestParam UUID providerId,
+                   @ModelAttribute AppointmentForm appointment, RedirectAttributes redirect) {
         try {
-            requests.proposeToProvider(id, providerId);
+            requests.proposeToProvider(id, providerId, appointment.toAppointment());
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

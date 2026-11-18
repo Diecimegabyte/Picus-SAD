@@ -63,11 +63,15 @@ public class ServiceRequest {
 
     /** Una sola proposta aperta per volta (US-09); restituisce l'UUID del tentativo. */
     public UUID proposeToProvider(UUID providerId) {
+        return proposeToProvider(providerId, null);
+    }
+
+    public UUID proposeToProvider(UUID providerId, Appointment appointment) {
         requireStatus(RequestStatus.IN_LAVORAZIONE);
         if (pendingProposalId != null) {
             throw new InvalidTransitionException("Esiste già una proposta in attesa di risposta.");
         }
-        RequestProposal proposal = new RequestProposal(providerId);
+        RequestProposal proposal = new RequestProposal(providerId, appointment);
         proposals.add(proposal);
         pendingProposalId = proposal.getId();
         return pendingProposalId;
@@ -85,6 +89,19 @@ public class ServiceRequest {
         pendingProposalId = null;
         status = RequestStatus.ACCETTATA;
         resolvedAt = Instant.now();
+    }
+
+    /** Risposta diretta dell'operatore con appuntamento confermato. */
+    public void acceptByOperator(UUID proposalId, Appointment appointment) {
+        requirePendingProposal(proposalId).acceptWithAppointment(appointment);
+        pendingProposalId = null;
+        status = RequestStatus.ACCETTATA;
+        resolvedAt = Instant.now();
+    }
+
+    public Appointment acceptedAppointment() {
+        return proposals.stream().filter(p -> p.getStatus() == ProposalStatus.ACCEPTED)
+            .map(RequestProposal::getAppointment).filter(Objects::nonNull).findFirst().orElse(null);
     }
 
     /** Storico ordinato non modificabile dall'esterno dell'aggregato. */

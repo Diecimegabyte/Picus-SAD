@@ -6,6 +6,8 @@ import jakarta.persistence.EntityManagerFactory;
 import jakarta.persistence.OptimisticLockException;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import picus.requests.domain.*;
@@ -71,6 +73,40 @@ class ProposalConcurrencyTests {
                     assertThat(stored.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
                     assertThat(stored.getPendingProposalId()).isNull();
                     assertThat(stored.getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.REFUSED);
+                }
+            } finally {
+                if (first.getTransaction().isActive()) { first.getTransaction().rollback(); }
+                if (second.getTransaction().isActive()) { second.getTransaction().rollback(); }
+            }
+        }
+    }
+
+    @ParameterizedTest @ValueSource(booleans = {true, false})
+    void operatorAcceptanceAndBancoRefusalCannotOverwriteEachOther(boolean operatorWins) {
+        UUID requestId = create(true);
+        var appointment = new Appointment(java.time.Instant.now().plusSeconds(86400), "Sede PICUS");
+        try (EntityManager first = factory.createEntityManager(); EntityManager second = factory.createEntityManager()) {
+            first.getTransaction().begin(); second.getTransaction().begin();
+            try {
+                var one = first.find(ServiceRequest.class, requestId);
+                var two = second.find(ServiceRequest.class, requestId);
+                one.getProposals(); two.getProposals();
+                UUID proposalId = one.getPendingProposalId();
+                if (operatorWins) {
+                    one.acceptByOperator(proposalId, appointment);
+                    two.recordProviderRefusal(proposalId);
+                } else {
+                    one.recordProviderRefusal(proposalId);
+                    two.acceptByOperator(proposalId, appointment);
+                }
+                first.getTransaction().commit();
+                assertThatThrownBy(second::flush).isInstanceOf(OptimisticLockException.class);
+                second.getTransaction().rollback();
+                try (EntityManager check = factory.createEntityManager()) {
+                    var stored = check.find(ServiceRequest.class, requestId);
+                    assertThat(stored.getStatus()).isEqualTo(operatorWins ? RequestStatus.ACCETTATA : RequestStatus.IN_LAVORAZIONE);
+                    assertThat(stored.getProposals().getFirst().getStatus()).isEqualTo(operatorWins ? ProposalStatus.ACCEPTED : ProposalStatus.REFUSED);
+                    assertThat(stored.acceptedAppointment() != null).isEqualTo(operatorWins);
                 }
             } finally {
                 if (first.getTransaction().isActive()) { first.getTransaction().rollback(); }

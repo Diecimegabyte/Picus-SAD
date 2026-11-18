@@ -37,7 +37,12 @@ class RoleAccessMatrixTests {
     @ParameterizedTest(name = "{0} -> {1}: consentito={2}")
     @MethodSource("matrix")
     void eachRoleCanOpenOnlyItsOwnArea(UserRole role, String path, boolean allowed) throws Exception {
-        mvc.perform(get(path).with(user(role == UserRole.OPERATORE_OPT ? "operatore-opt" : "utente").roles(role.name())))
+        String username = switch (role) {
+            case OPERATORE_OPT -> "operatore-opt";
+            case OPERATORE_PAGATO_DAL_BANCO -> "operatore-pagato-dal-banco";
+            default -> "utente";
+        };
+        mvc.perform(get(path).with(user(username).roles(role.name())))
             .andExpect(allowed ? status().isOk() : status().isForbidden());
     }
 
@@ -100,12 +105,12 @@ class RoleAccessMatrixTests {
     }
 
     @Test
-    void paidOperatorCannotListRequestsUntilAddressedProposalsExist() throws Exception {
+    void paidOperatorHasOnlyItsPersonalProposalArea() throws Exception {
         for (String path : new String[]{"/operatore/tasks", "/operatore/completed", "/operatore/requests"}) {
             mvc.perform(get(path).with(user("operatore").roles("OPERATORE_PAGATO_DAL_BANCO")))
                 .andExpect(status().isForbidden());
         }
-        mvc.perform(get("/operatore").with(user("operatore").roles("OPERATORE_PAGATO_DAL_BANCO")))
+        mvc.perform(get("/operatore").with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")))
             .andExpect(status().isOk()).andExpect(content().string(not(containsString("IN_LAVORAZIONE"))));
     }
 }

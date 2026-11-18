@@ -27,6 +27,7 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `IdentityQueryService` | `CurrentUser currentUser()` | Utente corrente con ruolo e organizzazione. Non restituisce `null` | US-02, US-03 |
+| `OperatorAccountQueryService` | `Optional<UUID> findActiveAccountId(String username)` | UUID del solo account operatore attivo; usato dal seed per associare i profili erogatore | US-09, demo 18/11 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -76,6 +77,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre | US-09 |
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Gli erogatori che offrono la misura ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (`picus.municipality-adjacencies`), altri comuni; lista vuota se nessuno la offre | US-08a |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
+| `ProviderQueryService` | `Optional<ProviderView> findForCurrentOperator()` | Il solo erogatore associato all'account operatore autenticato; ruolo verificato dal servizio | US-09, US-03 |
 | `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
 
 | Tipo | Forma | Contenuto |

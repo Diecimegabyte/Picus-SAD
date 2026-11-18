@@ -53,6 +53,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
                 .requestMatchers("/operatore").hasRole("OPERATORE_PAGATO_DAL_BANCO")
+                .requestMatchers("/operatore/proposals/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")

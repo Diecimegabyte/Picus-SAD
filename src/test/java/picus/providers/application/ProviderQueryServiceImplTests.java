@@ -1,6 +1,6 @@
 package picus.providers.application;
 
-import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.when;
 
 import java.time.DayOfWeek;
@@ -16,6 +16,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.UserRole;
 import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
@@ -47,12 +50,14 @@ class ProviderQueryServiceImplTests {
     @Mock
     private OrganizationQueryService organizationQueryService;
 
+    @Mock private IdentityQueryService identity;
+
     private ProviderQueryServiceImpl service;
 
     @BeforeEach
     void setUp() {
         service = new ProviderQueryServiceImpl(providerRepository, offeredMeasureRepository,
-            catalogQueryService, organizationQueryService,
+            catalogQueryService, organizationQueryService, identity,
             new String[]{"Comune demo=Comune confinante"});
     }
 
@@ -135,5 +140,18 @@ class ProviderQueryServiceImplTests {
 
         assertThat(ordered).extracting(ProviderView::municipality)
             .containsExactly("Comune demo", "Comune confinante", "Altro comune");
+    }
+
+    @Test
+    void currentOperatorProfileIsResolvedByAuthenticatedAccountOnly() {
+        UUID accountId = UUID.randomUUID(), providerId = UUID.randomUUID();
+        when(identity.currentUser()).thenReturn(new CurrentUser(accountId, "operatore", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+        when(providerRepository.findByOperatorAccountId(accountId)).thenReturn(Optional.of(
+            new Provider(providerId, "Operatore", ProviderKind.OPERATORE_PAGATO_DAL_BANCO, "Comune", Set.of(MEASURE_1))));
+        assertThat(service.findForCurrentOperator().orElseThrow().id()).isEqualTo(providerId).isNotEqualTo(accountId);
+        when(providerRepository.findByOperatorAccountId(accountId)).thenReturn(Optional.empty());
+        assertThat(service.findForCurrentOperator()).isEmpty();
+        when(identity.currentUser()).thenReturn(new CurrentUser(accountId, "banco", UserRole.OPERATORE_BANCO, null));
+        assertThatThrownBy(service::findForCurrentOperator).isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
 }

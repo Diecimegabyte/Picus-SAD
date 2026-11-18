@@ -17,6 +17,13 @@
     <dt>Stato</dt><dd th:text="${request.status.label}"></dd>
 </dl>
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
+<section th:if="${request.appointmentAt != null}">
+    <h2>Appuntamento confermato</h2>
+    <dl>
+        <dt>Data e ora (ora italiana)</dt><dd th:text="${@dates.format(request.appointmentAt)}"></dd>
+        <dt>Luogo o modalità a distanza</dt><dd th:text="${request.appointmentLocation}"></dd>
+    </dl>
+</section>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
     <form th:if="${actions.canTakeCharge}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post">
@@ -26,6 +33,8 @@
     <div th:if="${actions.inProgress}">
         <p th:if="${pendingProposal == null and providersTotal == 0}">Nessun erogatore disponibile per questa misura.</p>
         <th:block th:if="${actions.canPropose}">
+            <p>I candidati offrono la misura richiesta e sono ordinati per vicinanza: stesso comune, comuni confinanti, altri comuni.
+                Se manca un’OPT erogatrice nello stesso comune, puoi scegliere un’OPT confinante oppure un operatore. La scelta resta al Banco.</p>
             <form method="get" th:action="@{/banco/requests/{id}(id=${request.id})}" class="filter">
                 <label for="q">Cerca per nome o comune</label>
                 <input type="search" id="q" name="q" th:value="${q}">
@@ -63,6 +72,15 @@
                         </tbody>
                     </table>
                 </div>
+                <fieldset>
+                    <legend>Appuntamento proposto (facoltativo)</legend>
+                    <p>Puoi proporre data, ora e luogo. Se li lasci da concordare, l’operatore li completerà all’accettazione.</p>
+                    <label for="appointmentAt">Data e ora (ora italiana)</label>
+                    <input type="datetime-local" id="appointmentAt" name="appointmentAt">
+                    <label for="appointmentLocation">Luogo o modalità a distanza</label>
+                    <input type="text" id="appointmentLocation" name="appointmentLocation" maxlength="200">
+                    <p>Indica la sede del servizio o la modalità a distanza. Non inserire il domicilio o dati personali dell’assistito.</p>
+                </fieldset>
                 <button>Registra proposta</button>
             </form>
         </th:block>
@@ -70,7 +88,11 @@
             <h3>Proposta in attesa di risposta</h3>
             <p th:text="${pendingProposal.providerName}"></p>
             <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time></p>
-            <p>Registra la risposta ricevuta da questo candidato.</p>
+            <dl th:if="${pendingProposal.appointmentAt != null}">
+                <dt>Data e ora proposte (ora italiana)</dt><dd th:text="${@dates.format(pendingProposal.appointmentAt)}"></dd>
+                <dt>Luogo o modalità a distanza</dt><dd th:text="${pendingProposal.appointmentLocation}"></dd>
+            </dl>
+            <p>L’operatore con account può rispondere dalla propria area. Puoi anche registrare la risposta ricevuta da questo candidato.</p>
             <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post">
                 <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
                 <button>Registra accettazione</button>

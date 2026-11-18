@@ -45,7 +45,8 @@ public class ShellModelAdvice {
             new Link("/banco/requests", "Richieste"),
             new Link("/banco/offered-measures", "Offerta delle OPT"),
             new Link("/banco/catalog", "Catalogo misure")), null),
-        "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "Area operatore", List.of(), null),
+        "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "Area operatore", List.of(
+            new Link("/operatore", "Proposte ricevute")), null),
         "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Area account", List.of(
             new Link("/admin", "Account"),
             new Link("/admin/accounts/new-opt", "Nuovo account OPT"),

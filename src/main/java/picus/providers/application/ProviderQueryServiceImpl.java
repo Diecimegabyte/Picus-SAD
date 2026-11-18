@@ -11,9 +11,12 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.UserRole;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationView;
 import picus.providers.api.OfferedMeasureView;
@@ -35,6 +38,7 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     private final OfferedMeasureRepository offeredMeasures;
     private final CatalogQueryService catalog;
     private final OrganizationQueryService organizations;
+    private final IdentityQueryService identity;
     private final Set<Set<String>> adjacentMunicipalities;
 
     @Autowired
@@ -42,11 +46,13 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
                                     OfferedMeasureRepository offeredMeasures,
                                     CatalogQueryService catalog,
                                     OrganizationQueryService organizations,
+                                    IdentityQueryService identity,
                                     @Value("${picus.municipality-adjacencies:}") String[] adjacencies) {
         this.providers = providers;
         this.offeredMeasures = offeredMeasures;
         this.catalog = catalog;
         this.organizations = organizations;
+        this.identity = identity;
         this.adjacentMunicipalities = parseAdjacencies(adjacencies);
     }
 
@@ -106,6 +112,15 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     public Optional<ProviderView> findById(UUID providerId) {
         if (providerId == null) { return Optional.empty(); }
         return providers.findById(providerId).map(ProviderQueryServiceImpl::view);
+    }
+
+    @Override
+    public Optional<ProviderView> findForCurrentOperator() {
+        var user = identity.currentUser();
+        if (user.role() != UserRole.OPERATORE_PAGATO_DAL_BANCO) {
+            throw new AccessDeniedException("Accesso non consentito.");
+        }
+        return providers.findByOperatorAccountId(user.userId()).map(ProviderQueryServiceImpl::view);
     }
 
     @Override

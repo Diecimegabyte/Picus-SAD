@@ -185,6 +185,8 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Dipendenze:** US-08a, US-09.
 
 ### US-09: Inoltro della Richiesta dal Banco all'Erogatore: Proposta Sequenziale e Rifiuti
+> **Demo estesa del 18/11/2026, richiesta da Suman:** risposta diretta dell'operatore interno/esterno pagato dal Banco e conferma di data, ora e luogo dell'appuntamento. La registrazione dell'esito avviene nella transazione dell'accettazione dell'operatore, con notifica all'OPT. È un'estensione del precedente MVP, non una validazione del committente di OQ-17/C7. Vedi il [copione e i limiti](../sviluppo/16-demo-proposte-operatori-appuntamento.md).
+
 * **ID:** US-09 | **Epic:** EPIC-03 | **Priorità:** Alta
 * **Stakeholder Principale:** Operatore Banco, Operatore OPT (OPT erogatrice), Operatore pagato dal Banco
 * **Descrizione:** Come **Operatore del Banco**, voglio **inoltrare la richiesta ricevuta dall'OPT richiedente a un candidato erogatore per volta (un'OPT erogatrice, un operatore pagato dal Banco o il Centro PICUS) e passare al successivo in caso di rifiuto**, in modo da **trovare un erogatore disponibile senza interpellare più soggetti in parallelo**.

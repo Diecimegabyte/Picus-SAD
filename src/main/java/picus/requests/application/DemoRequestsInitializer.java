@@ -76,7 +76,8 @@ class DemoRequestsInitializer implements ApplicationRunner {
 
     /** Primo erogatore che offre la misura. */
     private UUID candidate(UUID measureId) {
-        return providers.findProvidersOffering(measureId).get(0).id();
+        return providers.findProvidersOffering(measureId,
+            UUID.fromString("11111111-1111-1111-1111-111111111111")).get(0).id();
     }
 
     private UUID submit(UUID measureId, RecipientType recipientType, String note) {

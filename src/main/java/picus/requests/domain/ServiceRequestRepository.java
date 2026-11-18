@@ -9,6 +9,9 @@ public interface ServiceRequestRepository {
     ServiceRequest save(ServiceRequest request);
     Optional<ServiceRequest> findByIdAndOrganizationId(UUID id, UUID organizationId);
     List<ServiceRequest> findByOrganizationId(UUID organizationId);
+    /** Solo pratiche con almeno una proposta all'erogatore dell'operatore autenticato. */
+    List<ServiceRequest> findByProviderIdForOperator(UUID providerId);
+    Optional<ServiceRequest> findByIdAndProposalForOperator(UUID id, UUID proposalId, UUID providerId);
     Optional<ServiceRequest> findByIdForBanco(UUID id);
     /** Ordine FIFO: createdAt, poi UUID nel medesimo ordine del database. */
     List<ServiceRequest> findAllForBanco();
