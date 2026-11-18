@@ -31,8 +31,11 @@ class ProposalHistoryFlowTests {
     @Autowired EntityManager entityManager;
     UUID requestId;
 
+    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
+
     @BeforeEach void createRequest() {
-        var request = new ServiceRequest(ALPHA, catalog.activeMeasures().get(0).id(), RecipientType.SINGOLO, "Sostegno richiesto");
+        var request = new ServiceRequest(ALPHA, altro(), RecipientType.SINGOLO, "Sostegno richiesto");
         request.takeCharge();
         requestId = requests.save(request).getId();
         flushAndClear();
@@ -99,7 +102,7 @@ class ProposalHistoryFlowTests {
 
     @Test void proposalFromAnotherRequestAndProviderOnlyPayloadAreRejected() throws Exception {
         UUID active = propose(A);
-        var other = new ServiceRequest(ALPHA, catalog.activeMeasures().get(0).id(), RecipientType.NUCLEO, "Altro bisogno");
+        var other = new ServiceRequest(ALPHA, altro(), RecipientType.NUCLEO, "Altro bisogno");
         other.takeCharge();
         UUID foreignProposal = other.proposeToProvider(B);
         requests.save(other);

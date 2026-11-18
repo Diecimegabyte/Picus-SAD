@@ -46,13 +46,13 @@ Il profilo erogatore non è un account e non sostituisce l'anagrafica di `organi
 
 ## Dati della demo e riproduzione del flusso
 
-Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Gli erogatori demo offrono tutte le misure attive del catalogo caricato all'avvio. La gestione del catalogo non viene implementata in questo passo.
+Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Le offerte degli erogatori demo sono fissate all'avvio (decisione del 15/11) e non coprono tutto il catalogo: alcune misure non hanno candidati, e questo caso si mostra nella demo. La gestione del catalogo non viene implementata in questo passo.
 
-| Erogatore fittizio | UUID del profilo | Tipologia | Misura offerta |
+| Erogatore fittizio | UUID del profilo | Tipologia | Misure offerte |
 | --- | --- | --- | --- |
-| Centro PICUS | `44444444-4444-4444-4444-444444444444` | Centro PICUS | Altro |
-| OPT erogatrice demo | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Altro |
-| Operatore demo del Banco | `77777777-7777-7777-7777-777777777777` | Operatore pagato dal Banco | Altro |
+| Centro PICUS | `44444444-4444-4444-4444-444444444444` | Centro PICUS | Sostegno psicologico, Altro da definire |
+| OPT erogatrice demo | `55555555-5555-5555-5555-555555555555` | OPT erogatrice | Accoglienza e ascolto, Educativa alimentare, Altro da definire |
+| Operatore demo del Banco | `77777777-7777-7777-7777-777777777777` | Operatore pagato dal Banco | Sostegno psicologico, Orientamento alla ricerca di lavoro, Altro da definire |
 
 Tutti hanno il comune operativo fittizio «Comune demo». Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
 

@@ -45,13 +45,16 @@ class WalkingMvpFlowTests {
         mvc.perform(call).andExpect(status().isFound()); reload();
     }
 
+    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
+
     @ParameterizedTest(name="Esito finale: accettata={0}") @ValueSource(booleans={true,false})
     void optToBancoToOutcomeNotificationAndSeenWithTwoOrganizations(boolean accepted) throws Exception {
         var opt=login("operatore-opt");
         var beta=login("operatore-opt-2");
         mvc.perform(get("/opt/requests/new").session(opt)).andExpect(status().isOk());
         var submitted=mvc.perform(post("/opt/requests").session(opt).with(csrf())
-                .param("measureId",catalog.activeMeasures().get(0).id().toString()).param("recipientType","SINGOLO")
+                .param("measureId",altro().toString()).param("recipientType","SINGOLO")
                 .param("note","Bisogno dimostrativo senza dati personali"))
             .andExpect(status().isFound()).andReturn();
         UUID id=UUID.fromString(submitted.getResponse().getRedirectedUrl().substring("/opt/requests/".length()));

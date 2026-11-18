@@ -27,10 +27,13 @@ class OutcomeNotificationAtomicityTests {
     @Autowired TransactionTemplate transactions;
     @MockitoBean OutcomeNotificationRepository notifications;
 
+    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
+
     @Test void notificationFailureRollsBackAcceptanceAndProposalOutcome() throws Exception {
         UUID[] ids=transactions.execute(status -> {
             var request=new ServiceRequest(UUID.fromString("11111111-1111-1111-1111-111111111111"),
-                catalog.activeMeasures().get(0).id(),RecipientType.SINGOLO,"Richiesta demo");
+                altro(),RecipientType.SINGOLO,"Richiesta demo");
             request.takeCharge();
             UUID proposal=request.proposeToProvider(UUID.fromString("44444444-4444-4444-4444-444444444444"));
             return new UUID[]{requests.save(request).getId(),proposal};
