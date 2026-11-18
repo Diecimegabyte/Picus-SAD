@@ -1,6 +1,6 @@
 # US-05 — Validazione di OQ-07 e OQ-21
 
-**Stato: decisione del PO del 16/11/2026 sugli orari; il resto rimane un'ipotesi.** La proposta del 15/11 è sotto. Il PO ha risposto alla domanda 2 in [#80](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/80#issuecomment-6918842021): servono fasce orarie precise impostate dall'OPT. Il codice attuale (Mattina/Pomeriggio) va adeguato. Vedi il [registro](#registro-della-decisione).
+**Stato: decisione del PO del 16/11/2026 sugli orari; il resto rimane un'ipotesi.** La proposta del 15/11 è sotto. Il PO ha risposto alla domanda 2 in [#80](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/80#issuecomment-6918842021): servono fasce orarie precise impostate dall'OPT. Il codice è adeguato nella PR #101 (issue #98). Vedi il [registro](#registro-della-decisione).
 
 Fonti: [US-05 nel backlog](04-product-backlog.md#us-05-dichiarazione-delle-misure-erogate-e-della-capacità-di-erogazione), [contesto e stakeholder](01-contesto-e-stakeholder.md), [OQ-07/OQ-21](06-open-questions-log.md). Sono già richiesti misura, capacità obbligatoria, modifica OPT e consultazione Banco; il formato resta da concordare.
 
