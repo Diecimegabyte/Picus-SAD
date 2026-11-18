@@ -6,7 +6,7 @@ Proposta di implementazione del 14/11/2026 per [issue #14](https://github.com/SA
 
 L'OPT vede solo le proprie pratiche negli stati della baseline: **Inviata → In lavorazione → Accettata oppure Rifiutata**. Proposta e rifiuto di un candidato restano passaggi interni al Banco: l'OPT continua a vedere In lavorazione, senza candidati o tentativi intermedi.
 
-Quando il Banco registra l'accettazione oppure il rifiuto finale, il sistema salva una notifica interna per l'OPT della pratica. L'area «Notifiche degli esiti» mostra la pratica, l'esito, la data e, per il rifiuto definitivo, la motivazione sintetica. Non contiene la nota della richiesta o dati del candidato. Dal rifiuto si può inviare una nuova richiesta, come già consentito dal flusso di invio.
+Quando il Banco registra l'accettazione oppure il rifiuto finale, il sistema salva una notifica interna per l'OPT della pratica. L'area «Notifiche degli esiti» mostra la pratica, l'esito, la data e, per il rifiuto definitivo, la motivazione sintetica se il Banco l'ha inserita. Non contiene la nota della richiesta o dati del candidato. Dal rifiuto si può inviare una nuova richiesta, come già consentito dal flusso di invio.
 
 Il conteggio delle nuove notifiche compare nell'area OPT e nelle sue pagine delle richieste. In assenza di un collegamento salvato, il login OPT conduce a `/opt`; un collegamento protetto aperto prima del login mantiene la propria destinazione. Le notifiche sono ordinate prima per non viste, poi dalla più recente, con UUID come discriminante.
 
@@ -50,7 +50,7 @@ Il client non può scegliere destinatario o lettore passando `organizationId` o 
 - **Rifiuto intermedio:** nessuna notifica; la pratica resta In lavorazione.
 - **Consultazione ripetuta:** la prima data personale non viene sovrascritta; segnare nuovamente come vista è idempotente. Un conflitto concorrente può richiedere di ripetere l'azione.
 - **Dati precedenti:** nessun recupero automatico di esiti già presenti. H2 in memoria continua a perdere i dati al riavvio. Migrazioni, durata di conservazione e comunicazioni generali richiedono decisioni separate.
-- **Motivazione:** è testo visibile all'OPT, da scrivere senza dettagli sui candidati o dati personali; `th:text` ne esegue l'escape HTML. L'obbligatorietà è l'ipotesi OQ-11 già implementata, non una nuova decisione validata.
+- **Motivazione:** è testo visibile all'OPT, da scrivere senza dettagli sui candidati o dati personali; `th:text` ne esegue l'escape HTML. La motivazione è facoltativa: decisione del PO del 18/11/2026 (OQ-11); se manca, l'area non mostra alcuna etichetta.
 
 ## Verifiche automatiche
 
@@ -68,6 +68,6 @@ Eseguire con Java 21: `mvn --batch-mode --no-transfer-progress clean verify`. Il
 
 ## Criteri e revisione aperta
 
-I quattro criteri di US-11 hanno una verifica tecnica: stato delle sole richieste proprie, notifica di accettazione, rifiuto finale con motivazione/nuovo invio, minimizzazione delle informazioni. Nell'issue i nomi precedenti «In coda»/«In attesa di risposta» vanno letti secondo l'allineamento proposto sopra, senza rendere visibile il candidato.
+I quattro criteri di US-11 hanno una verifica tecnica: stato delle sole richieste proprie, notifica di accettazione, rifiuto finale con motivazione facoltativa/nuovo invio, minimizzazione delle informazioni. Nell'issue i nomi precedenti «In coda»/«In attesa di risposta» vanno letti secondo l'allineamento proposto sopra, senza rendere visibile il candidato.
 
 Restano da validare col gruppo gli stati, K9, OQ-11, la granularità personale di «vista» e ADR-006. US-11 non chiude US-09 completa, US-14, QS-09 o l'intero stack. Non sono state eseguite una demo manuale in browser, prove di carico o integrazione su `main`.

@@ -59,7 +59,7 @@ La prova browser documentata verifica il percorso sequenziale; non si dichiarano
 4. Banco: aprire l'elenco → prendere in carico la pratica → proporre Centro PICUS → registrare il rifiuto → proporre OPT erogatrice demo.
 5. Alpha: verificare In lavorazione, nessun candidato e nessuna notifica intermedia.
 6. Banco: registrare l'accettazione della seconda proposta. Alpha: aggiornare l'area OPT, verificare una nuova notifica, aprirla e segnarla come vista.
-7. Ripetere con una nuova pratica e rifiuto finale con motivo sintetico. Alpha verifica motivazione e possibilità di un nuovo invio; Beta non vede gli esiti Alpha.
+7. Ripetere con una nuova pratica e rifiuto finale con motivo sintetico, poi con motivo vuoto (facoltativo). Alpha verifica la motivazione, se presente, e la possibilità di un nuovo invio; Beta non vede gli esiti Alpha.
 
 Le risposte dei candidati sono registrate manualmente dal Banco nell'ipotesi MVP: non si mostra un inoltro esterno o una risposta autonoma dell'erogatore. La prima esecuzione tecnica è registrata il 15/11 nel documento collegato; presentazione al gruppo e ripetizione sulla versione integrata restano successive.
 
