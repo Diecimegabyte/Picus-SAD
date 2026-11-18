@@ -26,44 +26,27 @@
 
     <fieldset>
         <legend>Capacità di erogazione (giorno e fascia oraria dalle–alle)</legend>
-        <p>Indicare una o più fasce. Ogni fascia ha giorno, orario di inizio e di fine; le righe vuote sono ignorate. Due fasce dello stesso giorno non possono sovrapporsi.</p>
-        <div class="table-scroll"><table>
-            <caption>Fasce di disponibilità settimanali</caption>
-            <thead>
-            <tr>
-                <th scope="col">Fascia</th>
-                <th scope="col">Giorno</th>
-                <th scope="col">Dalle</th>
-                <th scope="col">Alle</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="row, st : *{slotRows}">
-                <th scope="row" th:text="${st.count}">1</th>
-                <td>
-                    <label>
-                        <span class="visually-hidden">Giorno della fascia <span th:text="${st.count}">1</span></span>
-                        <select th:field="*{slotRows[__${st.index}__].day}">
-                            <option value="">-- Giorno --</option>
-                            <option th:each="d : ${days}" th:value="${d.day().name()}" th:text="${d.name()}">Lunedì</option>
-                        </select>
-                    </label>
-                </td>
-                <td>
-                    <label>
-                        <span class="visually-hidden">Orario di inizio della fascia <span th:text="${st.count}">1</span></span>
-                        <input type="time" th:field="*{slotRows[__${st.index}__].start}">
-                    </label>
-                </td>
-                <td>
-                    <label>
-                        <span class="visually-hidden">Orario di fine della fascia <span th:text="${st.count}">1</span></span>
-                        <input type="time" th:field="*{slotRows[__${st.index}__].end}">
-                    </label>
-                </td>
-            </tr>
-            </tbody>
-        </table></div>
+        <p>Spuntare i giorni in cui la misura è erogata e indicare una o più fasce per giorno. Due fasce dello stesso giorno non possono sovrapporsi.</p>
+        <fieldset class="slot-day" th:each="d : ${days}" th:attr="data-day=${d.day().name()}">
+            <legend><label><input type="checkbox" class="slot-day-toggle" th:checked="${form.hasSlots(d.day().name())}"> <span th:text="${d.name()}">Lunedì</span></label></legend>
+            <div class="slot-rows">
+                <div class="slot-row" th:each="row, st : *{slotRows}" th:if="${row.day == d.day().name()}">
+                    <input type="hidden" th:field="*{slotRows[__${st.index}__].day}">
+                    <label>Dalle <input type="time" th:field="*{slotRows[__${st.index}__].start}"></label>
+                    <label>Alle <input type="time" th:field="*{slotRows[__${st.index}__].end}"></label>
+                    <button type="button" class="slot-remove" hidden th:attr="aria-label='Rimuovi la fascia di ' + ${d.name()}">Rimuovi</button>
+                </div>
+            </div>
+            <template class="slot-row-template">
+                <div class="slot-row">
+                    <input type="hidden" name="slotRows[__i__].day" th:value="${d.day().name()}">
+                    <label>Dalle <input type="time" name="slotRows[__i__].start"></label>
+                    <label>Alle <input type="time" name="slotRows[__i__].end"></label>
+                    <button type="button" class="slot-remove" th:attr="aria-label='Rimuovi la fascia di ' + ${d.name()}">Rimuovi</button>
+                </div>
+            </template>
+            <button type="button" class="slot-add" hidden th:attr="aria-label='Aggiungi fascia a ' + ${d.name()}">Aggiungi fascia</button>
+        </fieldset>
     </fieldset>
 
     <p>
@@ -71,5 +54,52 @@
     </p>
 </form>
 </main>
+<script>
+// shortcut: script inline nel template; spostarlo in /js/ se si introduce una Content-Security-Policy
+(function () {
+    // Prossimo indice libero: dopo un errore il form torna con indici a buchi, quindi si parte dal massimo.
+    let next = 0;
+    document.querySelectorAll('.slot-row input[type=hidden]').forEach(function (h) {
+        next = Math.max(next, Number(h.name.match(/\d+/)[0]) + 1);
+    });
+    // Senza JavaScript i pulsanti non fanno nulla: restano nascosti.
+    document.querySelectorAll('.slot-remove').forEach(function (b) { b.hidden = false; });
+
+    document.querySelectorAll('.slot-day').forEach(function (day) {
+        const toggle = day.querySelector('.slot-day-toggle');
+        const rows = day.querySelector('.slot-rows');
+        const add = day.querySelector('.slot-add');
+        const tpl = day.querySelector('.slot-row-template');
+
+        function addRow() {
+            const box = document.createElement('template');
+            box.innerHTML = tpl.innerHTML.replaceAll('__i__', String(next++));
+            const row = box.content.firstElementChild;
+            rows.appendChild(row);
+            return row;
+        }
+
+        // Giorno non spuntato: righe nascoste e disabilitate, così non vengono inviate.
+        function apply() {
+            const on = toggle.checked;
+            if (on && !rows.querySelector('.slot-row')) addRow();
+            rows.hidden = !on;
+            add.hidden = !on;
+            rows.querySelectorAll('input').forEach(function (i) { i.disabled = !on; });
+        }
+
+        toggle.addEventListener('change', apply);
+        add.addEventListener('click', function () {
+            addRow().querySelector('input[type=time]').focus();
+        });
+        apply();
+    });
+
+    document.addEventListener('click', function (e) {
+        const btn = e.target.closest('.slot-remove');
+        if (btn) btn.closest('.slot-row').remove();
+    });
+})();
+</script>
 </body>
 </html>
