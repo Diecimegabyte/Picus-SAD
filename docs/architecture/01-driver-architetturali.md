@@ -1,8 +1,10 @@
 # Driver architetturali
 
-> **Versione 0.2 del 13/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide della docente "Designing the PICUS Architecture" (ADD), [07-mvp.md](../requirements/07-mvp.md), [quality-scenarios](../quality-scenarios/README.md), [06-open-questions-log.md](../requirements/06-open-questions-log.md).
+> **Versione 0.3 del 18/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide della docente "Designing the PICUS Architecture" (ADD), [07-mvp.md](../requirements/07-mvp.md), [quality-scenarios](../quality-scenarios/README.md), [06-open-questions-log.md](../requirements/06-open-questions-log.md).
 
 > **Revisione del 13 novembre 2026 (v0.2):** QS-07 non è più driver del round (decisione del PO del 13/11, da validare con il gruppo). Aggiunti i vincoli (§6), le questioni aperte (§7), le decisioni del 13/11 con trade-off (§8) e i rischi architetturali (§9). La §5 elenca gli scenari significativi.
+
+> **Completamento S2-07 del 18 novembre 2026 (v0.3):** chiarita la significatività di QS-05 e QS-08, distinti gli scenari del round dai driver futuri e aggiunta la tracciabilità dei criteri della [issue #36](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/36) (§5.3). Revisione di Suman e Matteo ancora da svolgere; nessuna approvazione registrata con questo aggiornamento.
 
 Questo documento raccoglie gli input del primo round ADD (vedi [02-iterazione-add.md](02-iterazione-add.md)). Usa le etichette di [docs/README.md](../README.md): **Fonte** indica ciò che viene dalle slide o dai requisiti, **Proposta** ciò che aggiunge il team e va validato dal gruppo.
 
@@ -37,17 +39,19 @@ Nota sul numero di OPT: le slide dicono circa 200, i documenti dei requisiti usa
 
 ## 3. Architecturally Significant Requirements (ASR)
 
-Domanda delle slide: quali requisiti cambierebbero l'architettura se sparissero? L'elenco è una **Proposta**.
+Domanda delle slide: quali requisiti cambierebbero l'architettura se sparissero? L'elenco è una **Proposta**. Il cambiamento può riguardare sia la struttura complessiva sia una decisione interna su dati o interfaccia: non deve necessariamente cambiare il numero di processi o di moduli.
 
 | ASR | Perché è significativo | Se sparisse |
 | --- | --- | --- |
 | QS-01 / US-03: isolamento dei dati tra OPT | Ogni accesso ai dati delle richieste deve essere filtrato per organizzazione. Impone autenticazione, ruoli e un punto unico dove si applica il controllo | Basterebbe un controllo per ruolo e i dati potrebbero essere letti senza filtro |
 | QS-03 / US-07: nessun dato identificativo degli assistiti | Il modello dati non contiene campi identificativi e il testo libero ha una regola di dominio che blocca i codici fiscali | Il modello dati potrebbe avere anagrafiche e servirebbero regole di conservazione molto più pesanti |
+| QS-05: uso da smartphone | Condiziona il canale web responsive e la composizione delle pagine e del flusso di invio, nel vincolo MVC (ADR-002) | Verrebbe meno il vincolo di adattare pagine e interazioni allo schermo mobile; il solo MVC non garantirebbe comunque l’usabilità |
+| QS-08: catalogo senza sviluppatori | Impone misure modificabili come dati persistenti, con gestione applicativa nel modulo `catalog` (ADR-001, ADR-004) | Un elenco codificato nel software e aggiornato tramite rilascio diventerebbe un’alternativa ammissibile |
 | Richiesta con stati espliciti (US-07, US-23, US-09, US-11) | Il ciclo di vita con quattro stati è una regola di dominio con transizioni controllate | La richiesta sarebbe un semplice record senza regole di transizione |
 | Requisiti in evoluzione e fonti ancora in conflitto (C7, C8, OQ-04) | Confini di modulo netti e dipendenze solo tramite API, così le scelte aperte restano locali | Si potrebbe usare un'unica struttura a strati senza moduli |
 | Vincolo Spring Boot, Spring MVC, server monolitico, iterazioni da due settimane | Un solo artefatto distribuibile, interfaccia renderizzata sul server, deployment semplice | Un frontend separato o più servizi sarebbero alternative reali |
 
-QS-08 (catalogo senza sviluppatori) e QS-05 (smartphone) sono rispettate dalle scelte già fatte (catalogo nei dati, interfaccia responsive), ma non cambierebbero la forma dell'architettura se sparissero.
+QS-05 e QS-08 non richiedono servizi separati, ma condizionano decisioni architetturali interne verificabili. Sono quindi inclusi nella selezione del §5; le tecnologie scelte non dimostrano da sole il raggiungimento delle misure dei QS.
 
 ## 4. Utility tree
 
@@ -77,7 +81,7 @@ flowchart LR
 
 ## 5. Scenari architetturalmente significativi (S2-07)
 
-Uno scenario è architetturalmente significativo se cambierebbe la forma dell'architettura. La Definition of Done delle slide chiede uno scenario funzionale e almeno due scenari di qualità analizzati. La selezione di quattro scenari di qualità è una **Proposta** del team, da validare con il gruppo.
+Uno scenario è architetturalmente significativo se condiziona una decisione strutturale, sui dati o sull'interfaccia, per la quale la sua assenza renderebbe ammissibili alternative oggi escluse (§3). La Definition of Done delle slide chiede uno scenario funzionale e almeno due scenari di qualità analizzati. La selezione di quattro scenari di qualità è una **Proposta** del team, da validare con il gruppo.
 
 * **Scenario funzionale:** l'OPT invia una richiesta, il Banco la prende in carico, sceglie un erogatore e registra l'accettazione o il rifiuto, l'OPT vede l'esito (US-07, US-23, US-09, US-11).
 
@@ -87,22 +91,42 @@ Uno scenario è architetturalmente significativo se cambierebbe la forma dell'ar
 | --- | --- | --- |
 | [QS-01](../quality-scenarios/QS-01-isolamento-dati.md) isolamento dei dati tra OPT | Ogni accesso ai dati delle richieste è filtrato per organizzazione | [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md) e repository con `organizationId` obbligatorio (K6, §8) |
 | [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md) nessun dato identificativo degli assistiti | Forma del modello dati e regola di dominio sul testo libero | [ADR-004](../adr/ADR-004-strategia-di-persistenza.md) e modello di dominio di `requests` |
-| [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md) uso da smartphone | Tecnologia dell'interfaccia | [ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md): Spring MVC e Thymeleaf responsive |
-| [QS-08](../quality-scenarios/QS-08-catalogo-misure.md) catalogo senza sviluppatori | Il catalogo è un dato, non codice | [ADR-001](../adr/ADR-001-monolite-modulare.md) e [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), modulo `catalog` |
+| [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md) uso da smartphone | Scelte del canale web e composizione responsive del flusso di invio | [ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md): Spring MVC e Thymeleaf responsive |
+| [QS-08](../quality-scenarios/QS-08-catalogo-misure.md) catalogo senza sviluppatori | Le misure sono dati persistenti gestibili tramite applicazione; un elenco codificato richiederebbe un rilascio per ogni modifica | [ADR-001](../adr/ADR-001-monolite-modulare.md) e [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), modulo `catalog` |
 
 ### 5.2 Scenari scartati o rimandati
 
 | Scenario | Motivazione | Esito |
 | --- | --- | --- |
-| QS-02 gestione account | Stesso meccanismo di QS-01 (controllo per ruolo) | Scartato per questo round |
-| QS-04 protezione dati operatori | Fuori dall'MVP. Stesso meccanismo di QS-01 più la conservazione (OQ-16) | Scartato, vedi K8 |
-| QS-06 carico trimestrale | 6-7 richieste al giorno. Il picco esiste solo con la rendicontazione, fuori dall'MVP | Scartato per questo round |
-| QS-07 disponibilità | Riscritto senza soglie (K4). Critico solo con la rendicontazione | Scartato, vedi K4 |
-| QS-09 prova di lettura | Con il canale interno (K9) diventa significativo per il modulo comunicazioni (registro letture non modificabile) | Rimandato al round successivo |
+| [QS-02](../quality-scenarios/QS-02-gestione-account.md) gestione account | Non aggiunge alla selezione un meccanismo strutturale indipendente: autenticazione e autorizzazione sono già rappresentate da QS-01 e ADR-005 | Non selezionato in questo round; US-02 e i relativi controlli restano necessari |
+| [QS-04](../quality-scenarios/QS-04-protezione-dati-operatori.md) protezione dati operatori | Riguarda i dati personali e contrattuali delle schede, fuori dal perimetro MVP; accessi e conservazione richiedono una rivalutazione dedicata (OQ-16) | Rimandato all'introduzione delle schede, vedi K8 |
+| [QS-06](../quality-scenarios/QS-06-carico-trimestrale.md) carico trimestrale | Il carico operativo stimato è basso (V-11, ipotesi); la rendicontazione è fuori dall'MVP. Questo non dimostra l'assenza di picchi futuri | Rivalutare con il reporting e con misure di interferenza sulle funzioni operative, come in ADR-001 |
+| [QS-07](../quality-scenarios/QS-07-disponibilita.md) disponibilità | La demo locale accetta il singolo punto di guasto (K4, K7); non dimostra disponibilità o recupero dei dati in produzione | Rivalutare al primo rilascio reale (AB-04) o con la rendicontazione; soglie precise aperte in OQ-20 |
+| [QS-09](../quality-scenarios/QS-09-prova-di-lettura.md) prova di lettura | La prova di lettura delle comunicazioni richiede registro e regole di non modificabilità specifici (K9), oltre alla semplice notifica dell'esito | Rimandato al round sulle comunicazioni; non esclude le notifiche interne del flusso MVP |
 
-**Trade-off della selezione.** Quattro scenari, tutti dimostrabili nell'MVP e legati a una decisione (+). Disponibilità e carico, i due che peserebbero sull'infrastruttura, sono rimandati insieme alla rendicontazione: l'architettura di deploy resta non validata (−).
+**Trade-off della selezione.** Quattro scenari collegati a decisioni del round, senza superare i cinque richiesti da S2-07. QS-01 e QS-03 proteggono il flusso MVP; QS-05 ne condiziona l'interfaccia; QS-08 vincola il modello del catalogo anche quando i dati sono precaricati. Il seed non dimostra l'aggiornamento autonomo del catalogo. Disponibilità e carico restano rischi espliciti: la selezione non convalida l'architettura di deployment né esclude questi requisiti dal prodotto.
 
-**Analisi.** L'analisi di QS-01 e QS-03 è in [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md). I sei elementi di ogni scenario scelto sono nei file [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md) e [QS-08](../quality-scenarios/QS-08-catalogo-misure.md). QS-05 e QS-08 non sono analizzati nel walkthrough: le soglie sono ipotesi e la verifica richiede software in esecuzione.
+**Analisi e misure.** L'analisi di QS-01 e QS-03 è in [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md). I sei elementi di ogni scenario scelto sono nei file [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md) e [QS-08](../quality-scenarios/QS-08-catalogo-misure.md). Per QS-05 servono cinque utenti al primo utilizzo su smartphone (meno di 90 secondi, massimo sei interazioni); per QS-08 una prova cronometrata di aggiunta misura (meno di tre minuti, senza codice, riavvio o deployment). Queste soglie restano ipotesi da validare: qui sono definiti i piani, non dichiarati risultati osservati.
+
+### 5.3 Tracciabilità e revisione S2-07
+
+La [PR #56](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/56), integrata il 13/11/2026, ha introdotto la selezione e chiuso la #36. Non risultano review registrate su quella PR: la chiusura non costituisce evidenza della revisione di due membri. Il presente completamento documentale del 18/11 mantiene la selezione e ne chiarisce motivazioni e limiti.
+
+| Criterio della #36 | Evidenza documentale | Stato |
+| --- | --- | --- |
+| Da tre a cinque scenari con motivazione e ADR | Quattro scenari nella tabella §5.1; motivazioni controfattuali nel §3 | Documentato, in attesa di revisione |
+| Scenari non selezionati con motivazione | §5.2, con condizioni di riesame | Documentato, in attesa di revisione |
+| Sei elementi verificabili per ogni scenario scelto | Le quattro schede QS collegate dal §5.1, ciascuna con sorgente, stimolo, ambiente, artefatto, risposta e misura; metodi di verifica nelle schede e nel testo precedente | Documentato, in attesa di revisione |
+| Revisione di almeno due membri | Review sulla PR di completamento da parte di Suman e Matteo | **Da svolgere** |
+
+Prima del merge, Suman e Matteo verificano:
+
+- [ ] Coerenza tra ASR (§3), selezione (§5.1) e motivazioni degli scenari rimandati (§5.2).
+- [ ] Collegamenti agli ADR e distinzione tra quattro scenari del round e driver futuri dell'ADR-001.
+- [ ] Presenza dei sei elementi e distinzione tra misure richieste, ipotesi e risultati osservati.
+- [ ] Due revisioni con autore, data, esito e riferimento alla versione esaminata, registrate sulla PR. Se un revisore è autore della PR, registrare esplicitamente la sua verifica e quella dell'altro membro, senza presentarle come due approvazioni GitHub.
+
+La revisione della selezione architetturale non sostituisce la validazione delle soglie con il committente (OQ-20). S2-07 fornisce gli scenari a S2-08, S2-09 e S2-11; l'esecuzione delle prove e il riesame dei driver futuri restano nelle attività di verifica e nei round corrispondenti.
 
 ## 6. Vincoli
 
