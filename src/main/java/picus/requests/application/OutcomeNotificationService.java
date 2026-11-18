@@ -27,7 +27,7 @@ public class OutcomeNotificationService {
         CurrentUser user = currentOpt();
         return notifications.findByOrganizationId(user.organizationId()).stream()
             .map(n -> new OutcomeNotificationView(n.getRequestId(), n.getOutcome(), n.getCreatedAt(),
-                n.getRejectionReason(), n.isUnseenBy(user.userId())))
+                n.getRejectionReason(), n.isUnseenBy(user.userId()), n.getRequestNumber()))
             .sorted(Comparator.comparing(OutcomeNotificationView::unseen).reversed()
                 .thenComparing(OutcomeNotificationView::createdAt, Comparator.reverseOrder())
                 .thenComparing(OutcomeNotificationView::requestId))

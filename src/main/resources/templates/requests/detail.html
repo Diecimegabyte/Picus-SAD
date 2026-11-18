@@ -10,12 +10,25 @@
 
 
 <dl>
-    <dt th:text="${banco ? 'Numero' : 'Pratica'}">Pratica</dt><dd th:if="${banco}" th:text="${'n. ' + number}"></dd><dd th:unless="${banco}" th:text="${request.id}"></dd>
+    <dt>Numero</dt><dd th:text="${request.reference}"></dd>
     <dt>Misura</dt><dd th:text="${request.measureName}"></dd>
     <dt>Destinatario</dt><dd th:text="${request.recipientType.label}"></dd>
     <dt>Nota</dt><dd th:text="${request.note}"></dd>
     <dt>Stato</dt><dd th:text="${request.status.label}"></dd>
 </dl>
+<section th:if="${request.status.name() == 'ACCETTATA'}" aria-labelledby="accepted-provider-title">
+    <h2 id="accepted-provider-title">Erogatore che ha accettato</h2>
+    <dl th:if="${request.acceptedProvider != null}">
+        <dt>Erogatore</dt><dd th:text="${request.acceptedProvider.displayName}"></dd>
+        <dt>Tipo</dt><dd th:switch="${request.acceptedProvider.type.name()}">
+            <span th:case="'OPT_EROGATRICE'">OPT erogatrice</span>
+            <span th:case="'OPERATORE_PAGATO_DAL_BANCO'">Operatore pagato dal Banco</span>
+            <span th:case="'CENTRO_PICUS'">Centro PICUS</span>
+        </dd>
+        <dt>Comune</dt><dd th:text="${request.acceptedProvider.municipality}"></dd>
+    </dl>
+    <p th:if="${request.acceptedProvider == null}">Dati dell'erogatore non disponibili. Contatta il Banco per le indicazioni.</p>
+</section>
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>

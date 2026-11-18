@@ -10,7 +10,7 @@
 <article th:each="notification : ${notifications}">
     <p class="new" th:if="${notification.unseen}">Nuova</p>
     <h2 th:text="${notification.outcome.label}"></h2>
-    <p>Pratica <a th:href="@{/opt/requests/{id}(id=${notification.requestId})}" th:text="${notification.requestId}"></a></p>
+    <p>Pratica <a th:href="@{/opt/requests/{id}(id=${notification.requestId})}" th:text="${notification.reference}"></a></p>
     <p>Esito registrato: <time th:text="${@dates.format(notification.createdAt)}"></time></p>
     <p th:if="${notification.rejectionReason}" th:text="${notification.rejectionReason}"></p>
     <form th:if="${notification.unseen}" th:action="@{/opt/notifications/{id}/seen(id=${notification.requestId})}" method="post">

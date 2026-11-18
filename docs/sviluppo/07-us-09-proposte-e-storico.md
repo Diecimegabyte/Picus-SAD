@@ -51,7 +51,7 @@ Una risposta riferita a una proposta precedente, già chiusa o di un'altra richi
 
 La vista Banco mostra candidato corrente, date ed esiti dello storico. Il form di nuova proposta appare quando non esiste un tentativo aperto; i form di risposta sono legati all'UUID del tentativo aperto e non consentono di selezionare liberamente un altro candidato. I nomi mostrati derivano dall'elenco corrente; la storia conserva gli UUID, non una copia dell'anagrafica. Se un erogatore non è più nell'elenco, la vista lo segnala.
 
-La vista OPT e i contratti `requests.api` restano privi di candidati e rifiuti intermedi. `BancoRequestDetails` e `ProposalDetails` sono viste del livello application, utilizzate solo all'interno di `requests` dopo la verifica del ruolo Banco. Non viene cambiata nessuna firma API tra moduli. Il log aggiunge `proposalId`, senza nota, motivazione o altri dati degli assistiti; non sostituisce un registro di audit immutabile (AB-02).
+La vista OPT e i contratti `requests.api` restano privi di candidati e rifiuti intermedi. Nel dettaglio web OPT, dopo l’accettazione, compare soltanto l’erogatore finale con nome operativo, tipo e comune (feedback PO del 18/11, [guida US-11](09-us-11-stato-notifiche.md)); lo storico resta riservato al Banco. `BancoRequestDetails` e `ProposalDetails` sono viste del livello application, utilizzate solo all'interno di `requests` dopo la verifica del ruolo Banco. Non viene cambiata nessuna firma API tra moduli. Il log aggiunge `proposalId`, senza nota, motivazione o altri dati degli assistiti; non sostituisce un registro di audit immutabile (AB-02).
 
 ## Verifiche e lavoro successivo
 

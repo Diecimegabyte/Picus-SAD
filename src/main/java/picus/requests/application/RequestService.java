@@ -7,7 +7,6 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
-import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -80,7 +79,7 @@ public class RequestService {
             boolean submitted = request.getStatus() == RequestStatus.INVIATA;
             Integer position = submitted ? ++queuePosition : null;
             boolean canOpen = !submitted || Objects.equals(request.getId(), head);
-            rows.add(new BancoRequestRow(request.getId(), i + 1, measureNameOf(request), request.getRecipientType(),
+            rows.add(new BancoRequestRow(request.getId(), request.getNumber(), measureNameOf(request), request.getRecipientType(),
                 request.getCreatedAt(), request.getStatus(), canOpen, position));
         }
         return new BancoRequestList(
@@ -109,7 +108,7 @@ public class RequestService {
                 request.getMeasureId(), request.getOrganizationId());
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
-            return new BancoRequestDetails(details(request), arrivalNumber(ordered, id), proposals, pending,
+            return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
         });
     }
@@ -140,10 +139,6 @@ public class RequestService {
     /** La prima richiesta Inviata in ordine di arrivo: è la sola che la presa in carico accetta. */
     private static Optional<ServiceRequest> firstSubmitted(List<ServiceRequest> ordered) {
         return ordered.stream().filter(r -> r.getStatus() == RequestStatus.INVIATA).findFirst();
-    }
-
-    private static int arrivalNumber(List<ServiceRequest> ordered, UUID id) {
-        return IntStream.range(0, ordered.size()).filter(i -> ordered.get(i).getId().equals(id)).findFirst().orElse(-1) + 1;
     }
 
     @Transactional
@@ -356,9 +351,18 @@ public class RequestService {
             .orElse("Misura non presente nel catalogo");
     }
 
+    private AcceptedProviderView acceptedProvider(ServiceRequest request) {
+        if (request.getStatus() != RequestStatus.ACCETTATA) { return null; }
+        return request.getProposals().stream()
+            .filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED)
+            .findFirst().flatMap(proposal -> providers.findById(proposal.getProviderId()))
+            .map(provider -> new AcceptedProviderView(provider.displayName(), provider.type(), provider.municipality()))
+            .orElse(null);
+    }
+
     private RequestDetails details(ServiceRequest request) {
         return new RequestDetails(request.getId(), request.getMeasureId(), measureNameOf(request),
             request.getRecipientType(), request.getNote().getValue(), request.getStatus(), request.getCreatedAt(),
-            request.getRejectionReason());
+            request.getRejectionReason(), acceptedProvider(request), request.getNumber());
     }
 }
