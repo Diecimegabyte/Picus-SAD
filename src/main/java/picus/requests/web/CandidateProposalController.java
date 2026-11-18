@@ -26,7 +26,10 @@ public class CandidateProposalController {
     String listForOpt(Model model) { return list(model, OPT_BASE); }
 
     @GetMapping("/operatore/proposals")
-    String listForOperator(Model model) { return list(model, OPERATOR_BASE); }
+    String listForOperator(Model model) {
+        model.addAttribute("assigned", requests.listAssignedToCandidate());
+        return list(model, OPERATOR_BASE);
+    }
 
     @PostMapping("/opt/proposals/{requestId}/{proposalId}/accept")
     String acceptForOpt(@PathVariable UUID requestId, @PathVariable UUID proposalId, RedirectAttributes redirect) {

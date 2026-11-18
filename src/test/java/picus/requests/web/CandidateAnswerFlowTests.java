@@ -131,4 +131,40 @@ class CandidateAnswerFlowTests {
         mvc.perform(get("/operatore/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
             .andExpect(status().isForbidden());
     }
+
+    @Test void acceptedRequestAppearsOnlyInTheAcceptingOptAssignedSection() throws Exception {
+        UUID proposal = propose(OPT_BETA_PROVIDER);
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept")
+                .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        flushAndClear();
+
+        mvc.perform(get("/opt/requests").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Richieste inviate al Banco")))
+            .andExpect(content().string(containsString("Richieste assegnate a me")))
+            .andExpect(content().string(containsString("Altro da definire")))
+            .andExpect(content().string(not(containsString("Nessuna richiesta assegnata."))))
+            .andExpect(content().string(not(containsString(requestId.toString()))));
+        mvc.perform(get("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(requestId.toString())))
+            .andExpect(content().string(containsString("Nessuna richiesta assegnata.")));
+    }
+
+    @Test void operatorSeesAcceptedRequestInItsAssignedSection() throws Exception {
+        UUID proposal = propose(OPERATOR_PROVIDER);
+        mvc.perform(get("/operatore/proposals").with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")))
+            .andExpect(content().string(containsString("Nessuna richiesta assegnata.")));
+        mvc.perform(post("/operatore/proposals/" + requestId + "/" + proposal + "/accept")
+                .with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")).with(csrf()))
+            .andExpect(status().isFound());
+        flushAndClear();
+
+        mvc.perform(get("/operatore/proposals").with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Richieste assegnate a me")))
+            .andExpect(content().string(containsString("Altro da definire")))
+            .andExpect(content().string(not(containsString(requestId.toString()))));
+    }
 }

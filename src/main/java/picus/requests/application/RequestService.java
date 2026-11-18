@@ -1,5 +1,6 @@
 package picus.requests.application;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -19,6 +20,7 @@ import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.ProposalStatus;
 import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.InvalidTransitionException;
 import picus.requests.domain.RequestProposal;
@@ -166,6 +168,15 @@ public class RequestService {
             .toList();
     }
 
+    /** Richieste accettate dagli erogatori che l'utente risponde: il richiedente OPT non è visibile. */
+    public List<AssignedRequestView> listAssignedToCandidate() {
+        List<UUID> providerIds = answerableProviderIds(currentCandidate());
+        if (providerIds.isEmpty()) { return List.of(); }
+        return requests.findWithAcceptedProposalTo(providerIds).stream()
+            .map(request -> assignedView(request, providerIds))
+            .toList();
+    }
+
     /** Il candidato con account accetta (true) o rifiuta (false) la proposta aperta che riguarda il suo erogatore. */
     @Transactional
     public void answerAsCandidate(UUID requestId, UUID proposalId, boolean accept) {
@@ -275,6 +286,15 @@ public class RequestService {
             .findFirst().orElseThrow();
         return new CandidateProposalView(request.getId(), pending.getId(), measureNameOf(request),
             request.getRecipientType().getLabel(), request.getNote().getValue(), pending.getProposedAt());
+    }
+
+    private AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {
+        RequestProposal accepted = request.getProposals().stream()
+            .filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED
+                && providerIds.contains(proposal.getProviderId()))
+            .findFirst().orElseThrow();
+        return new AssignedRequestView(measureNameOf(request), request.getRecipientType().getLabel(),
+            request.getNote().getValue(), accepted.getResolvedAt());
     }
 
     private CurrentUser currentCandidate() {
