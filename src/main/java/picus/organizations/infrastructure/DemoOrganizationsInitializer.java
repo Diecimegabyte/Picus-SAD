@@ -4,6 +4,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import picus.organizations.domain.Organization;
 import picus.organizations.domain.OrganizationKind;
@@ -17,6 +18,7 @@ import picus.organizations.domain.OrganizationRepository;
  * gli account demo degli Operatori OPT hanno un'anagrafica (US-01). Tutti i dati sono di fantasia.
  */
 @Component
+@Order(1) // prima del seed delle richieste demo, che usa questi account e organizzazioni
 @RequiredArgsConstructor
 class DemoOrganizationsInitializer implements ApplicationRunner {
 

@@ -85,6 +85,8 @@ L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizz
 
 La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Nella demo locale non c'è un server di posta, quindi il link di reset (valido 30 minuti, una sola volta) compare nel log dell'applicazione, in una riga che inizia con `SMTP non configurato: link di reset per`. Oggi i ruoli non cambiano le pagine visibili: le regole per ruolo arrivano con US-03.
 
+All'avvio ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: Inviata, In lavorazione, Accettata e Rifiutata (`DemoRequestsInitializer`).
+
 ### La pagina iniziale
 
 Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. Deve comparire il titolo PICUS, il sottotitolo *Programma Integrativo Contro Urgenze Sociali* e la frase *Il sistema è attivo.*

@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import picus.identity.domain.Role;
@@ -15,8 +16,10 @@ import picus.identity.domain.UserAccountRepository;
  *
  * <p>Account demo solo per la demo locale (ADR-005). Il secondo Operatore OPT esiste perché si possa
  * provare l'isolamento tra organizzazioni (QS-01, AB-01): due OPT con dati separati.
+ * {@code @Order(1)}: deve precedere il seed delle richieste demo, che impersona questi account.
  */
 @Component
+@Order(1)
 class DemoUsersInitializer implements ApplicationRunner {
 
     static final UUID OPT_ALPHA_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
