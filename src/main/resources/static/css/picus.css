@@ -233,3 +233,4 @@ p.error { padding-left: 1.25rem; }
 @media (prefers-reduced-motion: no-preference) {
     a, button, .area-nav a { transition: color .15s ease-out, background-color .15s ease-out, border-color .15s ease-out; }
 }
+.slot-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }

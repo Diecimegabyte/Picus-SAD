@@ -13,12 +13,10 @@ import picus.providers.application.WeeklySlotDto;
 /**
  * Form per la dichiarazione delle misure erogate e della capacità (US-05).
  *
- * <p>La capacità è una lista di righe (giorno, dalle, alle): le righe vuote sono ignorate.
+ * <p>La capacità è una lista di righe (giorno, dalle, alle). Nel form le righe sono raggruppate per giorno,
+ * con una riga vuota in coda a ogni giorno; le righe senza orari sono ignorate.
  */
 public class DeclareOfferedMeasureForm {
-
-    /** Righe vuote in coda, per aggiungere fasce senza ricaricare il form. */
-    static final int BLANK_ROWS = 3;
 
     private static final DateTimeFormatter HOUR_MINUTE = DateTimeFormatter.ofPattern("HH:mm");
 
@@ -31,11 +29,13 @@ public class DeclareOfferedMeasureForm {
         this(null, List.of());
     }
 
+    /** Per ogni giorno: le fasce esistenti di quel giorno, poi una riga vuota con il giorno già impostato. */
     public DeclareOfferedMeasureForm(UUID measureId, List<SlotRow> rows) {
         this.measureId = measureId;
-        this.slotRows = new ArrayList<>(rows);
-        for (int i = 0; i < BLANK_ROWS; i++) {
-            this.slotRows.add(new SlotRow());
+        this.slotRows = new ArrayList<>();
+        for (DayOfWeek day : DayOfWeek.values()) {
+            rows.stream().filter(row -> day.name().equals(row.getDay())).forEach(slotRows::add);
+            slotRows.add(new SlotRow(day));
         }
     }
 
@@ -55,6 +55,11 @@ public class DeclareOfferedMeasureForm {
         if (slotRows != null) {
             this.slotRows = slotRows;
         }
+    }
+
+    /** Vero se il giorno ha almeno una fascia con un orario compilato: decide la casella del form. */
+    public boolean hasSlots(String day) {
+        return slotRows.stream().anyMatch(row -> day.equals(row.getDay()) && !row.isBlank());
     }
 
     /**
@@ -120,6 +125,10 @@ public class DeclareOfferedMeasureForm {
 
         public SlotRow() {}
 
+        public SlotRow(DayOfWeek day) {
+            this.day = day.name();
+        }
+
         public SlotRow(DayOfWeek day, LocalTime start, LocalTime end) {
             this.day = day.name();
             this.start = HOUR_MINUTE.format(start);
@@ -150,8 +159,9 @@ public class DeclareOfferedMeasureForm {
             this.end = end;
         }
 
+        /** Riga senza orari: il giorno non conta, perché nel form è sempre impostato. */
         boolean isBlank() {
-            return (day == null || day.isBlank()) && (start == null || start.isBlank()) && (end == null || end.isBlank());
+            return (start == null || start.isBlank()) && (end == null || end.isBlank());
         }
     }
 }
