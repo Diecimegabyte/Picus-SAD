@@ -1,11 +1,13 @@
 package picus.requests.application;
 
+import java.util.ArrayList;
 import java.util.Collection;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import java.util.stream.IntStream;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
@@ -66,9 +68,34 @@ public class RequestService {
             .map(this::details).toList();
     }
 
+    /** Elenco Banco in quattro sezioni, FIFO in ciascuna; solo la prima Inviata si apre. */
+    public BancoRequestList listGroupedForBanco() {
+        requireRole(UserRole.OPERATORE_BANCO);
+        List<ServiceRequest> ordered = requests.findAllForBanco();
+        UUID head = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
+        List<BancoRequestRow> rows = new ArrayList<>();
+        int queuePosition = 0;
+        for (int i = 0; i < ordered.size(); i++) {
+            ServiceRequest request = ordered.get(i);
+            boolean submitted = request.getStatus() == RequestStatus.INVIATA;
+            Integer position = submitted ? ++queuePosition : null;
+            boolean canOpen = !submitted || Objects.equals(request.getId(), head);
+            rows.add(new BancoRequestRow(request.getId(), i + 1, measureNameOf(request), request.getRecipientType(),
+                request.getCreatedAt(), request.getStatus(), canOpen, position));
+        }
+        return new BancoRequestList(
+            ofStatus(rows, RequestStatus.INVIATA), ofStatus(rows, RequestStatus.IN_LAVORAZIONE),
+            ofStatus(rows, RequestStatus.ACCETTATA), ofStatus(rows, RequestStatus.RIFIUTATA));
+    }
+
+    private static List<BancoRequestRow> ofStatus(List<BancoRequestRow> rows, RequestStatus status) {
+        return rows.stream().filter(row -> row.status() == status).toList();
+    }
+
     public Optional<BancoRequestDetails> findForBanco(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);
-        UUID nextInQueue = nextInQueueForBanco().orElse(null);
+        List<ServiceRequest> ordered = requests.findAllForBanco();
+        UUID nextInQueue = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
         return requests.findByIdForBanco(id).map(request -> {
             List<ProposalDetails> proposals = request.getProposals().stream()
                 .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
@@ -82,8 +109,8 @@ public class RequestService {
                 request.getMeasureId(), request.getOrganizationId());
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
-            return new BancoRequestDetails(details(request), proposals, pending, candidates, suggested,
-                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
+            return new BancoRequestDetails(details(request), arrivalNumber(ordered, id), proposals, pending,
+                candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
         });
     }
 
@@ -109,9 +136,14 @@ public class RequestService {
             inProgress);
     }
 
-    // shortcut: legge tutta la coda a ogni dettaglio, sostituire con una query dedicata (senza lock) se la coda cresce.
-    public Optional<UUID> nextInQueueForBanco() {
-        return listForBanco().stream().filter(r -> r.status() == RequestStatus.INVIATA).findFirst().map(RequestDetails::id);
+    // shortcut: legge tutta la coda a ogni dettaglio e a ogni elenco, sostituire con una query dedicata (senza lock) se la coda cresce.
+    /** La prima richiesta Inviata in ordine di arrivo: è la sola che la presa in carico accetta. */
+    private static Optional<ServiceRequest> firstSubmitted(List<ServiceRequest> ordered) {
+        return ordered.stream().filter(r -> r.getStatus() == RequestStatus.INVIATA).findFirst();
+    }
+
+    private static int arrivalNumber(List<ServiceRequest> ordered, UUID id) {
+        return IntStream.range(0, ordered.size()).filter(i -> ordered.get(i).getId().equals(id)).findFirst().orElse(-1) + 1;
     }
 
     @Transactional

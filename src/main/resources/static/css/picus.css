@@ -215,6 +215,12 @@ p.error { padding-left: 1.25rem; }
         radial-gradient(farthest-side at 100% 50%, rgba(31, 31, 31, .22), transparent) right / .875rem 100% no-repeat scroll;
 }
 
+/* Stato della richiesta: colori dai token, contrasto sopra 4,5:1 su fondo chiaro. */
+.state { display: inline-block; padding: .125rem .625rem; font: 700 .8125rem var(--display); white-space: nowrap; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--beige-soft); color: var(--ink); }
+.state-inviata { color: var(--orange-ink); border-color: var(--orange-ink); background: #fff; }
+.state-in_lavorazione, .state-accettata { color: var(--olive-deep); border-color: var(--olive); background: var(--ok-soft); }
+.state-rifiutata { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+
 /* ---- Telefono ---- */
 
 @media (max-width: 47.99rem) {

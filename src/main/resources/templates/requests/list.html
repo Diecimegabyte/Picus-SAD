@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Richieste — PICUS')}"></head><body>
-<header th:replace="~{fragments/layout :: header(banco ? 'Richieste ricevute' : 'Le mie richieste')}"></header>
+<header th:replace="~{fragments/layout :: header('Le mie richieste')}"></header>
 <main id="contenuto">
-<h1 th:text="${banco ? 'Richieste ricevute' : 'Le mie richieste'}"></h1>
-<p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
+<h1>Le mie richieste</h1>
+<p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
 
-<p th:if="${banco}">Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p><a th:unless="${banco}" th:href="@{/opt/requests/new}">Nuova richiesta</a>
-<h2 th:unless="${banco}">Richieste inviate al Banco</h2>
-<p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{${banco ? '/banco/requests/' : '/opt/requests/'} + ${request.id}}" th:text="${request.id}"></a> — <span th:text="${request.status.label}"></span></li></ul>
+<a th:href="@{/opt/requests/new}">Nuova richiesta</a>
+<h2>Richieste inviate al Banco</h2>
+<p th:if="${#lists.isEmpty(requests)}">Nessuna richiesta.</p><ul><li th:each="request : ${requests}"><a th:href="@{/opt/requests/{id}(id=${request.id})}" th:text="${request.id}"></a> — <span th:text="${request.status.label}"></span></li></ul>
 <th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
 <a th:href="@{/}">Home</a>
 </main>

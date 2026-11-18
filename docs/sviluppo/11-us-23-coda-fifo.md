@@ -10,6 +10,8 @@ La lista e la selezione della prima pratica usano lo stesso ordine JPA/database.
 
 Il criterio riguarda le richieste confermate e visibili al database al momento della selezione. `createdAt` e UUID non sono modificabili dai normali casi d'uso; non viene introdotta una priorità per urgenza.
 
+L'elenco Banco (`GET /banco/requests`) mostra quattro sezioni, ciascuna in ordine di arrivo: Inviate (in coda), In lavorazione, Accettate, Rifiutate. Solo la prima Inviata è un link; le altre mostrano «In coda, posizione N». Il dettaglio di una Inviata non in testa alla coda reindirizza all'elenco con l'avviso «Si apre solo la prima richiesta in coda.»; il calcolo sta in `RequestService.listGroupedForBanco` (`canOpen`, `queuePosition`).
+
 ## Transazione e concorrenza
 
 `RequestService.takeCharge` verifica il ruolo Banco, chiede al repository di dominio `findOldestSubmittedForBanco` la prima pratica bloccata, confronta l'UUID richiesto e applica la transizione nella stessa transazione. L'application non usa repository JPA o Pageable; dettagli di query/limite/lock restano nell'adattatore infrastructure.

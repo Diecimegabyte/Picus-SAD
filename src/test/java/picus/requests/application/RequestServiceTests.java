@@ -105,6 +105,47 @@ class RequestServiceTests {
         });
     }
 
+    ServiceRequest withStatus(RequestStatus status) {
+        ServiceRequest request = request();
+        ReflectionTestUtils.setField(request, "id", UUID.randomUUID());
+        ReflectionTestUtils.setField(request, "status", status);
+        return request;
+    }
+
+    @Test void bancoListGroupsByStatusAndOpensOnlyTheHeadOfTheQueue() {
+        as(UserRole.OPERATORE_BANCO,null);
+        ServiceRequest head = withStatus(RequestStatus.INVIATA);
+        ServiceRequest working = withStatus(RequestStatus.IN_LAVORAZIONE);
+        ServiceRequest second = withStatus(RequestStatus.INVIATA);
+        ServiceRequest accepted = withStatus(RequestStatus.ACCETTATA);
+        ServiceRequest rejected = withStatus(RequestStatus.RIFIUTATA);
+        when(repository.findAllForBanco()).thenReturn(List.of(head, working, second, accepted, rejected));
+
+        BancoRequestList list = service.listGroupedForBanco();
+
+        assertThat(list.submitted()).extracting(BancoRequestRow::id, BancoRequestRow::number,
+                BancoRequestRow::canOpen, BancoRequestRow::queuePosition)
+            .containsExactly(tuple(head.getId(), 1, true, 1), tuple(second.getId(), 3, false, 2));
+        assertThat(list.inProgress()).extracting(BancoRequestRow::id, BancoRequestRow::canOpen, BancoRequestRow::queuePosition)
+            .containsExactly(tuple(working.getId(), true, null));
+        assertThat(list.accepted()).extracting(BancoRequestRow::id).containsExactly(accepted.getId());
+        assertThat(list.rejected()).extracting(BancoRequestRow::id).containsExactly(rejected.getId());
+        assertThat(list.accepted()).allMatch(BancoRequestRow::canOpen);
+    }
+
+    @Test void bancoDetailCarriesArrivalNumberAndQueueWait() {
+        as(UserRole.OPERATORE_BANCO,null);
+        ServiceRequest head = withStatus(RequestStatus.INVIATA);
+        ServiceRequest second = withStatus(RequestStatus.INVIATA);
+        when(repository.findAllForBanco()).thenReturn(List.of(head, second));
+        when(repository.findByIdForBanco(second.getId())).thenReturn(Optional.of(second));
+
+        assertThat(service.findForBanco(second.getId())).hasValueSatisfying(d -> {
+            assertThat(d.number()).isEqualTo(2);
+            assertThat(d.actions().waitingInQueue()).isTrue();
+        });
+    }
+
     @Test void detailsCarryMeasureNameOrFallback() {
         as(UserRole.OPERATORE_OPT,org);
         when(repository.findByIdAndOrganizationId(id,org)).thenReturn(Optional.of(request()));
