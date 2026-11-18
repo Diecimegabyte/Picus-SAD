@@ -8,9 +8,6 @@ import java.time.format.DateTimeParseException;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
-import lombok.Getter;
-import lombok.NoArgsConstructor;
-import lombok.Setter;
 import picus.providers.application.WeeklySlotDto;
 
 /**
@@ -116,18 +113,41 @@ public class DeclareOfferedMeasureForm {
     }
 
     /** Una riga del form: valori testuali come arrivano dal browser. */
-    @Getter
-    @Setter
-    @NoArgsConstructor
     public static class SlotRow {
         private String day;
         private String start;
         private String end;
 
+        public SlotRow() {}
+
         public SlotRow(DayOfWeek day, LocalTime start, LocalTime end) {
             this.day = day.name();
             this.start = HOUR_MINUTE.format(start);
             this.end = HOUR_MINUTE.format(end);
+        }
+
+        public String getDay() {
+            return day;
+        }
+
+        public void setDay(String day) {
+            this.day = day;
+        }
+
+        public String getStart() {
+            return start;
+        }
+
+        public void setStart(String start) {
+            this.start = start;
+        }
+
+        public String getEnd() {
+            return end;
+        }
+
+        public void setEnd(String end) {
+            this.end = end;
         }
 
         boolean isBlank() {
