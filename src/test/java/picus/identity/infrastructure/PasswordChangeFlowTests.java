@@ -73,14 +73,14 @@ class PasswordChangeFlowTests {
         MockHttpSession session = login("nuovo-utente", "password-iniziale");
 
         mockMvc.perform(post("/account/password").with(csrf()).session(session)
-                .param("currentPassword", "password-iniziale")
-                .param("newPassword", "nuova-password-lunga")
-                .param("confirmPassword", "nuova-password-lunga"))
-            .andExpect(redirectedUrl("/login?passwordChanged"));
+                        .param("currentPassword", "password-iniziale")
+                        .param("newPassword", "nuova-password-lunga")
+                        .param("confirmPassword", "nuova-password-lunga"))
+                .andExpect(redirectedUrl("/login?passwordChanged"));
 
         MockHttpSession newSession = login("nuovo-utente", "nuova-password-lunga");
         mockMvc.perform(get("/").session(newSession))
-            .andExpect(status().isOk());
+                .andExpect(redirectedUrl("/banco"));
     }
 
     @Test
@@ -107,7 +107,7 @@ class PasswordChangeFlowTests {
         MockHttpSession session = login("operatore-opt", "picus-demo");
 
         mockMvc.perform(get("/").session(session))
-            .andExpect(status().isOk());
+                .andExpect(redirectedUrl("/opt"));
     }
 
     private MockHttpSession login(String username, String password) throws Exception {

@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Panoramica')}"></header>
 <main id="contenuto">
-<h1>Area OPT</h1><p>Consulta e invia le richieste della tua organizzazione.</p><p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a>: <span th:text="${unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche'}"></span></p><a th:href="@{/opt/requests}">Richieste</a> <a th:href="@{/opt/measures}">Misure e capacità</a> <a th:href="@{/}">Home</a>
+<h1>Area OPT</h1><p>Consulta e invia le richieste della tua organizzazione.</p><p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a>: <span th:text="${unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche'}"></span></p><a th:href="@{/opt/requests}">Richieste</a> <a th:href="@{/opt/measures}">Misure e capacità</a>
 </main>
 </body>
 </html>

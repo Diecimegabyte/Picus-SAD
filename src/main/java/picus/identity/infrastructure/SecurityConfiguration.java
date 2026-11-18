@@ -56,7 +56,7 @@ public class SecurityConfiguration {
                 .requestMatchers("/operatore/**").denyAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")
-                .successHandler(new OptHomeAuthenticationSuccessHandler()).permitAll())
+                .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
             .logout(Customizer.withDefaults())
             .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler()))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
