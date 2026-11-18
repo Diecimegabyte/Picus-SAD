@@ -23,6 +23,15 @@ public interface ProviderQueryService {
     List<ProviderView> findProvidersOffering(UUID measureId);
 
     /**
+     * Elenca gli erogatori per misura ordinandoli rispetto al comune dell'OPT richiedente.
+     *
+     * @param measureId identificativo della misura
+     * @param requestingOrganizationId identificativo dell'OPT richiedente
+     * @return candidati ordinati: stesso comune, comuni confinanti, altri comuni
+     */
+    List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId);
+
+    /**
      * Cerca un erogatore per identificativo.
      *
      * @param providerId identificativo dell'erogatore

@@ -75,7 +75,8 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            List<ProviderView> candidates = providers.findProvidersOffering(request.getMeasureId());
+            List<ProviderView> candidates = providers.findProvidersOffering(
+                request.getMeasureId(), request.getOrganizationId());
             return new BancoRequestDetails(details(request), proposals, pending, candidates,
                 actionsFor(request, pending, nextInQueue, candidates));
         });
