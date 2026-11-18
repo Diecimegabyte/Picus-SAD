@@ -195,7 +195,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   4. L'ultimo candidato in elenco è il Centro PICUS in modalità remota (US-08b).
   5. Se non esiste alcuna soluzione, il Banco rifiuta la richiesta (stato *Rifiutata*) e ne informa l'OPT richiedente (US-11). La richiesta si chiude: se serve ancora, l'OPT ne invia una nuova.
   6. Quando un candidato accetta, il Banco registra l'accettazione e lo stato diventa *Accettata*. Conta come appuntamento assegnato a quel candidato (criterio 2 di US-08b).
-* **Ipotesi e Dubbi:** Non esiste un servizio di emergenza (non è un 118). Il committente parla solo di rifiuto: il passaggio automatico per mancata risposta non è previsto (scelta del team, da validare). Il PDF 01 (§5.3) prevede però che l'operatore confermi l'appuntamento (C7, OQ-17 riaperta). Restano aperti come viene contattato l'operatore di tipo 3 (OQ-01) e se la motivazione del rifiuto è obbligatoria (OQ-11).
+* **Ipotesi e Dubbi:** Non esiste un servizio di emergenza (non è un 118). Il committente parla solo di rifiuto: il passaggio automatico per mancata risposta non è previsto (scelta del team, da validare). Il PDF 01 (§5.3) prevede però che l'operatore confermi l'appuntamento (C7, OQ-17 riaperta). Restano aperti come viene contattato l'operatore di tipo 3 (OQ-01). La motivazione del rifiuto è facoltativa (OQ-11, decisione del PO del 18/11/2026).
 * **Dipendenze:** US-08a.
 
 ---
@@ -209,9 +209,9 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 * **Criteri di Accettazione:**
   1. L'OPT vede lo stato di ogni propria richiesta. Stati proposti: *Inviata* (creata dall'OPT, in coda), *In lavorazione* (presa in carico dal Banco, proposta ai candidati uno per volta), *Accettata*, *Rifiutata*.
   2. Quando un candidato accetta e il Banco registra l'accettazione, lo stato diventa *Accettata* e l'OPT richiedente riceve una notifica.
-  3. Quando il Banco rifiuta la richiesta, lo stato diventa *Rifiutata* e l'OPT riceve una notifica con una motivazione sintetica. L'OPT può inviare una nuova richiesta.
+  3. Quando il Banco rifiuta la richiesta, lo stato diventa *Rifiutata* e l'OPT riceve una notifica con l'eventuale motivazione sintetica (facoltativa, OQ-11). L'OPT può inviare una nuova richiesta.
   4. L'OPT non vede a quale candidato è stata proposta la richiesta né i rifiuti intermedi dei candidati: lo stato resta *In lavorazione*.
-* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco dei quattro stati è una nostra proposta**, decisione del PO dell'11/11 da validare con il gruppo e il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è obbligatoria? (OQ-11). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
+* **Ipotesi e Dubbi:** Il Refinement del 4/11 ha deciso che l'OPT può vedere anche lo stato intermedio. **L'elenco dei quattro stati è una nostra proposta**, decisione del PO dell'11/11 da validare con il gruppo e il committente. Il canale di notifica è da decidere (OQ-04). La motivazione del rifiuto è facoltativa (OQ-11, decisione del PO del 18/11/2026). Il criterio 4 è un'ipotesi di minimizzazione: da validare. Il PDF 01 suggerisce altri stati (C8, OQ-19).
 * **Dipendenze:** US-07, US-09.
 
 ---

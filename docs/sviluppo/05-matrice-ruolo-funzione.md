@@ -29,7 +29,7 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Proposta (`POST /banco/requests/{id}/propose`) | No | Sì, una aperta per volta | No | No |
 | Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, candidato corrente | No | No |
 | Registrazione accettazione (`POST /banco/requests/{id}/accept`) | No | Sì, candidato corrente | No | No |
-| Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, con motivazione | No | No |
+| Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, motivazione facoltativa | No | No |
 
 La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.
 

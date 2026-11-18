@@ -52,7 +52,7 @@ class ProposalHistoryTests {
     @Test void invalidRejectionDoesNotCancelTheOpenProposal() {
         var request = workingRequest();
         UUID proposal = request.proposeToProvider(UUID.randomUUID());
-        assertThatThrownBy(() -> request.reject(" ")).isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> request.reject("x".repeat(501))).isInstanceOf(IllegalArgumentException.class);
         assertThat(request.getPendingProposalId()).isEqualTo(proposal);
         assertThat(request.getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.PENDING);
     }
