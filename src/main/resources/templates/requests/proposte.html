@@ -30,6 +30,7 @@
         </tbody>
     </table>
 </div>
+<th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
 <a th:href="@{${base}}">Area</a>
 </main>
 </body>

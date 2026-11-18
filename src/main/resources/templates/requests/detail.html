@@ -10,7 +10,7 @@
 
 
 <dl>
-    <dt>Pratica</dt><dd th:text="${request.id}"></dd>
+    <dt th:text="${banco ? 'Numero' : 'Pratica'}">Pratica</dt><dd th:if="${banco}" th:text="${'n. ' + number}"></dd><dd th:unless="${banco}" th:text="${request.id}"></dd>
     <dt>Misura</dt><dd th:text="${request.measureName}"></dd>
     <dt>Destinatario</dt><dd th:text="${request.recipientType.label}"></dd>
     <dt>Nota</dt><dd th:text="${request.note}"></dd>

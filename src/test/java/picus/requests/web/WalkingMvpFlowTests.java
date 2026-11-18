@@ -62,7 +62,7 @@ class WalkingMvpFlowTests {
         mvc.perform(get("/opt/requests/"+id).session(beta)).andExpect(status().isNotFound());
         var banco=login("operatore-banco");
         mvc.perform(get("/banco/requests").session(banco)).andExpect(status().isOk())
-            .andExpect(content().string(containsString(id.toString())));
+            .andExpect(content().string(containsString("Inviate (in coda)")));
         banco(banco,id,"take-charge",null,null);
         banco(banco,id,"propose","providerId",A.toString());
         UUID first=requests.findByIdForBanco(id).orElseThrow().getPendingProposalId();

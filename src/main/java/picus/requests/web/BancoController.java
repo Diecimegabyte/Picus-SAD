@@ -24,16 +24,21 @@ public class BancoController {
 
     @GetMapping("/requests")
     String list(Model model) {
-        model.addAttribute("requests", requests.listForBanco());
-        model.addAttribute("banco", true);
-        return "requests/list";
+        model.addAttribute("list", requests.listGroupedForBanco());
+        return "requests/banco-list";
     }
 
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
-                  @RequestParam(required = false) String tipo, Model model) {
+                  @RequestParam(required = false) String tipo, Model model, RedirectAttributes redirect) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
+        if (details.actions().waitingInQueue()) {
+            // Una Inviata in coda non mostra il dettaglio: si apre solo quando è la prima.
+            redirect.addFlashAttribute("error", "Si apre solo la prima richiesta in coda.");
+            return "redirect:/banco/requests";
+        }
         model.addAttribute("request", details.request());
+        model.addAttribute("number", details.number());
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);

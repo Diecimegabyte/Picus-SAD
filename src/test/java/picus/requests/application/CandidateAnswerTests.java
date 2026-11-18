@@ -119,4 +119,25 @@ class CandidateAnswerTests {
             assertThat(view.recipientLabel()).isEqualTo("Nucleo familiare");
         });
     }
+
+    @Test void acceptedRequestIsAssignedOnlyToTheOptThatAcceptedIt() {
+        as(UserRole.OPERATORE_OPT, optBeta);
+        when(providers.findProviderIdsAnsweredBy(null, optBeta)).thenReturn(List.of(providerId));
+        when(repository.findByIdWithProposalsOf(requestId, List.of(providerId))).thenReturn(Optional.of(request));
+        service.answerAsCandidate(requestId, proposalId, true);
+
+        when(repository.findWithAcceptedProposalTo(List.of(providerId))).thenReturn(List.of(request));
+        when(catalog.findById(MEASURE_ID)).thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Sostegno psicologico", "D")));
+        assertThat(service.listAssignedToCandidate()).singleElement().satisfies(view -> {
+            assertThat(view.measureName()).isEqualTo("Sostegno psicologico");
+            assertThat(view.recipientLabel()).isEqualTo("Nucleo familiare");
+            assertThat(view.note()).isEqualTo("Nota");
+            assertThat(view.acceptedAt()).isNotNull();
+        });
+
+        as(UserRole.OPERATORE_OPT, optAlpha);
+        when(providers.findProviderIdsAnsweredBy(null, optAlpha)).thenReturn(List.of());
+        assertThat(service.listAssignedToCandidate()).isEmpty();
+        verify(repository, times(1)).findWithAcceptedProposalTo(any());
+    }
 }

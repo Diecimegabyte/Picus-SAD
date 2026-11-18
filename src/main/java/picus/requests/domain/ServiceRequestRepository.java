@@ -19,4 +19,6 @@ public interface ServiceRequestRepository {
     Optional<ServiceRequest> findByIdWithProposalsOf(UUID id, Collection<UUID> providerIds);
     /** Pratiche con una proposta aperta verso uno degli erogatori indicati. */
     List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
+    /** Pratiche con una proposta accettata da uno degli erogatori indicati: viste «assegnate» del candidato. */
+    List<ServiceRequest> findWithAcceptedProposalTo(Collection<UUID> providerIds);
 }

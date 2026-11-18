@@ -5,7 +5,7 @@ import java.util.UUID;
 import picus.providers.api.ProviderView;
 
 /** Vista Banco separata dalla vista OPT: lo storico non esce dalle consultazioni autorizzate. */
-public record BancoRequestDetails(RequestDetails request, List<ProposalDetails> proposals,
+public record BancoRequestDetails(RequestDetails request, int number, List<ProposalDetails> proposals,
         ProposalDetails pendingProposal, List<ProviderView> candidates, UUID suggestedProviderId,
         BancoActions actions) {
     public BancoRequestDetails {

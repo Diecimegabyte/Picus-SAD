@@ -1,0 +1,39 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Richieste — PICUS')}"></head><body>
+<header th:replace="~{fragments/layout :: header('Richieste ricevute')}"></header>
+<main id="contenuto">
+<h1>Richieste ricevute</h1>
+<p class="error" th:if="${error}" th:text="${error}">Errore</p>
+<p>Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p>
+
+<th:block th:replace="~{requests/banco-list :: sezione('sez-inviate', 'Inviate (in coda)', ${list.submitted})}"></th:block>
+<th:block th:replace="~{requests/banco-list :: sezione('sez-lavorazione', 'In lavorazione', ${list.inProgress})}"></th:block>
+<th:block th:replace="~{requests/banco-list :: sezione('sez-accettate', 'Accettate', ${list.accepted})}"></th:block>
+<th:block th:replace="~{requests/banco-list :: sezione('sez-rifiutate', 'Rifiutate', ${list.rejected})}"></th:block>
+
+<a th:href="@{/banco}">Torna all'area</a>
+</main>
+<section th:fragment="sezione(id, titolo, righe)" th:aria-labelledby="${id}">
+<h2 th:id="${id}" th:text="${titolo}">Sezione</h2>
+<p th:if="${#lists.isEmpty(righe)}">Nessuna richiesta.</p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(righe)}" tabindex="0" role="region" th:aria-labelledby="${id}">
+<table>
+    <caption class="visually-hidden" th:text="${titolo}">Sezione</caption>
+    <thead><tr><th scope="col">Numero</th><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Arrivata il</th><th scope="col">Stato</th><th scope="col"><span class="visually-hidden">Azione</span></th></tr></thead>
+    <tbody>
+        <tr th:each="r : ${righe}">
+            <td th:text="${r.number}"></td>
+            <td th:text="${r.measureName}"></td>
+            <td th:text="${r.recipientType.label}"></td>
+            <td><time th:text="${@dates.format(r.arrivedAt)}"></time></td>
+            <td><span class="state" th:classappend="'state-' + ${#strings.toLowerCase(r.status.name())}" th:text="${r.status.label}"></span></td>
+            <td>
+                <a th:if="${r.canOpen}" th:href="@{/banco/requests/{id}(id=${r.id})}" th:text="'Apri la richiesta n. ' + ${r.number}"></a>
+                <span th:unless="${r.canOpen}" th:text="'In coda, posizione ' + ${r.queuePosition}"></span>
+            </td>
+        </tr>
+    </tbody>
+</table>
+</div>
+</section>
+</body></html>
