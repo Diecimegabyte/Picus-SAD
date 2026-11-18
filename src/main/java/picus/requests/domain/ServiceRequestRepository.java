@@ -1,5 +1,6 @@
 package picus.requests.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -14,4 +15,8 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findAllForBanco();
     /** Prima pratica Inviata, bloccata fino al termine della transazione Banco. */
     Optional<ServiceRequest> findOldestSubmittedForBanco();
+    /** Pratica con almeno una proposta verso uno degli erogatori indicati: letture del candidato che risponde. */
+    Optional<ServiceRequest> findByIdWithProposalsOf(UUID id, Collection<UUID> providerIds);
+    /** Pratiche con una proposta aperta verso uno degli erogatori indicati. */
+    List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
 }

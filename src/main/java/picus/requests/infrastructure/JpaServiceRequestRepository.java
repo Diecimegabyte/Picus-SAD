@@ -1,6 +1,7 @@
 package picus.requests.infrastructure;
 
 import jakarta.persistence.LockModeType;
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -31,6 +32,16 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     default Optional<ServiceRequest> findOldestSubmittedForBanco() {
         return lockSubmittedForBanco(PageRequest.of(0, 1)).stream().findFirst();
     }
+
+    @Override
+    @Query("select distinct r from ServiceRequest r join r.proposals p where r.id = :id and p.providerId in :providerIds")
+    Optional<ServiceRequest> findByIdWithProposalsOf(@Param("id") UUID id,
+                                                     @Param("providerIds") Collection<UUID> providerIds);
+
+    @Override
+    @Query("select r from ServiceRequest r join r.proposals p where p.id = r.pendingProposalId "
+        + "and p.providerId in :providerIds order by r.createdAt, r.id")
+    List<ServiceRequest> findWithOpenProposalTo(@Param("providerIds") Collection<UUID> providerIds);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA order by r.createdAt, r.id")

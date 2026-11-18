@@ -144,7 +144,7 @@ class RequestServiceTests {
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
         UUID eligible = UUID.randomUUID(), incompatible = UUID.randomUUID();
         when(providers.findProvidersOffering(request.getMeasureId())).thenReturn(List.of(
-            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo")));
+            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo", null, null)));
         assertThatThrownBy(() -> service.proposeToProvider(id,incompatible)).isInstanceOf(IllegalArgumentException.class);
         assertThat(request.getProposals()).isEmpty();
         verify(repository,never()).save(any());

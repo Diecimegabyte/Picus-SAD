@@ -64,7 +64,11 @@ class ProposalHistoryFlowTests {
         reply("provider-refusal", first, 302);
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         UUID second = propose(B);
-        reply("accept", second, 302);
+        // L'OPT Beta risponde dal proprio account: il Banco non registra l'accettazione.
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept")
+                .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        flushAndClear();
         var request = reload();
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         assertThat(request.getPendingProposalId()).isNull();
@@ -78,7 +82,7 @@ class ProposalHistoryFlowTests {
         });
         mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(status().isOk()).andExpect(content().string(containsString("Centro PICUS")))
-            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            .andExpect(content().string(containsString("OPT Beta")))
             .andExpect(content().string(containsString("Rifiutata dal candidato")));
         mvc.perform(get("/opt/requests/" + requestId).with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk()).andExpect(model().attributeDoesNotExist("proposals", "pendingProposal"))
@@ -150,7 +154,7 @@ class ProposalHistoryFlowTests {
         mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Centro PICUS")))
-            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            .andExpect(content().string(containsString("OPT Beta")))
             .andExpect(content().string(containsString("Operatore demo del Banco")));
         mvc.perform(post("/banco/requests/" + requestId + "/propose")
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
@@ -180,10 +184,10 @@ class ProposalHistoryFlowTests {
     }
 
     @Test void candidateSearchFiltersTheProviderTable() throws Exception {
-        mvc.perform(get("/banco/requests/" + requestId).param("q", "opt erogatrice")
+        mvc.perform(get("/banco/requests/" + requestId).param("q", "opt beta")
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("OPT erogatrice demo")))
+            .andExpect(content().string(containsString("OPT Beta")))
             // "Centro PICUS" resta tra le opzioni del filtro per tipo: si controlla la riga del candidato.
             .andExpect(content().string(not(containsString(">Centro PICUS</label>"))))
             .andExpect(content().string(not(containsString("Operatore demo del Banco"))))

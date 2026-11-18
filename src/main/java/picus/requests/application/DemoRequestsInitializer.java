@@ -15,6 +15,7 @@ import org.springframework.stereotype.Component;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderType;
 import picus.requests.domain.RecipientType;
 import picus.requests.domain.ServiceRequestRepository;
 
@@ -31,6 +32,7 @@ import picus.requests.domain.ServiceRequestRepository;
 class DemoRequestsInitializer implements ApplicationRunner {
     private static final String OPT_USERNAME = "operatore-opt";
     private static final String BANCO_USERNAME = "operatore-banco";
+    private static final String OPT_BETA_USERNAME = "operatore-opt-2";
 
     private final RequestService requests;
     private final ServiceRequestRepository repository;
@@ -53,7 +55,11 @@ class DemoRequestsInitializer implements ApplicationRunner {
             "Nucleo con due minori, richiesta di supporto alimentare per tre mesi");
         runAsBanco(() -> requests.takeCharge(accettata));
         UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare)));
-        runAsBanco(() -> requests.recordAcceptance(accettata, proposta));
+        // L'OPT erogatrice risponde dal proprio account: il Banco non registra l'accettazione.
+        callAs(OPT_BETA_USERNAME, () -> {
+            requests.answerAsCandidate(accettata, proposta, true);
+            return null;
+        });
 
         UUID rifiutata = submit(lavoro, RecipientType.SINGOLO,
             "Adulto disoccupato da un anno, richiesta di orientamento al lavoro");
@@ -63,7 +69,8 @@ class DemoRequestsInitializer implements ApplicationRunner {
         UUID inLavorazione = submit(psicologico, RecipientType.SINGOLO,
             "Persona sola over 65, richiesta di colloqui di sostegno psicologico");
         runAsBanco(() -> requests.takeCharge(inLavorazione));
-        callAsBanco(() -> requests.proposeToProvider(inLavorazione, candidate(psicologico)));
+        // Proposta aperta all'Operatore pagato dal Banco: la risposta si dà da /operatore/proposals.
+        callAsBanco(() -> requests.proposeToProvider(inLavorazione, operatorCandidate(psicologico)));
 
         submit(scolastico, RecipientType.SINGOLO,
             "Studente delle superiori, richiesta di sostegno scolastico nel pomeriggio");
@@ -77,6 +84,14 @@ class DemoRequestsInitializer implements ApplicationRunner {
     /** Primo erogatore che offre la misura. */
     private UUID candidate(UUID measureId) {
         return providers.findProvidersOffering(measureId).get(0).id();
+    }
+
+    /** Operatore pagato dal Banco che offre la misura, per la demo della risposta dall'area operatore. */
+    private UUID operatorCandidate(UUID measureId) {
+        return providers.findProvidersOffering(measureId).stream()
+            .filter(provider -> provider.type() == ProviderType.OPERATORE_PAGATO_DAL_BANCO)
+            .findFirst().orElseThrow(() -> new IllegalStateException("Operatore demo assente"))
+            .id();
     }
 
     private UUID submit(UUID measureId, RecipientType recipientType, String note) {

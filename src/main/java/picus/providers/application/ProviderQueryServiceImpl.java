@@ -1,5 +1,6 @@
 package picus.providers.application;
 
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -109,6 +110,14 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     }
 
     @Override
+    public List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId) {
+        List<Provider> answering = new ArrayList<>();
+        if (organizationId != null) { answering.addAll(providers.findByOrganizationId(organizationId)); }
+        if (userId != null) { answering.addAll(providers.findByAccountUserId(userId)); }
+        return answering.stream().map(Provider::getId).toList();
+    }
+
+    @Override
     public List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId) {
         if (organizationId == null) { return List.of(); }
         return offeredMeasures.findByOrganizationId(organizationId).stream()
@@ -128,7 +137,8 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     }
 
     private static ProviderView view(Provider p) {
-        return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), p.getMunicipality());
+        return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), p.getMunicipality(),
+            p.getOrganizationId(), p.getAccountUserId());
     }
 
     /** Switch senza default: un nuovo tipo interno non compila finché non ha un tipo pubblico. */

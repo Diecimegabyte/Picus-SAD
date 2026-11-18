@@ -9,6 +9,9 @@ import java.util.UUID;
  * @param displayName nome con cui l'erogatore compare nell'elenco
  * @param type tipo di erogatore
  * @param municipality comune in cui opera
+ * @param organizationId OPT che risponde per l'erogatore, {@code null} se non è un'OPT erogatrice collegata
+ * @param accountUserId utente che risponde per l'erogatore, {@code null} se non è un operatore collegato
  */
-public record ProviderView(UUID id, String displayName, ProviderType type, String municipality) {
+public record ProviderView(UUID id, String displayName, ProviderType type, String municipality,
+        UUID organizationId, UUID accountUserId) {
 }

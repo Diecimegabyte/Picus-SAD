@@ -72,7 +72,10 @@ class WalkingMvpFlowTests {
         assertThat(notifications.findByOrganizationId(ALPHA)).isEmpty();
         banco(banco,id,"propose","providerId",B.toString());
         UUID second=requests.findByIdForBanco(id).orElseThrow().getPendingProposalId();
-        if(accepted) { banco(banco,id,"accept","proposalId",second.toString()); }
+        if(accepted) {
+            mvc.perform(post("/opt/proposals/"+id+"/"+second+"/accept").session(beta).with(csrf())).andExpect(status().is3xxRedirection());
+            reload();
+        }
         else { banco(banco,id,"reject","reason","Nessuna soluzione disponibile"); }
         mvc.perform(get("/opt/notifications").session(opt)).andExpect(status().isOk())
             .andExpect(model().attribute("unseenCount",1L))
