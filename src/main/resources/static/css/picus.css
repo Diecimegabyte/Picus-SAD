@@ -240,3 +240,8 @@ p.error { padding-left: 1.25rem; }
     a, button, .area-nav a { transition: color .15s ease-out, background-color .15s ease-out, border-color .15s ease-out; }
 }
 .slot-row { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .5rem; }
+
+/* Collegamenti alle quattro sezioni delle richieste, accessibili anche senza JavaScript. */
+.request-status-nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; padding: 1rem 0; margin-bottom: 1.5rem; border-block: 1px solid var(--line); }
+.request-status-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
+section[aria-labelledby^="sez-"] { scroll-margin-top: 1rem; }

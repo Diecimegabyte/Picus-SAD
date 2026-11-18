@@ -46,6 +46,10 @@ class BancoRequestListFlowTests {
         return html.replaceAll("(?s)<[^>]*>", " ");
     }
 
+    String reference(UUID id) {
+        return picus.requests.application.RequestReference.format(repository.findByIdForBanco(id).orElseThrow().getNumber());
+    }
+
     @Test void listShowsFourSectionsWithoutUuidAndOpensOnlyTheHeadOfTheQueue() throws Exception {
         UUID taken = queued(Instant.parse("2025-12-31T10:00:00Z"));
         UUID first = queued(Instant.parse("2026-01-01T12:00:00Z"));
@@ -67,7 +71,7 @@ class BancoRequestListFlowTests {
             .andReturn().getResponse().getContentAsString();
 
         assertThat(UUID_TEXT.matcher(visibleText(html)).find()).isFalse();
-        assertThat(visibleText(html)).contains("Apri la richiesta n. 2").contains("Apri la richiesta n. 1");
+        assertThat(visibleText(html)).contains("Apri " + reference(first)).contains("Apri " + reference(taken));
     }
 
     @Test void nonHeadSubmittedRequestRedirectsToTheListWithTheMessage() throws Exception {
@@ -98,6 +102,6 @@ class BancoRequestListFlowTests {
             assertThat(UUID_TEXT.matcher(visibleText(html)).find()).isFalse();
         }
         mvc.perform(get("/banco/requests/" + first).with(user("operatore-banco").roles("OPERATORE_BANCO")))
-            .andExpect(content().string(containsString("n. 2")));
+            .andExpect(content().string(containsString(reference(first))));
     }
 }

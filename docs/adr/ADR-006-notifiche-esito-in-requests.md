@@ -16,11 +16,15 @@ US-11 richiede che l'OPT consulti lo stato delle proprie richieste e riceva l'es
 
 - `requests` possiede l'esito, la sua notifica e lo stato personale di consultazione. La notifica nasce solo con **Accettata** o **Rifiutata**; presa in carico, nuova proposta e rifiuto intermedio non la generano.
 - `RequestService` salva esito e notifica nella **stessa transazione locale**. Se il salvataggio della notifica fallisce, non si confermano né la transizione né la risposta alla proposta. Non serve una coda esterna o un evento asincrono per questo flusso.
-- Una notifica per pratica: `request_id` è la chiave primaria di `request_outcome_notifications`. Sono memorizzati organizzazione destinataria, esito, data e sola motivazione del rifiuto finale. Nota libera della richiesta, candidati e tentativi intermedi non vengono copiati.
+- Una notifica per pratica: `request_id` è la chiave primaria di `request_outcome_notifications`. Sono memorizzati organizzazione destinataria, esito, data, sola motivazione del rifiuto finale e copia del numero pubblico della richiesta. Nota libera della richiesta, candidati e tentativi intermedi non vengono copiati.
 - L'OPT destinataria deriva dalla pratica. Il lettore e la sua organizzazione derivano da `identity.api.IdentityQueryService`; nessun parametro del client sceglie il destinatario. Le letture del repository di dominio richiedono sempre `organizationId` (K6).
 - La notifica è visibile ai membri autenticati dell'OPT destinataria. Ogni account mantiene il proprio stato «vista» nella tabella `request_outcome_seen`, con coppia univoca pratica/utente. L'apertura della pagina non segna automaticamente le notifiche; il comando esplicito è un POST protetto da CSRF. `@Version` impedisce aggiornamenti concorrenti che cancellino lo stato di un altro utente: in conflitto si ricarica e si ripete l'azione.
 - Al login senza destinazione salvata, l'OPT arriva nell'area con il conteggio dei nuovi esiti. Un collegamento salvato prima del login mantiene la precedenza.
 - Nessuna nuova API tra moduli: controller → application → interfaccia domain → adattatore JPA, secondo ADR-003/ADR-004. `identity` conosce solo ruolo e destinazione di login, non le tabelle o i servizi delle notifiche.
+
+## Chiarimento sulla consultazione del 18/11/2026
+
+Il feedback di Matteo riportato da Suman nella conversazione di lavoro richiede che l'OPT richiedente possa identificare l'erogatore finale. Il dettaglio di una pratica Accettata mostra nome operativo, tipo e comune dell'unica proposta accettata tramite `providers.api`. L'accesso continua a richiedere l'organizzazione proprietaria della richiesta; gli altri candidati, i rifiuti intermedi e i loro identificativi non vengono esposti. La notifica conserva soltanto il numero pubblico per aprire il riepilogo: non copia l'anagrafica dell'erogatore. Stato dell'ADR invariato, revisione della modifica ancora da svolgere.
 
 ## Dati e qualità significativi
 

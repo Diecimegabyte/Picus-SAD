@@ -4,7 +4,7 @@ Proposta di implementazione del 14/11/2026 per [issue #14](https://github.com/SA
 
 ## Comportamento e perimetro
 
-L'OPT vede solo le proprie pratiche negli stati della baseline: **Inviata → In lavorazione → Accettata oppure Rifiutata**. Proposta e rifiuto di un candidato restano passaggi interni al Banco: l'OPT continua a vedere In lavorazione, senza candidati o tentativi intermedi.
+L'OPT vede solo le proprie pratiche negli stati della baseline: **Inviata → In lavorazione → Accettata oppure Rifiutata**. Proposta e rifiuto di un candidato restano passaggi interni al Banco: l'OPT continua a vedere In lavorazione, senza candidati o tentativi intermedi. Dopo l’accettazione, il dettaglio mostra il solo erogatore finale con nome operativo, tipo e comune; non lo storico dei tentativi.
 
 Quando il Banco registra l'accettazione oppure il rifiuto finale, il sistema salva una notifica interna per l'OPT della pratica. L'area «Notifiche degli esiti» mostra la pratica, l'esito, la data e, per il rifiuto definitivo, la motivazione sintetica se il Banco l'ha inserita. Non contiene la nota della richiesta o dati del candidato. Dal rifiuto si può inviare una nuova richiesta, come già consentito dal flusso di invio.
 
@@ -26,7 +26,7 @@ Il conteggio delle nuove notifiche compare nell'area OPT e nelle sue pagine dell
 | `requests.web.OutcomeNotificationController` | Elenco e comando POST, senza accesso ai repository |
 | `identity.infrastructure.OptHomeAuthenticationSuccessHandler` | Destinazione iniziale per ruolo, preservando la richiesta salvata; non dipende da `requests` |
 
-`request_outcome_notifications` usa l'UUID della pratica come chiave: una sola notifica per esito definitivo. Conserva `organizationId`, stato, data dell'esito e motivazione finale. `request_outcome_seen` conserva UUID della notifica/account e data della prima azione, con unicità della coppia. `@Version` impedisce la perdita di modifiche concorrenti. Gli UUID sono riferimenti, senza import o join sulle entità di `identity`/`organizations`.
+`request_outcome_notifications` usa l'UUID della pratica come chiave: una sola notifica per esito definitivo. Conserva `organizationId`, stato, data dell'esito, motivazione finale e copia del numero pubblico della richiesta. `request_outcome_seen` conserva UUID della notifica/account e data della prima azione, con unicità della coppia. `@Version` impedisce la perdita di modifiche concorrenti. Gli UUID sono riferimenti, senza import o join sulle entità di `identity`/`organizations`.
 
 Non cambia alcun contratto `*.api`. Nell'application si iniettano interfacce di dominio e `identity.api`; nessun accesso diretto a repository JPA o agli interni di altri moduli. L'OPT destinataria proviene dalla pratica; lettore e organizzazione provengono dall'utente autenticato.
 
@@ -68,6 +68,23 @@ Eseguire con Java 21: `mvn --batch-mode --no-transfer-progress clean verify`. Il
 
 ## Criteri e revisione aperta
 
-I quattro criteri di US-11 hanno una verifica tecnica: stato delle sole richieste proprie, notifica di accettazione, rifiuto finale con motivazione facoltativa/nuovo invio, minimizzazione delle informazioni. Nell'issue i nomi precedenti «In coda»/«In attesa di risposta» vanno letti secondo l'allineamento proposto sopra, senza rendere visibile il candidato.
+I quattro criteri di US-11 hanno una verifica tecnica: stato delle sole richieste proprie, notifica di accettazione, rifiuto finale con motivazione facoltativa/nuovo invio, minimizzazione delle informazioni. Nell'issue i nomi precedenti «In coda»/«In attesa di risposta» vanno letti secondo l'allineamento proposto sopra, senza rendere visibili i candidati intermedi; il solo erogatore finale compare nel dettaglio della pratica accettata.
 
 Restano da validare col gruppo gli stati, K9, OQ-11, la granularità personale di «vista» e ADR-006. US-11 non chiude US-09 completa, US-14, QS-09 o l'intero stack. Non sono state eseguite una demo manuale in browser, prove di carico o integrazione su `main`.
+
+## Consultazione richiesta dal PO — 18/11/2026
+
+Fonte: feedback di Matteo riportato da Suman nella conversazione di lavoro del 18/11/2026. L'OPT richiedente deve conoscere l'erogatore che ha accettato per dare indicazioni all'assistito; gli elenchi OPT/Banco devono separare i quattro stati e usare un numero leggibile. Questo aggiornamento non certifica la review della PR.
+
+- **Riepilogo accettato:** nome operativo, tipo (OPT erogatrice, operatore pagato dal Banco o Centro PICUS) e comune, letti esclusivamente da `providers.api`. Nessun UUID di erogatore, account o organizzazione, né candidati che hanno rifiutato. Gli indirizzi e i contatti non sono disponibili nel contratto `ProviderView`: non vengono inventati. Se l'erogatore non è reperibile, il riepilogo invita a contattare il Banco. Per Inviata/In lavorazione/Rifiutata la sezione non compare.
+- **Elenchi:** quattro sezioni con tabella, stato vuoto, collegamenti rapidi e conteggi, senza JavaScript aggiuntivo. L'elenco OPT riguarda solo la propria organizzazione; «assegnate a me» rimane distinto. Il Banco mantiene l'ordine FIFO e apre soltanto la prima richiesta Inviata: il numero pubblico non modifica la coda.
+- **Numero pubblico:** `service_requests.request_number`, `BIGINT` univoco generato dal database all'inserimento, non modificabile dai casi d'uso. L'UUID rimane la chiave e il riferimento nelle URL/API. La presentazione usa almeno cinque cifre (`Richiesta 00001`, poi `Richiesta 100000`), senza troncamento. È lo stesso tra elenco, dettaglio OPT/Banco e notifica; lo snapshot della notifica copia il numero, non l'anagrafica dell'erogatore.
+- **Durata e limiti:** non è un contatore ottenuto da dimensione o posizione dell'elenco. Non si promette una sequenza senza buchi: rollback e cancellazioni possono lasciare numeri inutilizzati; il limite è quello di `BIGINT`, non «infinito». H2 in memoria ricrea dati e numerazione al riavvio. Un ambiente persistente conserva i numeri e richiede una migrazione dello schema e dei dati preesistenti, come in ADR-004.
+
+### Verifica ripetibile
+
+`RequestSummaryFlowTests` verifica il riepilogo per i tre tipi di erogatore, l'assenza dei candidati intermedi, il 404 da un'altra OPT, le quattro sezioni, i casi vuoti e la stabilità del numero dopo salvataggio/ricaricamento e cambio di stato. Confronta il numero in elenco, dettaglio e notifiche, controllando l'assenza di UUID nel testo visibile. `RequestReferenceTests` verifica formattazione e numeri oltre 99999. I test FIFO Banco rimangono attivi e confrontano il numero salvato, senza assumere che coincida con la posizione della coda.
+
+Questi controlli HTTP non sostituiscono il test di usabilità QS-05 né una validazione dell'indirizzo a cui recarsi.
+
+Verifica locale del 18/11/2026 con Java 21: `mvn -B verify`, **453 test**, zero fallimenti/errori/skipped, ArchUnit e soglie JaCoCo superati. La verifica PostgreSQL della versione corrente è affidata alla pipeline Persistence spike; non va confusa con la prova locale H2.
