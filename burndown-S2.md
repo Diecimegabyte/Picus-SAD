@@ -1,6 +1,6 @@
 # Burndown Sprint S2
 
-> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 17 novembre 2026 · unità: story point
+> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 18 novembre 2026 · unità: story point
 
 ![Burndown Sprint S2](burndown-S2.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **90 punti** su 28 issue.
 * Issue senza stima (contate 1 punto): 3.
-* Lavoro rimasto a oggi: **52 punti**.
+* Lavoro rimasto a oggi: **19 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -25,8 +25,8 @@
 | 14/11 | 82 | 34.62 |
 | 15/11 | 60 | 27.69 |
 | 16/11 | 56 | 20.77 |
-| 17/11 | 52 | 13.85 |
-| 18/11 | - | 6.92 |
+| 17/11 | 36 | 13.85 |
+| 18/11 | 19 | 6.92 |
 | 19/11 | - | 0 |
 
 ## Issue dello Sprint
@@ -38,10 +38,10 @@
 | #5 | [USER STORY] US-03 Controllo Accessi basato sui Ruoli (RBAC e Isolamento Dati) | 5 | Done | 15/11 |
 | #6 | [USER STORY] US-04 Gestione del Catalogo Misure da parte del Banco | 3 | Done | 16/11 |
 | #7 | [USER STORY] US-05 Dichiarazione delle Misure Erogate e della Capacità di Erogazione | 5 | Done | 15/11 |
-| #9 | [USER STORY] US-07 Invio della Richiesta dall'OPT Richiedente al Banco | 3 | In Progress | - |
-| #10 | [USER STORY] US-23 Coda Cronologica delle Richieste (FIFO) | 1 (senza stima) | In Progress | - |
-| #11 | [USER STORY] US-08a Suggerimento dei Candidati per Misura e Prossimità | 1 (senza stima) | Todo (Ready) | - |
-| #13 | [USER STORY] US-09 Inoltro della Richiesta dal Banco all'Erogatore: Proposta Sequenziale e Rifiuti | 8 | In Progress | - |
+| #9 | [USER STORY] US-07 Invio della Richiesta dall'OPT Richiedente al Banco | 3 | Done | 18/11 |
+| #10 | [USER STORY] US-23 Coda Cronologica delle Richieste (FIFO) | 1 (senza stima) | Done | 17/11 |
+| #11 | [USER STORY] US-08a Suggerimento dei Candidati per Misura e Prossimità | 1 (senza stima) | Done | 18/11 |
+| #13 | [USER STORY] US-09 Inoltro della Richiesta dal Banco all'Erogatore: Proposta Sequenziale e Rifiuti | 8 | Done | 18/11 |
 | #14 | [USER STORY] US-11 Stato della Richiesta e Notifica dell'Esito | 3 | Done | 15/11 |
 | #30 | [TECHNICAL TASK] S2-01 Sprint Planning S2: Sprint Goal e Sprint Backlog | 1 | Done | 15/11 |
 | #31 | [TECHNICAL TASK] S2-02 Burndown, Story Points e cadenza dei Daily Scrum | 2 | Done | 15/11 |
@@ -57,10 +57,10 @@
 | #41 | [ARCHITECTURE] S2-12 Conferma dello stack e delle librerie di base | 1 | Done | 17/11 |
 | #42 | [ARCHITECTURE] S2-13 Viste architetturali essenziali (Lucid) | 3 | In Progress | - |
 | #43 | [SPIKE] S2-14 Persistenza: confronto delle opzioni con un prototipo minimo | 2 | Done | 15/11 |
-| #44 | [TECHNICAL TASK] S2-15 Base tecnica: struttura dei moduli, configurazione e CI | 5 | In Progress | - |
+| #44 | [TECHNICAL TASK] S2-15 Base tecnica: struttura dei moduli, configurazione e CI | 5 | Done | 18/11 |
 | #45 | [TECHNICAL TASK] S2-16 Walking skeleton: primo flusso end-to-end | 8 | In Progress | - |
 | #46 | [TECHNICAL TASK] S2-17 Preparare la Sprint Review S2 | 2 | Todo (Ready) | - |
-| #80 | [TECHNICAL TASK] Validare OQ-07: formato della capacità di erogazione US-05 | 15 | In Progress | - |
+| #80 | [TECHNICAL TASK] Validare OQ-07: formato della capacità di erogazione US-05 | 15 | Done | 17/11 |
 
 ## Note e limiti
 
