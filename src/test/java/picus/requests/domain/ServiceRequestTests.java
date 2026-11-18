@@ -60,15 +60,18 @@ class ServiceRequestTests {
     }
 
     @ParameterizedTest @NullAndEmptySource @ValueSource(strings = {" ", "\t"})
-    void rejectionNeedsReason(String reason) {
+    void rejectionWithoutReasonIsFinalAndStoresNoReason(String reason) {
         var r = request();r.takeCharge();
-        assertThatThrownBy(() -> r.reject(reason)).isInstanceOf(IllegalArgumentException.class);
-        assertThat(r.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+        r.reject(reason);
+        assertThat(r.getStatus()).isEqualTo(RequestStatus.RIFIUTATA);
+        assertThat(r.getRejectionReason()).isNull();
+        assertThat(r.getResolvedAt()).isNotNull();
     }
 
     @Test void longRejectionAndPersonalDataAreRejected() {
         var r = request();r.takeCharge();
         assertThatThrownBy(() -> r.reject("x".repeat(501))).isInstanceOf(IllegalArgumentException.class);
+        assertThat(r.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         assertThatThrownBy(() -> r.reject("CF RSSMRA85T10A562S")).isInstanceOf(IllegalArgumentException.class);
     }
 

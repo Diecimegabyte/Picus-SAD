@@ -82,7 +82,7 @@
         </div>
         <form th:if="${actions.canReject}" th:action="@{/banco/requests/{id}/reject(id=${request.id})}" method="post">
             <p>La motivazione sarà visibile all’OPT: non inserire dati personali o dettagli sui candidati.</p>
-            <label for="reason">Motivazione finale</label><textarea id="reason" name="reason" maxlength="500" required></textarea>
+            <label for="reason">Motivazione finale (facoltativa)</label><textarea id="reason" name="reason" maxlength="500"></textarea>
             <button>Rifiuta definitivamente</button>
         </form>
     </div>

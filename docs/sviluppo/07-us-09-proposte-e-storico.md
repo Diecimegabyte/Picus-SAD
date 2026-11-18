@@ -27,7 +27,7 @@ Ogni proposta conserva:
 | Nuova proposta | Nuovo tentativo `PENDING`, solo se non ne esiste un altro aperto | Resta `IN_LAVORAZIONE` |
 | Rifiuto del candidato | Il tentativo corrente diventa `REFUSED` e resta nello storico | Resta `IN_LAVORAZIONE`; è possibile una nuova proposta |
 | Accettazione | Il tentativo corrente diventa `ACCEPTED` | Diventa `ACCETTATA` |
-| Rifiuto finale del Banco | L'eventuale tentativo aperto diventa `CANCELLED`, senza essere eliminato | Diventa `RIFIUTATA`, con motivazione |
+| Rifiuto finale del Banco | L'eventuale tentativo aperto diventa `CANCELLED`, senza essere eliminato | Diventa `RIFIUTATA`, con motivazione facoltativa |
 
 `CANCELLED` è soltanto l'esito di una proposta rimasta aperta quando il Banco chiude la pratica. Non introduce lo stato *Annullata* per la richiesta e non attribuisce un rifiuto al candidato quando è il Banco a chiudere. Il Banco può riproporre la pratica a un candidato che l'ha già rifiutata: l'erogatore può tornare disponibile nei giorni interessati, anche per accordi presi fuori da PICUS. La decisione del PO del 15/11 è stata validata da Matteo e Suman il 16/11 ed è registrata in AB-12 e nel criterio 3 di US-09. Ogni riproposta apre un nuovo tentativo con un UUID distinto, per impedire che risposte vecchie alterino quello nuovo.
 
@@ -45,7 +45,7 @@ Le azioni del Banco mantengono i percorsi esistenti:
 
 - `POST /banco/requests/{id}/propose` riceve `providerId` e apre un nuovo tentativo.
 - `POST /banco/requests/{id}/provider-refusal` e `/accept` ricevono **`proposalId`**, non `providerId`.
-- `POST /banco/requests/{id}/reject` mantiene la motivazione del rifiuto finale.
+- `POST /banco/requests/{id}/reject` mantiene la motivazione del rifiuto finale, se presente.
 
 Una risposta riferita a una proposta precedente, già chiusa o di un'altra richiesta riceve **409**, senza cambiare il tentativo corrente. Una vecchia pagina che invia soltanto `providerId` non può applicare la risposta: manca il parametro obbligatorio e la risposta è **400**. Le regole per ruolo e CSRF restano obbligatorie.
 

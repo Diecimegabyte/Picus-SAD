@@ -92,13 +92,13 @@ public class ServiceRequest {
         return List.copyOf(proposals);
     }
 
-    /** Rifiuto finale del Banco, con motivazione sintetica visibile all'OPT. */
+    /** Rifiuto finale del Banco: la motivazione sintetica è facoltativa (OQ-11); se presente è visibile all'OPT. */
     public void reject(String reason) {
         requireStatus(RequestStatus.IN_LAVORAZIONE);
-        if (reason == null || reason.isBlank() || reason.length() > 500) {
-            throw new IllegalArgumentException("Inserire una motivazione da 1 a 500 caratteri.");
+        if (reason != null && reason.length() > 500) {
+            throw new IllegalArgumentException("La motivazione può avere al massimo 500 caratteri.");
         }
-        rejectionReason = new RequestNote(reason).getValue();
+        rejectionReason = reason == null || reason.isBlank() ? null : new RequestNote(reason).getValue();
         if (pendingProposalId != null) {
             requirePendingProposal(pendingProposalId).cancel();
             pendingProposalId = null;

@@ -94,7 +94,7 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/reject")
-    String reject(@PathVariable UUID id, @RequestParam String reason, RedirectAttributes redirect) {
+    String reject(@PathVariable UUID id, @RequestParam(required = false) String reason, RedirectAttributes redirect) {
         try {
             requests.rejectRequest(id, reason);
         } catch (IllegalArgumentException e) {
