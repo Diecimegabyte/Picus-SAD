@@ -31,6 +31,7 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, solo se il candidato corrente è il Centro PICUS (senza account) | No | No |
 | Registrazione accettazione (`POST /banco/requests/{id}/accept`) | No | Sì, solo se il candidato corrente è il Centro PICUS (senza account) | No | No |
 | Proposte ricevute (`GET /opt/proposals`) | Solo proposte aperte verso la propria organizzazione (OPT erogatrice) | No | No | No |
+| Richieste assegnate a me (sezione di `GET /opt/requests` e `GET /operatore/proposals`) | Solo richieste accettate da un erogatore della propria organizzazione, con dati minimi (misura, destinatario, nota, data di accettazione) | No | Sì, solo se accettate da un erogatore collegato al proprio account, con dati minimi | No |
 | Risposta del candidato con account (`POST /opt/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | Solo se la proposta è verso la propria organizzazione | No | No | No |
 | Risposta del candidato con account (`POST /operatore/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | No | No | Solo se la proposta è verso il proprio account | No |
 | Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, motivazione facoltativa | No | No |
