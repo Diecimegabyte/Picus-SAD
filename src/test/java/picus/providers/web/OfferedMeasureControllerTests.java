@@ -23,6 +23,7 @@ import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.ValueSource;
@@ -84,8 +85,10 @@ class OfferedMeasureControllerTests {
             .andExpect(view().name("providers/offered-measures-detail"))
             .andReturn().getResponse().getContentAsString();
 
-        assertThat(countMatches(content, "name=\"slotRows[")).isEqualTo(3 * 3); // 3 righe x (giorno, dalle, alle)
-        assertThat(countMatches(content, "type=\"time\"")).isEqualTo(6);
+        // 7 righe vuote (una per giorno) x (giorno, dalle, alle), più quelle dei <template> con il segnaposto __i__
+        assertThat(countMatches(content, "class=\"slot-day-toggle\"")).isEqualTo(7);
+        assertThat(Pattern.compile("name=\"slotRows\\[\\d+\\]").matcher(content).results().count()).isEqualTo(7 * 3);
+        assertThat(countMatches(content, "type=\"time\"")).isEqualTo(7 * 2 * 2);
         assertThat(content).contains("Lunedì");
         assertThat(content).contains("Domenica");
     }
@@ -103,9 +106,32 @@ class OfferedMeasureControllerTests {
         mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
             .andExpect(status().isOk())
             .andExpect(view().name("providers/offered-measures-detail"))
-            .andExpect(content().string(containsString("<option value=\"FRIDAY\" selected=\"selected\">")))
             .andExpect(content().string(containsString("value=\"14:00\"")))
             .andExpect(content().string(containsString("value=\"18:30\"")));
+    }
+
+    @Test
+    @WithMockUser(roles = "OPERATORE_OPT")
+    void editFormChecksOnlyTheDaysWithSlots() throws Exception {
+        UUID measureId = UUID.randomUUID();
+        when(offeredMeasureService.findMine(measureId)).thenReturn(Optional.of(
+            new OfferedMeasureView(UUID.randomUUID(), UUID.randomUUID(), measureId, "Accoglienza",
+                List.of(new WeeklySlotView(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 30))))
+        ));
+
+        String content = mockMvc.perform(get("/opt/measures/" + measureId + "/edit"))
+            .andExpect(status().isOk())
+            .andReturn().getResponse().getContentAsString();
+
+        assertThat(daySection(content, "FRIDAY")).contains("checked").contains("value=\"14:00\"");
+        assertThat(daySection(content, "MONDAY")).doesNotContain("checked");
+    }
+
+    /** Il testo dal blocco del giorno fino al blocco del giorno successivo nel form. */
+    private static String daySection(String content, String day) {
+        int start = content.indexOf("data-day=\"" + day + "\"");
+        int end = content.indexOf("data-day=\"", start + 1);
+        return content.substring(start, end < 0 ? content.length() : end);
     }
 
     @Test
