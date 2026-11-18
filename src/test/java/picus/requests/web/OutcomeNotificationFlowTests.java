@@ -107,6 +107,17 @@ class OutcomeNotificationFlowTests {
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
     }
 
+    @Test void finalRejectionWithEmptyReasonShowsOutcomeWithoutReason() throws Exception {
+        action("take-charge",null,null);
+        action("reject","reason","");
+        var notification=notifications.findByRequestIdAndOrganizationId(requestId,ALPHA).orElseThrow();
+        assertThat(notification.getOutcome()).isEqualTo(RequestStatus.RIFIUTATA);
+        assertThat(notification.getRejectionReason()).isNull();
+        mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Rifiutata")))
+            .andExpect(content().string(not(containsString("Motivazione"))));
+    }
+
     @Test void betaCannotListOrMarkAlphaNotificationAndAbsentHasSameResponse() throws Exception {
         accept();
         mvc.perform(get("/opt/notifications").with(user("operatore-opt-2").roles("OPERATORE_OPT")))

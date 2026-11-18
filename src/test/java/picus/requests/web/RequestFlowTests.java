@@ -192,7 +192,7 @@ class RequestFlowTests {
         mvc.perform(get("/banco/requests/"+UUID.randomUUID()).with(banco())).andExpect(status().isNotFound());
         mvc.perform(post("/banco/requests/"+UUID.randomUUID()+"/take-charge").with(banco()).with(csrf())).andExpect(status().isNotFound());
         alpha.takeCharge();
-        mvc.perform(post("/banco/requests/"+alpha.getId()+"/reject").with(banco()).with(csrf()).param("reason"," "))
+        mvc.perform(post("/banco/requests/"+alpha.getId()+"/reject").with(banco()).with(csrf()).param("reason","x".repeat(501)))
             .andExpect(status().is3xxRedirection())
             .andExpect(flash().attributeExists("error"));
         mvc.perform(post("/banco/requests/"+alpha.getId()+"/reject").with(banco()).with(csrf()).param("reason","Nessuna disponibilità"))
