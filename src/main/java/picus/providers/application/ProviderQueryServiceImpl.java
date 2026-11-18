@@ -37,12 +37,6 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     private final OrganizationQueryService organizations;
     private final Set<Set<String>> adjacentMunicipalities;
 
-    public ProviderQueryServiceImpl(ProviderRepository providers,
-                                    OfferedMeasureRepository offeredMeasures,
-                                    CatalogQueryService catalog) {
-        this(providers, offeredMeasures, catalog, null, new String[0]);
-    }
-
     @Autowired
     public ProviderQueryServiceImpl(ProviderRepository providers,
                                     OfferedMeasureRepository offeredMeasures,
@@ -66,7 +60,7 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     public List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId) {
         if (measureId == null) { return List.of(); }
         List<ProviderView> candidates = findProvidersOffering(measureId);
-        if (requestingOrganizationId == null || organizations == null) { return candidates; }
+        if (requestingOrganizationId == null) { return candidates; }
         Optional<String> requestingMunicipality = organizations.findById(requestingOrganizationId)
             .map(OrganizationView::municipality);
         if (requestingMunicipality.isEmpty()) { return candidates; }
