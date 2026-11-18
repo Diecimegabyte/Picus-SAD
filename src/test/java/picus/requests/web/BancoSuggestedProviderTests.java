@@ -21,7 +21,7 @@ import picus.requests.domain.RecipientType;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:banco-suggested")
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:banco-suggested", "picus.demo.offered-measures=true"})
 @AutoConfigureMockMvc
 @Transactional
 class BancoSuggestedProviderTests {
@@ -30,7 +30,8 @@ class BancoSuggestedProviderTests {
     @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
 
-    // «Altro da definire» è offerta da tutti e tre gli erogatori demo; il primo in ordine di prossimità è l'OPT erogatrice (Comune demo).
+    // «Altro da definire» è offerta dall'OPT Beta (dichiarazione US-05), dal Centro PICUS e dall'Operatore demo;
+    // il primo in ordine di prossimità è l'OPT Beta (Comune demo), perché l'OPT Alpha richiedente è esclusa.
     // I candidati si mostrano solo a richiesta presa in carico: la presa in carico avviene via Banco.
     UUID requestIdInProgress() throws Exception {
         UUID altro = catalog.activeMeasures().stream()

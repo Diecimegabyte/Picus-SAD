@@ -28,7 +28,7 @@ import picus.identity.domain.UserAccountRepository;
 import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
 
-@SpringBootTest(properties="spring.datasource.url=jdbc:h2:mem:outcome-flow")
+@SpringBootTest(properties={"spring.datasource.url=jdbc:h2:mem:outcome-flow", "picus.demo.offered-measures=true"})
 @AutoConfigureMockMvc
 @Transactional
 class OutcomeNotificationFlowTests {
@@ -46,7 +46,7 @@ class OutcomeNotificationFlowTests {
     @Autowired PasswordEncoder encoder;
     UUID requestId;
 
-    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    // «Altro da definire» è offerta da OPT Beta (dichiarazione demo US-05), Centro PICUS e Operatore demo.
     UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
 
     @BeforeEach void request() {

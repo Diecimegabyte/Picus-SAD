@@ -3,6 +3,7 @@ package picus.providers.application;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.verify;
@@ -12,6 +13,7 @@ import java.time.DayOfWeek;
 import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -30,14 +32,20 @@ import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.OfferedMeasureView;
 import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationType;
+import picus.organizations.api.OrganizationView;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
+import picus.providers.domain.Provider;
+import picus.providers.domain.ProviderKind;
+import picus.providers.domain.ProviderRepository;
 import picus.providers.domain.WeeklySlot;
 
 @ExtendWith(MockitoExtension.class)
 class OfferedMeasureServiceTests {
 
     private static final UUID ORG_ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID ORG_BETA = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID MEASURE_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
     private static final WeeklySlotDto SLOT_MON_AM = new WeeklySlotDto(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0));
     private static final WeeklySlotDto SLOT_FRI_PM = new WeeklySlotDto(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 0));
@@ -54,11 +62,55 @@ class OfferedMeasureServiceTests {
     @Mock
     private OrganizationQueryService organizations;
 
+    @Mock
+    private ProviderRepository providers;
+
     private OfferedMeasureService service;
 
     @BeforeEach
     void setUp() {
-        service = new OfferedMeasureService(offeredMeasureRepository, catalogQueryService, identityQueryService, organizations);
+        service = new OfferedMeasureService(offeredMeasureRepository, catalogQueryService, identityQueryService,
+            organizations, providers);
+        // L'OPT Alpha ha già il profilo erogatore: le dichiarazioni esistenti non ne creano un altro.
+        lenient().when(providers.findByOrganizationId(ORG_ALPHA)).thenReturn(List.of(
+            new Provider(UUID.randomUUID(), "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(),
+                ORG_ALPHA, null)));
+    }
+
+    @Test
+    void declaringWithoutProviderProfileCreatesTheOptProfile() {
+        authenticateAsOpt(ORG_BETA);
+        when(catalogQueryService.activeMeasures()).thenReturn(
+            List.of(new MeasureView(MEASURE_ID, "Sostegno scolastico", "Descrizione")));
+        when(providers.findByOrganizationId(ORG_BETA)).thenReturn(List.of());
+        when(organizations.findById(ORG_BETA)).thenReturn(Optional.of(
+            new OrganizationView(ORG_BETA, "OPT Beta", "Comune demo", OrganizationType.OPT)));
+
+        service.declareOfferedMeasure(new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_FRI_PM)));
+
+        ArgumentCaptor<Provider> captor = ArgumentCaptor.forClass(Provider.class);
+        verify(providers).save(captor.capture());
+        Provider profile = captor.getValue();
+        assertThat(profile.getKind()).isEqualTo(ProviderKind.OPT_EROGATRICE);
+        assertThat(profile.getOrganizationId()).isEqualTo(ORG_BETA);
+        assertThat(profile.getDisplayName()).isEqualTo("OPT Beta");
+        assertThat(profile.getMunicipality()).isEqualTo("Comune demo");
+        assertThat(profile.getOfferedMeasureIds()).isEmpty();
+    }
+
+    @Test
+    void declaringWithExistingProviderProfileDoesNotCreateAnother() {
+        authenticateAsOpt(ORG_BETA);
+        when(catalogQueryService.activeMeasures()).thenReturn(
+            List.of(new MeasureView(MEASURE_ID, "Sostegno scolastico", "Descrizione")));
+        when(providers.findByOrganizationId(ORG_BETA)).thenReturn(List.of(
+            new Provider(UUID.randomUUID(), "OPT Beta", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(),
+                ORG_BETA, null)));
+
+        service.declareOfferedMeasure(new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_FRI_PM)));
+
+        verify(providers, never()).save(any());
+        verifyNoInteractions(organizations);
     }
 
     private void authenticateAsOpt(UUID orgId) {

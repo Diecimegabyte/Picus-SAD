@@ -51,16 +51,33 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
         this.adjacentMunicipalities = parseAdjacencies(adjacencies);
     }
 
+    /**
+     * Candidati alla misura: Centro PICUS e Operatori dalla griglia US-09; le OPT erogatrici solo se dichiarano
+     * la misura (US-05), così il profilo non va tenuto allineato a mano.
+     */
     @Override
     public List<ProviderView> findProvidersOffering(UUID measureId) {
         if (measureId == null) { return List.of(); }
-        return providers.findOffering(measureId).stream().map(ProviderQueryServiceImpl::view).toList();
+        List<Provider> offering = new ArrayList<>(providers.findOffering(measureId).stream()
+            .filter(provider -> provider.getKind() != ProviderKind.OPT_EROGATRICE).toList());
+        offeredMeasures.findByMeasureId(measureId).stream()
+            .map(OfferedMeasure::getOrganizationId).distinct()
+            .forEach(organizationId -> providers.findByOrganizationId(organizationId).stream()
+                .filter(provider -> provider.getKind() == ProviderKind.OPT_EROGATRICE)
+                .forEach(offering::add));
+        return offering.stream()
+            .sorted(Comparator.comparing(Provider::getDisplayName).thenComparing(Provider::getId))
+            .map(ProviderQueryServiceImpl::view).toList();
     }
 
+    /** Esclude l'OPT che ha fatto la richiesta: non può essere candidata per la propria richiesta. */
     @Override
     public List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId) {
         if (measureId == null) { return List.of(); }
-        List<ProviderView> candidates = findProvidersOffering(measureId);
+        List<ProviderView> candidates = findProvidersOffering(measureId).stream()
+            .filter(provider -> requestingOrganizationId == null
+                || !requestingOrganizationId.equals(provider.organizationId()))
+            .toList();
         if (requestingOrganizationId == null) { return candidates; }
         Optional<String> requestingMunicipality = organizations.findById(requestingOrganizationId)
             .map(OrganizationView::municipality);

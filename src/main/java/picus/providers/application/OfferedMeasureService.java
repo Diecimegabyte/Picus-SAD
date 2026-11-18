@@ -3,6 +3,7 @@ package picus.providers.application;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -19,6 +20,9 @@ import picus.providers.api.OfferedMeasureView;
 import picus.providers.api.WeeklySlotView;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
+import picus.providers.domain.Provider;
+import picus.providers.domain.ProviderKind;
+import picus.providers.domain.ProviderRepository;
 import picus.providers.domain.WeeklySlot;
 
 /**
@@ -32,6 +36,7 @@ public class OfferedMeasureService {
     private final CatalogQueryService catalogQueryService;
     private final IdentityQueryService identityQueryService;
     private final OrganizationQueryService organizations;
+    private final ProviderRepository providers;
 
     /**
      * Dichiara o aggiorna la capacità di erogazione per una misura da parte dell'OPT autenticata.
@@ -69,6 +74,18 @@ public class OfferedMeasureService {
             OfferedMeasure offered = new OfferedMeasure(organizationId, command.measureId(), slots);
             offeredMeasureRepository.save(offered);
         }
+        ensureOptProvider(organizationId);
+    }
+
+    /** Ogni OPT che dichiara una misura ha un profilo erogatore, che la rende candidata (US-09). */
+    private void ensureOptProvider(UUID organizationId) {
+        boolean hasProfile = providers.findByOrganizationId(organizationId).stream()
+            .anyMatch(provider -> provider.getKind() == ProviderKind.OPT_EROGATRICE);
+        if (hasProfile) { return; }
+        OrganizationView organization = organizations.findById(organizationId)
+            .orElseThrow(() -> new IllegalStateException("Organizzazione non trovata: " + organizationId));
+        providers.save(new Provider(UUID.randomUUID(), organization.name(), ProviderKind.OPT_EROGATRICE,
+            organization.municipality(), Set.of(), organizationId, null));
     }
 
     /**

@@ -22,7 +22,7 @@ import picus.requests.domain.*;
  * Il candidato con account risponde dalla propria area; il Banco vede l'esito ricaricando la pagina.
  * Usa gli account e gli erogatori demo: l'OPT Beta e l'Operatore pagato dal Banco.
  */
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:candidate-answer")
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:candidate-answer", "picus.demo.offered-measures=true"})
 @AutoConfigureMockMvc
 @Transactional
 class CandidateAnswerFlowTests {
@@ -36,7 +36,7 @@ class CandidateAnswerFlowTests {
     @Autowired EntityManager entityManager;
     UUID requestId;
 
-    // «Altro da definire» è offerta da tutti e tre gli erogatori demo (vedi DemoProvidersInitializer).
+    // «Altro da definire» è offerta da OPT Beta (dichiarazione demo US-05), Centro PICUS e Operatore demo.
     UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
 
     @BeforeEach void createRequest() {

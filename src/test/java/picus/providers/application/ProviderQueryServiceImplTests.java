@@ -33,6 +33,7 @@ import picus.organizations.api.OrganizationType;
 class ProviderQueryServiceImplTests {
 
     private static final UUID ORG_ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID ORG_BETA = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID MEASURE_1 = UUID.fromString("aaaaaaaa-aaaa-aaaa-aaaa-aaaaaaaaaaaa");
 
     @Mock
@@ -94,8 +95,9 @@ class ProviderQueryServiceImplTests {
     void findProvidersOfferingPreservesProfileIdentityAndDetails() {
         UUID providerId = UUID.fromString("55555555-5555-5555-5555-555555555555");
         Provider provider = new Provider(providerId, "OPT erogatrice demo", ProviderKind.OPT_EROGATRICE,
-            "Comune demo", Set.of(MEASURE_1));
-        when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(provider));
+            "Comune demo", Set.of(), ORG_BETA, null);
+        when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(ORG_BETA)));
+        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(provider));
 
         List<ProviderView> result = service.findProvidersOffering(MEASURE_1);
 
@@ -104,6 +106,39 @@ class ProviderQueryServiceImplTests {
         assertThat(result.get(0).displayName()).isEqualTo("OPT erogatrice demo");
         assertThat(result.get(0).municipality()).isEqualTo("Comune demo");
         assertThat(result.get(0).type()).isEqualTo(ProviderType.OPT_EROGATRICE);
+        assertThat(result.get(0).organizationId()).isEqualTo(ORG_BETA);
+    }
+
+    @Test
+    void optProfileIsCandidateOnlyWhileItsOrganizationDeclaresTheMeasure() {
+        Provider beta = new Provider(UUID.randomUUID(), "OPT Beta", ProviderKind.OPT_EROGATRICE, "Comune demo",
+            Set.of(), ORG_BETA, null);
+        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(beta));
+        when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(), List.of(declaredBy(ORG_BETA)));
+
+        assertThat(service.findProvidersOffering(MEASURE_1)).isEmpty();
+        assertThat(service.findProvidersOffering(MEASURE_1)).extracting(ProviderView::displayName)
+            .containsExactly("OPT Beta");
+    }
+
+    @Test
+    void requestingOptIsNeverACandidateForItsOwnRequest() {
+        UUID alphaProfileId = UUID.fromString("66666666-6666-6666-6666-666666666666");
+        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Comune demo", OrganizationType.OPT)));
+        when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(ORG_ALPHA), declaredBy(ORG_BETA)));
+        when(providerRepository.findByOrganizationId(ORG_ALPHA)).thenReturn(List.of(
+            new Provider(alphaProfileId, "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(), ORG_ALPHA, null)));
+        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(
+            new Provider(UUID.randomUUID(), "OPT Beta", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(), ORG_BETA, null)));
+
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).extracting(ProviderView::organizationId)
+            .containsExactly(ORG_BETA);
+    }
+
+    private static OfferedMeasure declaredBy(UUID organizationId) {
+        return new OfferedMeasure(organizationId, MEASURE_1,
+            List.of(new WeeklySlot(DayOfWeek.TUESDAY, LocalTime.of(14, 0), LocalTime.of(18, 0))));
     }
 
     @Test
@@ -125,11 +160,14 @@ class ProviderQueryServiceImplTests {
         UUID distantId = UUID.fromString("aaaaaaaa-3333-3333-3333-333333333333");
         when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
             new OrganizationView(ORG_ALPHA, "OPT Alpha", "Comune demo", OrganizationType.OPT)));
+        UUID sameOrgId = UUID.fromString("11111111-2222-2222-2222-222222222222");
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(
             new Provider(distantId, "Distant", ProviderKind.CENTRO_PICUS, "Altro comune", Set.of(MEASURE_1)),
-            new Provider(sameId, "Same", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(MEASURE_1)),
             new Provider(adjacentId, "Adjacent", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
                 "Comune confinante", Set.of(MEASURE_1))));
+        when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(sameOrgId)));
+        when(providerRepository.findByOrganizationId(sameOrgId)).thenReturn(List.of(
+            new Provider(sameId, "Same", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(), sameOrgId, null)));
 
         List<ProviderView> ordered = service.findProvidersOffering(MEASURE_1, ORG_ALPHA);
 
