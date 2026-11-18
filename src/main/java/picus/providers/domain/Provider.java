@@ -18,7 +18,13 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 
-/** Offerta di un soggetto erogatore; non contiene credenziali né dati degli assistiti. */
+/**
+ * Offerta di un soggetto erogatore; non contiene credenziali né dati degli assistiti.
+ *
+ * <p>Il candidato con account risponde alla proposta dal proprio account: l'OPT erogatrice tramite
+ * {@code organizationId}, l'Operatore pagato dal Banco tramite {@code accountUserId}. Il Centro PICUS non ha
+ * account e per lui risponde il Banco.
+ */
 @Entity
 @Table(name = "providers")
 @Getter
@@ -33,13 +39,30 @@ public class Provider {
         uniqueConstraints = @UniqueConstraint(columnNames = {"provider_id", "measure_id"}))
     @Column(name = "measure_id", nullable = false)
     private Set<UUID> offeredMeasureIds = new HashSet<>();
+    /** OPT che risponde per l'erogatore; solo per le OPT erogatrici. */
+    private UUID organizationId;
+    /** Utente che risponde per l'erogatore; solo per gli Operatori pagati dal Banco. */
+    private UUID accountUserId;
 
     public Provider(UUID id, String displayName, ProviderKind kind, String municipality, Set<UUID> measureIds) {
+        this(id, displayName, kind, municipality, measureIds, null, null);
+    }
+
+    public Provider(UUID id, String displayName, ProviderKind kind, String municipality, Set<UUID> measureIds,
+                    UUID organizationId, UUID accountUserId) {
         this.id = Objects.requireNonNull(id, "Identificativo obbligatorio");
         this.displayName = requiredText(displayName);
         this.kind = Objects.requireNonNull(kind, "Tipologia obbligatoria");
         this.municipality = requiredText(municipality);
         this.offeredMeasureIds = new HashSet<>(Set.copyOf(measureIds));
+        if (organizationId != null && kind != ProviderKind.OPT_EROGATRICE) {
+            throw new IllegalArgumentException("Solo un'OPT erogatrice ha un'organizzazione che risponde.");
+        }
+        if (accountUserId != null && kind != ProviderKind.OPERATORE_PAGATO_DAL_BANCO) {
+            throw new IllegalArgumentException("Solo un Operatore pagato dal Banco ha un account che risponde.");
+        }
+        this.organizationId = organizationId;
+        this.accountUserId = accountUserId;
     }
 
     public Set<UUID> getOfferedMeasureIds() { return Set.copyOf(offeredMeasureIds); }

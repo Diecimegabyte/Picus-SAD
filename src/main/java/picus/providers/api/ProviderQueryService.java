@@ -40,6 +40,16 @@ public interface ProviderQueryService {
     Optional<ProviderView> findById(UUID providerId);
 
     /**
+     * Elenca gli erogatori collegati all'account che risponde alle proposte: l'OPT erogatrice per la sua
+     * organizzazione, l'Operatore pagato dal Banco per il suo utente. Passare {@code null} per il dato che non serve.
+     *
+     * @param userId utente che risponde, oppure {@code null}
+     * @param organizationId OPT che risponde, oppure {@code null}
+     * @return identificativi degli erogatori collegati, lista vuota se nessuno. Non restituisce mai {@code null}
+     */
+    List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId);
+
+    /**
      * Elenca tutte le misure erogate da una determinata organizzazione (OPT) con la relativa capacità (US-05).
      *
      * @param organizationId identificativo dell'organizzazione

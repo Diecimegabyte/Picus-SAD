@@ -8,7 +8,8 @@ Proposta del 14/11/2026, da validare con il gruppo. `RoleAccessMatrixTests`, con
 | Area Banco (`/banco`, `/banco/**`) | No | Sì | No | No |
 | Area operatore (`/operatore`) | No | No | Sì, senza dati di richieste | No |
 | Area account (`/admin`, `/admin/**`) | No | No | No | Sì |
-| Liste delle richieste dell'operatore (`/operatore/**`) | No | No | No | No |
+| Proposte ricevute (`/operatore/proposals`, `/operatore/proposals/**`) | No | No | Sì, solo le proposte aperte verso il proprio account | No |
+| Altre rotte `/operatore/**` | No | No | No | No |
 | Home, cambio password e logout | Sì | Sì | Sì | Sì |
 | Login e recupero credenziali | Pubblici | Pubblici | Pubblici | Pubblici |
 
@@ -27,8 +28,11 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Elenco e dettaglio globali (`GET /banco/requests`, `/{id}`) | No | Sì | No | No |
 | Presa in carico (`POST /banco/requests/{id}/take-charge`) | No | Sì, prima Inviata in ordine FIFO | No | No |
 | Proposta (`POST /banco/requests/{id}/propose`) | No | Sì, una aperta per volta | No | No |
-| Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, candidato corrente | No | No |
-| Registrazione accettazione (`POST /banco/requests/{id}/accept`) | No | Sì, candidato corrente | No | No |
+| Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, solo se il candidato corrente è il Centro PICUS (senza account) | No | No |
+| Registrazione accettazione (`POST /banco/requests/{id}/accept`) | No | Sì, solo se il candidato corrente è il Centro PICUS (senza account) | No | No |
+| Proposte ricevute (`GET /opt/proposals`) | Solo proposte aperte verso la propria organizzazione (OPT erogatrice) | No | No | No |
+| Risposta del candidato con account (`POST /opt/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | Solo se la proposta è verso la propria organizzazione | No | No | No |
+| Risposta del candidato con account (`POST /operatore/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | No | No | Solo se la proposta è verso il proprio account | No |
 | Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, motivazione facoltativa | No | No |
 
 La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.

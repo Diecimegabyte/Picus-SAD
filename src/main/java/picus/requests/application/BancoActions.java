@@ -5,4 +5,4 @@ package picus.requests.application;
  * e della coda FIFO. Il template le legge e non confronta lo stato.
  */
 public record BancoActions(boolean canTakeCharge, boolean waitingInQueue, boolean inProgress,
-        boolean canPropose, boolean canResolveProposal, boolean canReject) { }
+        boolean canPropose, boolean canResolveProposal, boolean bancoRecordsAnswer, boolean canReject) { }

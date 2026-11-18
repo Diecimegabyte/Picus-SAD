@@ -8,6 +8,8 @@ import java.util.UUID;
 public interface ProviderRepository {
     Optional<Provider> findById(UUID id);
     List<Provider> findOffering(UUID measureId);
+    List<Provider> findByOrganizationId(UUID organizationId);
+    List<Provider> findByAccountUserId(UUID accountUserId);
     boolean existsById(UUID id);
     Provider save(Provider provider);
 }

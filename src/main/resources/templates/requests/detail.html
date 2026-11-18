@@ -70,15 +70,19 @@
             <h3>Proposta in attesa di risposta</h3>
             <p th:text="${pendingProposal.providerName}"></p>
             <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time></p>
-            <p>Registra la risposta ricevuta da questo candidato.</p>
-            <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post">
-                <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
-                <button>Registra accettazione</button>
-            </form>
-            <form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post">
-                <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
-                <button>Registra rifiuto del candidato</button>
-            </form>
+            <th:block th:if="${actions.bancoRecordsAnswer}">
+                <p>Registra la risposta ricevuta da questo candidato.</p>
+                <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post">
+                    <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
+                    <button>Registra accettazione</button>
+                </form>
+                <form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post">
+                    <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
+                    <button>Registra rifiuto del candidato</button>
+                </form>
+            </th:block>
+            <p th:unless="${actions.bancoRecordsAnswer}"
+               th:text="${'In attesa della risposta di ' + pendingProposal.providerName + ' dal suo account.'}"></p>
         </div>
         <form th:if="${actions.canReject}" th:action="@{/banco/requests/{id}/reject(id=${request.id})}" method="post">
             <p>La motivazione sarà visibile all’OPT: non inserire dati personali o dettagli sui candidati.</p>

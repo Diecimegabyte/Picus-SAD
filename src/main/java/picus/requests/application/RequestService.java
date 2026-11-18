@@ -21,6 +21,7 @@ import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.InvalidTransitionException;
+import picus.requests.domain.RequestProposal;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
@@ -80,12 +81,19 @@ public class RequestService {
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             return new BancoRequestDetails(details(request), proposals, pending, candidates, suggested,
-                actionsFor(request, pending, nextInQueue, candidates));
+                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
         });
     }
 
+    /** Il Banco registra la risposta solo se il candidato non ha un account (Centro PICUS). */
+    private boolean bancoRecordsAnswer(ProposalDetails pending) {
+        return pending == null || providers.findById(pending.providerId())
+            .map(provider -> provider.organizationId() == null && provider.accountUserId() == null)
+            .orElse(true);
+    }
+
     private static BancoActions actionsFor(ServiceRequest request, ProposalDetails pending, UUID nextInQueue,
-            List<ProviderView> candidates) {
+            List<ProviderView> candidates, boolean bancoRecordsAnswer) {
         boolean submitted = request.getStatus() == RequestStatus.INVIATA;
         boolean inProgress = request.getStatus() == RequestStatus.IN_LAVORAZIONE;
         boolean first = Objects.equals(request.getId(), nextInQueue);
@@ -95,6 +103,7 @@ public class RequestService {
             inProgress,
             inProgress && pending == null && !candidates.isEmpty(),
             inProgress && pending != null,
+            bancoRecordsAnswer,
             inProgress);
     }
 
@@ -133,6 +142,7 @@ public class RequestService {
     @Transactional
     public void recordProviderRefusal(UUID id, UUID proposalId) {
         changeForBanco(id, "RIFIUTO_CANDIDATO", request -> {
+            requireBancoRecordsAnswer(request, proposalId);
             request.recordProviderRefusal(proposalId);
             return proposalId;
         });
@@ -141,7 +151,40 @@ public class RequestService {
     @Transactional
     public void recordAcceptance(UUID id, UUID proposalId) {
         changeForBanco(id, "ACCETTATA", request -> {
+            requireBancoRecordsAnswer(request, proposalId);
             request.recordAcceptance(proposalId);
+            return proposalId;
+        });
+    }
+
+    /** Proposte aperte verso gli erogatori che l'utente risponde (OPT erogatrice o Operatore pagato dal Banco). */
+    public List<CandidateProposalView> listPendingProposalsForCandidate() {
+        List<UUID> providerIds = answerableProviderIds(currentCandidate());
+        if (providerIds.isEmpty()) { return List.of(); }
+        return requests.findWithOpenProposalTo(providerIds).stream()
+            .map(this::candidateView)
+            .toList();
+    }
+
+    /** Il candidato con account accetta (true) o rifiuta (false) la proposta aperta che riguarda il suo erogatore. */
+    @Transactional
+    public void answerAsCandidate(UUID requestId, UUID proposalId, boolean accept) {
+        CurrentUser user = currentCandidate();
+        List<UUID> providerIds = answerableProviderIds(user);
+        // Pratica assente o di altri erogatori: stessa risposta negata, senza rivelare quale delle due.
+        ServiceRequest request = providerIds.isEmpty() ? null
+            : requests.findByIdWithProposalsOf(requestId, providerIds).orElse(null);
+        UUID providerId = request == null ? null : providerOf(request, proposalId).orElse(null);
+        if (providerId == null || !providerIds.contains(providerId)) {
+            LOG.warn("Risposta alla proposta negata: userId={}, requestId={}", user.userId(), requestId);
+            throw new AccessDeniedException("Accesso non consentito.");
+        }
+        applyChange(request, requestId, accept ? "ACCETTATA_DAL_CANDIDATO" : "RIFIUTO_CANDIDATO", current -> {
+            if (accept) {
+                current.recordAcceptance(proposalId);
+            } else {
+                current.recordProviderRefusal(proposalId);
+            }
             return proposalId;
         });
     }
@@ -193,6 +236,11 @@ public class RequestService {
         requireRole(UserRole.OPERATORE_BANCO);
         ServiceRequest request = requests.findByIdForBanco(id)
             .orElseThrow(() -> new RequestNotFoundException());
+        return applyChange(request, id, event, change);
+    }
+
+    /** Stessa transizione e stessa notifica per il Banco e per il candidato con account. */
+    private UUID applyChange(ServiceRequest request, UUID id, String event, Function<ServiceRequest, UUID> change) {
         UUID proposalId = change.apply(request);
         requests.save(request);
         if (request.getStatus() == RequestStatus.ACCETTATA || request.getStatus() == RequestStatus.RIFIUTATA) {
@@ -202,16 +250,63 @@ public class RequestService {
         return proposalId;
     }
 
+    /** Il Banco registra solo per il Centro PICUS: gli altri candidati rispondono dal proprio account. */
+    private void requireBancoRecordsAnswer(ServiceRequest request, UUID proposalId) {
+        // Solo la proposta aperta è una risposta da registrare: una risposta stale resta un conflitto di stato.
+        if (!Objects.equals(proposalId, request.getPendingProposalId())) { return; }
+        providerOf(request, proposalId)
+            .flatMap(providers::findById)
+            .filter(provider -> provider.organizationId() != null || provider.accountUserId() != null)
+            .ifPresent(provider -> {
+                throw new IllegalArgumentException("Questo candidato risponde dal proprio account.");
+            });
+    }
+
+    private static Optional<UUID> providerOf(ServiceRequest request, UUID proposalId) {
+        return request.getProposals().stream()
+            .filter(proposal -> proposal.getId().equals(proposalId))
+            .map(RequestProposal::getProviderId)
+            .findFirst();
+    }
+
+    private CandidateProposalView candidateView(ServiceRequest request) {
+        RequestProposal pending = request.getProposals().stream()
+            .filter(proposal -> proposal.getId().equals(request.getPendingProposalId()))
+            .findFirst().orElseThrow();
+        return new CandidateProposalView(request.getId(), pending.getId(), measureNameOf(request),
+            request.getRecipientType().getLabel(), request.getNote().getValue(), pending.getProposedAt());
+    }
+
+    private CurrentUser currentCandidate() {
+        CurrentUser user = identity.currentUser();
+        if (user.role() != UserRole.OPERATORE_OPT && user.role() != UserRole.OPERATORE_PAGATO_DAL_BANCO) {
+            LOG.warn("Accesso alle proposte negato: userId={}, ruolo={}", user.userId(), user.role());
+            throw new AccessDeniedException("Accesso non consentito.");
+        }
+        return user;
+    }
+
+    /** L'OPT risponde per la sua organizzazione, l'operatore per il suo utente. */
+    private List<UUID> answerableProviderIds(CurrentUser user) {
+        UUID organizationId = user.role() == UserRole.OPERATORE_OPT ? user.organizationId() : null;
+        UUID userId = user.role() == UserRole.OPERATORE_PAGATO_DAL_BANCO ? user.userId() : null;
+        return providers.findProviderIdsAnsweredBy(userId, organizationId);
+    }
+
     private void audit(String event, UUID requestId, UUID proposalId) {
         // Mai contenuto della nota o motivazione nei log. Nessuna retention arbitraria.
         LOG.info("Evento richieste: evento={}, userId={}, requestId={}, proposalId={}",
             event, identity.currentUser().userId(), requestId, proposalId);
     }
 
-    private RequestDetails details(ServiceRequest request) {
-        String measureName = catalog.findById(request.getMeasureId()).map(MeasureView::name)
+    private String measureNameOf(ServiceRequest request) {
+        return catalog.findById(request.getMeasureId()).map(MeasureView::name)
             .orElse("Misura non presente nel catalogo");
-        return new RequestDetails(request.getId(), request.getMeasureId(), measureName, request.getRecipientType(),
-            request.getNote().getValue(), request.getStatus(), request.getCreatedAt(), request.getRejectionReason());
+    }
+
+    private RequestDetails details(ServiceRequest request) {
+        return new RequestDetails(request.getId(), request.getMeasureId(), measureNameOf(request),
+            request.getRecipientType(), request.getNote().getValue(), request.getStatus(), request.getCreatedAt(),
+            request.getRejectionReason());
     }
 }

@@ -1,0 +1,36 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Proposte ricevute — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Proposte ricevute')}"></header>
+<main id="contenuto">
+<h1>Proposte ricevute</h1>
+<p class="error" th:if="${error}" th:text="${error}">Errore</p>
+<p class="message" th:if="${message}" th:text="${message}">Esito</p>
+<p th:if="${#lists.isEmpty(proposals)}">Nessuna proposta in attesa della tua risposta.</p>
+<div class="candidates" th:unless="${#lists.isEmpty(proposals)}" tabindex="0" role="region" aria-label="Proposte in attesa">
+    <table>
+        <caption>Proposte in attesa della tua risposta</caption>
+        <thead><tr><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Nota</th><th scope="col">Proposta il</th><th scope="col"><span class="visually-hidden">Risposta</span></th></tr></thead>
+        <tbody>
+            <tr th:each="p : ${proposals}">
+                <td th:text="${p.measureName}"></td>
+                <td th:text="${p.recipientLabel}"></td>
+                <td th:text="${p.note}"></td>
+                <td><time th:text="${@dates.format(p.proposedAt)}"></time></td>
+                <td>
+                    <form th:action="@{${base + '/proposals/' + p.requestId + '/' + p.proposalId + '/accept'}}" method="post" class="inline">
+                        <button>Accetta</button>
+                    </form>
+                    <form th:action="@{${base + '/proposals/' + p.requestId + '/' + p.proposalId + '/refuse'}}" method="post" class="inline">
+                        <button>Rifiuta</button>
+                    </form>
+                </td>
+            </tr>
+        </tbody>
+    </table>
+</div>
+<a th:href="@{${base}}">Area</a>
+</main>
+</body>
+</html>

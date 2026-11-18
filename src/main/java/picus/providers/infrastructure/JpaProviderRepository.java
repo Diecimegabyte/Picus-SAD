@@ -14,4 +14,10 @@ public interface JpaProviderRepository extends JpaRepository<Provider, UUID>, Pr
     @Query("select distinct p from Provider p join p.offeredMeasureIds offeredMeasureId "
         + "where offeredMeasureId = :measureId order by p.displayName, p.id")
     List<Provider> findOffering(@Param("measureId") UUID measureId);
+
+    @Override
+    List<Provider> findByOrganizationId(UUID organizationId);
+
+    @Override
+    List<Provider> findByAccountUserId(UUID accountUserId);
 }

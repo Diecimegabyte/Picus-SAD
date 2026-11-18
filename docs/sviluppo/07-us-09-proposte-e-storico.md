@@ -4,7 +4,7 @@
 
 ## Perimetro di questo passo
 
-Estende la base della [PR #67](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/67) con identità del tentativo, storico persistito e risposte vincolate alla proposta aperta. Il Banco registra la risposta ricevuta dal candidato, come previsto nel perimetro MVP. Questa guida descrive il primo passo di US-09; il successivo collegamento dell’elenco a `providers.api` è descritto in [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md). L’issue completa resta aperta. La risposta diretta del candidato nell'app rimane fuori da questo passo.
+Estende la base della [PR #67](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/67) con identità del tentativo, storico persistito e risposte vincolate alla proposta aperta. Il Banco registra la risposta ricevuta dal candidato solo per il Centro PICUS, che non ha account. OPT erogatrici e Operatori pagati dal Banco rispondono dal proprio account (decisione del PO del 18/11/2026). Questa guida descrive il primo passo di US-09; il successivo collegamento dell’elenco a `providers.api` è descritto in [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md). L’issue completa resta aperta. La risposta diretta del candidato nell'app rimane fuori da questo passo.
 
 ## Modello e invarianti
 

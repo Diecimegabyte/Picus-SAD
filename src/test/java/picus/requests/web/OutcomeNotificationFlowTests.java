@@ -77,7 +77,10 @@ class OutcomeNotificationFlowTests {
         action("provider-refusal","proposalId",first.toString());
         assertThat(notifications.findByOrganizationId(ALPHA)).isEmpty();
         UUID second=propose(B);
-        action("accept","proposalId",second.toString());
+        // L'OPT Beta risponde dal proprio account.
+        mvc.perform(post("/opt/proposals/"+requestId+"/"+second+"/accept").with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        reload();
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
         assertThat(notifications.findByOrganizationId(BETA)).isEmpty();
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
@@ -86,7 +89,7 @@ class OutcomeNotificationFlowTests {
             .andExpect(content().string(containsString(requestId.toString())))
             .andExpect(content().string(not(containsString("Nota riservata della pratica"))))
             .andExpect(content().string(not(containsString("Centro PICUS"))))
-            .andExpect(content().string(not(containsString("OPT erogatrice demo"))))
+            .andExpect(content().string(not(containsString("OPT Beta"))))
             .andExpect(content().string(not(containsString(first.toString()))));
         mvc.perform(post("/banco/requests/"+requestId+"/accept").with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("proposalId",second.toString()))
             .andExpect(status().isConflict());
