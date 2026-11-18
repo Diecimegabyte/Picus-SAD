@@ -41,3 +41,8 @@ Gli scenari di qualità definiscono i requisiti non funzionali di PICUS in modo 
 | **QS-08** | Modifiability | Catalogo senza sviluppatori | < 3 min, 0 deployment |
 | **QS-09** | Auditability | Prova di lettura delle comunicazioni | 100% delle letture registrate. Registro non modificabile |
 
+## Selezione architetturale S2-07 (#36)
+
+Per il round MVP sono selezionati **QS-01, QS-03, QS-05 e QS-08**. La [tabella dei driver (§5)](../architecture/01-driver-architetturali.md#5-scenari-architetturalmente-significativi-s2-07) collega ogni scenario alla motivazione e agli ADR; documenta anche gli altri cinque scenari, le ragioni del rinvio e le condizioni di riesame. Le schede di questo catalogo restano la fonte dei sei elementi e delle misure.
+
+Il completamento documentale del 18/11/2026 è **in attesa della revisione di Suman e Matteo** (§5.3 dei driver). La selezione non certifica l'esecuzione dei test di qualità né approva le soglie ancora ipotetiche. In particolare, QS-06 e QS-07 restano driver futuri per il reporting e il rilascio reale, coerentemente con ADR-001.
