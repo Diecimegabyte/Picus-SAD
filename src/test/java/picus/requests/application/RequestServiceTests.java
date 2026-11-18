@@ -162,7 +162,7 @@ class RequestServiceTests {
         as(UserRole.OPERATORE_BANCO,null);
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request()));
         assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
-        verify(providers).findProvidersOffering(MEASURE_ID);
+        verify(providers).findProvidersOffering(MEASURE_ID, org);
         verify(repository, never()).save(any());
     }
 
@@ -179,12 +179,27 @@ class RequestServiceTests {
         verify(repository,never()).findAllForBanco();
         verify(repository,never()).findByIdForBanco(any());
     }
+    @Test void requestingOptOwnProfileIsRejectedBecauseItIsNotInTheCandidateList() {
+        as(UserRole.OPERATORE_BANCO,null);
+        var request = request(); request.takeCharge();
+        when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
+        UUID ownProfile = UUID.randomUUID(), other = UUID.randomUUID();
+        // La lista per il richiedente non contiene il suo profilo OPT (esclusione in ProviderQueryServiceImpl).
+        when(providers.findProvidersOffering(request.getMeasureId(), org)).thenReturn(List.of(
+            new ProviderView(other, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", UUID.randomUUID(), null)));
+
+        assertThatThrownBy(() -> service.proposeToProvider(id, ownProfile))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("erogatore che offre la misura");
+        assertThat(request.getProposals()).isEmpty();
+        verify(repository, never()).save(any());
+    }
+
     @Test void proposalMustMatchTheMeasureOfTheLoadedRequest() {
         as(UserRole.OPERATORE_BANCO,null);
         var request = request(); request.takeCharge();
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
         UUID eligible = UUID.randomUUID(), incompatible = UUID.randomUUID();
-        when(providers.findProvidersOffering(request.getMeasureId())).thenReturn(List.of(
+        when(providers.findProvidersOffering(request.getMeasureId(), org)).thenReturn(List.of(
             new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo", null, null)));
         assertThatThrownBy(() -> service.proposeToProvider(id,incompatible)).isInstanceOf(IllegalArgumentException.class);
         assertThat(request.getProposals()).isEmpty();

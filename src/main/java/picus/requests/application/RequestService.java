@@ -164,8 +164,9 @@ public class RequestService {
     @Transactional
     public UUID proposeToProvider(UUID id, UUID providerId) {
         return changeForBanco(id, "PROPOSTA", request -> {
-            boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId()).stream()
-                .anyMatch(provider -> provider.id().equals(providerId));
+            // Stessa lista mostrata al Banco: l'OPT richiedente non è mai proposta per la propria richiesta.
+            boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId())
+                .stream().anyMatch(provider -> provider.id().equals(providerId));
             if (!offersMeasure) {
                 throw new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta.");
             }
