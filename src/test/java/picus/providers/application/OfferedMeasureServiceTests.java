@@ -9,10 +9,9 @@ import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
 import java.time.DayOfWeek;
-import java.util.Collections;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -33,7 +32,6 @@ import picus.providers.api.OfferedMeasureView;
 import picus.organizations.api.OrganizationQueryService;
 import picus.providers.domain.OfferedMeasure;
 import picus.providers.domain.OfferedMeasureRepository;
-import picus.providers.domain.TimeSlot;
 import picus.providers.domain.WeeklySlot;
 
 @ExtendWith(MockitoExtension.class)
@@ -41,8 +39,8 @@ class OfferedMeasureServiceTests {
 
     private static final UUID ORG_ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID MEASURE_ID = UUID.fromString("33333333-3333-3333-3333-333333333333");
-    private static final WeeklySlotDto SLOT_MON_AM = new WeeklySlotDto(DayOfWeek.MONDAY, "MATTINA");
-    private static final WeeklySlotDto SLOT_FRI_PM = new WeeklySlotDto(DayOfWeek.FRIDAY, "POMERIGGIO");
+    private static final WeeklySlotDto SLOT_MON_AM = new WeeklySlotDto(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0));
+    private static final WeeklySlotDto SLOT_FRI_PM = new WeeklySlotDto(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 0));
 
     @Mock
     private OfferedMeasureRepository offeredMeasureRepository;
@@ -76,7 +74,7 @@ class OfferedMeasureServiceTests {
         when(offeredMeasureRepository.findByOrganizationIdAndMeasureId(ORG_ALPHA, MEASURE_ID))
             .thenReturn(Optional.empty());
 
-        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, Set.of(SLOT_MON_AM));
+        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_MON_AM));
         service.declareOfferedMeasure(command);
 
         ArgumentCaptor<OfferedMeasure> captor = ArgumentCaptor.forClass(OfferedMeasure.class);
@@ -84,7 +82,7 @@ class OfferedMeasureServiceTests {
         OfferedMeasure saved = captor.getValue();
         assertThat(saved.getOrganizationId()).isEqualTo(ORG_ALPHA);
         assertThat(saved.getMeasureId()).isEqualTo(MEASURE_ID);
-        assertThat(saved.getAvailabilitySlots()).containsExactly(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA));
+        assertThat(saved.getAvailabilitySlots()).containsExactly(new WeeklySlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0)));
     }
 
     @Test
@@ -93,15 +91,15 @@ class OfferedMeasureServiceTests {
         when(catalogQueryService.activeMeasures()).thenReturn(
             List.of(new MeasureView(MEASURE_ID, "Accoglienza e ascolto", "Descrizione")));
 
-        OfferedMeasure existing = new OfferedMeasure(ORG_ALPHA, MEASURE_ID, Set.of(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA)));
+        OfferedMeasure existing = new OfferedMeasure(ORG_ALPHA, MEASURE_ID, List.of(new WeeklySlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0))));
         when(offeredMeasureRepository.findByOrganizationIdAndMeasureId(ORG_ALPHA, MEASURE_ID))
             .thenReturn(Optional.of(existing));
 
-        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, Set.of(SLOT_FRI_PM));
+        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_FRI_PM));
         service.declareOfferedMeasure(command);
 
         verify(offeredMeasureRepository).save(existing);
-        assertThat(existing.getAvailabilitySlots()).containsExactly(new WeeklySlot(DayOfWeek.FRIDAY, TimeSlot.POMERIGGIO));
+        assertThat(existing.getAvailabilitySlots()).containsExactly(new WeeklySlot(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 0)));
     }
 
     @Test
@@ -118,7 +116,7 @@ class OfferedMeasureServiceTests {
         authenticateAsOpt(ORG_ALPHA);
         when(catalogQueryService.activeMeasures()).thenReturn(List.of());
 
-        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, Set.of(SLOT_MON_AM));
+        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_MON_AM));
 
         assertThatThrownBy(() -> service.declareOfferedMeasure(command))
             .isInstanceOf(IllegalArgumentException.class)
@@ -135,7 +133,7 @@ class OfferedMeasureServiceTests {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("capacità di erogazione");
 
-        assertThatThrownBy(() -> service.declareOfferedMeasure(new DeclareOfferedMeasureCommand(MEASURE_ID, Collections.emptySet())))
+        assertThatThrownBy(() -> service.declareOfferedMeasure(new DeclareOfferedMeasureCommand(MEASURE_ID, List.of())))
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("capacità di erogazione");
 
@@ -155,7 +153,7 @@ class OfferedMeasureServiceTests {
     void myOfferedMeasuresReturnsListWithDenormalizedMeasureNames() {
         authenticateAsOpt(ORG_ALPHA);
 
-        OfferedMeasure offered = new OfferedMeasure(ORG_ALPHA, MEASURE_ID, Set.of(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA)));
+        OfferedMeasure offered = new OfferedMeasure(ORG_ALPHA, MEASURE_ID, List.of(new WeeklySlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0))));
         when(offeredMeasureRepository.findByOrganizationId(ORG_ALPHA)).thenReturn(List.of(offered));
         when(catalogQueryService.findById(MEASURE_ID)).thenReturn(
             Optional.of(new MeasureView(MEASURE_ID, "Accoglienza e ascolto", "Descrizione")));
@@ -175,7 +173,7 @@ class OfferedMeasureServiceTests {
         when(identityQueryService.currentUser()).thenReturn(
             new CurrentUser(UUID.randomUUID(), "operatore-banco", UserRole.OPERATORE_BANCO, null));
 
-        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, Set.of(SLOT_MON_AM));
+        DeclareOfferedMeasureCommand command = new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_MON_AM));
 
         assertThatThrownBy(() -> service.declareOfferedMeasure(command))
             .isInstanceOf(AccessDeniedException.class);
@@ -201,7 +199,7 @@ class OfferedMeasureServiceTests {
         when(identityQueryService.currentUser()).thenReturn(
             new CurrentUser(UUID.randomUUID(), "banco", UserRole.OPERATORE_BANCO, null));
         when(offeredMeasureRepository.findAllForBanco()).thenReturn(List.of(
-            new OfferedMeasure(ORG_ALPHA, MEASURE_ID, Set.of(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA)))));
+            new OfferedMeasure(ORG_ALPHA, MEASURE_ID, List.of(new WeeklySlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0))))));
         when(catalogQueryService.findById(MEASURE_ID)).thenReturn(Optional.empty());
         when(organizations.findById(ORG_ALPHA)).thenReturn(Optional.empty());
         assertThat(service.listForBanco()).singleElement().satisfies(view -> {

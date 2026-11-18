@@ -53,10 +53,12 @@ class OfferedMeasureFlowTests {
 
         mvc.perform(post("/opt/measures").session(alpha).with(csrf())
                 .param("measureId", measure.id().toString()).param("organizationId", BETA.toString())
-                .param("selectedSlots", "FRIDAY_POMERIGGIO", "MONDAY_MATTINA"))
+                .param("slotRows[0].day", "FRIDAY").param("slotRows[0].start", "14:00").param("slotRows[0].end", "18:00")
+                .param("slotRows[1].day", "MONDAY").param("slotRows[1].start", "08:00").param("slotRows[1].end", "13:00"))
             .andExpect(redirectedUrl("/opt/measures"));
         mvc.perform(post("/opt/measures").session(beta).with(csrf())
-                .param("measureId", measure.id().toString()).param("selectedSlots", "TUESDAY_POMERIGGIO"))
+                .param("measureId", measure.id().toString())
+                .param("slotRows[0].day", "TUESDAY").param("slotRows[0].start", "14:00").param("slotRows[0].end", "18:00"))
             .andExpect(redirectedUrl("/opt/measures"));
         reload();
         assertThat(offeredMeasures.findByOrganizationId(ALPHA)).hasSize(1);
@@ -67,8 +69,9 @@ class OfferedMeasureFlowTests {
             .andExpect(content().string(containsString("OPT Alpha")))
             .andExpect(content().string(containsString("OPT Beta")))
             .andExpect(content().string(containsString(measure.name())))
-            .andExpect(content().string(containsString("Lunedì — Mattina")))
-            .andExpect(content().string(containsString("Martedì — Pomeriggio")))
+            .andExpect(content().string(containsString("Lunedì 08:00–13:00")))
+            .andExpect(content().string(containsString("Venerdì 14:00–18:00")))
+            .andExpect(content().string(containsString("Martedì 14:00–18:00")))
             .andExpect(content().string(not(containsString("Modifica"))))
             .andExpect(content().string(not(containsString("Rimuovi"))));
         mvc.perform(get("/opt/measures").session(alpha))
@@ -79,17 +82,25 @@ class OfferedMeasureFlowTests {
             .andExpect(content().string(not(containsString("Lunedì"))));
 
         mvc.perform(post("/opt/measures").session(alpha).with(csrf())
-                .param("measureId", measure.id().toString()).param("selectedSlots", "WEDNESDAY_MATTINA"))
+                .param("measureId", measure.id().toString())
+                .param("slotRows[0].day", "WEDNESDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "13:00")
+                .param("slotRows[1].day", "WEDNESDAY").param("slotRows[1].start", "12:00").param("slotRows[1].end", "13:00"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("sovrapposte")));
+        mvc.perform(post("/opt/measures").session(alpha).with(csrf())
+                .param("measureId", measure.id().toString())
+                .param("slotRows[0].day", "WEDNESDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "13:00"))
             .andExpect(redirectedUrl("/opt/measures"));
         reload();
         mvc.perform(get("/banco/offered-measures").session(banco))
-            .andExpect(content().string(containsString("Mercoledì — Mattina")))
+            .andExpect(content().string(containsString("Mercoledì 08:00–13:00")))
             .andExpect(content().string(not(containsString("Lunedì"))))
-            .andExpect(content().string(containsString("Martedì — Pomeriggio")));
+            .andExpect(content().string(containsString("Martedì 14:00–18:00")));
         mvc.perform(post("/banco/offered-measures").session(banco).with(csrf()))
             .andExpect(status().isMethodNotAllowed());
         mvc.perform(post("/opt/measures").session(banco).with(csrf())
-                .param("measureId", measure.id().toString()).param("selectedSlots", "SUNDAY_MATTINA"))
+                .param("measureId", measure.id().toString())
+                .param("slotRows[0].day", "SUNDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "13:00"))
             .andExpect(status().isForbidden());
         reload();
         assertThat(offeredMeasures.findByOrganizationIdAndMeasureId(ALPHA, measure.id()).orElseThrow()

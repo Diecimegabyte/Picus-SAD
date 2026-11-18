@@ -1,6 +1,6 @@
 # Ambiente e comandi
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **proposta, da validare con il gruppo** · Fonti: [pom.xml](../../pom.xml), [application.yml](../../src/main/resources/application.yml), [build.yml](../../.github/workflows/build.yml), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [README](../../README.md).
+> **Revisione del 17/11/2026 — verifica S2-15/#44** · Stato: **istruzioni verificate sulla baseline indicata nel rapporto, review del gruppo richiesta** · Fonti: [pom.xml](../../pom.xml), [application.yml](../../src/main/resources/application.yml), [build.yml](../../.github/workflows/build.yml), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [README](../../README.md).
 
 Questa guida porta da un PC senza strumenti a una build che passa. Le istruzioni sono per Windows, macOS e Linux.
 
@@ -83,11 +83,52 @@ L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizz
 | `operatore-pagato-dal-banco` | `operatore-pagato-dal-banco@picus.example` | `OPERATORE_PAGATO_DAL_BANCO` | nessuna |
 | `amministratore-account` | `amministratore-account@picus.example` | `AMMINISTRATORE_ACCOUNT` | nessuna |
 
-La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Nella demo locale non c'è un server di posta, quindi il link di reset (valido 30 minuti, una sola volta) compare nel log dell'applicazione, in una riga che inizia con `SMTP non configurato: link di reset per`. Oggi i ruoli non cambiano le pagine visibili: le regole per ruolo arrivano con US-03.
+La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Nella demo locale non c'è un server di posta, quindi il link di reset (valido 30 minuti, una sola volta) compare nel log dell'applicazione, in una riga che inizia con `SMTP non configurato: link di reset per`. US-03 è integrata: ogni ruolo accede alla propria area e la home contiene il relativo collegamento. La [matrice ruolo-funzione](05-matrice-ruolo-funzione.md) descrive permessi e prove.
+
+All'avvio ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: Inviata, In lavorazione, Accettata e Rifiutata (`DemoRequestsInitializer`).
 
 ### La pagina iniziale
 
-Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. Deve comparire il titolo PICUS, il sottotitolo *Programma Integrativo Contro Urgenze Sociali* e la frase *Il sistema è attivo.*
+Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. La home presenta il collegamento all’area del ruolo autenticato. L’Operatore OPT arriva direttamente all’Area OPT dopo il login; gli altri ruoli trovano il collegamento dalla home.
+
+### Configurazione tramite variabili d'ambiente
+
+Spring Boot legge le variabili del processo, che prevalgono sui valori di `application.yml`:
+
+| Variabile | Proprietà | Uso |
+| --- | --- | --- |
+| `SERVER_PORT` | `server.port` | Porta HTTP; predefinita 8080 |
+| `SERVER_ADDRESS` | `server.address` | Indirizzo di ascolto; per una prova locale usare `127.0.0.1` |
+| `SPRING_DATASOURCE_URL` | `spring.datasource.url` | URL JDBC; la demo usa H2 in memoria |
+| `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo; valore predefinito fittizio `picus-demo` |
+| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo pubblico usato nei link di reset; predefinito `http://localhost:8080` |
+| `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset; predefinito fittizio `noreply@picus.example` |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | Configurazione SMTP facoltativa del reset, fornita dall'ambiente |
+
+Il file `.env` è ignorato da Git, ma **non viene caricato automaticamente**. Impostare le variabili nel terminale o nella configurazione di avvio dell'IDE. Le credenziali reali restano fuori dai file tracciati.
+
+Esempio macOS/Linux, dopo `mvn clean verify`; le variabili valgono per questo solo processo:
+
+```sh
+SERVER_PORT=8081 SERVER_ADDRESS=127.0.0.1 \
+SPRING_DATASOURCE_URL=jdbc:h2:mem:picus_locale \
+PICUS_BASE_URL=http://127.0.0.1:8081 \
+java -jar target/picus-0.0.1-SNAPSHOT.jar
+```
+
+In PowerShell, usare un terminale dedicato alla demo:
+
+```powershell
+$env:SERVER_PORT = "8081"
+$env:SERVER_ADDRESS = "127.0.0.1"
+$env:SPRING_DATASOURCE_URL = "jdbc:h2:mem:picus_locale"
+$env:PICUS_BASE_URL = "http://127.0.0.1:8081"
+java -jar target/picus-0.0.1-SNAPSHOT.jar
+```
+
+Aprire `http://127.0.0.1:8081/login` e fermare il processo con `Ctrl+C`. I test ordinari usano configurazione e password demo predefinite: eseguire `mvn verify` in un terminale senza override personalizzati. La variabile della password riguarda il seed; non modifica la password di account già presenti.
+
+La [verifica S2-15](15-verifica-base-tecnica-s2-15.md) registra il commit provato, i test e l'avvio effettivo del jar con configurazione esterna. H2 in memoria e `create-drop` restano adatti ai dati fittizi della demo; un database da conservare richiede la strategia di ADR-004.
 
 ## 4. La CI
 
@@ -101,7 +142,7 @@ Se la CI è rossa, apri il log del workflow *Build and test* e cerca la prima ri
 - Lo schema viene creato all'avvio (`ddl-auto: create-drop` in `src/main/resources/application.yml`).
 - **I dati si perdono a ogni riavvio.** È previsto per lo skeleton.
 - La console web di H2 è spenta (`spring.h2.console.enabled: false`).
-- Decisione (proposta, [ADR-004](../adr/ADR-004-strategia-di-persistenza.md)): H2 in sviluppo e nei test, PostgreSQL per la produzione, da attivare con un profilo quando si decide l'ambiente di deployment.
+- Decisione (proposta, [ADR-004](../adr/ADR-004-strategia-di-persistenza.md)): H2 in sviluppo e nei test, PostgreSQL proposto per il primo ambiente persistente. Il profilo **Maven** `persistence-spike` serve alle prove H2/PostgreSQL; la configurazione applicativa usa proprietà esterne, senza profili Spring aggiuntivi. Migrazioni e deployment restano attività distinte.
 - Non scrivere SQL nativo: si usa JPA con Spring Data (ADR-004).
 
 ## 6. Problemi comuni

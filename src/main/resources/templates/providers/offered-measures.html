@@ -23,7 +23,7 @@
         <td th:text="${om.measureName()}">Misura</td>
         <td>
             <ul>
-                <li th:each="slot : ${om.slots()}" th:text="${slot.dayItalian() + ' ' + slot.timeSlotItalian()}">Slot</li>
+                <li th:each="slot : ${om.slots()}" th:text="${slot}">Slot</li>
             </ul>
         </td>
         <td>

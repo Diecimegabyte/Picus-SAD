@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.when;
 
 import java.time.DayOfWeek;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -23,7 +24,6 @@ import picus.providers.domain.Provider;
 import picus.providers.domain.ProviderKind;
 import picus.providers.domain.ProviderRepository;
 import picus.providers.domain.OfferedMeasureRepository;
-import picus.providers.domain.TimeSlot;
 import picus.providers.domain.WeeklySlot;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationView;
@@ -61,7 +61,7 @@ class ProviderQueryServiceImplTests {
         OfferedMeasure offered = new OfferedMeasure(
             ORG_ALPHA,
             MEASURE_1,
-            Set.of(new WeeklySlot(DayOfWeek.MONDAY, TimeSlot.MATTINA))
+            List.of(new WeeklySlot(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(13, 0)))
         );
 
         when(offeredMeasureRepository.findByOrganizationId(ORG_ALPHA)).thenReturn(List.of(offered));
@@ -78,7 +78,7 @@ class ProviderQueryServiceImplTests {
         assertThat(view.measureName()).isEqualTo("Sostegno psicologico");
         assertThat(view.slots()).hasSize(1);
         assertThat(view.slots().iterator().next().dayOfWeek()).isEqualTo(DayOfWeek.MONDAY);
-        assertThat(view.slots().iterator().next().timeSlot()).isEqualTo("MATTINA");
+        assertThat(view.slots().iterator().next().startTime()).isEqualTo(LocalTime.of(8, 0));
     }
 
     @Test
@@ -110,7 +110,7 @@ class ProviderQueryServiceImplTests {
     void nullOrganizationReturnsEmptyAndUnknownMeasureKeepsTheReference() {
         assertThat(service.findOfferedMeasuresByOrganization(null)).isEmpty();
         OfferedMeasure offered = new OfferedMeasure(ORG_ALPHA, MEASURE_1,
-            Set.of(new WeeklySlot(DayOfWeek.FRIDAY, TimeSlot.POMERIGGIO)));
+            List.of(new WeeklySlot(DayOfWeek.FRIDAY, LocalTime.of(14, 0), LocalTime.of(18, 0))));
         when(offeredMeasureRepository.findByOrganizationId(ORG_ALPHA)).thenReturn(List.of(offered));
         when(catalogQueryService.findById(MEASURE_1)).thenReturn(Optional.empty());
 

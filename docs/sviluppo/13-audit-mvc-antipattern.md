@@ -200,5 +200,5 @@ Queste proprietà sono state controllate con grep sul codice corrente:
 ## Residui
 
 - **Bean `dates` nei template.** I template di `identity`, `organizations` e `requests` chiamano il bean `dates` del modulo `shell`. Non è un import Java, quindi ArchUnit non lo vede. Non è stata aggiunta una regola sui template: resta da decidere se il gruppo la vuole.
-- **Etichetta di fascia.** Vedi la sezione 2: `TimeSlot.label` non è usato finché OQ-07 non è chiusa.
+- **Etichetta di fascia.** Chiuso dalla PR #101 (issue #98): `TimeSlot`, `formatTimeSlot` e `slotValue` non esistono più, le fasce hanno orari precisi impostati dall'OPT.
 - **Costo di `listForBanco` e `listForOpt`.** Ogni riga risolve il nome della misura; la cache di primo livello di JPA attenua il costo. Se la coda cresce, serve una query con join sul catalogo.

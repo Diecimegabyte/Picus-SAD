@@ -4,11 +4,13 @@ import static org.assertj.core.api.Assertions.*;
 import jakarta.persistence.EntityManager;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.domain.*;
@@ -36,13 +38,24 @@ class ProviderPersistenceTests {
     }
 
     @Test void normalStartupSeedsThreeKindsAndRepeatedInitializationDoesNotDuplicateThem() {
-        assertThat(api.findProvidersOffering(catalog.activeMeasures().get(0).id())).hasSize(3)
+        assertThat(api.findProvidersOffering(altro())).hasSize(3)
             .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.values());
         initializer.run(null); initializer.run(null);
         entityManager.flush(); entityManager.clear();
-        assertThat(api.findProvidersOffering(catalog.activeMeasures().get(0).id())).hasSize(3);
+        assertThat(api.findProvidersOffering(altro())).hasSize(3);
         assertThat(api.findById(DemoProvidersInitializer.CENTRO_ID).orElseThrow().displayName()).isEqualTo("Centro PICUS");
     }
+
+    @Test void seededOffersFollowTheDecidedGrid() {
+        var byName = catalog.activeMeasures().stream().collect(Collectors.toMap(MeasureView::name, MeasureView::id));
+        assertThat(api.findProvidersOffering(byName.get("Accoglienza e ascolto"))).extracting(p -> p.type())
+            .containsExactly(ProviderType.OPT_EROGATRICE);
+        assertThat(api.findProvidersOffering(byName.get("Sostegno psicologico"))).extracting(p -> p.type())
+            .containsExactlyInAnyOrder(ProviderType.CENTRO_PICUS, ProviderType.OPERATORE_PAGATO_DAL_BANCO);
+        assertThat(api.findProvidersOffering(byName.get("Tutela legale"))).isEmpty();
+    }
+
+    UUID altro() { return catalog.activeMeasures().stream().filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id(); }
 
     @Test void initializerDoesNotOverwriteAnExistingProvider() {
         providers.save(new Provider(DemoProvidersInitializer.CENTRO_ID, "Centro demo modificato", ProviderKind.CENTRO_PICUS,

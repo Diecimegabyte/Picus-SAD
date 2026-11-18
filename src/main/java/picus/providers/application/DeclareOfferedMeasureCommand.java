@@ -1,6 +1,6 @@
 package picus.providers.application;
 
-import java.util.Set;
+import java.util.List;
 import java.util.UUID;
 
 /**
@@ -10,7 +10,7 @@ import java.util.UUID;
  * l'organizzazione viene sempre ricavata dall'utente autenticato.
  *
  * @param measureId identificativo della misura di sostegno a catalogo
- * @param slots insieme degli slot settimanali di disponibilità
+ * @param slots slot settimanali di disponibilità (lista, così le duplicazioni arrivano alla validazione)
  */
-public record DeclareOfferedMeasureCommand(UUID measureId, Set<WeeklySlotDto> slots) {
+public record DeclareOfferedMeasureCommand(UUID measureId, List<WeeklySlotDto> slots) {
 }
