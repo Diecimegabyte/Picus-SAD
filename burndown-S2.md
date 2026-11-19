@@ -1,6 +1,6 @@
 # Burndown Sprint S2
 
-> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 18 novembre 2026 · unità: story point
+> Iteration 2 · dal 6 novembre 2026 al 19 novembre 2026 · generato il 19 novembre 2026 · unità: story point
 
 ![Burndown Sprint S2](burndown-S2.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **90 punti** su 28 issue.
 * Issue senza stima (contate 1 punto): 3.
-* Lavoro rimasto a oggi: **19 punti**.
+* Lavoro rimasto a oggi: **0 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -21,13 +21,13 @@
 | 10/11 | 90 | 62.31 |
 | 11/11 | 90 | 55.38 |
 | 12/11 | 90 | 48.46 |
-| 13/11 | 85 | 41.54 |
-| 14/11 | 82 | 34.62 |
-| 15/11 | 60 | 27.69 |
-| 16/11 | 56 | 20.77 |
-| 17/11 | 36 | 13.85 |
-| 18/11 | 19 | 6.92 |
-| 19/11 | - | 0 |
+| 13/11 | 87 | 41.54 |
+| 14/11 | 84 | 34.62 |
+| 15/11 | 62 | 27.69 |
+| 16/11 | 58 | 20.77 |
+| 17/11 | 38 | 13.85 |
+| 18/11 | 0 | 6.92 |
+| 19/11 | 0 | 0 |
 
 ## Issue dello Sprint
 
@@ -45,21 +45,21 @@
 | #14 | [USER STORY] US-11 Stato della Richiesta e Notifica dell'Esito | 3 | Done | 15/11 |
 | #30 | [TECHNICAL TASK] S2-01 Sprint Planning S2: Sprint Goal e Sprint Backlog | 1 | Done | 15/11 |
 | #31 | [TECHNICAL TASK] S2-02 Burndown, Story Points e cadenza dei Daily Scrum | 2 | Done | 15/11 |
-| #32 | [TECHNICAL TASK] S2-03 Retrospettiva di S1 e azioni di miglioramento | 1 | Todo (Ready) | - |
-| #33 | [TECHNICAL TASK] S2-04 Recepire i feedback della Sprint Review S1 nel backlog e nei documenti | 2 | In Progress | - |
-| #34 | [TECHNICAL TASK] S2-05 Backlog Refinement per S2: ristime e Definition of Ready | 2 | In Progress | - |
-| #35 | [TECHNICAL TASK] S2-06 Inviare al committente le Open Questions ad alto impatto | 1 | Todo (Ready) | - |
-| #36 | [QUALITY] S2-07 Selezionare i Quality Scenario architetturalmente significativi | 2 | In Progress | 13/11 |
+| #32 | [TECHNICAL TASK] S2-03 Retrospettiva di S1 e azioni di miglioramento | 1 | Done | 18/11 |
+| #33 | [TECHNICAL TASK] S2-04 Recepire i feedback della Sprint Review S1 nel backlog e nei documenti | 2 | Done | 18/11 |
+| #34 | [TECHNICAL TASK] S2-05 Backlog Refinement per S2: ristime e Definition of Ready | 2 | Done | 18/11 |
+| #35 | [TECHNICAL TASK] S2-06 Inviare al committente le Open Questions ad alto impatto | 1 | Done | 18/11 |
+| #36 | [QUALITY] S2-07 Selezionare i Quality Scenario architetturalmente significativi | 2 | Done | 18/11 |
 | #37 | [ARCHITECTURE] S2-08 Driver e vincoli architetturali | 3 | Done | 13/11 |
 | #38 | [ARCHITECTURE] S2-09 Stile architetturale e ADR-001 | 2 | Done | 15/11 |
 | #39 | [ARCHITECTURE] S2-10 Decomposizione in moduli, responsabilita' e dipendenze | 3 | Done | 17/11 |
 | #40 | [ARCHITECTURE] S2-11 Persistenza e comunicazione | 2 | Done | 15/11 |
 | #41 | [ARCHITECTURE] S2-12 Conferma dello stack e delle librerie di base | 1 | Done | 17/11 |
-| #42 | [ARCHITECTURE] S2-13 Viste architetturali essenziali (Lucid) | 3 | In Progress | - |
+| #42 | [ARCHITECTURE] S2-13 Viste architetturali essenziali (Lucid) | 3 | Done | 18/11 |
 | #43 | [SPIKE] S2-14 Persistenza: confronto delle opzioni con un prototipo minimo | 2 | Done | 15/11 |
 | #44 | [TECHNICAL TASK] S2-15 Base tecnica: struttura dei moduli, configurazione e CI | 5 | Done | 18/11 |
-| #45 | [TECHNICAL TASK] S2-16 Walking skeleton: primo flusso end-to-end | 8 | In Progress | - |
-| #46 | [TECHNICAL TASK] S2-17 Preparare la Sprint Review S2 | 2 | Todo (Ready) | - |
+| #45 | [TECHNICAL TASK] S2-16 Walking skeleton: primo flusso end-to-end | 8 | Done | 18/11 |
+| #46 | [TECHNICAL TASK] S2-17 Preparare la Sprint Review S2 | 2 | Done | 18/11 |
 | #80 | [TECHNICAL TASK] Validare OQ-07: formato della capacità di erogazione US-05 | 15 | Done | 17/11 |
 
 ## Note e limiti
