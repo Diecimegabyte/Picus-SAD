@@ -1,0 +1,14 @@
+{
+  "name": "picus-genera-mappa",
+  "private": true,
+  "type": "module",
+  "description": "Genera una tantum la mappa SVG e i CSV dei comuni della Campania dai confini ISTAT. Output committato; non fa parte del build Maven.",
+  "scripts": {
+    "genera": "node genera-mappa.mjs"
+  },
+  "dependencies": {
+    "d3-geo": "3.1.1",
+    "topojson-client": "3.1.0",
+    "topojson-simplify": "3.0.3"
+  }
+}

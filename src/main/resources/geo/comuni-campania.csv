@@ -1,0 +1,551 @@
+istat;nome;provincia_istat;sigla
+061001;Ailano;061;CE
+061002;Alife;061;CE
+061003;Alvignano;061;CE
+061004;Arienzo;061;CE
+061005;Aversa;061;CE
+061006;Baia e Latina;061;CE
+061007;Bellona;061;CE
+061008;Caianello;061;CE
+061009;Caiazzo;061;CE
+061010;Calvi Risorta;061;CE
+061011;Camigliano;061;CE
+061012;Cancello ed Arnone;061;CE
+061013;Capodrise;061;CE
+061014;Capriati a Volturno;061;CE
+061015;Capua;061;CE
+061016;Carinaro;061;CE
+061017;Carinola;061;CE
+061018;Casagiove;061;CE
+061019;Casal di Principe;061;CE
+061020;Casaluce;061;CE
+061021;Casapulla;061;CE
+061022;Caserta;061;CE
+061023;Castel Campagnano;061;CE
+061024;Castel di Sasso;061;CE
+061025;Castello del Matese;061;CE
+061026;Castel Morrone;061;CE
+061027;Castel Volturno;061;CE
+061028;Cervino;061;CE
+061029;Cesa;061;CE
+061030;Ciorlano;061;CE
+061031;Conca della Campania;061;CE
+061032;Curti;061;CE
+061033;Dragoni;061;CE
+061034;Fontegreca;061;CE
+061035;Formicola;061;CE
+061036;Francolise;061;CE
+061037;Frignano;061;CE
+061038;Gallo Matese;061;CE
+061039;Galluccio;061;CE
+061040;Giano Vetusto;061;CE
+061041;Gioia Sannitica;061;CE
+061042;Grazzanise;061;CE
+061043;Gricignano di Aversa;061;CE
+061044;Letino;061;CE
+061045;Liberi;061;CE
+061046;Lusciano;061;CE
+061047;Macerata Campania;061;CE
+061048;Maddaloni;061;CE
+061049;Marcianise;061;CE
+061050;Marzano Appio;061;CE
+061051;Mignano Monte Lungo;061;CE
+061052;Mondragone;061;CE
+061053;Orta di Atella;061;CE
+061054;Parete;061;CE
+061055;Pastorano;061;CE
+061056;Piana di Monte Verna;061;CE
+061057;Piedimonte Matese;061;CE
+061058;Pietramelara;061;CE
+061059;Pietravairano;061;CE
+061060;Pignataro Maggiore;061;CE
+061061;Pontelatone;061;CE
+061062;Portico di Caserta;061;CE
+061063;Prata Sannita;061;CE
+061064;Pratella;061;CE
+061065;Presenzano;061;CE
+061066;Raviscanina;061;CE
+061067;Recale;061;CE
+061068;Riardo;061;CE
+061069;Rocca d'Evandro;061;CE
+061070;Roccamonfina;061;CE
+061071;Roccaromana;061;CE
+061072;Rocchetta e Croce;061;CE
+061073;Ruviano;061;CE
+061074;San Cipriano d'Aversa;061;CE
+061075;San Felice a Cancello;061;CE
+061076;San Gregorio Matese;061;CE
+061077;San Marcellino;061;CE
+061078;San Nicola la Strada;061;CE
+061079;San Pietro Infine;061;CE
+061080;San Potito Sannitico;061;CE
+061081;San Prisco;061;CE
+061082;Santa Maria a Vico;061;CE
+061083;Santa Maria Capua Vetere;061;CE
+061084;Santa Maria la Fossa;061;CE
+061085;San Tammaro;061;CE
+061086;Sant'Angelo d'Alife;061;CE
+061087;Sant'Arpino;061;CE
+061088;Sessa Aurunca;061;CE
+061089;Sparanise;061;CE
+061090;Succivo;061;CE
+061091;Teano;061;CE
+061092;Teverola;061;CE
+061093;Tora e Piccilli;061;CE
+061094;Trentola Ducenta;061;CE
+061095;Vairano Patenora;061;CE
+061096;Valle Agricola;061;CE
+061097;Valle di Maddaloni;061;CE
+061098;Villa di Briano;061;CE
+061099;Villa Literno;061;CE
+061100;Vitulazio;061;CE
+061101;Falciano del Massico;061;CE
+061102;Cellole;061;CE
+061103;Casapesenna;061;CE
+061104;San Marco Evangelista;061;CE
+062001;Airola;062;BN
+062002;Amorosi;062;BN
+062003;Apice;062;BN
+062004;Apollosa;062;BN
+062005;Arpaia;062;BN
+062006;Arpaise;062;BN
+062007;Baselice;062;BN
+062008;Benevento;062;BN
+062009;Bonea;062;BN
+062010;Bucciano;062;BN
+062011;Buonalbergo;062;BN
+062012;Calvi;062;BN
+062013;Campolattaro;062;BN
+062014;Campoli del Monte Taburno;062;BN
+062015;Casalduni;062;BN
+062016;Castelfranco in Miscano;062;BN
+062017;Castelpagano;062;BN
+062018;Castelpoto;062;BN
+062019;Castelvenere;062;BN
+062020;Castelvetere in Val Fortore;062;BN
+062021;Cautano;062;BN
+062022;Ceppaloni;062;BN
+062023;Cerreto Sannita;062;BN
+062024;Circello;062;BN
+062025;Colle Sannita;062;BN
+062026;Cusano Mutri;062;BN
+062027;Dugenta;062;BN
+062028;Durazzano;062;BN
+062029;Faicchio;062;BN
+062030;Foglianise;062;BN
+062031;Foiano di Val Fortore;062;BN
+062032;Forchia;062;BN
+062033;Fragneto l'Abate;062;BN
+062034;Fragneto Monforte;062;BN
+062035;Frasso Telesino;062;BN
+062036;Ginestra degli Schiavoni;062;BN
+062037;Guardia Sanframondi;062;BN
+062038;Limatola;062;BN
+062039;Melizzano;062;BN
+062040;Moiano;062;BN
+062041;Molinara;062;BN
+062042;Montefalcone di Val Fortore;062;BN
+062043;Montesarchio;062;BN
+062044;Morcone;062;BN
+062045;Paduli;062;BN
+062046;Pago Veiano;062;BN
+062047;Pannarano;062;BN
+062048;Paolisi;062;BN
+062049;Paupisi;062;BN
+062050;Pesco Sannita;062;BN
+062051;Pietraroja;062;BN
+062052;Pietrelcina;062;BN
+062053;Ponte;062;BN
+062054;Pontelandolfo;062;BN
+062055;Puglianello;062;BN
+062056;Reino;062;BN
+062057;San Bartolomeo in Galdo;062;BN
+062058;San Giorgio del Sannio;062;BN
+062059;San Giorgio La Molara;062;BN
+062060;San Leucio del Sannio;062;BN
+062061;San Lorenzello;062;BN
+062062;San Lorenzo Maggiore;062;BN
+062063;San Lupo;062;BN
+062064;San Marco dei Cavoti;062;BN
+062065;San Martino Sannita;062;BN
+062066;San Nazzaro;062;BN
+062067;San Nicola Manfredi;062;BN
+062068;San Salvatore Telesino;062;BN
+062069;Santa Croce del Sannio;062;BN
+062070;Sant'Agata de' Goti;062;BN
+062071;Sant'Angelo a Cupolo;062;BN
+062072;Sassinoro;062;BN
+062073;Solopaca;062;BN
+062074;Telese Terme;062;BN
+062075;Tocco Caudio;062;BN
+062076;Torrecuso;062;BN
+062077;Vitulano;062;BN
+062078;Sant'Arcangelo Trimonte;062;BN
+063001;Acerra;063;NA
+063002;Afragola;063;NA
+063003;Agerola;063;NA
+063004;Anacapri;063;NA
+063005;Arzano;063;NA
+063006;Bacoli;063;NA
+063007;Barano d'Ischia;063;NA
+063008;Boscoreale;063;NA
+063009;Boscotrecase;063;NA
+063010;Brusciano;063;NA
+063011;Caivano;063;NA
+063012;Calvizzano;063;NA
+063013;Camposano;063;NA
+063014;Capri;063;NA
+063015;Carbonara di Nola;063;NA
+063016;Cardito;063;NA
+063017;Casalnuovo di Napoli;063;NA
+063018;Casamarciano;063;NA
+063019;Casamicciola Terme;063;NA
+063020;Casandrino;063;NA
+063021;Casavatore;063;NA
+063022;Casola di Napoli;063;NA
+063023;Casoria;063;NA
+063024;Castellammare di Stabia;063;NA
+063025;Castello di Cisterna;063;NA
+063026;Cercola;063;NA
+063027;Cicciano;063;NA
+063028;Cimitile;063;NA
+063029;Comiziano;063;NA
+063030;Crispano;063;NA
+063031;Forio;063;NA
+063032;Frattamaggiore;063;NA
+063033;Frattaminore;063;NA
+063034;Giugliano in Campania;063;NA
+063035;Gragnano;063;NA
+063036;Grumo Nevano;063;NA
+063037;Ischia;063;NA
+063038;Lacco Ameno;063;NA
+063039;Lettere;063;NA
+063040;Liveri;063;NA
+063041;Marano di Napoli;063;NA
+063042;Mariglianella;063;NA
+063043;Marigliano;063;NA
+063044;Massa Lubrense;063;NA
+063045;Melito di Napoli;063;NA
+063046;Meta;063;NA
+063047;Monte di Procida;063;NA
+063048;Mugnano di Napoli;063;NA
+063049;Napoli;063;NA
+063050;Nola;063;NA
+063051;Ottaviano;063;NA
+063052;Palma Campania;063;NA
+063053;Piano di Sorrento;063;NA
+063054;Pimonte;063;NA
+063055;Poggiomarino;063;NA
+063056;Pollena Trocchia;063;NA
+063057;Pomigliano d'Arco;063;NA
+063058;Pompei;063;NA
+063059;Portici;063;NA
+063060;Pozzuoli;063;NA
+063061;Procida;063;NA
+063062;Qualiano;063;NA
+063063;Quarto;063;NA
+063064;Ercolano;063;NA
+063065;Roccarainola;063;NA
+063066;San Gennaro Vesuviano;063;NA
+063067;San Giorgio a Cremano;063;NA
+063068;San Giuseppe Vesuviano;063;NA
+063069;San Paolo Bel Sito;063;NA
+063070;San Sebastiano al Vesuvio;063;NA
+063071;Sant'Agnello;063;NA
+063072;Sant'Anastasia;063;NA
+063073;Sant'Antimo;063;NA
+063074;Sant'Antonio Abate;063;NA
+063075;San Vitaliano;063;NA
+063076;Saviano;063;NA
+063077;Scisciano;063;NA
+063078;Serrara Fontana;063;NA
+063079;Somma Vesuviana;063;NA
+063080;Sorrento;063;NA
+063081;Striano;063;NA
+063082;Terzigno;063;NA
+063083;Torre Annunziata;063;NA
+063084;Torre del Greco;063;NA
+063085;Tufino;063;NA
+063086;Vico Equense;063;NA
+063087;Villaricca;063;NA
+063088;Visciano;063;NA
+063089;Volla;063;NA
+063090;Santa Maria la Carità;063;NA
+063091;Trecase;063;NA
+063092;Massa di Somma;063;NA
+064001;Aiello del Sabato;064;AV
+064002;Altavilla Irpina;064;AV
+064003;Andretta;064;AV
+064004;Aquilonia;064;AV
+064005;Ariano Irpino;064;AV
+064006;Atripalda;064;AV
+064007;Avella;064;AV
+064008;Avellino;064;AV
+064009;Bagnoli Irpino;064;AV
+064010;Baiano;064;AV
+064011;Bisaccia;064;AV
+064012;Bonito;064;AV
+064013;Cairano;064;AV
+064014;Calabritto;064;AV
+064015;Calitri;064;AV
+064016;Candida;064;AV
+064017;Caposele;064;AV
+064018;Capriglia Irpina;064;AV
+064019;Carife;064;AV
+064020;Casalbore;064;AV
+064021;Cassano Irpino;064;AV
+064022;Castel Baronia;064;AV
+064023;Castelfranci;064;AV
+064024;Castelvetere sul Calore;064;AV
+064025;Cervinara;064;AV
+064026;Cesinali;064;AV
+064027;Chianche;064;AV
+064028;Chiusano di San Domenico;064;AV
+064029;Contrada;064;AV
+064030;Conza della Campania;064;AV
+064031;Domicella;064;AV
+064032;Flumeri;064;AV
+064033;Fontanarosa;064;AV
+064034;Forino;064;AV
+064035;Frigento;064;AV
+064036;Gesualdo;064;AV
+064037;Greci;064;AV
+064038;Grottaminarda;064;AV
+064039;Grottolella;064;AV
+064040;Guardia Lombardi;064;AV
+064041;Lacedonia;064;AV
+064042;Lapio;064;AV
+064043;Lauro;064;AV
+064044;Lioni;064;AV
+064045;Luogosano;064;AV
+064046;Manocalzati;064;AV
+064047;Marzano di Nola;064;AV
+064048;Melito Irpino;064;AV
+064049;Mercogliano;064;AV
+064050;Mirabella Eclano;064;AV
+064051;Montaguto;064;AV
+064052;Montecalvo Irpino;064;AV
+064053;Montefalcione;064;AV
+064054;Monteforte Irpino;064;AV
+064055;Montefredane;064;AV
+064056;Montefusco;064;AV
+064057;Montella;064;AV
+064058;Montemarano;064;AV
+064059;Montemiletto;064;AV
+064060;Monteverde;064;AV
+064063;Morra De Sanctis;064;AV
+064064;Moschiano;064;AV
+064065;Mugnano del Cardinale;064;AV
+064066;Nusco;064;AV
+064067;Ospedaletto d'Alpinolo;064;AV
+064068;Pago del Vallo di Lauro;064;AV
+064069;Parolise;064;AV
+064070;Paternopoli;064;AV
+064071;Petruro Irpino;064;AV
+064072;Pietradefusi;064;AV
+064073;Pietrastornina;064;AV
+064074;Prata di Principato Ultra;064;AV
+064075;Pratola Serra;064;AV
+064076;Quadrelle;064;AV
+064077;Quindici;064;AV
+064078;Roccabascerana;064;AV
+064079;Rocca San Felice;064;AV
+064080;Rotondi;064;AV
+064081;Salza Irpina;064;AV
+064082;San Mango sul Calore;064;AV
+064083;San Martino Valle Caudina;064;AV
+064084;San Michele di Serino;064;AV
+064085;San Nicola Baronia;064;AV
+064086;San Potito Ultra;064;AV
+064087;San Sossio Baronia;064;AV
+064088;Santa Lucia di Serino;064;AV
+064089;Sant'Andrea di Conza;064;AV
+064090;Sant'Angelo all'Esca;064;AV
+064091;Sant'Angelo a Scala;064;AV
+064092;Sant'Angelo dei Lombardi;064;AV
+064093;Santa Paolina;064;AV
+064095;Santo Stefano del Sole;064;AV
+064096;Savignano Irpino;064;AV
+064097;Scampitella;064;AV
+064098;Senerchia;064;AV
+064099;Serino;064;AV
+064100;Sirignano;064;AV
+064101;Solofra;064;AV
+064102;Sorbo Serpico;064;AV
+064103;Sperone;064;AV
+064104;Sturno;064;AV
+064105;Summonte;064;AV
+064106;Taurano;064;AV
+064107;Taurasi;064;AV
+064108;Teora;064;AV
+064109;Torella dei Lombardi;064;AV
+064110;Torre Le Nocelle;064;AV
+064111;Torrioni;064;AV
+064112;Trevico;064;AV
+064113;Tufo;064;AV
+064114;Vallata;064;AV
+064115;Vallesaccarda;064;AV
+064116;Venticano;064;AV
+064117;Villamaina;064;AV
+064118;Villanova del Battista;064;AV
+064119;Volturara Irpina;064;AV
+064120;Zungoli;064;AV
+064121;Montoro;064;AV
+065001;Acerno;065;SA
+065002;Agropoli;065;SA
+065003;Albanella;065;SA
+065004;Alfano;065;SA
+065005;Altavilla Silentina;065;SA
+065006;Amalfi;065;SA
+065007;Angri;065;SA
+065008;Aquara;065;SA
+065009;Ascea;065;SA
+065010;Atena Lucana;065;SA
+065011;Atrani;065;SA
+065012;Auletta;065;SA
+065013;Baronissi;065;SA
+065014;Battipaglia;065;SA
+065015;Bellosguardo;065;SA
+065016;Bracigliano;065;SA
+065017;Buccino;065;SA
+065018;Buonabitacolo;065;SA
+065019;Caggiano;065;SA
+065020;Calvanico;065;SA
+065021;Camerota;065;SA
+065022;Campagna;065;SA
+065023;Campora;065;SA
+065024;Cannalonga;065;SA
+065025;Capaccio Paestum;065;SA
+065026;Casalbuono;065;SA
+065027;Casaletto Spartano;065;SA
+065028;Casal Velino;065;SA
+065029;Caselle in Pittari;065;SA
+065030;Castelcivita;065;SA
+065031;Castellabate;065;SA
+065032;Castelnuovo Cilento;065;SA
+065033;Castelnuovo di Conza;065;SA
+065034;Castel San Giorgio;065;SA
+065035;Castel San Lorenzo;065;SA
+065036;Castiglione del Genovesi;065;SA
+065037;Cava de' Tirreni;065;SA
+065038;Celle di Bulgheria;065;SA
+065039;Centola;065;SA
+065040;Ceraso;065;SA
+065041;Cetara;065;SA
+065042;Cicerale;065;SA
+065043;Colliano;065;SA
+065044;Conca dei Marini;065;SA
+065045;Controne;065;SA
+065046;Contursi Terme;065;SA
+065047;Corbara;065;SA
+065048;Corleto Monforte;065;SA
+065049;Cuccaro Vetere;065;SA
+065050;Eboli;065;SA
+065051;Felitto;065;SA
+065052;Fisciano;065;SA
+065053;Furore;065;SA
+065054;Futani;065;SA
+065055;Giffoni Sei Casali;065;SA
+065056;Giffoni Valle Piana;065;SA
+065057;Gioi;065;SA
+065058;Giungano;065;SA
+065059;Ispani;065;SA
+065060;Laureana Cilento;065;SA
+065061;Laurino;065;SA
+065062;Laurito;065;SA
+065063;Laviano;065;SA
+065064;Lustra;065;SA
+065065;Magliano Vetere;065;SA
+065066;Maiori;065;SA
+065067;Mercato San Severino;065;SA
+065068;Minori;065;SA
+065069;Moio della Civitella;065;SA
+065070;Montano Antilia;065;SA
+065071;Montecorice;065;SA
+065072;Montecorvino Pugliano;065;SA
+065073;Montecorvino Rovella;065;SA
+065074;Monteforte Cilento;065;SA
+065075;Monte San Giacomo;065;SA
+065076;Montesano sulla Marcellana;065;SA
+065077;Morigerati;065;SA
+065078;Nocera Inferiore;065;SA
+065079;Nocera Superiore;065;SA
+065080;Novi Velia;065;SA
+065081;Ogliastro Cilento;065;SA
+065082;Olevano sul Tusciano;065;SA
+065083;Oliveto Citra;065;SA
+065084;Omignano;065;SA
+065085;Orria;065;SA
+065086;Ottati;065;SA
+065087;Padula;065;SA
+065088;Pagani;065;SA
+065089;Palomonte;065;SA
+065090;Pellezzano;065;SA
+065091;Perdifumo;065;SA
+065092;Perito;065;SA
+065093;Pertosa;065;SA
+065094;Petina;065;SA
+065095;Piaggine;065;SA
+065096;Pisciotta;065;SA
+065097;Polla;065;SA
+065098;Pollica;065;SA
+065099;Pontecagnano Faiano;065;SA
+065100;Positano;065;SA
+065101;Postiglione;065;SA
+065102;Praiano;065;SA
+065103;Prignano Cilento;065;SA
+065104;Ravello;065;SA
+065105;Ricigliano;065;SA
+065106;Roccadaspide;065;SA
+065107;Roccagloriosa;065;SA
+065108;Roccapiemonte;065;SA
+065109;Rofrano;065;SA
+065110;Romagnano al Monte;065;SA
+065111;Roscigno;065;SA
+065112;Rutino;065;SA
+065113;Sacco;065;SA
+065114;Sala Consilina;065;SA
+065115;Salento;065;SA
+065116;Salerno;065;SA
+065117;Salvitelle;065;SA
+065118;San Cipriano Picentino;065;SA
+065119;San Giovanni a Piro;065;SA
+065120;San Gregorio Magno;065;SA
+065121;San Mango Piemonte;065;SA
+065122;San Marzano sul Sarno;065;SA
+065123;San Mauro Cilento;065;SA
+065124;San Mauro la Bruca;065;SA
+065125;San Pietro al Tanagro;065;SA
+065126;San Rufo;065;SA
+065127;Santa Marina;065;SA
+065128;Sant'Angelo a Fasanella;065;SA
+065129;Sant'Arsenio;065;SA
+065130;Sant'Egidio del Monte Albino;065;SA
+065131;Santomenna;065;SA
+065132;San Valentino Torio;065;SA
+065133;Sanza;065;SA
+065134;Sapri;065;SA
+065135;Sarno;065;SA
+065136;Sassano;065;SA
+065137;Scafati;065;SA
+065138;Scala;065;SA
+065139;Serramezzana;065;SA
+065140;Serre;065;SA
+065141;Sessa Cilento;065;SA
+065142;Siano;065;SA
+065143;Sicignano degli Alburni;065;SA
+065144;Stella Cilento;065;SA
+065145;Stio;065;SA
+065146;Teggiano;065;SA
+065147;Torchiara;065;SA
+065148;Torraca;065;SA
+065149;Torre Orsaia;065;SA
+065150;Tortorella;065;SA
+065151;Tramonti;065;SA
+065152;Trentinara;065;SA
+065153;Valle dell'Angelo;065;SA
+065154;Vallo della Lucania;065;SA
+065155;Valva;065;SA
+065156;Vibonati;065;SA
+065157;Vietri sul Mare;065;SA
+065158;Bellizzi;065;SA
