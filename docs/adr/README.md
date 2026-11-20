@@ -1,19 +1,19 @@
 # Architecture Decision Records
 
-> **Versione 0.2 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente, [documenti di architettura](../architecture/README.md).
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Fonti: slide ADD della docente, [documenti di architettura](../architecture/README.md).
 
-> **Revisione dell'11 novembre 2026 (v0.2):** collegamento di ADR-004 aggiornato con la voce AB-06 chiusa.
+> **Validazione collegiale Sprint Review S2 (20/11/2026):** Tutte le decisioni architetturali della baseline (ADR-001…008) sono state formalmente validate e accettate all'unanimità dal team.
 
-Ogni decisione architetturale importante è in un file `ADR-NNN-titolo.md` con contesto, decisione, alternative considerate e conseguenze. Stati possibili: Proposto, Accettato, Sostituito. Le cinque ADR iniziali sono le "Initial ADRs" delle slide e sono tutte **Proposte**: nessuna è ancora validata dal gruppo.
+Ogni decisione architetturale importante è in un file `ADR-NNN-titolo.md` con contesto, decisione, alternative considerate e conseguenze. Stati possibili: Proposto, Accettato, Sostituito. Le decisioni della baseline sono state convalidate durante la Sprint Review S2.
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
-| [ADR-001](ADR-001-monolite-modulare.md) | Monolite modulare | Proposto | [Module view](../architecture/03-module-view.md), [deployment view](../architecture/05-deployment-view.md) |
-| [ADR-002](ADR-002-spring-mvc-thymeleaf.md) | Spring MVC con Thymeleaf | Proposto | [C&C view](../architecture/04-component-connector-view.md), QS-05 |
-| [ADR-003](ADR-003-struttura-interna-dei-moduli.md) | Struttura interna dei moduli | Proposto | [Module view](../architecture/03-module-view.md) |
-| [ADR-004](ADR-004-strategia-di-persistenza.md) | Strategia di persistenza | Proposto | [Architecture backlog](../architecture/07-architecture-backlog.md) (AB-06, chiusa l'11/11) |
-| [ADR-005](ADR-005-approccio-di-autenticazione.md) | Approccio di autenticazione | Proposto | US-02, US-03, QS-01 |
-| [ADR-006](ADR-006-notifiche-esito-in-requests.md) | Notifiche dell’esito possedute da requests | Proposto | US-11, AB-03/AB-13, QS-01, QS-03, QS-05 |
+| [ADR-001](ADR-001-monolite-modulare.md) | Monolite modulare | Accettato | [Module view](../architecture/03-module-view.md), [deployment view](../architecture/05-deployment-view.md) |
+| [ADR-002](ADR-002-spring-mvc-thymeleaf.md) | Spring MVC con Thymeleaf | Accettato | [C&C view](../architecture/04-component-connector-view.md), QS-05 |
+| [ADR-003](ADR-003-struttura-interna-dei-moduli.md) | Struttura interna dei moduli | Accettato | [Module view](../architecture/03-module-view.md) |
+| [ADR-004](ADR-004-strategia-di-persistenza.md) | Strategia di persistenza | Accettato | [Architecture backlog](../architecture/07-architecture-backlog.md) (AB-06, chiusa l'11/11) |
+| [ADR-005](ADR-005-approccio-di-autenticazione.md) | Approccio di autenticazione | Accettato | US-02, US-03, QS-01 |
+| [ADR-006](ADR-006-notifiche-esito-in-requests.md) | Notifiche dell’esito possedute da requests | Accettato | US-11, AB-03/AB-13, QS-01, QS-03, QS-05 |
 
 Per una nuova decisione: copiare la struttura di una ADR esistente, usare il numero successivo e aggiungere la riga all'indice.
 
@@ -21,7 +21,7 @@ Per una nuova decisione: copiare la struttura di una ADR esistente, usare il num
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
-| [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md) | Comunicazione interna, canali esterni e prova di lettura | Proposto | S2-11/#40, US-12/US-14, QS-01/QS-03/QS-04/QS-09 |
+| [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md) | Comunicazione interna, canali esterni e prova di lettura | Accettato | S2-11/#40, US-12/US-14, QS-01/QS-03/QS-04/QS-09 |
 
 ADR-006 è proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71) per le sole notifiche di esito US-11, integrata in main il 15/11; il numero è riservato a quel lavoro. Il [completamento documentale S2-11](../architecture/10-persistenza-comunicazione-e-dati.md) collega ADR-004/ADR-007 ai quattro deliverable, alle OQ e alle verifiche ancora necessarie.
 
@@ -29,4 +29,4 @@ ADR-006 è proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Projects/p
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
-| [ADR-008](ADR-008-stack-tecnologico.md) | Stack tecnologico e librerie di base | Proposto | S2-12/#41, criteri e alternative, dipendenze del `pom.xml`, [strategia di test](../sviluppo/14-strategia-di-test.md) |
+| [ADR-008](ADR-008-stack-tecnologico.md) | Stack tecnologico e librerie di base | Accettato | S2-12/#41, criteri e alternative, dipendenze del `pom.xml`, [strategia di test](../sviluppo/14-strategia-di-test.md) |

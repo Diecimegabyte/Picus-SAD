@@ -1,6 +1,6 @@
 # ADR-002: Spring MVC con Thymeleaf
 
-> **Versione 0.4 del 13/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md).
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Fonti: slide ADD della docente (Initial technology baseline), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md). Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
 > **Revisione del 13 novembre 2026 (v0.4):** aggiunta alla base tecnica `lombok` (opzionale, solo a compilazione) e reso esplicito l'uso di Mockito per i test, già incluso in `spring-boot-starter-test`. Richiesta di uno sviluppatore, da validare con il gruppo.
 

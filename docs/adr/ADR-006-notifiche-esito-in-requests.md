@@ -1,6 +1,6 @@
 # ADR-006 — Notifiche dell'esito possedute da requests
 
-**Stato:** Proposto, da validare con il gruppo.
+**Stato:** Accettato (validata e approvata all'unanimità nella Sprint Review S2 del 20/11/2026).
 
 **Data:** 14/11/2026.
 

@@ -1,6 +1,6 @@
 # ADR-005: Approccio di autenticazione
 
-> **Versione 0.4 del 14/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Initial technology baseline, role-based access control), [US-02 e US-03](../requirements/04-product-backlog.md), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-02](../quality-scenarios/QS-02-gestione-account.md).
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Fonti: slide ADD della docente (Initial technology baseline, role-based access control), [US-02 e US-03](../requirements/04-product-backlog.md), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-02](../quality-scenarios/QS-02-gestione-account.md). Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
 > **Revisione del 14 novembre 2026 (v0.4):** con US-02 gli utenti di prova passano dalla memoria al database (entità `UserAccount`, password salvata come hash). Si accede con lo username o con l'email. `IdentityQueryService.currentUser()` senza utente autenticato lancia `AuthenticationCredentialsNotFoundException`. I nomi dei ruoli in codice sono quelli di `UserRole`. Aggiunte la regola della password, il cambio obbligatorio al primo accesso, il reset via email e una pagina di login nostra (decisioni del PO del 14/11). Proposta, da validare con il gruppo.
 

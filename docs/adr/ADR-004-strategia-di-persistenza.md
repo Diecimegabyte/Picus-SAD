@@ -1,6 +1,6 @@
 # ADR-004: Strategia di persistenza
 
-> **Versione 0.4 del 15/11/2026** · Stato: **Proposto**, da validare con il gruppo · Ambito: [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40). Fonti: slide ADD (persistenza relazionale), [driver architetturali](../architecture/01-driver-architetturali.md) §8, decisioni K5/K6/K7, ADR-001/ADR-003/ADR-005 e codice verificato.
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Ambito: [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40). Fonti: slide ADD (persistenza relazionale), [driver architetturali](../architecture/01-driver-architetturali.md) §8, decisioni K5/K6/K7, ADR-001/ADR-003/ADR-005. Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
 > **Revisione del 15/11:** esplicitati schema di proprietà dei moduli, transazioni, dati demo e passaggio alle migrazioni. La scelta JPA/H2/PostgreSQL dell'11/11 resta Proposta. È rimossa l'indicazione di introdurre un profilo Spring: la baseline usa proprietà esterne, senza profili aggiuntivi. Questa revisione documenta la strategia; non introduce Flyway o un database di produzione nel codice.
 
