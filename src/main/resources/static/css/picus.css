@@ -30,7 +30,12 @@
 
 html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--line-strong) var(--beige-soft); }
 
+/* Colonna alta quanto lo schermo: con poco contenuto il footer resta in fondo, senza fascia bianca sotto. */
 body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
     background: #fff;
     color: var(--ink);
@@ -91,7 +96,7 @@ body {
 
 /* ---- Contenuto ---- */
 
-main { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter) 4rem; }
+main { flex: 1 0 auto; width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter) 4rem; }
 
 /* Il titolo della pagina si allarga a tutta la finestra su beige.
    shortcut: ombra + clip-path per uscire dalla colonna senza toccare i template; passare a un contenitore a tutta larghezza se si rifà la testata. */
