@@ -2,11 +2,13 @@
 
 > **Versione 0.1 del 20/11/2026** · Stato: **proposte, da validare con il gruppo** · Fonti: [DESIGN.md](../../DESIGN.md), [ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md), [guida allo sviluppo](../sviluppo/02-dove-mettere-il-codice.md), fonti in fondo.
 
-Queste proposte nascono dalla revisione dell'interfaccia di novembre 2026: testata con il mantra «PICUS, una rete per chi ha bisogno.», menu dell'account, scrivania per ruolo, esiti e conferme. Si ispirano a come si comportano oggi gli strumenti di lavoro B2B, con dashboard più operative e meno decorative. Nessuna è implementata. Ogni voce dice il problema, la proposta, il perché, un costo stimato (basso, medio, alto) e le note su come si inserisce nell'architettura MVC a moduli di PICUS (vedi [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md)).
+Queste proposte nascono dalla revisione dell'interfaccia di novembre 2026: testata con il mantra «PICUS, una rete per chi ha bisogno.», menu dell'account, scrivania per ruolo, esiti e conferme. Si ispirano a come si comportano oggi gli strumenti di lavoro B2B, con dashboard più operative e meno decorative. Finora è implementata solo la prima, la mappa. Ogni voce dice il problema, la proposta, il perché, un costo stimato (basso, medio, alto) e le note su come si inserisce nell'architettura MVC a moduli di PICUS (vedi [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md)).
 
 Il costo è una stima di massima per un solo sviluppatore che conosce il codice, non una valutazione di sprint.
 
 ## 1. Mappa della Campania
+
+> **Implementata il 20/11/2026** per la pagina «Offerta delle OPT» del Banco (branch `feat/mappa-offerta-opt`), con scelte diverse da quelle ipotizzate sotto: SVG generato una volta e reso dal server invece di un endpoint JSON e di uno script, comune dell'OPT come codice ISTAT, vicinanza dei candidati calcolata dai confini. I dettagli visivi sono in [DESIGN.md](../../DESIGN.md) («Mappa dei comuni»). Resta da valutare la mappa per le OPT e per gli erogatori non OPT.
 
 **Problema.** OPT ed erogatori compaiono solo come elenchi. Per il Banco e per le OPT non è immediato capire dove sono le organizzazioni rispetto ai bisogni del territorio.
 
