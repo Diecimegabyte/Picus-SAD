@@ -38,6 +38,10 @@ Non è stata verificata storia per storia durante la sessione. La verifica dei c
 - Daily Scrum e gestione degli impedimenti: vedi [README delle review](README.md#daily-scrum-e-impedimenti).
 - La retrospettiva di S1 ([S2-03 #32](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/32)) non è stata svolta prima del planning e resta aperta.
 
+## Aggiornamento del 20/11/2026: scope finale
+
+Il [burndown finale](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S2.md) (19/11) conta **28 issue e 90 punti**, contro le 24 issue e 72 punti del planning. Le issue aggiunte a Sprint iniziato sono #3 (US-01), #10 (US-23) e #11 (US-08a), senza stima e contate 1 punto ciascuna, e #80 (validazione OQ-07, 15 punti, oltre la scala 1–13). Il verbale sopra resta lo stato del 13/11.
+
 ## Aggiornamento del 18/11/2026
 
 La retrospettiva S1 è ancora da svolgere, come confermato da Suman. È disponibile la [traccia con evidenze, agenda e azioni da concordare](S1-retrospettiva.md). Questa nota successiva non attesta una sessione o decisioni già avvenute.

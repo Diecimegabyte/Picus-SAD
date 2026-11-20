@@ -81,8 +81,8 @@ Controlli della #75 su `bda1890`: [verify riuscito](https://github.com/SAD-2026-
 
 ## Riesecuzione della verifica end-to-end su `main` integrato (18/11/2026)
 
-- **Commit verificato:** `<HASH_COMMIT>` (branch `main` dopo l'integrazione di catalogo `US-04`, offerta OPT `US-05` e redirect diretto post-login per tutti i ruoli).
-- **Build e suite automatica:** `mvn clean verify` completato con successo (**437 test eseguiti**, 0 fallimenti, 0 errori, 0 saltati; regole ArchUnit e soglie di copertura JaCoCo rispettate).
+- **Commit verificato:** da registrare (branch `main` dopo l'integrazione di catalogo `US-04`, offerta OPT `US-05` e redirect diretto post-login per tutti i ruoli). Questa riesecuzione è anteriore alla correzione dei candidati OPT (PR #120, `14c1ac8`): va ripetuta su `main` aggiornato.
+- **Build e suite automatica:** `mvn clean verify` completato con successo (**437 test eseguiti** in quella prova; 462 su `main` dopo la PR #120, 0 fallimenti, 0 errori, 0 saltati; regole ArchUnit e soglie di copertura JaCoCo rispettate).
 - **Avvio pulito:** `java -jar target/picus-0.0.1-SNAPSHOT.jar` su database H2 in memoria ricreato all'avvio (`ddl-auto: create-drop`), con soli account e dati fittizi precaricati.
 - **Flusso verificato nel browser (e registrato nel video dimostrativo condiviso con il team):**
     1. **Redirect diretto post-login (`RoleHomeAuthenticationSuccessHandler`):** accesso verificato per tutti i ruoli (`operatore-opt` → `/opt`, `operatore-banco` → `/banco`, `operatore-pagato-dal-banco` → `/operatore`, `amministratore-account` → `/admin`) senza pagine intermedie; superato il limite di navigazione rilevato nella prova del 15/11.

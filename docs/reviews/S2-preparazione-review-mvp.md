@@ -17,14 +17,15 @@ Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo ma
 | #45, prova end-to-end | Due percorsi automatici con login reale e controlli di isolamento | Prova browser completata il 15/11; integrate il 15/11 con #75; restano presentazione al gruppo e review delle prove FIFO |
 
 Le PR #66 → #67 → #68 → #69 → #71 → #74 → #75 sono integrate in main il 15/11, con la #76 (evidenze #45) tramite #75; #65 (issue #38) è una PR architetturale distinta, integrata lo stesso giorno. La demo va ripetuta sulla versione integrata prima della presentazione al gruppo.
-Il flusso end-to-end è stato eseguito su ambiente pulito e riproducibile comportandosi senza riportare bug.
+Il flusso end-to-end è stato eseguito il 15/11 su ambiente pulito e riproducibile, senza bug osservati in quella sessione. Il 18/11 è emerso un bug sull'instradamento delle proposte tra OPT (i candidati non derivavano dalle dichiarazioni US-05), corretto con la PR #120: la demo va quindi ripetuta su `main` aggiornato.
+
 ## Demo e verifiche
 
 Il [copione riproducibile](../sviluppo/10-verifica-end-to-end-mvp.md) descrive avvio, sessioni Alpha/Beta/Banco, accettazione, rifiuto definitivo e tentativo di accesso estraneo. La [prova tecnica del 15/11](S2-evidenze-demo-2026-11-15.md) registra ambiente pulito, versione, azioni, esiti, immagini e limiti. Ripeterla sul ramo integrato prima della presentazione al gruppo.
 
 I test automatici verificano il flusso attraverso MockMvc/database, inclusi rollback e concorrenza. Numeri della verifica, comando e limiti sono nella stessa guida. Non sono prove di carico o di usabilità in browser.
 
-La suite automatica ha riscontrato 437 test verdi inclusi WalkingMvpFlowTests, RequestFlowTests, OutcomeNotificationFlowTests.
+La suite automatica ha riscontrato 437 test verdi al 15/11 (462 su `main` dopo la PR #120), inclusi WalkingMvpFlowTests, RequestFlowTests, OutcomeNotificationFlowTests.
 Sono rispettate le dependency rules ArchUnit.
 
 ## Decisioni e feedback da raccogliere
