@@ -41,3 +41,4 @@ Il [flusso operativo S2](reviews/S2-ordine-di-lavoro.md), proposta del 14/11/202
 * [architecture/](architecture/README.md): baseline di architettura del primo round ADD (driver, iterazione ADD, module view, C&C view, deployment view, walkthrough e specifica del walking skeleton, architecture backlog), v0.1, bozza da validare con il gruppo
 * [adr/](adr/README.md): cinque ADR iniziali, tutte nello stato Proposto (v0.1)
 * [sviluppo/](sviluppo/README.md): guide per gli sviluppatori (ambiente e comandi, dove mettere il codice, walking skeleton; v0.1, bozza da validare con il gruppo)
+* [ux/](ux/proposte-ux.md): proposte UX non ancora implementate (v0.1), da validare con il gruppo

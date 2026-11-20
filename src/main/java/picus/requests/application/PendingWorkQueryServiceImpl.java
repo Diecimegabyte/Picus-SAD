@@ -18,6 +18,7 @@ class PendingWorkQueryServiceImpl implements PendingWorkQueryService {
     private final OutcomeNotificationService notifications;
 
     @Override
+    // shortcut: il Banco legge tutta la coda a ogni pagina per contare le Inviate; passare a una query di conteggio se la coda cresce.
     public PendingWork forCurrentUser() {
         CurrentUser user = identity.currentUser();
         return switch (user.role()) {
