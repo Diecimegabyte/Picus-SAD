@@ -1,10 +1,43 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Area Banco — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('La mia area — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Panoramica')}"></header>
+<header th:replace="~{fragments/layout :: header('La mia area')}"></header>
 <main id="contenuto">
-<h1>Area Banco</h1><p>Gestione delle richieste ricevute dalle OPT.</p><a th:href="@{/banco/requests}">Richieste</a> <a th:href="@{/banco/offered-measures}">Offerta delle OPT</a> <a th:href="@{/banco/catalog}">Catalogo misure</a>
+<h1>La mia area</h1>
+<p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>
+
+<section class="desk-todo" aria-labelledby="todo-title">
+<h2 id="todo-title">Da fare</h2>
+<ul class="todo" th:unless="${next == null and #lists.isEmpty(inProgress)}">
+    <li th:if="${next != null}">
+        <span class="todo-text"><strong th:text="${next.reference}">Richiesta 00001</strong> · <span th:text="${next.measureName}">Misura</span> è la prima in coda</span>
+        <form th:action="@{/banco/requests/{id}/take-charge(id=${next.id})}" method="post"><button type="submit">Prendi in carico</button></form>
+    </li>
+    <li th:unless="${#lists.isEmpty(inProgress)}">
+        <span class="todo-text"><strong th:text="${#lists.size(inProgress)}">1</strong> <span th:text="${#lists.size(inProgress) == 1 ? 'richiesta in lavorazione' : 'richieste in lavorazione'}">richieste in lavorazione</span></span>
+        <a class="todo-action" th:href="@{/banco/requests#sez-lavorazione}">Apri</a>
+    </li>
+</ul>
+<p class="empty" th:if="${next == null and #lists.isEmpty(inProgress)}">Nessuna richiesta in coda. Le nuove richieste delle OPT compaiono qui appena arrivano.</p>
+</section>
+
+<section aria-labelledby="requests-title">
+<h2 id="requests-title">Le richieste</h2>
+<ul class="tally">
+    <li><a th:href="@{/banco/requests#sez-inviate}"><strong th:text="${queueSize}">0</strong><span>In coda</span></a></li>
+    <li><a th:href="@{/banco/requests#sez-lavorazione}"><strong th:text="${#lists.size(inProgress)}">0</strong><span>In lavorazione</span></a></li>
+    <li><a th:href="@{/banco/requests#sez-accettate}"><strong th:text="${acceptedCount}">0</strong><span>Accettate</span></a></li>
+    <li><a th:href="@{/banco/requests#sez-rifiutate}"><strong th:text="${rejectedCount}">0</strong><span>Rifiutate</span></a></li>
+</ul>
+</section>
+
+<section aria-labelledby="shortcuts-title">
+<h2 id="shortcuts-title">Scorciatoie</h2>
+<nav aria-labelledby="shortcuts-title">
+    <p><a th:href="@{/banco/offered-measures}">Offerta delle OPT</a> <a th:href="@{/banco/catalog}">Catalogo misure</a></p>
+</nav>
+</section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

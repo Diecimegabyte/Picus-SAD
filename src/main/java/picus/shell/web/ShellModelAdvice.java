@@ -2,6 +2,8 @@ package picus.shell.web;
 
 import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
+import java.time.LocalTime;
+import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.Comparator;
 import java.util.List;
@@ -55,8 +57,21 @@ public class ShellModelAdvice {
         }
     }
 
-    /** L'utente autenticato come lo mostra la testata: nome, iniziali dell'avatar ed etichetta del ruolo. */
-    public record User(String name, String initials, String roleLabel) { }
+    /** L'utente autenticato come lo mostra la testata: nome, iniziali dell'avatar, etichetta del ruolo e saluto. */
+    public record User(String name, String initials, String roleLabel, String greeting) { }
+
+    /**
+     * Saluto per l'ora del giorno: mattina dalle 5 alle 13:59, pomeriggio dalle 14 alle 17:59, sera nel resto.
+     *
+     * @param hour ora del giorno, da 0 a 23
+     * @return saluto in italiano
+     */
+    static String greetingFor(int hour) {
+        if (hour >= 5 && hour < 14) {
+            return "Buongiorno";
+        }
+        return hour >= 14 && hour < 18 ? "Buon pomeriggio" : "Buonasera";
+    }
 
     private static final Map<String, Area> AREAS = Map.of(
         "ROLE_OPERATORE_OPT", new Area("/opt", "La mia area", List.of(
@@ -182,6 +197,7 @@ public class ShellModelAdvice {
             return null;
         }
         String name = authentication.getName();
-        return new User(name, initialsOf(name), ROLE_LABELS.get(role));
+        String greeting = greetingFor(LocalTime.now(ZoneId.of("Europe/Rome")).getHour());
+        return new User(name, initialsOf(name), ROLE_LABELS.get(role), greeting);
     }
 }

@@ -1,10 +1,43 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Area operatore pagato dal Banco — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('La mia area — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Panoramica')}"></header>
+<header th:replace="~{fragments/layout :: header('La mia area')}"></header>
 <main id="contenuto">
-<h1>Area operatore pagato dal Banco</h1><p>Rispondi alle proposte che il Banco ti indirizza.</p><a th:href="@{/operatore/proposals}">Proposte ricevute</a>
+<h1>La mia area</h1>
+<p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>
+
+<section class="desk-todo" aria-labelledby="todo-title">
+<h2 id="todo-title">Da fare</h2>
+<ul class="todo" th:unless="${#lists.isEmpty(pendingProposals)}">
+    <li th:each="p, iter : ${pendingProposals}" th:if="${iter.index < 3}">
+        <span class="todo-text"><span th:text="${p.measureName}">Misura</span> · <span th:text="${p.recipientLabel}">Destinatario</span> · proposta il <time th:text="${@dates.format(p.proposedAt)}">01/01/2026 10:00</time></span>
+        <a class="todo-action" th:href="@{/operatore/proposals}">Rispondi</a>
+    </li>
+    <li th:if="${#lists.size(pendingProposals) > 3}">
+        <a class="todo-action" th:href="@{/operatore/proposals}" th:text="${'e altre ' + (#lists.size(pendingProposals) - 3)}">e altre 1</a>
+    </li>
+</ul>
+<p class="empty" th:if="${#lists.isEmpty(pendingProposals)}">Nessuna proposta in attesa. Quando il Banco ti indirizza una richiesta, la trovi qui.</p>
+</section>
+
+<section aria-labelledby="assigned-title">
+<h2 id="assigned-title">Richieste assegnate a te</h2>
+<p th:if="${#lists.isEmpty(assigned)}">Non hai ancora richieste assegnate.</p>
+<p th:unless="${#lists.isEmpty(assigned)}" th:text="${#lists.size(assigned) == 1 ? 'Hai una richiesta assegnata.' : 'Hai ' + #lists.size(assigned) + ' richieste assegnate.'}">Hai richieste assegnate.</p>
+<ul class="todo" th:unless="${#lists.isEmpty(assigned)}">
+    <li th:each="a : ${assigned}">
+        <span class="todo-text"><span th:text="${a.measureName}">Misura</span> · <span th:text="${a.recipientLabel}">Destinatario</span> · accettata il <time th:text="${@dates.format(a.acceptedAt)}">01/01/2026 10:00</time></span>
+    </li>
+</ul>
+</section>
+
+<section aria-labelledby="shortcuts-title">
+<h2 id="shortcuts-title">Scorciatoie</h2>
+<nav aria-labelledby="shortcuts-title">
+    <p><a th:href="@{/operatore/proposals}">Proposte ricevute</a></p>
+</nav>
+</section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

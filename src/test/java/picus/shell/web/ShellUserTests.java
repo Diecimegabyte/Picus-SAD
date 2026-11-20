@@ -24,13 +24,27 @@ class ShellUserTests {
     }
 
     @Test
-    void shellUserCarriesTheRoleLabel() {
+    void shellUserCarriesTheRoleLabelAndAGreeting() {
         var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
             List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
 
         ShellModelAdvice.User user = advice().shellUser(principal);
 
-        assertThat(user).isEqualTo(new ShellModelAdvice.User("mrossi", "MR", "Banco"));
+        assertThat(user.name()).isEqualTo("mrossi");
+        assertThat(user.initials()).isEqualTo("MR");
+        assertThat(user.roleLabel()).isEqualTo("Banco");
+        assertThat(user.greeting()).isIn("Buongiorno", "Buon pomeriggio", "Buonasera");
+    }
+
+    @Test
+    void greetingFollowsTheHourOfTheDay() {
+        assertThat(ShellModelAdvice.greetingFor(4)).isEqualTo("Buonasera");
+        assertThat(ShellModelAdvice.greetingFor(5)).isEqualTo("Buongiorno");
+        assertThat(ShellModelAdvice.greetingFor(13)).isEqualTo("Buongiorno");
+        assertThat(ShellModelAdvice.greetingFor(14)).isEqualTo("Buon pomeriggio");
+        assertThat(ShellModelAdvice.greetingFor(17)).isEqualTo("Buon pomeriggio");
+        assertThat(ShellModelAdvice.greetingFor(18)).isEqualTo("Buonasera");
+        assertThat(ShellModelAdvice.greetingFor(0)).isEqualTo("Buonasera");
     }
 
     @Test

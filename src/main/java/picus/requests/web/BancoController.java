@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.providers.api.ProviderView;
+import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 
@@ -20,7 +21,16 @@ public class BancoController {
     private final RequestService requests;
 
     @GetMapping
-    String dashboard() { return "requests/banco"; }
+    String dashboard(Model model) {
+        var list = requests.listGroupedForBanco();
+        model.addAttribute("list", list);
+        model.addAttribute("next", list.submitted().stream().filter(BancoRequestRow::canOpen).findFirst().orElse(null));
+        model.addAttribute("queueSize", list.submitted().size());
+        model.addAttribute("inProgress", list.inProgress());
+        model.addAttribute("acceptedCount", list.accepted().size());
+        model.addAttribute("rejectedCount", list.rejected().size());
+        return "requests/banco";
+    }
 
     @GetMapping("/requests")
     String list(Model model) {

@@ -286,3 +286,30 @@ section[aria-labelledby^="sez-"] { scroll-margin-top: 1rem; }
 .site-footer { margin-top: 4rem; padding: 2rem 0; background: var(--beige-soft); border-top: 4px solid var(--orange); color: var(--muted); }
 .site-footer p { margin: 0 0 .5rem; }
 .site-footer .mantra { font: 800 1.25rem var(--display); color: var(--olive); }
+
+/* ---- Scrivania: cosa attende l'utente in ogni area ---- */
+
+.desk-greeting { font: 700 1.375rem var(--display); color: var(--ink); margin: -.75rem 0 2rem; }
+
+.todo { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.todo li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.todo strong { font: 800 1.5rem var(--display); color: var(--olive); margin-right: .25rem; }
+.todo form { margin: 0; }
+.todo form > button { margin-top: 0; }
+.todo-action { font-weight: 600; }
+
+.empty { color: var(--muted); padding: 1rem 0; max-width: 60ch; }
+
+.tally { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+.tally a { display: grid; text-decoration: none; color: var(--ink); }
+.tally a strong { font: 800 2rem/1 var(--display); color: var(--olive); }
+.tally a span { color: var(--muted); }
+.tally a:hover span { text-decoration: underline; }
+
+a.button {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; margin-top: 1rem;
+    padding: .5rem 1.25rem; font: 700 1rem var(--display); color: #fff; text-decoration: none;
+    background: var(--olive); border: 2px solid var(--olive); border-radius: var(--radius);
+}
+a.button:hover { color: #fff; background: var(--olive-deep); border-color: var(--olive-deep); }
+
