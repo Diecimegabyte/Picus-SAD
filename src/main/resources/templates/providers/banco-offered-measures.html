@@ -30,6 +30,7 @@
             <option value="">Tutti i comuni</option>
             <optgroup th:each="entry : ${comuniPerProvincia}" th:label="${'Provincia di ' + entry.key.name}">
                 <option th:each="c : ${entry.value}" th:value="${c.code}" th:text="${c.name}"
+                        th:attr="data-provincia=${c.provinceCode}"
                         th:selected="${comuneScelto != null and comuneScelto.code == c.code}">Comune</option>
             </optgroup>
         </select>
@@ -114,5 +115,6 @@
 <p><a th:href="@{/banco}">Torna alla mia area</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script defer th:src="@{/js/filtro-mappa.js}"></script>
 </body>
 </html>
