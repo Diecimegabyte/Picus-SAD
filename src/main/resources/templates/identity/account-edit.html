@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Modifica account')}"></header>
 <main id="contenuto">
 <h1>Modifica account <span th:text="${account.username}"></span></h1>
-<p th:text="${account.opt} ? 'Account OPT' : 'Account di Operatore pagato dal Banco'"></p>
+<p th:text="${account.opt} ? 'Account OPT' : 'Account operatore'"></p>
 <p th:if="${account.opt and account.organizationName != null}">
     <a th:href="@{/admin/organizations/{id}/edit(id=${account.organizationId})}">Modifica l'anagrafica dell'OPT</a>
     (<span th:text="${account.organizationName}"></span>)

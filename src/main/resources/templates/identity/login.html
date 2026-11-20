@@ -3,14 +3,21 @@
 <head th:replace="~{fragments/layout :: head('Accesso a PICUS')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('Accesso')}"></header>
-<main id="contenuto">
-<h1>Accesso a PICUS</h1>
+<main id="contenuto" class="login">
+<section class="login-intro" aria-labelledby="login-mantra">
+    <h1 id="login-mantra">Da Napoli, una rete per chi ha bisogno.</h1>
+    <p>PICUS collega il Banco, le organizzazioni del territorio e gli operatori: ogni richiesta di aiuto arriva a chi può darlo.</p>
+    <div class="login-art" th:replace="~{fragments/golfo :: golfo}"></div>
+</section>
+
+<section class="login-form" aria-labelledby="login-title">
+<h2 id="login-title">Accedi alla tua area</h2>
 
 <p class="error" role="alert" th:if="${param.error}">Username, email o password non validi.</p>
 <p role="status" th:if="${param.logout}">Sei uscito da PICUS.</p>
 <p role="status" th:if="${param.passwordChanged}">Password cambiata: accedi con la nuova password.</p>
 <p role="status" th:if="${param.reset}">Password reimpostata: accedi con la nuova password.</p>
-<p class="error" role="alert" th:if="${param.revoked}">Il tuo account non è più attivo. Per informazioni rivolgiti all'Amministratore Account.</p>
+<p class="error" role="alert" th:if="${param.revoked}">Il tuo account non è più attivo. Per informazioni rivolgiti all'amministrazione account del Banco.</p>
 
 <form th:action="@{/login}" method="post">
     <p>
@@ -27,6 +34,7 @@
 </form>
 
 <p><a th:href="@{/password-reset/request}">Password dimenticata?</a></p>
+</section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

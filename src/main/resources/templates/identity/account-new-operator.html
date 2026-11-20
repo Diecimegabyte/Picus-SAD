@@ -4,7 +4,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Nuovo account operatore')}"></header>
 <main id="contenuto">
-<h1>Nuovo account di Operatore pagato dal Banco</h1>
+<h1>Nuovo account operatore</h1>
 <p>Il sistema non invia le credenziali: comunica username e password iniziale all'operatore fuori dall'applicazione. Al primo accesso dovrà cambiare la password.</p>
 <form th:action="@{/admin/accounts/operator}" method="post" th:object="${form}">
     <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>

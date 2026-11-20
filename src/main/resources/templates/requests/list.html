@@ -8,6 +8,7 @@
 
 <a th:href="@{/opt/requests/new}">Nuova richiesta</a>
 <h2>Richieste inviate al Banco</h2>
+<p class="empty" th:if="${groups.values().?[!#this.isEmpty()].isEmpty()}">Non hai ancora inviato richieste. <a th:href="@{/opt/requests/new}">Crea la prima richiesta</a> per segnalare un bisogno al Banco.</p>
 <nav class="request-status-nav" aria-label="Richieste per stato">
     <a th:each="state : ${states}" th:href="${'#sez-' + state.name()}"
        th:text="${state.label + ' (' + #lists.size(groups.get(state)) + ')'}"></a>
@@ -29,7 +30,7 @@
     </div>
 </section>
 <th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
-<a th:href="@{/opt}">Torna all'area</a>
+<a th:href="@{/opt}">Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body></html>

@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Storico')}"></header>
 <main id="contenuto">
 <h1>Storico</h1>
-<p>Le proposte già accettate o rifiutate, con la data dell'esito. Il filtro vale per tutte le tabelle della pagina.</p>
+<p>Le proposte già accettate o rifiutate, con la data dell'esito.<th:block th:if="${view == 'opt'}"> Il filtro vale per entrambe le tabelle.</th:block></p>
 
 <form method="get" class="filter" th:action="@{/{area}/history(area=${view})}">
     <label for="esito">Esito</label>
@@ -77,7 +77,7 @@
 </div>
 </section>
 
-<a th:href="@{/{area}(area=${view})}">Torna all'area</a>
+<a th:href="@{/{area}(area=${view})}">Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

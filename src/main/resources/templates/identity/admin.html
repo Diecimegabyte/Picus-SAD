@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Area Amministratore Account — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Account e accessi — PICUS')}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('Account')}"></header>
 <main id="contenuto">
-<h1>Area Amministratore Account</h1>
+<h1>Account e accessi</h1>
 <p>Le credenziali non vengono inviate dal sistema: comunica username e password iniziale all'utente fuori dall'applicazione. Al primo accesso l'utente deve cambiare la password.</p>
 
 <div th:replace="~{fragments/layout :: flash}"></div>
@@ -48,7 +48,7 @@
             </th:block>
         </td>
     </tr>
-    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="7">Nessun account.</td></tr>
+    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="7">Nessun account. Crea il primo account OPT o operatore con i link sopra.</td></tr>
     </tbody>
 </table>
 </div>

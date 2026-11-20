@@ -15,7 +15,7 @@
     <a class="skip" href="#contenuto">Vai al contenuto</a>
     <div class="ente">
         <div class="wrap">
-            <p class="mantra">Da Napoli, una rete per chi ha bisogno.</p>
+            <p class="mantra" th:if="${shellUser != null}">Da Napoli, una rete per chi ha bisogno.</p>
             <div class="ente-actions" th:if="${shellUser != null}">
                 <details class="account">
                     <summary><span class="avatar" aria-hidden="true" th:text="${shellUser.initials}">MR</span><span class="account-name" th:text="${shellUser.name}">mrossi</span><span class="account-role" th:text="${shellUser.roleLabel}">Banco</span></summary>
@@ -43,9 +43,9 @@
     </nav>
     <nav class="band" aria-label="Percorso">
         <ol class="wrap">
-            <li th:if="${shellArea != null}"><a th:href="@{${shellArea.path}}" th:text="${shellArea.label}">Area</a></li>
+            <li th:if="${shellArea != null}" th:attr="aria-current=${trail == shellArea.label ? 'page' : null}"><a th:href="@{${shellArea.path}}" th:text="${shellArea.label}">Area</a></li>
             <li th:unless="${shellArea != null}">PICUS</li>
-            <li aria-current="page" th:text="${trail}">Pagina</li>
+            <li aria-current="page" th:unless="${shellArea != null and trail == shellArea.label}" th:text="${trail}">Pagina</li>
         </ol>
     </nav>
 </header>
@@ -57,7 +57,6 @@
 <svg th:fragment="icona-ok" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <footer th:fragment="footer" class="site-footer">
     <div class="wrap">
-        <p class="mantra">Da Napoli, una rete per chi ha bisogno.</p>
         <p>Per assistenza sull'account rivolgiti all'amministrazione account del Banco.</p>
     </div>
 </footer>
