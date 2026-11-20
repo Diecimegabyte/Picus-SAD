@@ -313,3 +313,7 @@ a.button {
 }
 a.button:hover { color: #fff; background: var(--olive-deep); border-color: var(--olive-deep); }
 
+/* ---- Nuova richiesta: avviso privacy e suggerimenti dei campi ---- */
+
+.privacy-alert { padding: .875rem 1.25rem; background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--radius); max-width: 70ch; }
+.field-hint { color: var(--muted); font-size: .875rem; margin: .25rem 0 0; }
