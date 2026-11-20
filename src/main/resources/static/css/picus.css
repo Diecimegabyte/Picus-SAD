@@ -208,6 +208,20 @@ p.error { padding-left: 1.25rem; }
 [role="status"], [role="alert"] { padding: .875rem 1.25rem; border-radius: var(--radius); }
 [role="status"] { background: var(--ok-soft); border: 1px solid var(--olive); }
 [role="alert"] { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
+/* Esiti di pagina (fragments/layout :: flash): dopo il titolo, con icona. */
+.flash { display: flex; align-items: flex-start; gap: .625rem; max-width: 70ch; padding: .875rem 1.125rem; border: 1px solid; border-radius: var(--radius); margin: 0 0 1.5rem; }
+.flash svg { flex: none; margin-top: .125rem; }
+.flash-ok { background: var(--ok-soft); border-color: var(--olive); color: var(--ink); }
+.flash-ok svg { color: var(--olive); }
+.flash-error { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+/* Conferma prima di un'azione sensibile (static/js/confirm.js). */
+.confirm-dialog { max-width: 28rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink); }
+.confirm-dialog::backdrop { background: rgba(31, 31, 31, .45); }
+.confirm-dialog h2 { margin-top: 0; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
+.confirm-actions button { margin-top: 0; }
+.confirm-cancel { color: var(--olive); background: #fff; border-color: var(--olive); }
+.confirm-cancel:hover { color: #fff; background: var(--olive); }
 .new { display: inline-block; margin-bottom: .5rem; padding: .125rem .625rem; font: 700 .8125rem var(--display); text-transform: uppercase; letter-spacing: .06em; background: var(--orange); color: var(--ink); border-radius: var(--radius); }
 
 /* Tabelle larghe: scorrono nel loro riquadro, con un'ombra sul lato dove c'è altro da vedere. */

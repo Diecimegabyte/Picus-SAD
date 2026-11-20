@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Dettaglio richiesta')}"></header>
 <main id="contenuto">
 <h1><span th:text="${request.reference + ' · ' + request.measureName}">R-00001 · Misura</span> <span class="state" th:classappend="${'state-' + #strings.toLowerCase(request.status.name())}" th:text="${request.status.label}">Stato</span></h1>
-<p class="error" th:if="${error}" th:text="${error}">Errore</p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 <p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
 
@@ -29,7 +29,7 @@
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
-    <form th:if="${actions.canTakeCharge}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post">
+    <form th:if="${actions.canTakeCharge}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post" data-confirm="Prendi in carico la richiesta: da ora la gestisci tu." data-confirm-ok="Prendi in carico">
         <button>Prendi in carico</button>
     </form>
     <p th:if="${actions.waitingInQueue}">In coda: si prende in carico prima la richiesta Inviata più vecchia.</p>
@@ -51,7 +51,7 @@
             </form>
             <p class="count" th:text="${#lists.size(providers) + ' erogatori su ' + providersTotal}"></p>
             <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
-            <form th:unless="${#lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post">
+            <form th:unless="${#lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post" data-confirm="La richiesta sarà proposta all'erogatore selezionato." data-confirm-ok="Registra proposta">
                 <div class="candidates" tabindex="0" role="region" aria-label="Erogatori candidati">
                     <table>
                         <caption>Scegli l'erogatore a cui proporre la richiesta</caption>
@@ -82,11 +82,11 @@
             <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time></p>
             <th:block th:if="${actions.bancoRecordsAnswer}">
                 <p>Registra la risposta ricevuta da questo candidato.</p>
-                <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post">
+                <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post" data-confirm="Registri che il candidato ha accettato: la richiesta sarà chiusa come accettata." data-confirm-ok="Registra accettazione">
                     <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
                     <button>Registra accettazione</button>
                 </form>
-                <form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post">
+                <form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post" data-confirm="Registri il rifiuto del candidato: potrai proporre la richiesta a un altro erogatore." data-confirm-ok="Registra rifiuto">
                     <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
                     <button>Registra rifiuto del candidato</button>
                 </form>
@@ -94,7 +94,7 @@
             <p th:unless="${actions.bancoRecordsAnswer}"
                th:text="${'In attesa della risposta di ' + pendingProposal.providerName + ' dal suo account.'}"></p>
         </div>
-        <form th:if="${actions.canReject}" th:action="@{/banco/requests/{id}/reject(id=${request.id})}" method="post">
+        <form th:if="${actions.canReject}" th:action="@{/banco/requests/{id}/reject(id=${request.id})}" method="post" data-confirm="La richiesta sarà rifiutata definitivamente e l'OPT riceverà l'esito. L'operazione non si annulla." data-confirm-ok="Rifiuta definitivamente">
             <p>La motivazione sarà visibile all’OPT: non inserire dati personali o dettagli sui candidati.</p>
             <label for="reason">Motivazione finale (facoltativa)</label><textarea id="reason" name="reason" maxlength="500"></textarea>
             <button>Rifiuta definitivamente</button>

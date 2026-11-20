@@ -7,11 +7,11 @@
 <h1>Area Amministratore Account</h1>
 <p>Le credenziali non vengono inviate dal sistema: comunica username e password iniziale all'utente fuori dall'applicazione. Al primo accesso l'utente deve cambiare la password.</p>
 
-<p role="status" th:if="${created}">Account <strong th:text="${created}"></strong> creato.</p>
-<p role="status" th:if="${updated}">Account <strong th:text="${updated}"></strong> modificato.</p>
-<p role="status" th:if="${revoked}">Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</p>
-<p role="status" th:if="${param.optUpdated}">Anagrafica dell'OPT modificata.</p>
-<p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p class="flash flash-ok" role="status" th:if="${created}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${created}"></strong> creato.</span></p>
+<p class="flash flash-ok" role="status" th:if="${updated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${updated}"></strong> modificato.</span></p>
+<p class="flash flash-ok" role="status" th:if="${revoked}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</span></p>
+<p class="flash flash-ok" role="status" th:if="${param.optUpdated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Anagrafica dell'OPT modificata.</span></p>
 
 <p><a th:href="@{/admin/accounts/new-opt}">Nuovo account OPT</a> · <a th:href="@{/admin/accounts/new-operator}">Nuovo account operatore</a></p>
 
@@ -42,7 +42,7 @@
                 <a th:href="@{/admin/accounts/{id}/edit(id=${account.id})}">Modifica</a>
                 <a th:if="${account.opt and account.organizationName != null}" th:href="@{/admin/organizations/{id}/edit(id=${account.organizationId})}">Anagrafica OPT</a>
                 <form th:action="@{/admin/accounts/{id}/revoke(id=${account.id})}" method="post"
-                      onsubmit="return confirm('Revocare l\'account? L\'utente non potrà più accedere e l\'operazione non si può annullare.');">
+                      data-confirm="L'account non potrà più accedere a PICUS." data-confirm-ok="Revoca account">
                     <button type="submit">Revoca</button>
                 </form>
             </th:block>

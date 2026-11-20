@@ -73,8 +73,9 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/take-charge")
-    String takeCharge(@PathVariable UUID id) {
+    String takeCharge(@PathVariable UUID id, RedirectAttributes redirect) {
         requests.takeCharge(id);
+        redirect.addFlashAttribute("success", "Richiesta presa in carico.");
         return redirect(id);
     }
 
@@ -82,6 +83,7 @@ public class BancoController {
     String propose(@PathVariable UUID id, @RequestParam UUID providerId, RedirectAttributes redirect) {
         try {
             requests.proposeToProvider(id, providerId);
+            redirect.addFlashAttribute("success", "Proposta registrata.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -92,6 +94,7 @@ public class BancoController {
     String refusal(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
         try {
             requests.recordProviderRefusal(id, proposalId);
+            redirect.addFlashAttribute("success", "Rifiuto del candidato registrato.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -102,6 +105,7 @@ public class BancoController {
     String accept(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
         try {
             requests.recordAcceptance(id, proposalId);
+            redirect.addFlashAttribute("success", "Accettazione registrata.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -112,6 +116,7 @@ public class BancoController {
     String reject(@PathVariable UUID id, @RequestParam(required = false) String reason, RedirectAttributes redirect) {
         try {
             requests.rejectRequest(id, reason);
+            redirect.addFlashAttribute("success", "Richiesta rifiutata definitivamente.");
         } catch (IllegalArgumentException e) {
             // Il messaggio non riporta la motivazione: la nota resta fuori dai log e dalla risposta.
             redirect.addFlashAttribute("error", e.getMessage());

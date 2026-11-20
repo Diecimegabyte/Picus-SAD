@@ -128,4 +128,16 @@ class BancoRequestListFlowTests {
             .andExpect(content().string(containsString("class=\"badge\"")))
             .andExpect(content().string(containsString("da gestire")));
     }
+
+    @Test void takeChargeAsksForConfirmationAndConfirmsWithAFlash() throws Exception {
+        UUID first = queued(Instant.parse("2026-01-01T12:00:00Z"));
+        mvc.perform(get("/banco/requests/" + first).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-confirm=\"Prendi in carico la richiesta: da ora la gestisci tu.\"")));
+
+        mvc.perform(post("/banco/requests/" + first + "/take-charge")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()))
+            .andExpect(status().isFound())
+            .andExpect(flash().attribute("success", "Richiesta presa in carico."));
+    }
 }

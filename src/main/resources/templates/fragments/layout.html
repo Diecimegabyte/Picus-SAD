@@ -8,6 +8,7 @@
     <link rel="preload" th:href="@{/fonts/titillium-web-latin-400-normal.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" th:href="@{/fonts/poppins-latin-800-normal.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <script defer th:src="@{/js/confirm.js}"></script>
 </head>
 <body>
 <header th:fragment="header(trail)">
@@ -48,6 +49,12 @@
         </ol>
     </nav>
 </header>
+<!-- Esito di pagina: va subito dopo il titolo. Legge le chiavi flash "success" ed "error". -->
+<div th:fragment="flash" class="flash-area">
+    <p class="flash flash-ok" role="status" th:if="${success}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span th:text="${success}">Fatto.</span></p>
+    <p class="flash flash-error" role="alert" th:if="${error}"><svg aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M10 5v6M10 14.5v.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span th:text="${error}">Errore.</span></p>
+</div>
+<svg th:fragment="icona-ok" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <footer th:fragment="footer" class="site-footer">
     <div class="wrap">
         <p class="mantra">Da Napoli, una rete per chi ha bisogno.</p>

@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Misure e capacità')}"></header>
 <main id="contenuto">
 <h1>Misure erogate e capacità</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
 <p><a th:href="@{/opt/measures/new}">Dichiara una nuova misura</a> | <a th:href="@{/opt}">Torna all'area</a></p>
 
 <div class="table-scroll"><table>
@@ -28,7 +29,7 @@
         </td>
         <td>
             <a th:href="@{/opt/measures/{id}/edit(id=${om.measureId()})}">Modifica</a>
-            <form th:action="@{/opt/measures/{id}/delete(id=${om.measureId()})}" method="post">
+            <form th:action="@{/opt/measures/{id}/delete(id=${om.measureId()})}" method="post" data-confirm="La misura offerta sarà rimossa." data-confirm-ok="Rimuovi">
                 <button type="submit">Rimuovi</button>
             </form>
         </td>

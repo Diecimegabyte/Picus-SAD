@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Catalogo misure')}"></header>
 <main id="contenuto">
 <h1>Catalogo misure</h1>
-<p th:if="${success}" th:text="${success}" role="status"></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 <p><a th:href="@{/banco/catalog/new}">Aggiungi misura</a></p>
 <div class="table-scroll"><table>
     <thead>
@@ -30,7 +30,8 @@
         <td>
             <a th:href="@{/banco/catalog/{id}/edit(id=${measure.id})}">Modifica</a>
             <form th:if="${measure.active}"
-                  th:action="@{/banco/catalog/{id}/deactivate(id=${measure.id})}" method="post">
+                  th:action="@{/banco/catalog/{id}/deactivate(id=${measure.id})}" method="post"
+                  data-confirm="La misura non sarà più selezionabile nelle nuove richieste." data-confirm-ok="Disattiva">
                 <button type="submit">Disattiva</button>
             </form>
             <form th:unless="${measure.active}"
