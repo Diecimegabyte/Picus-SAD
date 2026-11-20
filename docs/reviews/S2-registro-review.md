@@ -33,7 +33,7 @@
 
 ## Da chiarire in riunione
 
-1. #32 (retrospettiva S1) e #46 (preparazione review) sono chiuse, ma la retrospettiva e la review risultano ancora da svolgere nei documenti: stato reale?
+1. #32 (retrospettiva S1) e #46 (preparazione review) erano state chiuse per concludere lo Sprint e sono state riaperte il 20/11: la retrospettiva e questa review vanno ancora svolte.
 2. Le ADR (001, 006, 007, …) si accettano formalmente?
 3. La demo va ripetuta su `main` aggiornato, dopo il fix #120.
 4. PR #106 (Suman, draft «Demo: proposte agli operatori con conferma dell'appuntamento»): entra in S3?
