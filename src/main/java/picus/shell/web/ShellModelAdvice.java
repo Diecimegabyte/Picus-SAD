@@ -7,19 +7,36 @@ import java.util.Comparator;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Set;
+import java.util.stream.Collectors;
+import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import picus.requests.api.PendingWork;
+import picus.requests.api.PendingWorkQueryService;
 
 /**
- * Dati della testata comune ({@code templates/fragments/layout.html}): l'area del ruolo, il suo menu, la voce corrente
- * e l'utente che ha fatto l'accesso.
+ * Dati della testata comune ({@code templates/fragments/layout.html}): l'area del ruolo, il suo menu, la voce corrente,
+ * l'utente che ha fatto l'accesso e i contatori del lavoro in attesa.
  *
- * <p>Solo stringhe: lo shell non importa i tipi degli altri moduli (ArchUnit).
+ * <p>Legge gli altri moduli solo tramite il loro package {@code api} (ArchUnit): lo shell non importa i loro tipi interni.
  */
 @ControllerAdvice
 public class ShellModelAdvice {
+
+    private final ObjectProvider<PendingWorkQueryService> pendingWork;
+
+    /**
+     * Il servizio dei conteggi è opzionale: le slice di test web che non lo caricano ottengono menu senza contatori.
+     *
+     * @param pendingWork fornitore del servizio dei conteggi, se presente
+     */
+    ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork) {
+        this.pendingWork = pendingWork;
+    }
 
     /** Una voce di menu: percorso ed etichetta. */
     public record Link(String path, String label) { }
@@ -115,6 +132,37 @@ public class ShellModelAdvice {
             .filter(p -> path.equals(p) || path.startsWith(p + "/"))
             .max(Comparator.comparingInt(String::length)).orElse(null);
         return new Area(area.path(), area.label(), area.links(), current);
+    }
+
+    /**
+     * Contatori del menu: per ogni voce con lavoro in attesa (solo se maggiore di zero) il numero da mostrare.
+     *
+     * @param principal utente corrente; {@code null} per chi non ha fatto l'accesso
+     * @return contatori per percorso di voce, vuoti se non ci sono o il servizio non è presente
+     */
+    @ModelAttribute("shellBadges")
+    Map<String, Long> shellBadges(Principal principal) {
+        Area area = principal instanceof Authentication authentication ? areaOf(authentication) : null;
+        PendingWorkQueryService service = pendingWork.getIfAvailable();
+        if (area == null || service == null) {
+            return Map.of();
+        }
+        PendingWork work;
+        try {
+            work = service.forCurrentUser();
+        } catch (AuthenticationCredentialsNotFoundException absent) {
+            // Account assente dal database: i contatori sono accessori, la pagina si apre senza.
+            return Map.of();
+        }
+        Map<String, Long> counts = Map.of(
+            "/banco/requests", work.submittedInQueue(),
+            "/opt/proposals", work.pendingProposals(),
+            "/operatore/proposals", work.pendingProposals(),
+            "/opt/notifications", work.unseenOutcomes());
+        Set<String> paths = area.links().stream().map(Link::path).collect(Collectors.toSet());
+        return counts.entrySet().stream()
+            .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))
+            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**

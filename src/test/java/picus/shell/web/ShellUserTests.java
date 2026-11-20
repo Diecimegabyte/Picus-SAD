@@ -3,9 +3,13 @@ package picus.shell.web;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Map;
 import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import picus.requests.api.PendingWork;
+import picus.requests.api.PendingWorkQueryService;
 
 class ShellUserTests {
 
@@ -24,13 +28,31 @@ class ShellUserTests {
         var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
             List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
 
-        ShellModelAdvice.User user = new ShellModelAdvice().shellUser(principal);
+        ShellModelAdvice.User user = advice().shellUser(principal);
 
         assertThat(user).isEqualTo(new ShellModelAdvice.User("mrossi", "MR", "Banco"));
     }
 
     @Test
     void shellUserIsNullWithoutPrincipal() {
-        assertThat(new ShellModelAdvice().shellUser(null)).isNull();
+        assertThat(advice().shellUser(null)).isNull();
+    }
+
+    @Test
+    void badgesKeepOnlyTheNonZeroCountsOfTheUsersArea() {
+        var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT")));
+        PendingWorkQueryService service = () -> new PendingWork(0, 0, 2);
+        var beans = new StaticListableBeanFactory();
+        beans.addBean("pendingWork", service);
+
+        Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class))
+            .shellBadges(principal);
+
+        assertThat(badges).containsExactly(Map.entry("/opt/notifications", 2L));
+    }
+
+    private static ShellModelAdvice advice() {
+        return new ShellModelAdvice(new StaticListableBeanFactory().getBeanProvider(PendingWorkQueryService.class));
     }
 }

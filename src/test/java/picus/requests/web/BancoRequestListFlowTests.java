@@ -104,4 +104,17 @@ class BancoRequestListFlowTests {
         mvc.perform(get("/banco/requests/" + first).with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(content().string(containsString(reference(first))));
     }
+
+    @Test void menuShowsTheQueueCountWhenAnOptSubmits() throws Exception {
+        UUID measure = catalog.activeMeasures().get(0).id();
+        mvc.perform(post("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())
+                .param("measureId", measure.toString()).param("recipientType", "SINGOLO")
+                .param("note", "Richiesta per il menu"))
+            .andExpect(status().isFound());
+
+        mvc.perform(get("/banco/requests").with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"badge\"")))
+            .andExpect(content().string(containsString("da gestire")));
+    }
 }

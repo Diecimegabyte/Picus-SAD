@@ -36,8 +36,8 @@
     </div>
     <nav class="area-nav" th:if="${shellArea != null and !#lists.isEmpty(shellArea.links)}" th:aria-label="${'Menu ' + shellArea.label}">
         <div class="wrap">
-            <a th:each="link : ${shellArea.links}" th:href="@{${link.path}}" th:text="${link.label}"
-               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}">Voce</a>
+            <a th:each="link : ${shellArea.links}" th:href="@{${link.path}}"
+               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
         </div>
     </nav>
     <nav class="band" aria-label="Percorso">

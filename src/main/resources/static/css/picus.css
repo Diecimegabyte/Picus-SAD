@@ -76,6 +76,11 @@ body {
 .area-nav a:hover { border-bottom-color: var(--line-strong); }
 /* Voce corrente: arancio scuro, perché l'arancio pieno sul bianco è sotto 3:1 (WCAG 1.4.11). */
 .area-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--orange-ink); }
+.area-nav .badge {
+    display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .375rem; margin-left: .5rem;
+    border-radius: 999px; background: var(--orange); color: var(--ink);
+    font: 700 .8125rem var(--display); letter-spacing: 0;
+}
 
 .band { background: var(--orange); }
 .band ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0 auto; list-style: none; min-height: 2.75rem; }
