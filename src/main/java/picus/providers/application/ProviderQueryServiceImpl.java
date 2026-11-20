@@ -1,20 +1,19 @@
 package picus.providers.application;
 
 import java.util.ArrayList;
-import java.util.Arrays;
 import java.util.Comparator;
-import java.util.HashSet;
+import java.util.HashMap;
 import java.util.List;
-import java.util.Locale;
+import java.util.Map;
 import java.util.Optional;
-import java.util.Set;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.beans.factory.annotation.Value;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.organizations.api.Municipality;
+import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationView;
 import picus.providers.api.OfferedMeasureView;
@@ -28,7 +27,10 @@ import picus.providers.domain.OfferedMeasureRepository;
 import picus.providers.domain.Provider;
 import picus.providers.domain.ProviderRepository;
 
-/** Consulta i profili erogatori US-09 e le dichiarazioni di capacità US-05. */
+/**
+ * Consulta i profili erogatori US-09 e le dichiarazioni di capacità US-05. La prossimità usa le adiacenze ISTAT
+ * del {@link MunicipalityDirectory}, confrontate per codice ISTAT.
+ */
 @Service
 @Transactional(readOnly = true)
 class ProviderQueryServiceImpl implements ProviderQueryService {
@@ -36,19 +38,19 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     private final OfferedMeasureRepository offeredMeasures;
     private final CatalogQueryService catalog;
     private final OrganizationQueryService organizations;
-    private final Set<Set<String>> adjacentMunicipalities;
+    private final MunicipalityDirectory directory;
 
     @Autowired
     public ProviderQueryServiceImpl(ProviderRepository providers,
                                     OfferedMeasureRepository offeredMeasures,
                                     CatalogQueryService catalog,
                                     OrganizationQueryService organizations,
-                                    @Value("${picus.municipality-adjacencies:}") String[] adjacencies) {
+                                    MunicipalityDirectory directory) {
         this.providers = providers;
         this.offeredMeasures = offeredMeasures;
         this.catalog = catalog;
         this.organizations = organizations;
-        this.adjacentMunicipalities = parseAdjacencies(adjacencies);
+        this.directory = directory;
     }
 
     /**
@@ -67,10 +69,13 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
                 .forEach(offering::add));
         return offering.stream()
             .sorted(Comparator.comparing(Provider::getDisplayName).thenComparing(Provider::getId))
-            .map(ProviderQueryServiceImpl::view).toList();
+            .map(this::view).toList();
     }
 
-    /** Esclude l'OPT che ha fatto la richiesta: non può essere candidata per la propria richiesta. */
+    /**
+     * Esclude l'OPT che ha fatto la richiesta: non può essere candidata per la propria richiesta. Ordina per
+     * prossimità: stesso comune, comune confinante, altro comune. Il codice ISTAT di ogni candidato si legge una volta sola.
+     */
     @Override
     public List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId) {
         if (measureId == null) { return List.of(); }
@@ -79,51 +84,45 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
                 || !requestingOrganizationId.equals(provider.organizationId()))
             .toList();
         if (requestingOrganizationId == null) { return candidates; }
-        Optional<String> requestingMunicipality = organizations.findById(requestingOrganizationId)
-            .map(OrganizationView::municipality);
-        if (requestingMunicipality.isEmpty()) { return candidates; }
+        Optional<String> requestingCode = organizations.findById(requestingOrganizationId)
+            .map(OrganizationView::municipalityCode);
+        if (requestingCode.isEmpty()) { return candidates; }
 
-        String municipality = normalize(requestingMunicipality.get());
+        Map<UUID, Integer> ranks = new HashMap<>();
+        candidates.forEach(provider -> ranks.put(provider.id(),
+            proximityRank(requestingCode.get(), municipalityCode(provider))));
         return candidates.stream()
             .sorted(Comparator
-                .comparingInt((ProviderView provider) -> proximityRank(municipality, provider.municipality()))
+                .comparingInt((ProviderView provider) -> ranks.get(provider.id()))
                 .thenComparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(provider -> provider.id().toString()))
             .toList();
     }
 
-    private int proximityRank(String requestingMunicipality, String candidateMunicipality) {
-        String candidate = normalize(candidateMunicipality);
-        if (candidate.equals(requestingMunicipality)) { return 0; }
-        Set<String> pair = new HashSet<>();
-        pair.add(requestingMunicipality);
-        pair.add(candidate);
-        if (adjacentMunicipalities.contains(pair)) { return 1; }
-        return 2;
+    /** 0 stesso comune, 1 comune confinante, 2 altro comune o comune sconosciuto. */
+    private int proximityRank(String requestingCode, String candidateCode) {
+        if (candidateCode == null) { return 2; }
+        if (candidateCode.equals(requestingCode)) { return 0; }
+        return directory.areAdjacent(requestingCode, candidateCode) ? 1 : 2;
     }
 
-    private static Set<Set<String>> parseAdjacencies(String[] adjacencies) {
-        Set<Set<String>> result = new HashSet<>();
-        if (adjacencies == null) { return result; }
-        Arrays.stream(adjacencies).filter(value -> value != null && value.contains("="))
-            .forEach(value -> {
-                String[] pair = value.split("=", -1);
-                if (pair.length == 2 && !pair[0].isBlank() && !pair[1].isBlank()) {
-                    result.add(Set.of(normalize(pair[0]), normalize(pair[1])));
-                }
-            });
-        return result;
-    }
-
-    private static String normalize(String municipality) {
-        return municipality == null ? "" : municipality.trim().toLowerCase(Locale.ROOT);
+    /**
+     * Codice ISTAT del candidato: per un'OPT quello attuale dell'organizzazione, per gli altri quello ricavato dal
+     * nome del comune. {@code null} se il comune non è noto.
+     */
+    private String municipalityCode(ProviderView provider) {
+        if (provider.organizationId() != null) {
+            return organizations.findById(provider.organizationId()).map(OrganizationView::municipalityCode)
+                .orElse(null);
+        }
+        return directory.findByName(provider.municipality()).map(Municipality::code).orElse(null);
     }
 
     @Override
     public Optional<ProviderView> findById(UUID providerId) {
         if (providerId == null) { return Optional.empty(); }
-        return providers.findById(providerId).map(ProviderQueryServiceImpl::view);
+        return providers.findById(providerId).map(this::view);
     }
 
     @Override
@@ -153,8 +152,17 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
             offered.getMeasureId(), measureName, slots);
     }
 
-    private static ProviderView view(Provider p) {
-        return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), p.getMunicipality(),
+    /**
+     * Per un'OPT il comune mostrato è quello attuale dell'organizzazione: la copia in {@code Provider} non si
+     * aggiorna quando l'OPT cambia comune.
+     */
+    private ProviderView view(Provider p) {
+        String municipality = p.getMunicipality();
+        if (p.getKind() == ProviderKind.OPT_EROGATRICE && p.getOrganizationId() != null) {
+            municipality = organizations.findById(p.getOrganizationId()).map(OrganizationView::municipality)
+                .orElse(municipality);
+        }
+        return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), municipality,
             p.getOrganizationId(), p.getAccountUserId());
     }
 

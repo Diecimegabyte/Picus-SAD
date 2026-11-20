@@ -15,7 +15,8 @@ import picus.organizations.domain.OrganizationRepository;
  *
  * <p>Solo per la demo locale. Gli identificativi devono coincidere con
  * {@code picus.identity.infrastructure.DemoUsersInitializer.OPT_ALPHA_ID} e {@code OPT_BETA_ID}, così
- * gli account demo degli Operatori OPT hanno un'anagrafica (US-01). Tutti i dati sono di fantasia.
+ * gli account demo degli Operatori OPT hanno un'anagrafica (US-01). I comuni sono reali (codici ISTAT);
+ * gli altri dati sono di fantasia.
  */
 @Component
 @Order(1) // prima del seed delle richieste demo, che usa questi account e organizzazioni
@@ -29,14 +30,16 @@ class DemoOrganizationsInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        createIfMissing(OPT_ALPHA_ID, "OPT Alpha", "DEMOALFA0000001", "Referente Alfa demo");
-        createIfMissing(OPT_BETA_ID, "OPT Beta", "DEMOBETA0000002", "Referente Beta demo");
+        createIfMissing(OPT_ALPHA_ID, "OPT Alpha", "063049", "Napoli", "DEMOALFA0000001", "Referente Alfa demo");
+        createIfMissing(OPT_BETA_ID, "OPT Beta", "063060", "Pozzuoli", "DEMOBETA0000002", "Referente Beta demo");
     }
 
-    private void createIfMissing(UUID id, String name, String taxCode, String contactPerson) {
+    private void createIfMissing(UUID id, String name, String municipalityCode, String municipality,
+            String taxCode, String contactPerson) {
         if (!organizations.existsById(id)) {
             organizations.save(new Organization(
-                id, name, "Comune demo", "Indirizzo demo", taxCode, contactPerson, OrganizationKind.OPT));
+                id, name, municipalityCode, municipality, "Indirizzo demo", taxCode, contactPerson,
+                OrganizationKind.OPT));
         }
     }
 }

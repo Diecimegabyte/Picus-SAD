@@ -93,7 +93,7 @@ public class AccountAdministrationService {
         String email = normalizedEmail(command.email());
         checkNewCredentials(username, email, command.initialPassword());
         UUID organizationId = organizationAdministration.registerOpt(
-            command.name(), command.municipality(), command.address(), command.taxCode(), command.contactPerson());
+            command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
         UserAccount account = newAccount(username, email, command.initialPassword(), Role.OPERATORE_OPT,
             organizationId, actor);
         log.info("Account OPT {} creato da {}", account.getUsername(), actor);

@@ -16,6 +16,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import picus.organizations.application.OptDetails;
 import picus.organizations.application.OptRegistryService;
+import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.application.OrganizationNotFoundException;
 
 /**
@@ -31,6 +32,7 @@ class OptAdminController {
     private static final String VIEW = "organizations/opt-edit";
 
     private final OptRegistryService optRegistry;
+    private final MunicipalityDirectory directory;
 
     /**
      * Mostra il form con l'anagrafica attuale.
@@ -44,7 +46,9 @@ class OptAdminController {
         OptDetails details = optRegistry.details(id);
         model.addAttribute("details", details);
         model.addAttribute("form", new OptForm(
-            details.name(), details.municipality(), details.address(), details.taxCode(), details.contactPerson()));
+            details.name(), details.municipalityCode(), details.address(), details.taxCode(),
+            details.contactPerson()));
+        model.addAttribute("comuniPerProvincia", directory.byProvince());
         return VIEW;
     }
 
@@ -62,7 +66,7 @@ class OptAdminController {
             Model model) {
         if (!result.hasErrors()) {
             try {
-                optRegistry.update(id, form.name(), form.municipality(), form.address(), form.taxCode(),
+                optRegistry.update(id, form.name(), form.municipalityCode(), form.address(), form.taxCode(),
                     form.contactPerson());
                 return "redirect:/admin?optUpdated";
             } catch (IllegalArgumentException e) {
@@ -70,6 +74,7 @@ class OptAdminController {
             }
         }
         model.addAttribute("details", optRegistry.details(id));
+        model.addAttribute("comuniPerProvincia", directory.byProvince());
         return VIEW;
     }
 

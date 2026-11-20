@@ -31,7 +31,7 @@ class BancoSuggestedProviderTests {
     @Autowired ServiceRequestRepository requests;
 
     // «Altro da definire» è offerta dall'OPT Beta (dichiarazione US-05), dal Centro PICUS e dall'Operatore demo;
-    // il primo in ordine di prossimità è l'OPT Beta (Comune demo), perché l'OPT Alpha richiedente è esclusa.
+    // il primo in ordine di prossimità è l'Operatore demo (Casoria, confinante e prima in ordine alfabetico), perché l'OPT Alpha richiedente (Napoli) è esclusa.
     // I candidati si mostrano solo a richiesta presa in carico: la presa in carico avviene via Banco.
     UUID requestIdInProgress() throws Exception {
         UUID altro = catalog.activeMeasures().stream()

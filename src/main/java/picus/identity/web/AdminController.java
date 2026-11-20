@@ -21,6 +21,7 @@ import picus.identity.application.ManagedAccount;
 import picus.identity.application.NewOperatorAccount;
 import picus.identity.application.NewOptAccount;
 import picus.identity.domain.OperatorType;
+import picus.organizations.api.MunicipalityDirectory;
 
 /**
  * Area dell'Amministratore Account: elenco, creazione, modifica e revoca degli account di OPT e di
@@ -37,6 +38,7 @@ public class AdminController {
     private static final String EDIT_VIEW = "identity/account-edit";
 
     private final AccountAdministrationService accounts;
+    private final MunicipalityDirectory municipalities;
 
     /**
      * Elenco degli account gestiti, anche revocati.
@@ -59,6 +61,7 @@ public class AdminController {
     @GetMapping("/admin/accounts/new-opt")
     String newOptForm(Model model) {
         model.addAttribute("form", NewOptAccountForm.empty());
+        model.addAttribute("comuniPerProvincia", municipalities.byProvince());
         return NEW_OPT_VIEW;
     }
 
@@ -72,13 +75,14 @@ public class AdminController {
      */
     @PostMapping("/admin/accounts/opt")
     String createOpt(@Valid @ModelAttribute("form") NewOptAccountForm form, BindingResult result,
-            RedirectAttributes redirect) {
+            RedirectAttributes redirect, Model model) {
+        model.addAttribute("comuniPerProvincia", municipalities.byProvince());
         if (!isValidNewAccount(form.initialPassword(), form.confirmPassword(), result)) {
             return NEW_OPT_VIEW;
         }
         try {
             accounts.createOptAccount(new NewOptAccount(form.username(), form.email(), form.initialPassword(),
-                form.name(), form.municipality(), form.address(), form.taxCode(), form.contactPerson()));
+                form.name(), form.municipalityCode(), form.address(), form.taxCode(), form.contactPerson()));
         } catch (IllegalArgumentException e) {
             result.reject("invalid", e.getMessage());
             return NEW_OPT_VIEW;
