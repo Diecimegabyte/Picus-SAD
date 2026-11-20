@@ -20,6 +20,7 @@
 
 <a th:href="@{/banco}">Torna all'area</a>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 <section th:fragment="sezione(id, titolo, righe)" th:aria-labelledby="${id}">
 <h2 th:id="${id}" th:text="${titolo}">Sezione</h2>
 <p th:if="${#lists.isEmpty(righe)}">Nessuna richiesta.</p>

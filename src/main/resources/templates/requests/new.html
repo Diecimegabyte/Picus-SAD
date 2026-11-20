@@ -21,4 +21,5 @@
 <p class="error" id="note-error" th:if="${#fields.hasErrors('note')}" th:errors="*{note}"></p>
 <button type="submit">Invia al Banco</button></form><a th:href="@{/opt/requests}">Le mie richieste</a>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body></html>

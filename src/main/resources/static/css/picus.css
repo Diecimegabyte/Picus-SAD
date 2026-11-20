@@ -227,8 +227,7 @@ p.error { padding-left: 1.25rem; }
     body { font-size: 1rem; }
     .tagline { display: none; }
     .wordmark { font-size: 1.875rem; }
-    .ente .wrap > span { font-size: .8125rem; }
-    .ente-actions > a { display: none; } /* l'area resta nel percorso */
+    .ente .mantra { font-size: .8125rem; }
     main h1 { padding: 1.5rem 0 1.25rem; margin-bottom: 1.5rem; }
     .area-nav .wrap { flex-wrap: wrap; overflow: visible; column-gap: 1.25rem; }
     dl { grid-template-columns: 1fr; gap: .125rem; }
@@ -245,3 +244,40 @@ p.error { padding-left: 1.25rem; }
 .request-status-nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; padding: 1rem 0; margin-bottom: 1.5rem; border-block: 1px solid var(--line); }
 .request-status-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
 section[aria-labelledby^="sez-"] { scroll-margin-top: 1rem; }
+
+/* ---- Testata: mantra e menu dell'account ---- */
+
+.mantra { font: 700 .9375rem var(--display); margin: 0; color: #fff; }
+.account { position: relative; }
+.account summary {
+    display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; color: #fff; cursor: pointer; list-style: none;
+}
+.account summary::-webkit-details-marker { display: none; }
+.account summary::after { content: "▾" / ""; font-size: .875rem; opacity: .85; }
+.account summary:focus-visible { outline-color: #fff; outline-offset: 3px; }
+.avatar {
+    display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--orange); color: var(--ink); font: 700 .8125rem var(--display);
+}
+.account-role { opacity: .85; font-size: .875rem; }
+.account-panel {
+    position: absolute; right: 0; top: calc(100% + .5rem); z-index: 20; min-width: 16rem;
+    padding: 1rem 1.25rem; background: #fff; color: var(--ink); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: 0 8px 24px rgba(31, 31, 31, .18);
+}
+.account-panel p { margin: 0 0 .5rem; max-width: none; }
+.ente .account-panel a, .ente .account-panel a:hover { display: block; margin: .5rem 0; color: var(--olive); }
+.ente .account-panel button, .ente .account-panel button:hover { margin-top: .5rem; color: #fff; background: var(--olive); border-color: var(--olive); }
+.ente .account-panel button:hover { background: var(--olive-deep); border-color: var(--olive-deep); }
+
+@media (max-width: 40rem) {
+    .ente .mantra { display: none; }
+    /* Nome e ruolo nascosti alla vista ma non agli screen reader: il summary conserva il nome accessibile. */
+    .account-name, .account-role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---- Piè di pagina ---- */
+
+.site-footer { margin-top: 4rem; padding: 2rem 0; background: var(--beige-soft); border-top: 4px solid var(--orange); color: var(--muted); }
+.site-footer p { margin: 0 0 .5rem; }
+.site-footer .mantra { font: 800 1.25rem var(--display); color: var(--olive); }
