@@ -85,8 +85,9 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
 
         String municipality = normalize(requestingMunicipality.get());
         return candidates.stream()
+            .map(provider -> withProximityRank(provider, proximityRank(municipality, provider.municipality())))
             .sorted(Comparator
-                .comparingInt((ProviderView provider) -> proximityRank(municipality, provider.municipality()))
+                .comparingInt(ProviderView::proximityRank)
                 .thenComparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(provider -> provider.id().toString()))
@@ -155,7 +156,12 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
 
     private static ProviderView view(Provider p) {
         return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), p.getMunicipality(),
-            p.getOrganizationId(), p.getAccountUserId());
+            p.getOrganizationId(), p.getAccountUserId(), 2);
+    }
+
+    private static ProviderView withProximityRank(ProviderView v, int rank) {
+        return new ProviderView(v.id(), v.displayName(), v.type(), v.municipality(),
+            v.organizationId(), v.accountUserId(), rank);
     }
 
     /** Switch senza default: un nuovo tipo interno non compila finché non ha un tipo pubblico. */

@@ -81,7 +81,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
-| `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde) |
+| `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde), `proximityRank` (0 = stesso comune, 1 = comune confinante, 2 = altro comune; US-08a/US-08b) |
 | `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
 | `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (lista ordinata da lunedì a domenica e per orario di inizio; senza dati identificativi, QS-03) |
 | `WeeklySlotView` | record | `dayOfWeek`, `startTime`, `endTime` |

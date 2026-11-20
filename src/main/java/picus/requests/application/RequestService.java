@@ -2,7 +2,9 @@ package picus.requests.application;
 
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -19,6 +21,7 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.ProposalStatus;
@@ -104,13 +107,59 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            List<ProviderView> candidates = providers.findProvidersOffering(
-                request.getMeasureId(), request.getOrganizationId());
+            List<ProviderView> candidates = rankCandidates(
+                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId()));
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
         });
+    }
+
+    /**
+     * Applica i criteri US-08b alla lista di candidati già ordinata per prossimità da
+     * {@link picus.providers.api.ProviderQueryService#findProvidersOffering(UUID, UUID)}:
+     * <ol>
+     *   <li>Prossimità (già nel campo {@code proximityRank}).</li>
+     *   <li>A parità di prossimità: {@code OPERATORE_PAGATO_DAL_BANCO} prima di {@code OPT_EROGATRICE}.</li>
+     *   <li>A parità di tipo: chi ha meno proposte ACCEPTED (carico minore).</li>
+     *   <li>Fallback Centro PICUS: se tutti hanno {@code proximityRank == 2}, il Centro PICUS va per primo.</li>
+     * </ol>
+     */
+    private List<ProviderView> rankCandidates(List<ProviderView> candidates) {
+        if (candidates.isEmpty()) { return candidates; }
+
+        List<UUID> ids = candidates.stream().map(ProviderView::id).toList();
+        Map<UUID, Long> accepted = requests.countAcceptedProposalsByProviderId(ids);
+
+        // Criterio 3 (fallback): tutti hanno rank 2 → Centro PICUS in testa, poi gli altri.
+        boolean allDistant = candidates.stream().allMatch(p -> p.proximityRank() == 2);
+
+        Comparator<ProviderView> comparator = Comparator
+            .<ProviderView, Integer>comparing(p -> allDistant ? picusFallbackRank(p) : p.proximityRank())
+            .thenComparingInt(p -> typeRank(p.type()))
+            .thenComparingLong(p -> accepted.getOrDefault(p.id(), 0L))
+            .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(p -> p.id().toString());
+
+        return candidates.stream().sorted(comparator).toList();
+    }
+
+    /** Rank del tipo per l'ordinamento secondario (US-08b, criterio 1). */
+    private static int typeRank(ProviderType type) {
+        return switch (type) {
+            case OPERATORE_PAGATO_DAL_BANCO -> 0;
+            case OPT_EROGATRICE -> 1;
+            case CENTRO_PICUS -> 2;
+        };
+    }
+
+    /**
+     * Rank applicato solo nel fallback Centro PICUS (US-08b, criterio 3):
+     * Centro PICUS → 0 (primo), tutti gli altri → 1.
+     */
+    private static int picusFallbackRank(ProviderView p) {
+        return p.type() == ProviderType.CENTRO_PICUS ? 0 : 1;
     }
 
     /** Il Banco registra la risposta solo se il candidato non ha un account (Centro PICUS). */

@@ -3,6 +3,7 @@ package picus.requests.application;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -37,6 +38,7 @@ class RequestServiceTests {
     @BeforeEach void setup() {
         service = new RequestService(repository, identity, catalog, providers, notifications);
         lenient().when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
+        lenient().when(repository.countAcceptedProposalsByProviderId(any())).thenReturn(Map.of());
     }
     void as(UserRole role, UUID organization) { when(identity.currentUser()).thenReturn(new CurrentUser(userId,"utente",role,organization)); }
     ServiceRequest request() { return new ServiceRequest(org,MEASURE_ID,RecipientType.NUCLEO,"Nota"); }
@@ -191,7 +193,7 @@ class RequestServiceTests {
         UUID ownProfile = UUID.randomUUID(), other = UUID.randomUUID();
         // La lista per il richiedente non contiene il suo profilo OPT (esclusione in ProviderQueryServiceImpl).
         when(providers.findProvidersOffering(request.getMeasureId(), org)).thenReturn(List.of(
-            new ProviderView(other, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", UUID.randomUUID(), null)));
+            new ProviderView(other, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", UUID.randomUUID(), null, 0)));
 
         assertThatThrownBy(() -> service.proposeToProvider(id, ownProfile))
             .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("erogatore che offre la misura");
@@ -205,7 +207,7 @@ class RequestServiceTests {
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
         UUID eligible = UUID.randomUUID(), incompatible = UUID.randomUUID();
         when(providers.findProvidersOffering(request.getMeasureId(), org)).thenReturn(List.of(
-            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo", null, null)));
+            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo", null, null, 0)));
         assertThatThrownBy(() -> service.proposeToProvider(id,incompatible)).isInstanceOf(IllegalArgumentException.class);
         assertThat(request.getProposals()).isEmpty();
         verify(repository,never()).save(any());
