@@ -1,7 +1,9 @@
 package picus.requests.application;
 
+import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
@@ -35,6 +37,8 @@ import picus.requests.domain.ServiceRequestRepository;
 @Transactional(readOnly = true)
 public class RequestService {
     private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
+    private static final Comparator<ProposalHistoryRow> BY_RESOLVED_DESC =
+        Comparator.comparing(ProposalHistoryRow::resolvedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder()));
     private final ServiceRequestRepository requests;
     private final IdentityQueryService identity;
     private final CatalogQueryService catalog;
@@ -97,9 +101,7 @@ public class RequestService {
         UUID nextInQueue = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
         return requests.findByIdForBanco(id).map(request -> {
             List<ProposalDetails> proposals = request.getProposals().stream()
-                .map(p -> new ProposalDetails(p.getId(), p.getProviderId(),
-                    providers.findById(p.getProviderId()).map(ProviderView::displayName)
-                        .orElse("Erogatore non presente nell'elenco"),
+                .map(p -> new ProposalDetails(p.getId(), p.getProviderId(), providerNameOf(p.getProviderId()),
                     p.getProposedAt(),
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
@@ -203,6 +205,56 @@ public class RequestService {
         return requests.findWithAcceptedProposalTo(providerIds).stream()
             .map(request -> assignedView(request, providerIds))
             .toList();
+    }
+
+    /** Storico del Banco: ogni proposta già esitata, di tutte le pratiche, dalla più recente. */
+    public List<ProposalHistoryRow> listProposalHistoryForBanco() {
+        requireRole(UserRole.OPERATORE_BANCO);
+        // shortcut: legge tutte le pratiche, paginare o filtrare in query se lo storico cresce.
+        return requests.findAllForBanco().stream()
+            .flatMap(request -> resolvedRows(request, null).stream())
+            .sorted(BY_RESOLVED_DESC)
+            .toList();
+    }
+
+    /** Storico del candidato che risponde: solo le proposte rivolte ai suoi erogatori, dalla più recente. */
+    public List<ProposalHistoryRow> listProposalHistoryForCandidate() {
+        List<UUID> providerIds = answerableProviderIds(currentCandidate());
+        if (providerIds.isEmpty()) { return List.of(); }
+        return requests.findWithResolvedProposalTo(providerIds).stream()
+            .flatMap(request -> resolvedRows(request, providerIds).stream())
+            .sorted(BY_RESOLVED_DESC)
+            .toList();
+    }
+
+    /**
+     * Esiti definitivi delle richieste dell'OPT, dal più recente. Nessun erogatore né candidato: la vista non li
+     * legge nemmeno. La data è quella della decisione finale della richiesta, registrata anche per i rifiuti.
+     */
+    public List<OutcomeHistoryRow> listOutcomeHistoryForOpt() {
+        return requests.findByOrganizationId(optOrganization()).stream()
+            .filter(request -> request.getStatus() == RequestStatus.ACCETTATA
+                || request.getStatus() == RequestStatus.RIFIUTATA)
+            .map(request -> new OutcomeHistoryRow(request.getId(), RequestReference.format(request.getNumber()),
+                measureNameOf(request), request.getStatus(), request.getResolvedAt()))
+            .sorted(Comparator.comparing(OutcomeHistoryRow::decidedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder())))
+            .toList();
+    }
+
+    /** Proposte esitate della pratica: tutte se {@code providerIds} è null, altrimenti solo quelle di quegli erogatori. */
+    private List<ProposalHistoryRow> resolvedRows(ServiceRequest request, Collection<UUID> providerIds) {
+        return request.getProposals().stream()
+            .filter(proposal -> proposal.getStatus() != ProposalStatus.PENDING)
+            .filter(proposal -> providerIds == null || providerIds.contains(proposal.getProviderId()))
+            .map(proposal -> new ProposalHistoryRow(request.getId(), RequestReference.format(request.getNumber()),
+                measureNameOf(request), providerNameOf(proposal.getProviderId()), proposal.getProposedAt(),
+                proposal.getStatus(), proposal.getResolvedAt()))
+            .toList();
+    }
+
+    private String providerNameOf(UUID providerId) {
+        return providers.findById(providerId).map(ProviderView::displayName)
+            .orElse("Erogatore non presente nell'elenco");
     }
 
     /** Il candidato con account accetta (true) o rifiuta (false) la proposta aperta che riguarda il suo erogatore. */

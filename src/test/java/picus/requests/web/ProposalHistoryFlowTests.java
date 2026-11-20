@@ -143,6 +143,20 @@ class ProposalHistoryFlowTests {
         assertThat(reload().getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.CANCELLED);
     }
 
+    @Test void bancoHistoryShowsResolvedProposalsAndFiltersByOutcome() throws Exception {
+        UUID first = propose(A);
+        reply("provider-refusal", first, 302);
+        mvc.perform(get("/banco/history").with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Proposte concluse")))
+            .andExpect(content().string(containsString("Rifiutata dal candidato")));
+        // Il filtro «accettate» non mostra mai una proposta rifiutata dal candidato, qualunque sia lo storico demo.
+        mvc.perform(get("/banco/history").param("esito", "accettate")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("Rifiutata dal candidato"))));
+    }
+
     @Test void sameAttemptCannotBeAnsweredTwice() throws Exception {
         UUID active = propose(A);
         reply("accept", active, 302);

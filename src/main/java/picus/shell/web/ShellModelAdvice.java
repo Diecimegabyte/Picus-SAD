@@ -79,16 +79,19 @@ public class ShellModelAdvice {
             new Link("/opt/requests", "Le mie richieste"),
             new Link("/opt/requests/new", "Nuova richiesta"),
             new Link("/opt/proposals", "Proposte ricevute"),
+            new Link("/opt/history", "Storico"),
             new Link("/opt/measures", "Misure e capacità"),
             new Link("/opt/notifications", "Notifiche")), null),
         "ROLE_OPERATORE_BANCO", new Area("/banco", "La mia area", List.of(
             new Link("/banco", "La mia area"),
             new Link("/banco/requests", "Richieste"),
+            new Link("/banco/history", "Storico"),
             new Link("/banco/offered-measures", "Offerta delle OPT"),
             new Link("/banco/catalog", "Catalogo misure")), null),
         "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
             new Link("/operatore", "La mia area"),
-            new Link("/operatore/proposals", "Proposte ricevute")), null),
+            new Link("/operatore/proposals", "Proposte ricevute"),
+            new Link("/operatore/history", "Storico")), null),
         "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "La mia area", List.of(
             new Link("/admin", "Account e accessi"),
             new Link("/admin/accounts/new-opt", "Nuovo account OPT"),

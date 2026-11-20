@@ -32,7 +32,10 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/opt", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/banco", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/operatore", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
-            Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT)));
+            Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT),
+            Arguments.of(role, "/opt/history", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/banco/history", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/operatore/history", role == UserRole.OPERATORE_PAGATO_DAL_BANCO)));
     }
 
     @ParameterizedTest(name = "{0} -> {1}: consentito={2}")

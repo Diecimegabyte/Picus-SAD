@@ -53,6 +53,16 @@ public class OptController {
         return "requests/list";
     }
 
+    @GetMapping("/history")
+    String history(@RequestParam(required = false) String esito, Model model) {
+        String filter = HistoryFilter.normalize(esito);
+        model.addAttribute("outcomes", HistoryFilter.outcomes(requests.listOutcomeHistoryForOpt(), filter));
+        model.addAttribute("rows", HistoryFilter.proposals(requests.listProposalHistoryForCandidate(), filter));
+        model.addAttribute("esito", filter);
+        model.addAttribute("view", "opt");
+        return "requests/history";
+    }
+
     @GetMapping("/requests/new")
     String newRequest(Model model) {
         model.addAttribute("form", new SubmitRequestForm(null, null, ""));

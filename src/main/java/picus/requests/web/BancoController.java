@@ -119,5 +119,14 @@ public class BancoController {
         return redirect(id);
     }
 
+    @GetMapping("/history")
+    String history(@RequestParam(required = false) String esito, Model model) {
+        String filter = HistoryFilter.normalize(esito);
+        model.addAttribute("rows", HistoryFilter.proposals(requests.listProposalHistoryForBanco(), filter));
+        model.addAttribute("esito", filter);
+        model.addAttribute("view", "banco");
+        return "requests/history";
+    }
+
     private String redirect(UUID id) { return "redirect:/banco/requests/" + id; }
 }

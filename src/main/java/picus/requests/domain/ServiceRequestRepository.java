@@ -21,4 +21,6 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
     /** Pratiche con una proposta accettata da uno degli erogatori indicati: viste «assegnate» del candidato. */
     List<ServiceRequest> findWithAcceptedProposalTo(Collection<UUID> providerIds);
+    /** Pratiche con una proposta già esitata (accettata o rifiutata) da uno degli erogatori indicati: storico del candidato. */
+    List<ServiceRequest> findWithResolvedProposalTo(Collection<UUID> providerIds);
 }
