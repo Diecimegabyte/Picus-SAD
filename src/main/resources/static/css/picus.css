@@ -225,6 +225,10 @@ p.error { padding-left: 1.25rem; }
 .state-inviata { color: var(--orange-ink); border-color: var(--orange-ink); background: #fff; }
 .state-in_lavorazione, .state-accettata { color: var(--olive-deep); border-color: var(--olive); background: var(--ok-soft); }
 .state-rifiutata { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+main h1 .state { vertical-align: middle; font-size: 1rem; margin-left: .5rem; }
+tr.queue-head td { background: var(--beige-soft); font-weight: 600; }
+td form { display: inline-block; margin: 0 .5rem 0 0; }
+td form > button { margin-top: 0; }
 
 /* ---- Telefono ---- */
 

@@ -32,7 +32,7 @@ class PendingWorkQueryServiceImplTests {
     void bancoCountsTheSubmittedRequestsInQueue() {
         as(UserRole.OPERATORE_BANCO);
         var row = new BancoRequestRow(UUID.randomUUID(), 1L, "Misura", RecipientType.SINGOLO,
-            Instant.parse("2026-01-01T10:00:00Z"), RequestStatus.INVIATA, true, 1);
+            Instant.parse("2026-01-01T10:00:00Z"), RequestStatus.INVIATA, true, 1, 0);
         when(requests.listGroupedForBanco()).thenReturn(new BancoRequestList(
             List.of(row, row), List.of(), List.of(), List.of()));
 

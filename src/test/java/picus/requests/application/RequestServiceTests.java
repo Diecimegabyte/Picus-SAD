@@ -3,6 +3,7 @@ package picus.requests.application;
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
 import java.lang.reflect.RecordComponent;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.List;
 import java.util.Optional;
@@ -292,6 +293,14 @@ class RequestServiceTests {
         verifyNoInteractions(providers);
         assertThat(OutcomeHistoryRow.class.getRecordComponents()).extracting(RecordComponent::getName)
             .doesNotContain("providerName", "candidate");
+    }
+
+    @Test
+    void waitingDaysCountsWholeDaysAndNeverGoesNegative() {
+        Instant arrival = Instant.parse("2026-01-01T10:00:00Z");
+        assertThat(RequestService.daysBetween(arrival, arrival)).isZero();
+        assertThat(RequestService.daysBetween(arrival, arrival.plus(Duration.ofDays(3)).plus(Duration.ofHours(5)))).isEqualTo(3);
+        assertThat(RequestService.daysBetween(arrival, arrival.minus(Duration.ofDays(2)))).isZero();
     }
 
 }

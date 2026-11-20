@@ -1,5 +1,6 @@
 package picus.requests.application;
 
+import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
@@ -77,14 +78,18 @@ public class RequestService {
         List<ServiceRequest> ordered = requests.findAllForBanco();
         UUID head = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
         List<BancoRequestRow> rows = new ArrayList<>();
+        Instant now = Instant.now();
         int queuePosition = 0;
         for (int i = 0; i < ordered.size(); i++) {
             ServiceRequest request = ordered.get(i);
             boolean submitted = request.getStatus() == RequestStatus.INVIATA;
             Integer position = submitted ? ++queuePosition : null;
             boolean canOpen = !submitted || Objects.equals(request.getId(), head);
+            // L'attesa conta solo per le pratiche ancora da chiudere (Inviata e In lavorazione).
+            boolean open = submitted || request.getStatus() == RequestStatus.IN_LAVORAZIONE;
+            long waitingDays = open ? daysBetween(request.getCreatedAt(), now) : 0;
             rows.add(new BancoRequestRow(request.getId(), request.getNumber(), measureNameOf(request), request.getRecipientType(),
-                request.getCreatedAt(), request.getStatus(), canOpen, position));
+                request.getCreatedAt(), request.getStatus(), canOpen, position, waitingDays));
         }
         return new BancoRequestList(
             ofStatus(rows, RequestStatus.INVIATA), ofStatus(rows, RequestStatus.IN_LAVORAZIONE),
@@ -93,6 +98,11 @@ public class RequestService {
 
     private static List<BancoRequestRow> ofStatus(List<BancoRequestRow> rows, RequestStatus status) {
         return rows.stream().filter(row -> row.status() == status).toList();
+    }
+
+    /** Giorni interi tra l'arrivo e adesso; un arrivo nel futuro (orologi sfasati) conta zero. */
+    static long daysBetween(Instant from, Instant now) {
+        return Math.max(0, Duration.between(from, now).toDays());
     }
 
     public Optional<BancoRequestDetails> findForBanco(UUID id) {

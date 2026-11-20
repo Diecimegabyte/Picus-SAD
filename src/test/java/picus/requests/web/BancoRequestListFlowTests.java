@@ -67,6 +67,8 @@ class BancoRequestListFlowTests {
             .andExpect(content().string(containsString("Nessuna richiesta.")))
             .andExpect(content().string(containsString("href=\"/banco/requests/" + first + "\"")))
             .andExpect(content().string(containsString("In coda, posizione 2")))
+            .andExpect(content().string(containsString("Prendi in carico")))
+            .andExpect(content().string(containsString("/banco/requests/" + first + "/take-charge")))
             .andExpect(content().string(not(containsString("href=\"/banco/requests/" + second + "\""))))
             .andReturn().getResponse().getContentAsString();
 

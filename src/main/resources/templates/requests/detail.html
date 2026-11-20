@@ -1,20 +1,17 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Richiesta — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head(${'Richiesta ' + request.reference + ' — PICUS'})}"></head>
 <body>
 <header th:replace="~{fragments/layout :: header('Dettaglio richiesta')}"></header>
 <main id="contenuto">
-<h1>Dettaglio richiesta</h1>
+<h1><span th:text="${request.reference + ' · ' + request.measureName}">R-00001 · Misura</span> <span class="state" th:classappend="${'state-' + #strings.toLowerCase(request.status.name())}" th:text="${request.status.label}">Stato</span></h1>
 <p class="error" th:if="${error}" th:text="${error}">Errore</p>
 <p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
 
 
 <dl>
-    <dt>Numero</dt><dd th:text="${request.reference}"></dd>
-    <dt>Misura</dt><dd th:text="${request.measureName}"></dd>
     <dt>Destinatario</dt><dd th:text="${request.recipientType.label}"></dd>
     <dt>Nota</dt><dd th:text="${request.note}"></dd>
-    <dt>Stato</dt><dd th:text="${request.status.label}"></dd>
 </dl>
 <section th:if="${request.status.name() == 'ACCETTATA'}" aria-labelledby="accepted-provider-title">
     <h2 id="accepted-provider-title">Erogatore che ha accettato</h2>
