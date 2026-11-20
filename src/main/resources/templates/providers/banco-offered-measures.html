@@ -58,8 +58,8 @@
         <th:block th:if="${comuneScelto != null}">
             <h2 id="pannello-titolo" th:text="${comuneScelto.name}">Comune</h2>
             <p class="pannello-sottotitolo">
-                <span th:text="${'Provincia di ' + provinciaScelta.name}">Provincia</span>
-                · <a th:href="@{/banco/offered-measures(provincia=${provinciaScelta.code},misura=${misuraScelta?.id})}">tutta la provincia</a>
+                <span th:text="${'Provincia di ' + provinciaScelta.name + '.'}">Provincia.</span>
+                <a th:href="@{/banco/offered-measures(provincia=${provinciaScelta.code},misura=${misuraScelta?.id})}">Vedi i comuni della provincia</a>
             </p>
             <th:block th:if="${#lists.isEmpty(opt)}">
                 <p class="empty" th:text="${misuraScelta == null ? 'Nessuna OPT con offerta in questo comune.' : 'Nessuna OPT di questo comune dichiara ' + misuraScelta.name + '.'}">Nessuna OPT.</p>

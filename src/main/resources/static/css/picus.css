@@ -159,7 +159,8 @@ td a + form { margin-left: .75rem; }
 .visually-hidden { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
 .filter { display: flex; flex-wrap: wrap; align-items: flex-end; gap: 0 1rem; }
 .filter label { margin-top: .75rem; }
-.filter input, .filter select { max-width: 20rem; }
+.filter input, .filter select { max-width: min(20rem, 100%); }
+.filter > div { min-width: 0; max-width: 100%; }
 .filter button { margin-top: 0; }
 .filter a { align-self: center; }
 .count { color: var(--muted); margin-bottom: .5rem; }
@@ -376,16 +377,17 @@ nav[aria-labelledby="shortcuts-title"] p { display: flex; flex-wrap: wrap; gap: 
 .offerta { display: grid; gap: 2rem; margin-top: 1.5rem; }
 @media (min-width: 60rem) {
     .offerta { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr); align-items: start; }
-    .offerta-pannello { position: sticky; top: 1rem; }
+    /* La mappa resta in vista mentre si scorre un elenco lungo di OPT. */
+    .offerta-mappa { position: sticky; top: 1rem; }
 }
 .offerta-mappa { margin: 0; }
 .mappa { display: block; width: 100%; height: auto; max-height: 78vh; }
 .mappa path { stroke: #fff; stroke-width: .6; stroke-linejoin: round; vector-effect: non-scaling-stroke; }
-.mappa a.l0 path, .campione.l0 { fill: var(--map-l0); }
-.mappa a.l1 path, .campione.l1 { fill: var(--map-l1); }
-.mappa a.l2 path, .campione.l2 { fill: var(--map-l2); }
-.mappa a.l3 path, .campione.l3 { fill: var(--map-l3); }
-.mappa a.l4 path, .campione.l4 { fill: var(--map-l4); }
+.mappa a.l0 path { fill: var(--map-l0); } .campione.l0 { background: var(--map-l0); }
+.mappa a.l1 path { fill: var(--map-l1); } .campione.l1 { background: var(--map-l1); }
+.mappa a.l2 path { fill: var(--map-l2); } .campione.l2 { background: var(--map-l2); }
+.mappa a.l3 path { fill: var(--map-l3); } .campione.l3 { background: var(--map-l3); }
+.mappa a.l4 path { fill: var(--map-l4); } .campione.l4 { background: var(--map-l4); }
 .mappa a:hover path { stroke: var(--ink); stroke-width: 1.5; }
 .mappa a:focus { outline: none; }
 .mappa a:focus-visible path { stroke: var(--ink); stroke-width: 3; }

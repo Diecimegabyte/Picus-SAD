@@ -35,6 +35,7 @@ class DemoRequestsInitializer implements ApplicationRunner {
     private static final String OPT_BETA_USERNAME = "operatore-opt-2";
     /** OPT Alpha richiedente: non può essere candidata per le proprie richieste (vedi DemoOrganizationsInitializer). */
     private static final UUID OPT_ALPHA_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID OPT_BETA_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
     private final RequestService requests;
     private final ServiceRequestRepository repository;
@@ -83,9 +84,15 @@ class DemoRequestsInitializer implements ApplicationRunner {
             .findFirst().map(MeasureView::id).orElseThrow(() -> new IllegalStateException("Misura demo assente: " + name));
     }
 
-    /** Primo candidato che offre la misura, escluso l'OPT Alpha richiedente. */
+    /**
+     * L'OPT Beta tra i candidati della misura: risponde poi dal suo account. Si cerca per organizzazione e non si
+     * prende il primo, perché l'ordine per vicinanza dipende da quante OPT demo ci sono nel comune di Alpha.
+     */
     private UUID candidate(UUID measureId) {
-        return providers.findProvidersOffering(measureId, OPT_ALPHA_ID).get(0).id();
+        return providers.findProvidersOffering(measureId, OPT_ALPHA_ID).stream()
+            .filter(provider -> OPT_BETA_ID.equals(provider.organizationId()))
+            .findFirst().orElseThrow(() -> new IllegalStateException("OPT Beta demo non candidata per la misura"))
+            .id();
     }
 
     /** Operatore pagato dal Banco che offre la misura, per la demo della risposta dall'area operatore. */
