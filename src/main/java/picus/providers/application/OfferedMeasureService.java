@@ -136,9 +136,12 @@ public class OfferedMeasureService {
         }
         return offeredMeasureRepository.findAllForBanco().stream().map(offered -> {
             OfferedMeasureView view = toView(offered);
-            String name = organizations.findById(view.organizationId()).map(OrganizationView::name)
-                .orElse("OPT " + view.organizationId());
-            return new BancoOfferedMeasureView(view.organizationId(), name, view.measureName(), view.slots());
+            Optional<OrganizationView> organization = organizations.findById(view.organizationId());
+            String name = organization.map(OrganizationView::name).orElse("OPT " + view.organizationId());
+            return new BancoOfferedMeasureView(view.organizationId(), name,
+                organization.map(OrganizationView::municipalityCode).orElse(null),
+                organization.map(OrganizationView::municipality).orElse(null),
+                view.measureId(), view.measureName(), view.slots());
         }).sorted(Comparator.comparing(BancoOfferedMeasureView::organizationName)
             .thenComparing(BancoOfferedMeasureView::measureName)).toList();
     }
