@@ -5,7 +5,7 @@ Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 | Sprint | Planning | Review | Retrospettiva | Burndown |
 | --- | --- | --- | --- | --- |
 | S1 | - | 5 novembre 2026 | [Traccia pronta; sessione da svolgere (#32)](S1-retrospettiva.md) | [S1-burndown.md](S1-burndown.md) |
-| S2 (6–19 novembre) | [13 novembre 2026](S2-planning.md) | da svolgere | Da pianificare, distinta dalla retrospettiva S1 | [burndown-S2](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S2.md) (automatico) |
+| S2 (6–19 novembre) | [13 novembre 2026](S2-planning.md) | Da svolgere; [preparazione](S2-preparazione-review-mvp.md) (bozza del 14/11), data da confermare | Da pianificare, distinta dalla retrospettiva S1 | [burndown-S2](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S2.md) (automatico, finale al 19/11: 28 issue, 90 punti, 0 rimasti) |
 
 [Riscontro della Sprint Review S1 (#33)](S1-feedback-review.md) con decisioni documentate, allineamenti e verifiche ancora aperte.
 
@@ -16,11 +16,6 @@ Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 **Impedimenti.** Una issue bloccata riceve la label `blocked`, con il motivo in un commento sulla issue, e si segnala sul gruppo WhatsApp allo Scrum Master. Quando l'impedimento è risolto si toglie la label.
 
 **Story point.** Campo `Estimate` della board, con la scala 1, 2, 3, 5, 8, 13 già usata nel Refinement. Il burndown automatico descritto sotto legge questo campo.
-| Sprint | Review | Burndown |
-| --- | --- | --- |
-| S1 | 5 novembre 2026 | [S1-burndown.md](S1-burndown.md) |
-| S2 | [Preparazione della review MVP](S2-preparazione-review-mvp.md), bozza del 14/11; data da confermare | Output automatico sul branch `burndown`, da verificare prima della review |
-
 ## Burndown automatico
 
 Dallo Sprint S2 il burndown viene calcolato ogni giorno da una GitHub Action (`.github/workflows/burndown.yml`) a partire dalla board del progetto (GR-04-Project, Project n. 13). Non va aggiornato a mano.
