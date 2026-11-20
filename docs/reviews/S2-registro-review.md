@@ -42,7 +42,7 @@
 2. **Accettazione formale delle ADR:** Le decisioni architetturali ADR-001 (Monolite modulare), ADR-002 (Spring MVC / Thymeleaf), ADR-003 (Struttura interna dei moduli), ADR-004 (Strategia di persistenza), ADR-005 (Autenticazione e ruoli), ADR-006 (Notifiche esito in requests), ADR-007 (Comunicazione e tracciamento) e ADR-008 (Stack tecnologico) sono state **formalmente accettate** all'unanimità (stato aggiornato ad *Accettato*).
 3. **Riesecuzione demo su `main` aggiornato:** Eseguita con successo sul commit `dbf39a9` post PR #120; confermata la correzione dell'instradamento dei candidati OPT derivati dalle dichiarazioni US-05, con test di regressione verdi (462 test).
 4. **PR #106 (proposte agli operatori con conferma appuntamento):** La PR #106 **non rientra in `main`** e non entra nello scope di S3. La decisione di baseline concordata esclude la gestione e la conferma degli appuntamenti dall'applicazione PICUS (confermata l'eliminazione di US-22 e il rinvio di OQ-17): gli accordi operativi per data e ora restano a carico delle OPT fuori sistema. La PR viene chiusa/archiviata come spike esplorativo.
-5. **Prossime priorità per S3 (#70):** Convalidate per il planning di S3 le priorità proposte: #6 (US-04), #11 (US-08a), #7 (US-05), #3 (US-01), #12 (US-08b).
+5. **Prossime priorità per S3:** Le storie #3 (US-01), #6 (US-04), #7 (US-05) e #11 (US-08a) risultano già chiuse. Convalidato il contenuto della Iteration 3 (20/11–03/12) già configurata sulla board: #8 (US-06), #12 (US-08b) e il blocco comunicazioni #15 (US-12) con #124, #125, #126 (US-12a, US-12b, US-12c), #17 (US-13), #18 (US-14) e #16 (US-24).
 
 ## Feedback del PO/committente
 
@@ -61,7 +61,7 @@
 | Accettazione formale della baseline architetturale (ADR-001…008: Proposto → Accettato) | **Accettata** | Gruppo (coordinamento Architetti / SM) |
 | Esclusione della PR #106 da `main` (appuntamenti gestiti fuori da PICUS) | **Respinta / Non integrata** | Gagandeep Suman |
 | Adozione della velocità di riferimento per S3 pari a circa 70–75 punti | **Accettata** | Gruppo |
-| Convalida delle priorità per S3 (#6 US-04, #11 US-08a, #7 US-05, #3 US-01, #12 US-08b) | **Accettata** | Matteo Navato (PO) |
+| Convalida del contenuto della Iteration 3 (#8 US-06, #12 US-08b, comunicazioni #15, #124–#126, #17, #18, #16) | **Accettata** | Matteo Navato (PO) |
 | Chiusura formale delle issue di processo S2 (#32 retrospettiva S1, #46 review S2) | **Accettata** | Gagandeep Suman (SM) |
 | Adozione della registrazione video dimostrativa come evidenza tecnica per il team | **Accettata** | Gruppo |
 
@@ -69,6 +69,6 @@
 
 - **Chiusura issue S2:** Chiusura definitiva delle issue di processo [#32](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/32) e [#46](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/46) con registrazione dei relativi verbali.
 - **Configurazione Sprint S3 sulla board (Project #13):**
-  - Apertura formale di `Iteration 3`.
-  - Inserimento delle storie prioritizzate (#6, #11, #7, #3, #12) e delle azioni operative dalla retrospettiva S1 (A1 scomposizione/stima atomica, A2 sincronizzazione e prevenzione conflitti git, A3 code review obbligatoria).
+  - `Iteration 3` è già attiva dal 20/11/2026 (14 giorni) e contiene le storie #8, #12, #15, #124, #125, #126, #17, #18 e #16.
+  - Da aggiungere alla Iteration 3 le azioni operative della retrospettiva S1 (A1 scomposizione/stima atomica, A2 sincronizzazione e prevenzione conflitti git, A3 code review obbligatoria).
   - Scomposizione e stima atomica delle storie selezionate durante il refinement/planning di S3, garantendo stime atomiche $\le 5$ punti e assegnatari univoci.
