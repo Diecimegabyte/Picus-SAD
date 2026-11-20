@@ -9,3 +9,7 @@ application-local.properties
 application-local.yml
 .venv/
 __pycache__/
+
+# Cartelle locali dei plugin di Claude Code
+.impeccable/
+.claude/

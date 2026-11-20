@@ -1,6 +1,6 @@
 # ADR-008: Stack tecnologico e librerie di base
 
-> **Versione 0.1 del 16/11/2026** · Stato: **Proposto**, da validare con il gruppo · Ambito: [S2-12 / #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41). Fonti: slide ADD della docente (Initial technology baseline), [driver architetturali](../architecture/01-driver-architetturali.md) (V-01, V-02, V-12, V-15, V-16, V-17), [QS-01](../quality-scenarios/QS-01-isolamento-dati.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md), [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md), [pom.xml](../../pom.xml), [build.yml](../../.github/workflows/build.yml), [strategia di test](../sviluppo/14-strategia-di-test.md).
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Ambito: [S2-12 / #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41). Fonti: slide ADD della docente (Initial technology baseline), [driver architetturali](../architecture/01-driver-architetturali.md), [strategia di test](../sviluppo/14-strategia-di-test.md). Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
 Questa ADR conferma lo stack già in `main` e le librerie del `pom.xml`, ne motiva ogni dipendenza e confronta le alternative con criteri espliciti. Non aggiunge dipendenze e non modifica il codice.
 
