@@ -10,6 +10,6 @@ application-local.yml
 .venv/
 __pycache__/
 
-# Cartelle locali dei plugin di Claude Code
+# Cartelle locali di tool/plugin
 .impeccable/
 .claude/
