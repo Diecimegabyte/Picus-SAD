@@ -21,4 +21,10 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
     /** Pratiche con una proposta accettata da uno degli erogatori indicati: viste «assegnate» del candidato. */
     List<ServiceRequest> findWithAcceptedProposalTo(Collection<UUID> providerIds);
+    /** Numero di pratiche Inviate, senza leggerle: contatore del menu Banco. */
+    long countSubmittedForBanco();
+    /** Proposte con uno degli esiti indicati, dalla più recente: pagina {@code page} (da 0) di {@code size}. Storico del Banco. */
+    ResolvedProposalPage findResolvedProposalsForBanco(Collection<ProposalStatus> outcomes, int page, int size);
+    /** Come {@link #findResolvedProposalsForBanco}, solo verso gli erogatori indicati: storico del candidato. */
+    ResolvedProposalPage findResolvedProposalsTo(Collection<UUID> providerIds, Collection<ProposalStatus> outcomes, int page, int size);
 }

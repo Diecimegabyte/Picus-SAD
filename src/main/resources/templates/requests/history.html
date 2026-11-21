@@ -1,0 +1,89 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Storico — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Storico')}"></header>
+<main id="contenuto">
+<h1>Storico</h1>
+<p>Le proposte già accettate o rifiutate, con la data dell'esito.<th:block th:if="${view == 'opt'}"> Il filtro vale per entrambe le tabelle.</th:block></p>
+
+<form method="get" class="filter" th:action="@{/{area}/history(area=${view})}">
+    <label for="esito">Esito</label>
+    <select id="esito" name="esito">
+        <option value="" th:selected="${#strings.isEmpty(esito)}">Tutti</option>
+        <option value="accettate" th:selected="${esito == 'accettate'}">Accettate</option>
+        <option value="rifiutate" th:selected="${esito == 'rifiutate'}">Rifiutate</option>
+    </select>
+    <button>Filtra</button>
+    <a th:href="@{/{area}/history(area=${view})}">Azzera</a>
+</form>
+
+<section th:if="${view == 'opt'}" aria-labelledby="outcomes-title">
+<h2 id="outcomes-title">Le tue richieste concluse</h2>
+<p class="empty" th:if="${#lists.isEmpty(outcomes)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna richiesta conclusa finora.' : 'Nessuna richiesta con questo esito.'}"></p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(outcomes)}" tabindex="0" role="region" aria-labelledby="outcomes-title">
+<table>
+    <caption class="visually-hidden">Le tue richieste concluse</caption>
+    <thead><tr><th scope="col">Richiesta</th><th scope="col">Misura</th><th scope="col">Esito</th><th scope="col">Deciso il</th></tr></thead>
+    <tbody>
+        <tr th:each="r : ${outcomes}">
+            <td><a th:href="@{/opt/requests/{id}(id=${r.requestId})}" th:text="${r.reference}"></a></td>
+            <td th:text="${r.measureName}"></td>
+            <td><span class="state" th:classappend="'state-' + ${#strings.toLowerCase(r.outcome.name())}" th:text="${r.outcome.label}"></span></td>
+            <td><time th:text="${@dates.format(r.decidedAt)}"></time></td>
+        </tr>
+    </tbody>
+</table>
+</div>
+</section>
+
+<section th:if="${view == 'banco'}" aria-labelledby="proposals-title">
+<h2 id="proposals-title">Proposte concluse</h2>
+<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta conclusa. Quando un erogatore accetta o rifiuta una proposta, la trovi qui con la data.' : 'Nessuna proposta con questo esito.'}"></p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(history.rows)}" tabindex="0" role="region" aria-labelledby="proposals-title">
+<table>
+    <caption class="visually-hidden">Proposte concluse</caption>
+    <thead><tr><th scope="col">Richiesta</th><th scope="col">Misura</th><th scope="col">Erogatore</th><th scope="col">Proposta il</th><th scope="col">Esito</th><th scope="col">Esito il</th></tr></thead>
+    <tbody>
+        <tr th:each="r : ${history.rows}">
+            <td><a th:href="@{/banco/requests/{id}(id=${r.requestId})}" th:text="${r.reference}"></a></td>
+            <td th:text="${r.measureName}"></td>
+            <td th:text="${r.providerName}"></td>
+            <td><time th:text="${@dates.format(r.proposedAt)}"></time></td>
+            <td><span class="state" th:classappend="${r.outcome.name() == 'ACCEPTED' ? 'state-accettata' : 'state-rifiutata'}" th:text="${r.outcome.label}"></span></td>
+            <td><time th:text="${@dates.format(r.resolvedAt)}"></time></td>
+        </tr>
+    </tbody>
+</table>
+</div>
+</section>
+
+<section th:if="${view == 'opt' or view == 'operatore'}" aria-labelledby="answered-title">
+<h2 id="answered-title">Proposte ricevute concluse</h2>
+<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta ricevuta è ancora conclusa.' : 'Nessuna proposta con questo esito.'}"></p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(history.rows)}" tabindex="0" role="region" aria-labelledby="answered-title">
+<table>
+    <caption class="visually-hidden">Proposte ricevute concluse</caption>
+    <thead><tr><th scope="col">Misura</th><th scope="col">Proposta il</th><th scope="col">Esito</th><th scope="col">Esito il</th></tr></thead>
+    <tbody>
+        <tr th:each="r : ${history.rows}">
+            <td th:text="${r.measureName}"></td>
+            <td><time th:text="${@dates.format(r.proposedAt)}"></time></td>
+            <td><span class="state" th:classappend="${r.outcome.name() == 'ACCEPTED' ? 'state-accettata' : 'state-rifiutata'}" th:text="${r.outcome.label}"></span></td>
+            <td><time th:text="${@dates.format(r.resolvedAt)}"></time></td>
+        </tr>
+    </tbody>
+</table>
+</div>
+</section>
+
+<nav class="pager" aria-label="Pagine delle proposte concluse" th:if="${history.page > 0 or history.hasNext}">
+    <a th:if="${history.page > 0}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page - 1})}">Più recenti</a>
+    <a th:if="${history.hasNext}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page + 1})}">Meno recenti</a>
+</nav>
+
+<a th:href="@{/{area}(area=${view})}">Torna alla mia area</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

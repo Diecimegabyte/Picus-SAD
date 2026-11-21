@@ -3,7 +3,7 @@
 <header th:replace="~{fragments/layout :: header('Richieste ricevute')}"></header>
 <main id="contenuto">
 <h1>Richieste ricevute</h1>
-<p class="error" th:if="${error}" th:text="${error}">Errore</p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 <p>Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p>
 
 <nav class="request-status-nav" aria-label="Richieste per stato">
@@ -18,8 +18,9 @@
 <th:block th:replace="~{requests/banco-list :: sezione('sez-accettate', 'Accettate', ${list.accepted})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-rifiutate', 'Rifiutate', ${list.rejected})}"></th:block>
 
-<a th:href="@{/banco}">Torna all'area</a>
+<a th:href="@{/banco}">Torna alla mia area</a>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 <section th:fragment="sezione(id, titolo, righe)" th:aria-labelledby="${id}">
 <h2 th:id="${id}" th:text="${titolo}">Sezione</h2>
 <p th:if="${#lists.isEmpty(righe)}">Nessuna richiesta.</p>
@@ -28,14 +29,20 @@
     <caption class="visually-hidden" th:text="${titolo}">Sezione</caption>
     <thead><tr><th scope="col">Numero</th><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Arrivata il</th><th scope="col">Stato</th><th scope="col"><span class="visually-hidden">Azione</span></th></tr></thead>
     <tbody>
-        <tr th:each="r : ${righe}">
+        <tr th:each="r : ${righe}" th:classappend="${r.queuePosition != null and r.queuePosition == 1} ? 'queue-head'">
             <td th:text="${r.reference}"></td>
             <td th:text="${r.measureName}"></td>
             <td th:text="${r.recipientType.label}"></td>
-            <td><time th:text="${@dates.format(r.arrivedAt)}"></time></td>
+            <td>
+                <time th:text="${@dates.format(r.arrivedAt)}"></time>
+                <small th:if="${r.waitingDays > 0}" th:text="${r.waitingDays == 1 ? 'in attesa da 1 giorno' : 'in attesa da ' + r.waitingDays + ' giorni'}"></small>
+            </td>
             <td><span class="state" th:classappend="'state-' + ${#strings.toLowerCase(r.status.name())}" th:text="${r.status.label}"></span></td>
             <td>
                 <a th:if="${r.canOpen}" th:href="@{/banco/requests/{id}(id=${r.id})}" th:text="${'Apri ' + r.reference}"></a>
+                <form th:if="${r.queuePosition != null and r.queuePosition == 1}" th:action="@{/banco/requests/{id}/take-charge(id=${r.id})}" method="post" data-confirm="La richiesta passerà a In lavorazione." data-confirm-ok="Prendi in carico">
+                    <button type="submit">Prendi in carico</button>
+                </form>
                 <span th:unless="${r.canOpen}" th:text="'In coda, posizione ' + ${r.queuePosition}"></span>
             </td>
         </tr>

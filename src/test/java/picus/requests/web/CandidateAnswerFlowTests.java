@@ -69,7 +69,7 @@ class CandidateAnswerFlowTests {
         mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept")
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound())
-            .andExpect(flash().attribute("message", "Proposta accettata."));
+            .andExpect(flash().attribute("success", "Proposta accettata."));
         flushAndClear();
 
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);

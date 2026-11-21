@@ -17,6 +17,7 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.catalog.api.CatalogQueryService;
 import picus.providers.api.OfferedMeasureView;
 import picus.providers.application.DeclareOfferedMeasureCommand;
@@ -120,7 +121,8 @@ public class OfferedMeasureController {
     String declare(
             @Valid @ModelAttribute("form") DeclareOfferedMeasureForm form,
             BindingResult result,
-            Model model) {
+            Model model,
+            RedirectAttributes redirect) {
         if (result.hasErrors()) {
             addLockedMeasure(model, form.getMeasureId());
             model.addAttribute("activeMeasures", catalogQueryService.activeMeasures());
@@ -138,6 +140,7 @@ public class OfferedMeasureController {
             model.addAttribute("days", getDaysList());
             return "providers/offered-measures-detail";
         }
+        redirect.addFlashAttribute("success", "Misura salvata.");
         return "redirect:/opt/measures";
     }
 
@@ -167,8 +170,9 @@ public class OfferedMeasureController {
      * @return redirect all'elenco
      */
     @PostMapping("/{measureId}/delete")
-    String delete(@PathVariable UUID measureId) {
+    String delete(@PathVariable UUID measureId, RedirectAttributes redirect) {
         offeredMeasureService.removeOfferedMeasure(measureId);
+        redirect.addFlashAttribute("success", "Misura rimossa.");
         return "redirect:/opt/measures";
     }
 }

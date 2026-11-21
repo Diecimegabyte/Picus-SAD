@@ -5,7 +5,8 @@
 <header th:replace="~{fragments/layout :: header('Misure e capacità')}"></header>
 <main id="contenuto">
 <h1>Misure erogate e capacità</h1>
-<p><a th:href="@{/opt/measures/new}">Dichiara una nuova misura</a> | <a th:href="@{/opt}">Torna all'area</a></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p><a th:href="@{/opt/measures/new}">Dichiara una nuova misura</a> | <a th:href="@{/opt}">Torna alla mia area</a></p>
 
 <div class="table-scroll"><table>
     <thead>
@@ -17,7 +18,7 @@
     </thead>
     <tbody>
     <tr th:if="${#lists.isEmpty(offeredMeasures)}">
-        <td colspan="3">Nessuna misura dichiarata.</td>
+        <td colspan="3">Nessuna misura dichiarata. Usa «Dichiara una nuova misura» per indicare cosa eroghi e quando.</td>
     </tr>
     <tr th:each="om : ${offeredMeasures}">
         <td th:text="${om.measureName()}">Misura</td>
@@ -28,7 +29,7 @@
         </td>
         <td>
             <a th:href="@{/opt/measures/{id}/edit(id=${om.measureId()})}">Modifica</a>
-            <form th:action="@{/opt/measures/{id}/delete(id=${om.measureId()})}" method="post">
+            <form th:action="@{/opt/measures/{id}/delete(id=${om.measureId()})}" method="post" data-confirm="La misura offerta sarà rimossa." data-confirm-ok="Rimuovi">
                 <button type="submit">Rimuovi</button>
             </form>
         </td>
@@ -36,5 +37,6 @@
     </tbody>
 </table></div>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>
