@@ -39,13 +39,13 @@
 
 <section th:if="${view == 'banco'}" aria-labelledby="proposals-title">
 <h2 id="proposals-title">Proposte concluse</h2>
-<p class="empty" th:if="${#lists.isEmpty(rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta conclusa. Quando un erogatore accetta o rifiuta una proposta, la trovi qui con la data.' : 'Nessuna proposta con questo esito.'}"></p>
-<div class="table-scroll" th:unless="${#lists.isEmpty(rows)}" tabindex="0" role="region" aria-labelledby="proposals-title">
+<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta conclusa. Quando un erogatore accetta o rifiuta una proposta, la trovi qui con la data.' : 'Nessuna proposta con questo esito.'}"></p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(history.rows)}" tabindex="0" role="region" aria-labelledby="proposals-title">
 <table>
     <caption class="visually-hidden">Proposte concluse</caption>
     <thead><tr><th scope="col">Richiesta</th><th scope="col">Misura</th><th scope="col">Erogatore</th><th scope="col">Proposta il</th><th scope="col">Esito</th><th scope="col">Esito il</th></tr></thead>
     <tbody>
-        <tr th:each="r : ${rows}">
+        <tr th:each="r : ${history.rows}">
             <td><a th:href="@{/banco/requests/{id}(id=${r.requestId})}" th:text="${r.reference}"></a></td>
             <td th:text="${r.measureName}"></td>
             <td th:text="${r.providerName}"></td>
@@ -60,13 +60,13 @@
 
 <section th:if="${view == 'opt' or view == 'operatore'}" aria-labelledby="answered-title">
 <h2 id="answered-title">Proposte ricevute concluse</h2>
-<p class="empty" th:if="${#lists.isEmpty(rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta ricevuta è ancora conclusa.' : 'Nessuna proposta con questo esito.'}"></p>
-<div class="table-scroll" th:unless="${#lists.isEmpty(rows)}" tabindex="0" role="region" aria-labelledby="answered-title">
+<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta ricevuta è ancora conclusa.' : 'Nessuna proposta con questo esito.'}"></p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(history.rows)}" tabindex="0" role="region" aria-labelledby="answered-title">
 <table>
     <caption class="visually-hidden">Proposte ricevute concluse</caption>
     <thead><tr><th scope="col">Misura</th><th scope="col">Proposta il</th><th scope="col">Esito</th><th scope="col">Esito il</th></tr></thead>
     <tbody>
-        <tr th:each="r : ${rows}">
+        <tr th:each="r : ${history.rows}">
             <td th:text="${r.measureName}"></td>
             <td><time th:text="${@dates.format(r.proposedAt)}"></time></td>
             <td><span class="state" th:classappend="${r.outcome.name() == 'ACCEPTED' ? 'state-accettata' : 'state-rifiutata'}" th:text="${r.outcome.label}"></span></td>
@@ -76,6 +76,11 @@
 </table>
 </div>
 </section>
+
+<nav class="pager" aria-label="Pagine delle proposte concluse" th:if="${history.page > 0 or history.hasNext}">
+    <a th:if="${history.page > 0}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page - 1})}">Più recenti</a>
+    <a th:if="${history.hasNext}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page + 1})}">Meno recenti</a>
+</nav>
 
 <a th:href="@{/{area}(area=${view})}">Torna alla mia area</a>
 </main>
