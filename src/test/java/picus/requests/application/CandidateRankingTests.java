@@ -33,7 +33,7 @@ import picus.requests.domain.ServiceRequestRepository;
  * Verifica i criteri di ordinamento US-08b (#12):
  * 1. A parità di prossimità: OPERATORE_PAGATO_DAL_BANCO prima di OPT_EROGATRICE.
  * 2. A parità di tipo: chi ha meno proposte ACCEPTED (carico minore) va per primo.
- * 3. Fallback Centro PICUS: se tutti sono rank 2, il Centro PICUS va in testa.
+ * 3. Il Centro PICUS va in testa se non ci sono altri erogatori in zona.
  */
 @ExtendWith(MockitoExtension.class)
 class CandidateRankingTests {
@@ -154,7 +154,7 @@ class CandidateRankingTests {
             .containsExactly(freshId, loadedId);
     }
 
-    // ── Criterio 3: fallback Centro PICUS se tutti rank 2 ──
+    // ── Criterio 3: fallback remoto del Centro PICUS ──
 
     @Test
     void criterion3_centroBeforeOthersWhenAllDistant() {
@@ -195,22 +195,24 @@ class CandidateRankingTests {
     }
 
     @Test
-    void criterion3_centroIsLastEvenForOperatoreAdjacentVsCentroDistant() {
+    void criterion3_centroIsLastEvenWhenItIsInTheSameMunicipality() {
         UUID operatoreAdjId = UUID.randomUUID();
         UUID centroId = UUID.randomUUID();
+        UUID distantOptId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
         when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
-        // Operatore rank 1, Centro rank 2: non tutti sono rank 2, quindi fallback NON si applica.
+        // Il Centro rimane un fallback remoto anche se è nello stesso comune.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-            pv(centroId, ProviderType.CENTRO_PICUS, 2),
-            pv(operatoreAdjId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 1)));
+            pv(centroId, ProviderType.CENTRO_PICUS, 0),
+            pv(operatoreAdjId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 1),
+            pv(distantOptId, ProviderType.OPT_EROGATRICE, 2)));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
             .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-            .containsExactly(operatoreAdjId, centroId);
+            .containsExactly(operatoreAdjId, distantOptId, centroId);
     }
 
     // ── Suggerito è il primo della lista riordinata ──

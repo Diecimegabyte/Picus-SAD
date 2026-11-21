@@ -126,31 +126,25 @@ public class RequestService {
         });
     }
 
-    /**
-     * Applica i criteri US-08b alla lista di candidati già ordinata per prossimità da
-     * {@link picus.providers.api.ProviderQueryService#findProvidersOffering(UUID, UUID)}:
-     * <ol>
-     *   <li>Prossimità (già nel campo {@code proximityRank}).</li>
-     *   <li>A parità di prossimità: {@code OPERATORE_PAGATO_DAL_BANCO} prima di {@code OPT_EROGATRICE}.</li>
-     *   <li>A parità di tipo: chi ha meno proposte ACCEPTED (carico minore).</li>
-     *   <li>Fallback Centro PICUS: se tutti hanno {@code proximityRank == 2}, il Centro PICUS va per primo.</li>
-     * </ol>
-     */
+    /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
     private List<ProviderView> rankCandidates(List<ProviderView> candidates) {
         if (candidates.isEmpty()) { return candidates; }
 
         List<UUID> ids = candidates.stream().map(ProviderView::id).toList();
         Map<UUID, Long> accepted = requests.countAcceptedProposalsByProviderId(ids);
 
-        // Criterio 3 (fallback): tutti hanno rank 2 → Centro PICUS in testa, poi gli altri.
-        boolean allDistant = candidates.stream().allMatch(p -> p.proximityRank() == 2);
+        // Il Centro interviene da remoto: la sua sede non conta come disponibilità in zona.
+        boolean hasNearbyProvider = candidates.stream()
+            .anyMatch(provider -> provider.type() != ProviderType.CENTRO_PICUS && provider.proximityRank() < 2);
+        int centroPosition = hasNearbyProvider ? 2 : 0;
 
         Comparator<ProviderView> comparator = Comparator
-            .<ProviderView, Integer>comparing(p -> allDistant ? picusFallbackRank(p) : p.proximityRank())
-            .thenComparingInt(p -> typeRank(p.type()))
-            .thenComparingLong(p -> accepted.getOrDefault(p.id(), 0L))
+            .comparingInt((ProviderView provider) -> provider.type() == ProviderType.CENTRO_PICUS ? centroPosition : 1)
+            .thenComparingInt(ProviderView::proximityRank)
+            .thenComparingInt(provider -> typeRank(provider.type()))
+            .thenComparingLong(provider -> accepted.getOrDefault(provider.id(), 0L))
             .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
-            .thenComparing(p -> p.id().toString());
+            .thenComparing(provider -> provider.id().toString());
 
         return candidates.stream().sorted(comparator).toList();
     }
@@ -162,14 +156,6 @@ public class RequestService {
             case OPT_EROGATRICE -> 1;
             case CENTRO_PICUS -> 2;
         };
-    }
-
-    /**
-     * Rank applicato solo nel fallback Centro PICUS (US-08b, criterio 3):
-     * Centro PICUS → 0 (primo), tutti gli altri → 1.
-     */
-    private static int picusFallbackRank(ProviderView p) {
-        return p.type() == ProviderType.CENTRO_PICUS ? 0 : 1;
     }
 
     /** Il Banco registra la risposta solo se il candidato non ha un account (Centro PICUS). */

@@ -8,7 +8,7 @@ L'ordinamento dei candidati mostrati all'Operatore del Banco nel dettaglio di un
 
 1. **Precedenza per tipologia a parità di prossimità:** A parità di distanza/prossimità geografica (stesso comune o comune confinante), il sistema posiziona prima gli operatori del programma (`OPERATORE_PAGATO_DAL_BANCO`) e poi le OPT erogatrici (`OPT_EROGATRICE`).
 2. **Distribuzione del carico (appuntamenti assegnati):** Tra i candidati a pari distanza e pari tipologia, viene ordinato per primo chi ha meno appuntamenti assegnati. Come definito in `docs/requirements/04-product-backlog.md` (US-09, criterio 6), un appuntamento assegnato corrisponde a una proposta con esito `ACCEPTED` (stato `ACCETTATA`).
-3. **Fallback Centro PICUS in modalità remota:** Se nessun soggetto è disponibile in zona (ovvero tutti i candidati si trovano a distanza `proximityRank == 2`), il Centro PICUS (`CENTRO_PICUS`) viene proposto in modalità remota come primo candidato suggerito. Quando invece sono presenti candidati in zona (stesso comune o confinanti), il Centro PICUS viene posizionato in coda all'elenco come fallback.
+3. **Fallback Centro PICUS in modalità remota:** Se nessun altro candidato compatibile è nello stesso comune o in un comune confinante, il Centro PICUS (`CENTRO_PICUS`) è il primo suggerito quando offre la misura. Altrimenti rimane in fondo all’elenco come fallback. Il comune della sede del Centro non influisce sulla disponibilità locale perché il Centro eroga da remoto.
 4. **Scelta del Suggerito:** Il primo candidato della lista risultante dall'ordinamento è contrassegnato con l'indicatore **Suggerito** (`suggestedProviderId`) ed è preselezionato nel form; il Banco conserva comunque la libertà di selezionare un candidato diverso (OQ-03).
 
 ## Architettura e Rispetto delle Dipendenze Modulari
@@ -17,7 +17,7 @@ L'ordinamento dei candidati mostrati all'Operatore del Banco nel dettaglio di un
   - Il modulo `providers` calcola la prossimità geografica (`proximityRank`: 0 = stesso comune, 1 = comune confinante, 2 = altro comune) esponendola nel record immutabile `ProviderView`.
   - Il modulo `requests` possiede il ciclo di vita delle richieste e lo storico delle proposte (`ServiceRequestRepository`). Per evitare dipendenze cicliche tra moduli (vietate dalla Regola 6 di ArchUnit in `ModuleRules`), il conteggio delle proposte accettate viene calcolato internamente a `requests` tramite `ServiceRequestRepository.countAcceptedProposalsByProviderId(Collection<UUID> providerIds)`.
 - **Raffinamento in `RequestService`:**
-  - Il metodo `rankCandidates` in `RequestService` unisce i dati di prossimità da `ProviderView`, la precedenza per tipo (`typeRank`), il conteggio delle accettazioni dal repository e la regola di fallback remoto del Centro PICUS (`picusFallbackRank`).
+  - Il metodo `rankCandidates` in `RequestService` unisce i dati di prossimità da `ProviderView`, la precedenza per tipo (`typeRank`), il conteggio delle accettazioni dal repository e la regola di fallback remoto del Centro PICUS.
   - L'ordinamento è deterministico: a parità di tutti i criteri di business, usa `displayName` (case-insensitive) e `id`.
 
 ## Prove Riproducibili
@@ -30,12 +30,12 @@ L'ordinamento dei candidati mostrati all'Operatore del Banco nel dettaglio di un
 | `CandidateRankingTests.criterion2_zeroLoadBeatsNonZero` | Unit (Application) | Criterio 2: 0 appuntamenti precede 1+ appuntamenti |
 | `CandidateRankingTests.criterion3_centroBeforeOthersWhenAllDistant` | Unit (Application) | Criterio 3: nessun erogatore in zona → Centro PICUS primo |
 | `CandidateRankingTests.criterion3_centroIsLastWhenThereAreNearbyProviders` | Unit (Application) | Criterio 3: erogatori in zona presenti → Centro PICUS dopo |
-| `CandidateRankingTests.criterion3_centroIsLastEvenForOperatoreAdjacentVsCentroDistant` | Unit (Application) | Criterio 3: erogatore confinante presente → Centro PICUS dopo |
+| `CandidateRankingTests.criterion3_centroIsLastEvenWhenItIsInTheSameMunicipality` | Unit (Application) | Criterio 3: operatore confinante presente → Centro PICUS dopo tutti gli altri candidati anche quando ha sede nello stesso comune |
 | `CandidateRankingTests.suggestedIsAlwaysFirstAfterRanking` | Unit (Application) | Il candidato suggerito è il primo della lista ordinata |
 | `BancoSuggestedProviderTests.whenNoProvidersInZoneCentroPicusIsSuggested` | Integration (MockMvc) | Verifica HTTP/UI del form Banco con Centro PICUS suggerito quando la zona è priva di erogatori |
 
 ## Conformità Definition of Done
 
 - Tutti i criteri di accettazione di US-08b sono implementati e coperti da test automatici.
-- Suite completa di 470 test superata con zero errori, zero fallimenti e zero test disabilitati (`@Disabled`).
+- Build e suite completa con Java 21 tramite `mvn verify`. I risultati del commit verificato sono nel riepilogo della PR.
 - Regole ArchUnit verificate (`ApiContractsTests`, `ModuleRulesTests`, `ProductionArchitectureTests`).
