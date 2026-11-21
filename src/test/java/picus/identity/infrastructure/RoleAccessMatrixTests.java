@@ -32,14 +32,27 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/opt", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/banco", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/operatore", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
-            Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT)));
+            Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT),
+            Arguments.of(role, "/opt/history", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/banco/history", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/operatore/history", role == UserRole.OPERATORE_PAGATO_DAL_BANCO)));
     }
 
     @ParameterizedTest(name = "{0} -> {1}: consentito={2}")
     @MethodSource("matrix")
     void eachRoleCanOpenOnlyItsOwnArea(UserRole role, String path, boolean allowed) throws Exception {
-        mvc.perform(get(path).with(user(role == UserRole.OPERATORE_OPT ? "operatore-opt" : "utente").roles(role.name())))
+        mvc.perform(get(path).with(user(demoAccountOf(role)).roles(role.name())))
             .andExpect(allowed ? status().isOk() : status().isForbidden());
+    }
+
+    /** Le aree che leggono dati caricano l'account dal database: serve un account demo reale. */
+    private static String demoAccountOf(UserRole role) {
+        return switch (role) {
+            case OPERATORE_OPT -> "operatore-opt";
+            case OPERATORE_BANCO -> "operatore-banco";
+            case OPERATORE_PAGATO_DAL_BANCO -> "operatore-pagato-dal-banco";
+            case AMMINISTRATORE_ACCOUNT -> "utente";
+        };
     }
 
     @ParameterizedTest
@@ -66,6 +79,8 @@ class RoleAccessMatrixTests {
     void stylesheetAndFontsArePublic() throws Exception {
         mvc.perform(get("/css/picus.css")).andExpect(status().isOk());
         mvc.perform(get("/fonts/poppins-latin-800-normal.woff2")).andExpect(status().isOk());
+        mvc.perform(get("/img/golfo-di-napoli.webp")).andExpect(status().isOk());
+        mvc.perform(get("/js/confirm.js")).andExpect(status().isOk());
     }
 
     @Test
@@ -104,10 +119,19 @@ class RoleAccessMatrixTests {
     @Test
     void paidOperatorCannotListRequestsUntilAddressedProposalsExist() throws Exception {
         for (String path : new String[]{"/operatore/tasks", "/operatore/completed", "/operatore/requests"}) {
-            mvc.perform(get(path).with(user("operatore").roles("OPERATORE_PAGATO_DAL_BANCO")))
+            mvc.perform(get(path).with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")))
                 .andExpect(status().isForbidden());
         }
-        mvc.perform(get("/operatore").with(user("operatore").roles("OPERATORE_PAGATO_DAL_BANCO")))
-            .andExpect(status().isOk()).andExpect(content().string(not(containsString("IN_LAVORAZIONE"))));
+        mvc.perform(get("/operatore").with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")))
+            .andExpect(status().isOk()).andExpect(content().string(containsString("Nessuna proposta in attesa")))
+            .andExpect(content().string(not(containsString("IN_LAVORAZIONE"))));
+    }
+
+    @Test
+    void optDeskShowsTheOwnRequestsAndTheShortcuts() throws Exception {
+        mvc.perform(get("/opt").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Le tue richieste")))
+            .andExpect(content().string(containsString("Notifiche degli esiti")));
     }
 }

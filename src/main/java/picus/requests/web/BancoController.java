@@ -9,6 +9,7 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.providers.api.ProviderView;
+import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
 
@@ -20,7 +21,16 @@ public class BancoController {
     private final RequestService requests;
 
     @GetMapping
-    String dashboard() { return "requests/banco"; }
+    String dashboard(Model model) {
+        var list = requests.listGroupedForBanco();
+        model.addAttribute("list", list);
+        model.addAttribute("next", list.submitted().stream().filter(BancoRequestRow::canOpen).findFirst().orElse(null));
+        model.addAttribute("queueSize", list.submitted().size());
+        model.addAttribute("inProgress", list.inProgress());
+        model.addAttribute("acceptedCount", list.accepted().size());
+        model.addAttribute("rejectedCount", list.rejected().size());
+        return "requests/banco";
+    }
 
     @GetMapping("/requests")
     String list(Model model) {
@@ -63,8 +73,9 @@ public class BancoController {
     }
 
     @PostMapping("/requests/{id}/take-charge")
-    String takeCharge(@PathVariable UUID id) {
+    String takeCharge(@PathVariable UUID id, RedirectAttributes redirect) {
         requests.takeCharge(id);
+        redirect.addFlashAttribute("success", "Richiesta presa in carico.");
         return redirect(id);
     }
 
@@ -72,6 +83,7 @@ public class BancoController {
     String propose(@PathVariable UUID id, @RequestParam UUID providerId, RedirectAttributes redirect) {
         try {
             requests.proposeToProvider(id, providerId);
+            redirect.addFlashAttribute("success", "Proposta registrata.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -82,6 +94,7 @@ public class BancoController {
     String refusal(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
         try {
             requests.recordProviderRefusal(id, proposalId);
+            redirect.addFlashAttribute("success", "Rifiuto del candidato registrato.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -92,6 +105,7 @@ public class BancoController {
     String accept(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
         try {
             requests.recordAcceptance(id, proposalId);
+            redirect.addFlashAttribute("success", "Accettazione registrata.");
         } catch (IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }
@@ -102,11 +116,21 @@ public class BancoController {
     String reject(@PathVariable UUID id, @RequestParam(required = false) String reason, RedirectAttributes redirect) {
         try {
             requests.rejectRequest(id, reason);
+            redirect.addFlashAttribute("success", "Richiesta rifiutata definitivamente.");
         } catch (IllegalArgumentException e) {
             // Il messaggio non riporta la motivazione: la nota resta fuori dai log e dalla risposta.
             redirect.addFlashAttribute("error", e.getMessage());
         }
         return redirect(id);
+    }
+
+    @GetMapping("/history")
+    String history(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
+        String filter = HistoryFilter.normalize(esito);
+        model.addAttribute("history", requests.listProposalHistoryForBanco(HistoryFilter.proposalOutcomes(filter), Math.max(0, pagina)));
+        model.addAttribute("esito", filter);
+        model.addAttribute("view", "banco");
+        return "requests/history";
     }
 
     private String redirect(UUID id) { return "redirect:/banco/requests/" + id; }

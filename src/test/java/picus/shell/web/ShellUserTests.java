@@ -1,0 +1,72 @@
+package picus.shell.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+
+import java.util.List;
+import java.util.Map;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import picus.requests.api.PendingWork;
+import picus.requests.api.PendingWorkQueryService;
+
+class ShellUserTests {
+
+    @Test
+    void initialsAreTheFirstTwoLettersOfASingleName() {
+        assertThat(ShellModelAdvice.initialsOf("mrossi")).isEqualTo("MR");
+    }
+
+    @Test
+    void initialsAreTheFirstLettersOfTheTwoPartsOfADottedName() {
+        assertThat(ShellModelAdvice.initialsOf("mario.rossi")).isEqualTo("MR");
+    }
+
+    @Test
+    void shellUserCarriesTheRoleLabelAndAGreeting() {
+        var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+
+        ShellModelAdvice.User user = advice().shellUser(principal);
+
+        assertThat(user.name()).isEqualTo("mrossi");
+        assertThat(user.initials()).isEqualTo("MR");
+        assertThat(user.roleLabel()).isEqualTo("Banco");
+        assertThat(user.greeting()).isIn("Buongiorno", "Buon pomeriggio", "Buonasera");
+    }
+
+    @Test
+    void greetingFollowsTheHourOfTheDay() {
+        assertThat(ShellModelAdvice.greetingFor(4)).isEqualTo("Buonasera");
+        assertThat(ShellModelAdvice.greetingFor(5)).isEqualTo("Buongiorno");
+        assertThat(ShellModelAdvice.greetingFor(13)).isEqualTo("Buongiorno");
+        assertThat(ShellModelAdvice.greetingFor(14)).isEqualTo("Buon pomeriggio");
+        assertThat(ShellModelAdvice.greetingFor(17)).isEqualTo("Buon pomeriggio");
+        assertThat(ShellModelAdvice.greetingFor(18)).isEqualTo("Buonasera");
+        assertThat(ShellModelAdvice.greetingFor(0)).isEqualTo("Buonasera");
+    }
+
+    @Test
+    void shellUserIsNullWithoutPrincipal() {
+        assertThat(advice().shellUser(null)).isNull();
+    }
+
+    @Test
+    void badgesKeepOnlyTheNonZeroCountsOfTheUsersArea() {
+        var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT")));
+        PendingWorkQueryService service = () -> new PendingWork(0, 0, 2);
+        var beans = new StaticListableBeanFactory();
+        beans.addBean("pendingWork", service);
+
+        Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class))
+            .shellBadges(principal);
+
+        assertThat(badges).containsExactly(Map.entry("/opt/notifications", 2L));
+    }
+
+    private static ShellModelAdvice advice() {
+        return new ShellModelAdvice(new StaticListableBeanFactory().getBeanProvider(PendingWorkQueryService.class));
+    }
+}

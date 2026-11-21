@@ -7,7 +7,7 @@
 <h1>Modifica anagrafica OPT</h1>
 <p th:if="${details.updatedBy != null}">Ultima modifica: <span th:text="${details.updatedBy}"></span>,
     <span th:text="${@dates.format(details.updatedAt)}"></span></p>
-<form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}">
+<form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}" data-confirm="I dati dell'organizzazione saranno aggiornati." data-confirm-ok="Salva">
     <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
     <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
     <label for="municipality">Comune</label><input id="municipality" th:field="*{municipality}" required>
@@ -18,5 +18,6 @@
 </form>
 <a th:href="@{/admin}">Torna agli account</a>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

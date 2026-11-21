@@ -143,6 +143,45 @@ class ProposalHistoryFlowTests {
         assertThat(reload().getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.CANCELLED);
     }
 
+    @Test void bancoHistoryShowsResolvedProposalsAndFiltersByOutcome() throws Exception {
+        UUID first = propose(A);
+        reply("provider-refusal", first, 302);
+        mvc.perform(get("/banco/history").with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Proposte concluse")))
+            .andExpect(content().string(containsString("Rifiutata dal candidato")));
+        // Il filtro «accettate» non mostra mai una proposta rifiutata dal candidato, qualunque sia lo storico demo.
+        mvc.perform(get("/banco/history").param("esito", "accettate")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("Rifiutata dal candidato"))));
+    }
+
+    @Test void historyQueryPagesFiltersAndRestrictsToProvidersInTheDatabase() throws Exception {
+        reply("provider-refusal", propose(A), 302);
+        // B è l'erogatore di OPT Beta: risponde dal proprio account, non dal Banco.
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + propose(B) + "/refuse")
+                .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        flushAndClear();
+        reply("provider-refusal", propose(A), 302);
+        var refused = java.util.List.of(ProposalStatus.REFUSED);
+        // Lo storico demo può contenere altre proposte: si contano solo quelle di questa pratica.
+        java.util.function.Function<ResolvedProposalPage, java.util.List<RequestProposal>> ours = page -> page.items().stream()
+            .filter(item -> item.request().getId().equals(requestId)).map(ResolvedProposalPage.Item::proposal).toList();
+
+        var toA = requests.findResolvedProposalsTo(java.util.List.of(A), refused, 0, 1);
+        assertThat(toA.items()).hasSize(1);
+        assertThat(toA.hasNext()).isTrue();
+        assertThat(ours.apply(requests.findResolvedProposalsTo(java.util.List.of(A), refused, 0, 50)))
+            .hasSize(2).allSatisfy(p -> assertThat(p.getProviderId()).isEqualTo(A));
+        assertThat(ours.apply(requests.findResolvedProposalsForBanco(java.util.List.of(ProposalStatus.ACCEPTED), 0, 50))).isEmpty();
+        var all = requests.findResolvedProposalsForBanco(refused, 0, 50).items();
+        assertThat(all).extracting(item -> item.proposal().getResolvedAt())
+            .isSortedAccordingTo(java.util.Comparator.<java.time.Instant>reverseOrder());
+        assertThat(ours.apply(new ResolvedProposalPage(all, false))).hasSize(3);
+    }
+
     @Test void sameAttemptCannotBeAnsweredTwice() throws Exception {
         UUID active = propose(A);
         reply("accept", active, 302);

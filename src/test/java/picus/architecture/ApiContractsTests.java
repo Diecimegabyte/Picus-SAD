@@ -34,7 +34,8 @@ class ApiContractsTests {
             Arguments.of("organizations", "OrganizationAdministrationService", List.of("registerOpt")),
             Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),
             Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findProvidersOffering", "findById", "findProviderIdsAnsweredBy", "findOfferedMeasuresByOrganization")),
-            Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")));
+            Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")),
+            Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")));
     }
 
     @ParameterizedTest(name = "{0}.api.{1}")

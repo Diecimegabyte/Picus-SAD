@@ -30,7 +30,12 @@
 
 html { -webkit-text-size-adjust: 100%; scrollbar-color: var(--line-strong) var(--beige-soft); }
 
+/* Colonna alta quanto lo schermo: con poco contenuto il footer resta in fondo, senza fascia bianca sotto. */
 body {
+    display: flex;
+    flex-direction: column;
+    min-height: 100vh;
+    min-height: 100dvh;
     margin: 0;
     background: #fff;
     color: var(--ink);
@@ -49,7 +54,7 @@ body {
 
 .ente { background: var(--olive-deep); color: #fff; font-size: .9375rem; }
 .ente .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; }
-.ente-actions { display: flex; align-items: center; gap: 1.25rem; }
+.ente-actions { display: flex; align-items: center; gap: 1.25rem; margin-left: auto; }
 .ente a, .ente button { color: #fff; white-space: nowrap; }
 .ente form { margin: 0; }
 .ente button {
@@ -76,6 +81,11 @@ body {
 .area-nav a:hover { border-bottom-color: var(--line-strong); }
 /* Voce corrente: arancio scuro, perché l'arancio pieno sul bianco è sotto 3:1 (WCAG 1.4.11). */
 .area-nav a[aria-current="page"] { color: var(--ink); border-bottom-color: var(--orange-ink); }
+.area-nav .badge {
+    display: inline-grid; place-items: center; min-width: 1.5rem; height: 1.5rem; padding: 0 .375rem; margin-left: .5rem;
+    border-radius: 999px; background: var(--orange); color: var(--ink);
+    font: 700 .8125rem var(--display); letter-spacing: 0;
+}
 
 .band { background: var(--orange); }
 .band ol { display: flex; flex-wrap: wrap; align-items: center; margin: 0 auto; list-style: none; min-height: 2.75rem; }
@@ -86,7 +96,7 @@ body {
 
 /* ---- Contenuto ---- */
 
-main { max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter) 4rem; }
+main { flex: 1 0 auto; width: 100%; max-width: var(--wrap); margin: 0 auto; padding: 0 var(--gutter) 4rem; }
 
 /* Il titolo della pagina si allarga a tutta la finestra su beige.
    shortcut: ombra + clip-path per uscire dalla colonna senza toccare i template; passare a un contenitore a tutta larghezza se si rifà la testata. */
@@ -203,6 +213,20 @@ p.error { padding-left: 1.25rem; }
 [role="status"], [role="alert"] { padding: .875rem 1.25rem; border-radius: var(--radius); }
 [role="status"] { background: var(--ok-soft); border: 1px solid var(--olive); }
 [role="alert"] { background: var(--danger-soft); border: 1px solid var(--danger); color: var(--danger); }
+/* Esiti di pagina (fragments/layout :: flash): dopo il titolo, con icona. */
+.flash { display: flex; align-items: flex-start; gap: .625rem; max-width: 70ch; padding: .875rem 1.125rem; border: 1px solid; border-radius: var(--radius); margin: 0 0 1.5rem; }
+.flash svg { flex: none; margin-top: .125rem; }
+.flash-ok { background: var(--ok-soft); border-color: var(--olive); color: var(--ink); }
+.flash-ok svg { color: var(--olive); }
+.flash-error { background: var(--danger-soft); border-color: var(--danger); color: var(--danger); }
+/* Conferma prima di un'azione sensibile (static/js/confirm.js). */
+.confirm-dialog { max-width: 28rem; padding: 1.5rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; color: var(--ink); }
+.confirm-dialog::backdrop { background: rgba(31, 31, 31, .45); }
+.confirm-dialog h2 { margin-top: 0; }
+.confirm-actions { display: flex; justify-content: flex-end; gap: .75rem; margin-top: 1.25rem; }
+.confirm-actions button { margin-top: 0; }
+.confirm-cancel { color: var(--olive); background: #fff; border-color: var(--olive); }
+.confirm-cancel:hover { color: #fff; background: var(--olive); }
 .new { display: inline-block; margin-bottom: .5rem; padding: .125rem .625rem; font: 700 .8125rem var(--display); text-transform: uppercase; letter-spacing: .06em; background: var(--orange); color: var(--ink); border-radius: var(--radius); }
 
 /* Tabelle larghe: scorrono nel loro riquadro, con un'ombra sul lato dove c'è altro da vedere. */
@@ -220,6 +244,10 @@ p.error { padding-left: 1.25rem; }
 .state-inviata { color: var(--orange-ink); border-color: var(--orange-ink); background: #fff; }
 .state-in_lavorazione, .state-accettata { color: var(--olive-deep); border-color: var(--olive); background: var(--ok-soft); }
 .state-rifiutata { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
+main h1 .state { vertical-align: middle; font-size: 1rem; margin-left: .5rem; }
+tr.queue-head td { background: var(--beige-soft); font-weight: 600; }
+td form { display: inline-block; margin: 0 .5rem 0 0; }
+td form > button { margin-top: 0; }
 
 /* ---- Telefono ---- */
 
@@ -227,8 +255,7 @@ p.error { padding-left: 1.25rem; }
     body { font-size: 1rem; }
     .tagline { display: none; }
     .wordmark { font-size: 1.875rem; }
-    .ente .wrap > span { font-size: .8125rem; }
-    .ente-actions > a { display: none; } /* l'area resta nel percorso */
+    .ente .mantra { font-size: .8125rem; }
     main h1 { padding: 1.5rem 0 1.25rem; margin-bottom: 1.5rem; }
     .area-nav .wrap { flex-wrap: wrap; overflow: visible; column-gap: 1.25rem; }
     dl { grid-template-columns: 1fr; gap: .125rem; }
@@ -243,5 +270,101 @@ p.error { padding-left: 1.25rem; }
 
 /* Collegamenti alle quattro sezioni delle richieste, accessibili anche senza JavaScript. */
 .request-status-nav { display: flex; flex-wrap: wrap; gap: .75rem 1.5rem; padding: 1rem 0; margin-bottom: 1.5rem; border-block: 1px solid var(--line); }
+.pager { display: flex; gap: 1.5rem; margin: 1rem 0 1.5rem; }
+.pager a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
 .request-status-nav a { display: inline-flex; align-items: center; min-height: 2.75rem; font-weight: 600; }
 section[aria-labelledby^="sez-"] { scroll-margin-top: 1rem; }
+
+/* ---- Testata: mantra e menu dell'account ---- */
+
+.mantra { font: 700 .9375rem var(--display); margin: 0; color: #fff; }
+.account { position: relative; }
+.account summary {
+    display: flex; align-items: center; gap: .5rem; min-height: 2.5rem; color: #fff; cursor: pointer; list-style: none;
+}
+.account summary::-webkit-details-marker { display: none; }
+.account summary::after { content: "▾" / ""; font-size: .875rem; opacity: .85; }
+.account summary:focus-visible { outline-color: #fff; outline-offset: 3px; }
+.avatar {
+    display: inline-grid; place-items: center; width: 2rem; height: 2rem; border-radius: 50%;
+    background: var(--orange); color: var(--ink); font: 700 .8125rem var(--display);
+}
+.account-role { opacity: .85; font-size: .875rem; }
+.account-panel {
+    position: absolute; right: 0; top: calc(100% + .5rem); z-index: 20; min-width: min(16rem, calc(100vw - 2 * var(--gutter)));
+    padding: 1rem 1.25rem; background: #fff; color: var(--ink); border: 1px solid var(--line);
+    border-radius: var(--radius); box-shadow: 0 8px 24px rgba(31, 31, 31, .18);
+}
+.account-panel p { margin: 0 0 .5rem; max-width: none; }
+.ente .account-panel a, .ente .account-panel a:hover { display: block; margin: .5rem 0; color: var(--olive); }
+.ente .account-panel button, .ente .account-panel button:hover { margin-top: .5rem; color: #fff; background: var(--olive); border-color: var(--olive); }
+.ente .account-panel button:hover { background: var(--olive-deep); border-color: var(--olive-deep); }
+
+@media (max-width: 40rem) {
+    .ente .mantra { display: none; }
+    /* Nome e ruolo nascosti alla vista ma non agli screen reader: il summary conserva il nome accessibile. */
+    .account-name, .account-role { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; }
+}
+
+/* ---- Accesso: presentazione e modulo, due colonne da 56rem in su ---- */
+
+main.login { display: grid; grid-template-columns: 1fr; gap: 2.5rem; padding-top: 2.5rem; }
+@media (min-width: 56rem) {
+    main.login { grid-template-columns: 1.15fr 1fr; align-items: start; gap: 4rem; }
+}
+/* Il titolo del login non è una fascia beige: annulla la regola generale di main h1. */
+.login-intro h1 {
+    margin: 0 0 1.25rem; padding: 0; background: none; box-shadow: none; clip-path: none;
+    font: 800 clamp(2.25rem, 1.4rem + 3.2vw, 3.75rem)/1.05 var(--display); letter-spacing: -.03em;
+    color: var(--olive); max-width: 14ch;
+}
+.login-intro p { color: var(--muted); font-size: 1.125rem; max-width: 46ch; }
+.login-form { padding: 1.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
+.login-form h2 { margin-top: 0; }
+.login-art { margin-top: 2rem; }
+/* Sfumata ai lati: il panorama si dissolve nel bianco della pagina invece di finire con un taglio. */
+.login-art img {
+    display: block; width: 100%; height: auto;
+    -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+    mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
+}
+
+/* ---- Piè di pagina ---- */
+
+.site-footer { margin-top: 4rem; padding: 2rem 0; background: var(--beige-soft); border-top: 4px solid var(--orange); color: var(--muted); }
+.site-footer p { margin: 0 0 .5rem; }
+.site-footer .mantra { font: 800 1.25rem var(--display); color: var(--olive); }
+
+/* ---- Scrivania: cosa attende l'utente in ogni area ---- */
+
+.desk-greeting { font: 700 1.375rem var(--display); color: var(--ink); margin: -.75rem 0 2rem; }
+
+.todo { list-style: none; padding: 0; border-top: 1px solid var(--line); }
+.todo li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }
+.todo strong { font: 800 1.5rem var(--display); color: var(--olive); margin-right: .25rem; }
+.todo form { margin: 0; }
+.todo form > button { margin-top: 0; }
+.todo-action { font-weight: 600; }
+
+.empty { color: var(--muted); padding: 1rem 0; max-width: 60ch; }
+
+.tally { list-style: none; padding: 0; display: flex; flex-wrap: wrap; gap: 1rem 2.5rem; }
+.tally a { display: grid; text-decoration: none; color: var(--ink); }
+.tally a strong { font: 800 2rem/1 var(--display); color: var(--olive); }
+.tally a span { color: var(--muted); }
+.tally a:hover span { text-decoration: underline; }
+
+a.button {
+    display: inline-flex; align-items: center; justify-content: center; min-height: 2.75rem; margin-top: 1rem;
+    padding: .5rem 1.25rem; font: 700 1rem var(--display); color: #fff; text-decoration: none;
+    background: var(--olive); border: 2px solid var(--olive); border-radius: var(--radius);
+}
+a.button:hover { color: #fff; background: var(--olive-deep); border-color: var(--olive-deep); }
+
+/* ---- Nuova richiesta: avviso privacy e suggerimenti dei campi ---- */
+
+.privacy-alert { padding: .875rem 1.25rem; background: var(--danger-soft); border: 1px solid var(--danger); border-radius: var(--radius); max-width: 70ch; }
+.field-hint { color: var(--muted); font-size: .875rem; margin: .25rem 0 0; }
+
+/* Scorciatoie della scrivania: link distanziati, vanno a capo su schermi stretti. */
+nav[aria-labelledby="shortcuts-title"] p { display: flex; flex-wrap: wrap; gap: .5rem 1.75rem; }

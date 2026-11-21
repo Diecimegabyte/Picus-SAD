@@ -12,7 +12,10 @@ import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.domain.PageRequest;
+import org.springframework.data.domain.Slice;
 import org.springframework.data.repository.query.Param;
+import picus.requests.domain.ProposalStatus;
+import picus.requests.domain.ResolvedProposalPage;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
 
@@ -49,6 +52,32 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Query("select r from ServiceRequest r join r.proposals p where p.status = picus.requests.domain.ProposalStatus.ACCEPTED "
         + "and p.providerId in :providerIds order by r.createdAt, r.id")
     List<ServiceRequest> findWithAcceptedProposalTo(@Param("providerIds") Collection<UUID> providerIds);
+
+    @Override
+    @Query("select count(r) from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA")
+    long countSubmittedForBanco();
+
+    @Override
+    default ResolvedProposalPage findResolvedProposalsForBanco(Collection<ProposalStatus> outcomes, int page, int size) {
+        Slice<ResolvedProposalPage.Item> slice = resolvedProposals(outcomes, PageRequest.of(page, size));
+        return new ResolvedProposalPage(slice.getContent(), slice.hasNext());
+    }
+
+    @Override
+    default ResolvedProposalPage findResolvedProposalsTo(Collection<UUID> providerIds, Collection<ProposalStatus> outcomes,
+                                                        int page, int size) {
+        Slice<ResolvedProposalPage.Item> slice = resolvedProposalsTo(providerIds, outcomes, PageRequest.of(page, size));
+        return new ResolvedProposalPage(slice.getContent(), slice.hasNext());
+    }
+
+    @Query("select new picus.requests.domain.ResolvedProposalPage$Item(r, p) from ServiceRequest r join r.proposals p "
+        + "where p.status in :outcomes order by p.resolvedAt desc nulls last, p.id")
+    Slice<ResolvedProposalPage.Item> resolvedProposals(@Param("outcomes") Collection<ProposalStatus> outcomes, Pageable page);
+
+    @Query("select new picus.requests.domain.ResolvedProposalPage$Item(r, p) from ServiceRequest r join r.proposals p "
+        + "where p.status in :outcomes and p.providerId in :providerIds order by p.resolvedAt desc nulls last, p.id")
+    Slice<ResolvedProposalPage.Item> resolvedProposalsTo(@Param("providerIds") Collection<UUID> providerIds,
+                                                         @Param("outcomes") Collection<ProposalStatus> outcomes, Pageable page);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA order by r.createdAt, r.id")

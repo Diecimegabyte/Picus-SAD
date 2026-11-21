@@ -28,4 +28,10 @@ public interface ServiceRequestRepository {
      * Usato per il sub-ordinamento per carico (US-08b, #12).
      */
     Map<UUID, Long> countAcceptedProposalsByProviderId(Collection<UUID> providerIds);
+    /** Numero di pratiche Inviate, senza leggerle: contatore del menu Banco. */
+    long countSubmittedForBanco();
+    /** Proposte con uno degli esiti indicati, dalla più recente: pagina {@code page} (da 0) di {@code size}. Storico del Banco. */
+    ResolvedProposalPage findResolvedProposalsForBanco(Collection<ProposalStatus> outcomes, int page, int size);
+    /** Come {@link #findResolvedProposalsForBanco}, solo verso gli erogatori indicati: storico del candidato. */
+    ResolvedProposalPage findResolvedProposalsTo(Collection<UUID> providerIds, Collection<ProposalStatus> outcomes, int page, int size);
 }

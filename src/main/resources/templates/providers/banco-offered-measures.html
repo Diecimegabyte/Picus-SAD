@@ -7,7 +7,7 @@
 <h1>Misure e capacità dichiarate dalle OPT</h1>
 <p>Le fasce settimanali indicano quando l’OPT dichiara di erogare una misura. Non indicano posti liberi o appuntamenti.</p>
 <p>Le dichiarazioni sono aggiornate dalle rispettive OPT. Questa pagina è di sola consultazione.</p>
-<p th:if="${#lists.isEmpty(offeredMeasures)}">Nessuna misura dichiarata dalle OPT.</p>
+<p th:if="${#lists.isEmpty(offeredMeasures)}">Nessuna misura dichiarata dalle OPT. Compare qui quando un'OPT dichiara una misura che eroga.</p>
 <div class="table-scroll"><table th:unless="${#lists.isEmpty(offeredMeasures)}">
     <caption>Offerta dichiarata per organizzazione e misura</caption>
     <thead><tr><th scope="col">OPT</th><th scope="col">Misura</th><th scope="col">Fasce settimanali</th></tr></thead>
@@ -18,7 +18,8 @@
             th:text="${slot}">Fascia</li></ul></td>
     </tr></tbody>
 </table></div>
-<p><a th:href="@{/banco}">Area Banco</a> </p>
+<p><a th:href="@{/banco}">Torna alla mia area</a></p>
 </main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
 </html>

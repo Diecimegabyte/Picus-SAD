@@ -48,11 +48,11 @@ public class SecurityConfiguration {
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
                 // Stile e font servono anche alla pagina di login.
-                .requestMatchers("/css/**", "/fonts/**").permitAll()
+                .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
-                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
+                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/history").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")
