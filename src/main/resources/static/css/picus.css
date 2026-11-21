@@ -54,7 +54,7 @@ body {
 
 .ente { background: var(--olive-deep); color: #fff; font-size: .9375rem; }
 .ente .wrap { display: flex; align-items: center; justify-content: space-between; gap: 1rem; min-height: 2.75rem; }
-.ente-actions { display: flex; align-items: center; gap: 1.25rem; }
+.ente-actions { display: flex; align-items: center; gap: 1.25rem; margin-left: auto; }
 .ente a, .ente button { color: #fff; white-space: nowrap; }
 .ente form { margin: 0; }
 .ente button {
@@ -289,7 +289,7 @@ section[aria-labelledby^="sez-"] { scroll-margin-top: 1rem; }
 }
 .account-role { opacity: .85; font-size: .875rem; }
 .account-panel {
-    position: absolute; right: 0; top: calc(100% + .5rem); z-index: 20; min-width: 16rem;
+    position: absolute; right: 0; top: calc(100% + .5rem); z-index: 20; min-width: min(16rem, calc(100vw - 2 * var(--gutter)));
     padding: 1rem 1.25rem; background: #fff; color: var(--ink); border: 1px solid var(--line);
     border-radius: var(--radius); box-shadow: 0 8px 24px rgba(31, 31, 31, .18);
 }
