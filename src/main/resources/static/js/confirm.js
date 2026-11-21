@@ -25,8 +25,9 @@
         dialog = document.createElement('dialog');
         dialog.className = 'confirm-dialog';
         dialog.setAttribute('aria-labelledby', 'confirm-title');
+        dialog.setAttribute('aria-describedby', 'confirm-text');   // la conseguenza si annuncia insieme al titolo
         dialog.innerHTML = '<h2 id="confirm-title">Confermi?</h2>'
-            + '<p class="confirm-text"></p>'
+            + '<p class="confirm-text" id="confirm-text"></p>'
             + '<div class="confirm-actions">'
             + '<button type="button" value="cancel" class="confirm-cancel">Annulla</button>'
             + '<button type="button" class="confirm-ok">Conferma</button>'

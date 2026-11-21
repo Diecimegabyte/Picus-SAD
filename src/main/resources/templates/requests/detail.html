@@ -29,7 +29,7 @@
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
-    <form th:if="${actions.canTakeCharge}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post" data-confirm="Prendi in carico la richiesta: da ora la gestisci tu." data-confirm-ok="Prendi in carico">
+    <form th:if="${actions.canTakeCharge}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post" data-confirm="La richiesta passerà a In lavorazione." data-confirm-ok="Prendi in carico">
         <button>Prendi in carico</button>
     </form>
     <p th:if="${actions.waitingInQueue}">In coda: si prende in carico prima la richiesta Inviata più vecchia.</p>

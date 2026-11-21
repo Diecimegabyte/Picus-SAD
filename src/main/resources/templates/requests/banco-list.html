@@ -40,7 +40,7 @@
             <td><span class="state" th:classappend="'state-' + ${#strings.toLowerCase(r.status.name())}" th:text="${r.status.label}"></span></td>
             <td>
                 <a th:if="${r.canOpen}" th:href="@{/banco/requests/{id}(id=${r.id})}" th:text="${'Apri ' + r.reference}"></a>
-                <form th:if="${r.queuePosition != null and r.queuePosition == 1}" th:action="@{/banco/requests/{id}/take-charge(id=${r.id})}" method="post" data-confirm="Prendi in carico la richiesta: da ora la gestisci tu." data-confirm-ok="Prendi in carico">
+                <form th:if="${r.queuePosition != null and r.queuePosition == 1}" th:action="@{/banco/requests/{id}/take-charge(id=${r.id})}" method="post" data-confirm="La richiesta passerà a In lavorazione." data-confirm-ok="Prendi in carico">
                     <button type="submit">Prendi in carico</button>
                 </form>
                 <span th:unless="${r.canOpen}" th:text="'In coda, posizione ' + ${r.queuePosition}"></span>
