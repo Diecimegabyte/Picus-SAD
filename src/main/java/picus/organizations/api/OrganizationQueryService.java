@@ -1,5 +1,6 @@
 package picus.organizations.api;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -30,4 +31,11 @@ public interface OrganizationQueryService {
      * @return {@code true} se l'organizzazione esiste, {@code false} altrimenti
      */
     boolean exists(UUID organizationId);
+
+    /**
+     * Restituisce tutte le organizzazioni di tipo OPT registrate nel sistema.
+     *
+     * @return elenco delle OPT, lista vuota se nessuna presente
+     */
+    List<OrganizationView> findAllOpts();
 }

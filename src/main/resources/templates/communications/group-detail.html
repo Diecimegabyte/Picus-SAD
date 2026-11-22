@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${'Gruppo ' + group.name() + ' — PICUS'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Dettaglio gruppo destinatari')}"></header>
+<main id="contenuto">
+<h1 th:text="${group.name()}">Gruppo</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<dl>
+    <dt>Descrizione</dt><dd th:text="${#strings.isEmpty(group.description()) ? 'Nessuna descrizione' : group.description()}"></dd>
+    <dt>Destinatari</dt><dd th:text="${group.targetType().label}"></dd>
+    <dt>Composizione</dt><dd th:text="${group.compositionType().label}"></dd>
+    <th:block th:if="${group.compositionType().name() == 'TIPOLOGIA'}">
+        <dt>Tipologia</dt><dd th:text="${group.filterTypology()}"></dd>
+    </th:block>
+    <dt>Creato</dt><dd th:text="${group.createdBy() + ', ' + @dates.format(group.createdAt())}"></dd>
+    <th:block th:if="${group.updatedAt() != null}">
+        <dt>Ultima modifica</dt><dd th:text="${group.updatedBy() + ', ' + @dates.format(group.updatedAt())}"></dd>
+    </th:block>
+</dl>
+<p>
+    <a th:href="@{/banco/recipient-groups/{id}/edit(id=${group.id()})}">Modifica</a>
+</p>
+<form th:action="@{/banco/recipient-groups/{id}/delete(id=${group.id()})}" method="post"
+      data-confirm="Il gruppo sarà eliminato. I destinatari non vengono toccati." data-confirm-ok="Elimina">
+    <button type="submit">Elimina</button>
+</form>
+
+<section aria-labelledby="recipients-title">
+    <h2 id="recipients-title">Destinatari del gruppo</h2>
+    <p class="empty" th:if="${#lists.isEmpty(group.resolvedRecipients())}">Il gruppo non comprende ancora nessun destinatario.</p>
+    <form method="get" th:action="@{/banco/recipient-groups/{id}(id=${group.id()})}" th:unless="${#lists.isEmpty(group.resolvedRecipients())}">
+        <p>Per provare un'esclusione spunta i destinatari da togliere: alla comunicazione resteranno solo quelli non spuntati. Il gruppo salvato non cambia.</p>
+        <p class="count" role="status" th:text="${effectiveCount + ' destinatari effettivi su ' + #lists.size(group.resolvedRecipients())}">2 destinatari effettivi su 2</p>
+        <div class="candidates" tabindex="0" role="region" aria-label="Destinatari del gruppo">
+            <table>
+                <thead><tr><th scope="col">Escludi</th><th scope="col">Destinatario</th><th scope="col">Dettaglio</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${group.resolvedRecipients()}">
+                    <td><input type="checkbox" name="excludeId" th:id="${'exclude-' + r.recipientId()}" th:value="${r.recipientId()}"
+                               th:checked="${excludedIds.contains(r.recipientId())}"></td>
+                    <td><label th:for="${'exclude-' + r.recipientId()}" th:text="${r.displayName()}">Nome</label></td>
+                    <td th:text="${r.detail()}">Dettaglio</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <button type="submit">Aggiorna anteprima</button>
+        <a th:if="${not #sets.isEmpty(excludedIds)}" th:href="@{/banco/recipient-groups/{id}(id=${group.id()})}">Azzera esclusioni</a>
+    </form>
+</section>
+<p><a th:href="@{/banco/recipient-groups}">Torna ai gruppi destinatari</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

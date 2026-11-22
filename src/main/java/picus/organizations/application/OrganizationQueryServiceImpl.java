@@ -1,5 +1,6 @@
 package picus.organizations.application;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -37,12 +38,20 @@ class OrganizationQueryServiceImpl implements OrganizationQueryService {
             && organizations.existsById(organizationId);
     }
 
+    @Override
+    public List<OrganizationView> findAllOpts() {
+        return organizations.findAllByType(OrganizationKind.OPT).stream()
+            .map(OrganizationQueryServiceImpl::view)
+            .toList();
+    }
+
     private static OrganizationView view(Organization organization) {
         return new OrganizationView(
             organization.getId(),
             organization.getName(),
             organization.getMunicipality(),
-            organizationType(organization.getType())
+            organizationType(organization.getType()),
+            organization.getCategory()
         );
     }
 

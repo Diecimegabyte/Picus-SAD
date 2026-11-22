@@ -14,6 +14,9 @@
     <label for="address">Indirizzo</label><input id="address" th:field="*{address}" required>
     <label for="taxCode">Codice fiscale</label><input id="taxCode" th:field="*{taxCode}" required>
     <label for="contactPerson">Referente</label><input id="contactPerson" th:field="*{contactPerson}" required>
+    <label for="category">Tipologia</label><input id="category" th:field="*{category}" list="category-options" maxlength="100" aria-describedby="category-hint">
+    <datalist id="category-options"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
+    <p class="field-hint" id="category-hint">Facoltativa. Il Banco la usa per comporre i gruppi di destinatari, per esempio Parrocchia, Comune o Protezione Civile.</p>
     <p><button type="submit">Salva</button></p>
 </form>
 <a th:href="@{/admin}">Torna agli account</a>

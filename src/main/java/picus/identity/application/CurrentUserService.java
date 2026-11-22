@@ -1,5 +1,7 @@
 package picus.identity.application;
 
+import java.util.List;
+import java.util.Optional;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -9,19 +11,24 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
+import picus.identity.api.OperatorAccountView;
 import picus.identity.api.UserRole;
+import picus.identity.domain.OperatorProfile;
+import picus.identity.domain.OperatorProfileRepository;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
 /**
- * Restituisce l'utente autenticato per la richiesta corrente, letto dal contesto di sicurezza.
+ * Restituisce l'utente autenticato per la richiesta corrente, letto dal contesto di sicurezza,
+ * ed elenca gli operatori attivi.
  */
 @Service
 @RequiredArgsConstructor
 class CurrentUserService implements IdentityQueryService {
 
     private final UserAccountRepository userAccounts;
+    private final OperatorProfileRepository operatorProfiles;
 
     /**
      * Carica l'account dell'utente autenticato, con ruolo e organizzazione.
@@ -44,6 +51,25 @@ class CurrentUserService implements IdentityQueryService {
             account.getUsername(),
             userRole(account.getRole()),
             account.getOrganizationId());
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public List<OperatorAccountView> findActiveOperators() {
+        return userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.OPERATORE_PAGATO_DAL_BANCO)).stream()
+            .filter(UserAccount::isActive)
+            .map(account -> {
+                Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
+                String displayName = profile.map(OperatorProfile::getFullName).orElse(account.getUsername());
+                String operatorType = profile.map(p -> p.getType().getLabel()).orElse("Interno");
+                return new OperatorAccountView(
+                    account.getId(),
+                    account.getUsername(),
+                    displayName,
+                    operatorType,
+                    account.isActive());
+            })
+            .toList();
     }
 
     /** Switch senza default: un nuovo ruolo di dominio non compila finché non ha un ruolo pubblico. */

@@ -12,6 +12,7 @@ import java.util.UUID;
  * @param address indirizzo
  * @param taxCode codice fiscale
  * @param contactPerson referente
+ * @param category tipologia dell'OPT per i gruppi di destinatari (US-24), {@code null} se non indicata
  * @param updatedBy username dell'ultimo che l'ha modificata, {@code null} se mai modificata
  * @param updatedAt data dell'ultima modifica, {@code null} se mai modificata
  */
@@ -22,6 +23,7 @@ public record OptDetails(
         String address,
         String taxCode,
         String contactPerson,
+        String category,
         String updatedBy,
         Instant updatedAt) {
 }

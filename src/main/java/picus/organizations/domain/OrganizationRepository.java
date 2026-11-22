@@ -1,5 +1,6 @@
 package picus.organizations.domain;
 
+import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -12,6 +13,8 @@ public interface OrganizationRepository {
     Optional<Organization> findById(UUID id);
 
     boolean existsById(UUID id);
+
+    List<Organization> findAllByType(OrganizationKind type);
 
     Organization save(Organization organization);
 }

@@ -29,14 +29,14 @@ class DemoOrganizationsInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        createIfMissing(OPT_ALPHA_ID, "OPT Alpha", "DEMOALFA0000001", "Referente Alfa demo");
-        createIfMissing(OPT_BETA_ID, "OPT Beta", "DEMOBETA0000002", "Referente Beta demo");
+        createIfMissing(OPT_ALPHA_ID, "OPT Alpha", "DEMOALFA0000001", "Referente Alfa demo", "Parrocchia");
+        createIfMissing(OPT_BETA_ID, "OPT Beta", "DEMOBETA0000002", "Referente Beta demo", "Comune");
     }
 
-    private void createIfMissing(UUID id, String name, String taxCode, String contactPerson) {
+    private void createIfMissing(UUID id, String name, String taxCode, String contactPerson, String category) {
         if (!organizations.existsById(id)) {
             organizations.save(new Organization(
-                id, name, "Comune demo", "Indirizzo demo", taxCode, contactPerson, OrganizationKind.OPT));
+                id, name, "Comune demo", "Indirizzo demo", taxCode, contactPerson, OrganizationKind.OPT, category));
         }
     }
 }

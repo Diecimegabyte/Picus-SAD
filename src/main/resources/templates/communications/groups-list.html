@@ -1,0 +1,43 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gruppi destinatari — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Gruppi destinatari')}"></header>
+<main id="contenuto">
+<h1>Gruppi destinatari</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p>Gruppi di OPT e di operatori pagati dal Banco a cui indirizzare le comunicazioni.</p>
+<p><a th:href="@{/banco/recipient-groups/new}">Crea gruppo</a></p>
+<p class="empty" th:if="${#lists.isEmpty(groups)}">Non c'è ancora nessun gruppo. <a th:href="@{/banco/recipient-groups/new}">Crea un gruppo</a> per scegliere i destinatari delle comunicazioni.</p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(groups)}"><table>
+    <thead>
+    <tr>
+        <th>Nome</th>
+        <th>Descrizione</th>
+        <th>Destinatari</th>
+        <th>Composizione</th>
+        <th>Componenti</th>
+        <th>Azioni</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="g : ${groups}">
+        <td><a th:href="@{/banco/recipient-groups/{id}(id=${g.id})}" th:text="${g.name}">Nome</a></td>
+        <td th:text="${g.description}"></td>
+        <td th:text="${g.targetType.label}">OPT</td>
+        <td th:text="${g.compositionType.name() == 'TIPOLOGIA' ? g.compositionType.label + ': ' + g.filterTypology : g.compositionType.label}">Per tipologia</td>
+        <td th:text="${g.memberCount}">0</td>
+        <td>
+            <a th:href="@{/banco/recipient-groups/{id}/edit(id=${g.id})}">Modifica</a>
+            <form th:action="@{/banco/recipient-groups/{id}/delete(id=${g.id})}" method="post"
+                  data-confirm="Il gruppo sarà eliminato. I destinatari non vengono toccati." data-confirm-ok="Elimina">
+                <button type="submit">Elimina</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

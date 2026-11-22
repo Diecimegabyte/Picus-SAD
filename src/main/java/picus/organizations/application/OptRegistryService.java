@@ -55,6 +55,7 @@ public class OptRegistryService implements OrganizationAdministrationService {
             organization.getAddress(),
             organization.getTaxCode(),
             organization.getContactPerson(),
+            organization.getCategory(),
             organization.getUpdatedBy(),
             organization.getUpdatedAt());
     }
@@ -74,9 +75,29 @@ public class OptRegistryService implements OrganizationAdministrationService {
     @Transactional
     public void update(UUID organizationId, String name, String municipality, String address, String taxCode,
             String contactPerson) {
+        update(organizationId, name, municipality, address, taxCode, contactPerson, findOpt(organizationId).getCategory());
+    }
+
+    /**
+     * Modifica l'anagrafica di una OPT, compresa la tipologia usata dai gruppi di destinatari (US-24, AC 2).
+     *
+     * @param organizationId identificativo dell'OPT
+     * @param name ragione sociale
+     * @param municipality comune
+     * @param address indirizzo
+     * @param taxCode codice fiscale
+     * @param contactPerson referente
+     * @param category tipologia (es. Parrocchia, Comune, Protezione Civile), vuota per toglierla
+     * @throws OrganizationNotFoundException se l'OPT non esiste
+     * @throws IllegalArgumentException se un dato obbligatorio manca
+     */
+    @Transactional
+    public void update(UUID organizationId, String name, String municipality, String address, String taxCode,
+            String contactPerson, String category) {
         Organization organization = findOpt(organizationId);
         String actor = currentUsername();
         organization.update(name, municipality, address, taxCode, contactPerson, actor, Instant.now());
+        organization.changeCategory(category);
         organizations.save(organization);
         log.info("Anagrafica dell'OPT {} modificata da {}", organizationId, actor);
     }
