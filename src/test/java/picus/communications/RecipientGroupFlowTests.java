@@ -123,6 +123,13 @@ class RecipientGroupFlowTests {
         org.assertj.core.api.Assertions.assertThat(repository.findById(existingGroup.getId())).isPresent();
     }
 
+    @org.junit.jupiter.params.ParameterizedTest
+    @org.junit.jupiter.params.provider.EnumSource(value = UserRole.class, names = "OPERATORE_BANCO", mode = org.junit.jupiter.params.provider.EnumSource.Mode.EXCLUDE)
+    void onlyBancoCanOpenGroups(UserRole role) throws Exception {
+        mvc.perform(get("/banco/recipient-groups/" + existingGroup.getId()).with(user("altro").roles(role.name())))
+            .andExpect(status().isForbidden());
+    }
+
     @Test
     void optCannotCreateGroup() throws Exception {
         mvc.perform(post("/banco/recipient-groups").with(opt()).with(csrf())

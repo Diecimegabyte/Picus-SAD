@@ -158,31 +158,22 @@ public class RecipientGroup {
         }
     }
 
+    /**
+     * Destinatari scelti a mano, in sola lettura. Vuoto per i gruppi composti per tipologia.
+     *
+     * @return identificativi di OPT o di account operatore
+     */
     public Set<UUID> getMemberIds() {
         return Collections.unmodifiableSet(memberIds);
     }
 
-    public boolean isManual() {
-        return compositionType == CompositionMethod.MANUALE;
-    }
-
-    public boolean isByTypology() {
-        return compositionType == CompositionMethod.TIPOLOGIA;
-    }
-
+    /**
+     * Dice se il destinatario è stato scelto a mano per questo gruppo.
+     *
+     * @param recipientId identificativo dell'OPT o dell'account operatore
+     * @return {@code true} se è tra i membri scelti a mano
+     */
     public boolean hasMember(UUID recipientId) {
         return recipientId != null && memberIds.contains(recipientId);
-    }
-
-    public void addMember(UUID recipientId) {
-        if (recipientId != null) {
-            this.memberIds.add(recipientId);
-        }
-    }
-
-    public void removeMember(UUID recipientId) {
-        if (recipientId != null) {
-            this.memberIds.remove(recipientId);
-        }
     }
 }
