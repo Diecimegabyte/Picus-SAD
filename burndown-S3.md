@@ -1,6 +1,6 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 21 novembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 22 novembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
@@ -16,7 +16,7 @@
 | --- | --- | --- |
 | 20/11 | 34 | 34 |
 | 21/11 | 34 | 31.38 |
-| 22/11 | - | 28.77 |
+| 22/11 | 34 | 28.77 |
 | 23/11 | - | 26.15 |
 | 24/11 | - | 23.54 |
 | 25/11 | - | 20.92 |
