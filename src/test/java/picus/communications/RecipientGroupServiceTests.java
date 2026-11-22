@@ -129,6 +129,20 @@ class RecipientGroupServiceTests {
     }
 
     @Test
+    void typologyCountsIgnoreCaseAndSpaces() {
+        when(organizationQueries.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(UUID.randomUUID(), "A", "X", picus.organizations.api.OrganizationType.OPT, "Parrocchia"),
+            new OrganizationView(UUID.randomUUID(), "B", "X", picus.organizations.api.OrganizationType.OPT, " parrocchia "),
+            new OrganizationView(UUID.randomUUID(), "C", "X", picus.organizations.api.OrganizationType.OPT, null)));
+        when(identityQueries.findActiveOperators()).thenReturn(List.of());
+
+        var counts = service.getTypologyCountsByTarget();
+
+        assertThat(counts.get(RecipientGroupType.OPT)).containsEntry("Parrocchia", 2L).containsEntry("Comune", 0L);
+        assertThat(counts.get(RecipientGroupType.OPERATORE)).containsEntry("Interno", 0L);
+    }
+
+    @Test
     void choicesAreAvailableForEveryTargetType() {
         UUID opt = UUID.randomUUID();
         UUID op = UUID.randomUUID();

@@ -64,7 +64,7 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 
 | Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
 | --- | --- | --- | --- | --- |
-| Elenco, dettaglio e anteprima delle esclusioni `GET /banco/recipient-groups/**` | No | Sì | No | No |
+| Elenco, dettaglio e form `GET /banco/recipient-groups/**` | No | Sì | No | No |
 | Creazione, modifica ed eliminazione `POST /banco/recipient-groups/**` | No | Sì, con CSRF | No | No |
 | Tipologia dell'OPT nella pagina `/admin/organizations/{id}/edit` | No | No | No | Sì, con CSRF |
 

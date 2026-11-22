@@ -2,9 +2,6 @@ package picus.communications.web;
 
 import jakarta.validation.Valid;
 import java.security.Principal;
-import java.util.HashSet;
-import java.util.List;
-import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -24,7 +21,6 @@ import org.springframework.web.bind.annotation.ResponseStatus;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.communications.api.GroupCompositionType;
 import picus.communications.api.RecipientGroupType;
-import picus.communications.api.ResolvedRecipientView;
 import picus.communications.application.CreateRecipientGroupCommand;
 import picus.communications.application.RecipientGroupDetailsView;
 import picus.communications.application.RecipientGroupService;
@@ -33,7 +29,7 @@ import picus.communications.domain.DuplicateRecipientGroupNameException;
 import picus.communications.domain.RecipientGroupNotFoundException;
 
 /**
- * Pagine dei gruppi di destinatari dell'Operatore del Banco (US-24, AC 1-3).
+ * Pagine dei gruppi di destinatari dell'Operatore del Banco (US-24, AC 1 e 2; AC 3 è nell'API).
  *
  * <p>Le pagine stanno sotto {@code /banco/**}, già riservato al ruolo Banco dalla configurazione di
  * sicurezza; {@link PreAuthorize} ripete il controllo sul controller. Le scritture sono POST con token
@@ -114,26 +110,16 @@ public class RecipientGroupController {
     }
 
     /**
-     * Dettaglio del gruppo con l'anteprima delle esclusioni puntuali (AC 3): gli identificativi in
-     * {@code excludeId} vengono tolti dai destinatari effettivi, come farà l'invio di US-12. Il gruppo
-     * salvato non cambia; gli identificativi che non appartengono al gruppo sono ignorati.
+     * Dettaglio del gruppo con i destinatari di oggi. Le esclusioni puntuali (AC 3) non sono qui:
+     * si scelgono nell'invio di US-12, che usa {@code RecipientGroupQueryService.resolveRecipients}.
      *
      * @param id identificativo del gruppo
-     * @param excludeId destinatari da escludere nell'anteprima, facoltativi
      * @param model modello della vista
      * @return la vista del dettaglio
      */
     @GetMapping("/{id}")
-    public String showDetail(
-            @PathVariable UUID id,
-            @RequestParam(value = "excludeId", required = false) List<UUID> excludeId,
-            Model model) {
-        RecipientGroupDetailsView details = recipientGroupService.getGroupDetails(id);
-        Set<UUID> excluded = new HashSet<>(excludeId != null ? excludeId : List.of());
-        excluded.retainAll(details.resolvedRecipients().stream().map(ResolvedRecipientView::recipientId).toList());
-        model.addAttribute("group", details);
-        model.addAttribute("excludedIds", excluded);
-        model.addAttribute("effectiveCount", details.resolvedRecipients().size() - excluded.size());
+    public String showDetail(@PathVariable UUID id, Model model) {
+        model.addAttribute("group", recipientGroupService.getGroupDetails(id));
         return "communications/group-detail";
     }
 
@@ -237,6 +223,7 @@ public class RecipientGroupController {
         model.addAttribute("targetTypes", RecipientGroupType.values());
         model.addAttribute("compositionTypes", GroupCompositionType.values());
         model.addAttribute("typologiesByTarget", recipientGroupService.getAvailableTypologiesByTarget());
+        model.addAttribute("typologyCounts", recipientGroupService.getTypologyCountsByTarget());
         model.addAttribute("recipientsByTarget", recipientGroupService.getAvailableRecipientsByTarget());
         return FORM_VIEW;
     }

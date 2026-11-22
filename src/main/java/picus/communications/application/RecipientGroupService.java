@@ -5,6 +5,7 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashSet;
+import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -268,6 +269,32 @@ public class RecipientGroupService {
             result.put(type, getAvailableTypologies(type));
         }
         return result;
+    }
+
+    /**
+     * Quanti destinatari ha oggi ciascuna tipologia, per tipologia di destinatari: il form lo mostra
+     * accanto alla tipologia, così il Banco vede subito quanto sarà grande il gruppo.
+     *
+     * @return per OPT e operatori, il numero di destinatari per tipologia (0 se nessuno)
+     */
+    @Transactional(readOnly = true)
+    public Map<RecipientGroupType, Map<String, Long>> getTypologyCountsByTarget() {
+        Map<RecipientGroupType, Map<String, Long>> result = new EnumMap<>(RecipientGroupType.class);
+        List<String> optCategories = organizationQueries.findAllOpts().stream().map(OrganizationView::category).toList();
+        List<String> operatorTypes = identityQueries.findActiveOperators().stream().map(OperatorAccountView::operatorType).toList();
+        result.put(RecipientGroupType.OPT, countByTypology(getAvailableTypologies(RecipientGroupType.OPT), optCategories));
+        result.put(RecipientGroupType.OPERATORE, countByTypology(getAvailableTypologies(RecipientGroupType.OPERATORE), operatorTypes));
+        return result;
+    }
+
+    private static Map<String, Long> countByTypology(List<String> typologies, List<String> values) {
+        Map<String, Long> counts = new LinkedHashMap<>();
+        for (String typology : typologies) {
+            counts.put(typology, values.stream()
+                .filter(value -> value != null && value.trim().equalsIgnoreCase(typology.trim()))
+                .count());
+        }
+        return counts;
     }
 
     /**

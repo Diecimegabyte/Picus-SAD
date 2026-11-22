@@ -167,18 +167,56 @@ class RecipientGroupFlowTests {
     }
 
     @Test
-    void detailPreviewKeepsEveryExclusion() throws Exception {
+    void detailOfManualGroupListsChosenRecipients() throws Exception {
         UUID alpha = UUID.fromString("11111111-1111-1111-1111-111111111111");
         UUID beta = UUID.fromString("22222222-2222-2222-2222-222222222222");
         RecipientGroup manual = repository.save(new RecipientGroup(
             "Due OPT", null, RecipientGroupTarget.OPT, CompositionMethod.MANUALE, null, Set.of(alpha, beta), "banco", null));
 
-        mvc.perform(get("/banco/recipient-groups/" + manual.getId()).with(banco())
-                .param("excludeId", alpha.toString(), UUID.randomUUID().toString()))
+        mvc.perform(get("/banco/recipient-groups/" + manual.getId()).with(banco()))
             .andExpect(status().isOk())
-            .andExpect(model().attribute("excludedIds", Set.of(alpha)))
-            .andExpect(model().attribute("effectiveCount", 1))
-            .andExpect(content().string(containsString("1 destinatari effettivi su 2")));
+            .andExpect(content().string(containsString("Chi fa parte del gruppo (2)")))
+            .andExpect(content().string(containsString("Destinatari scelti uno per uno")))
+            .andExpect(content().string(containsString("OPT Alpha")))
+            .andExpect(content().string(containsString("OPT Beta")))
+            .andExpect(content().string(not(containsString("excludeId"))));
+    }
+
+    @Test
+    void demoGroupsAreReadyToBrowse() throws Exception {
+        mvc.perform(get("/banco/recipient-groups").with(banco()))
+            .andExpect(content().string(containsString("Parrocchie")))
+            .andExpect(content().string(containsString("Protezioni Civili")))
+            .andExpect(content().string(containsString("Napoli e Pozzuoli")))
+            .andExpect(content().string(containsString("Operatori interni")));
+
+        var parrocchie = groupQueries.findAllGroups().stream()
+            .filter(g -> g.name().equals("Parrocchie")).findFirst().orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(groupQueries.resolveRecipients(parrocchie.id(), Set.of()))
+            .extracting(r -> r.displayName())
+            .containsExactlyInAnyOrder("OPT Alpha", "Parrocchia Santa Lucia (demo)", "Parrocchia San Vito (demo)");
+        var manual = groupQueries.findAllGroups().stream()
+            .filter(g -> g.name().equals("Napoli e Pozzuoli")).findFirst().orElseThrow();
+        org.assertj.core.api.Assertions.assertThat(manual.memberCount()).isEqualTo(3);
+    }
+
+    @Test
+    void formShowsHowManyRecipientsEachTypologyHas() throws Exception {
+        mvc.perform(get("/banco/recipient-groups/new").with(banco()))
+            .andExpect(content().string(containsString("Parrocchia (3 oggi)")))
+            .andExpect(content().string(containsString("Protezione Civile (2 oggi)")))
+            .andExpect(content().string(containsString("Interno (1 oggi)")));
+    }
+
+    @Test
+    void detailOfTypologyGroupExplainsItUpdatesItself() throws Exception {
+        var parrocchie = groupQueries.findAllGroups().stream()
+            .filter(g -> g.name().equals("Parrocchie")).findFirst().orElseThrow();
+        mvc.perform(get("/banco/recipient-groups/" + parrocchie.id()).with(banco()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Chi fa parte del gruppo (3)")))
+            .andExpect(content().string(containsString("Tutte le OPT di tipologia «Parrocchia»")))
+            .andExpect(content().string(containsString("Il gruppo si aggiorna da solo")));
     }
 
     @Test
@@ -219,15 +257,6 @@ class RecipientGroupFlowTests {
         mvc.perform(post("/banco/recipient-groups/" + existingGroup.getId() + "/delete").with(banco()).with(csrf()))
             .andExpect(status().is3xxRedirection())
             .andExpect(redirectedUrl("/banco/recipient-groups"));
-    }
-
-    @Test
-    void showDetailWithExclusion() throws Exception {
-        mvc.perform(get("/banco/recipient-groups/" + existingGroup.getId())
-            .param("excludeId", UUID.randomUUID().toString())
-            .with(banco()))
-            .andExpect(status().isOk())
-            .andExpect(model().attributeExists("group", "excludedIds"));
     }
 
     @Test

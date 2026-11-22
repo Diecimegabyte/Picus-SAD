@@ -6,11 +6,17 @@
     var form = document.querySelector('.recipient-group-form');
     if (!form) { return; }
     var target = form.querySelector('[data-group-target]');
-    var composition = form.querySelector('[data-group-composition]');
+    var compositions = form.querySelectorAll('[data-group-composition]');
+
+    function composition() {
+        var checked = form.querySelector('[data-group-composition]:checked');
+        return checked ? checked.value : '';
+    }
 
     function apply() {
+        var chosen = composition();
         form.querySelectorAll('[data-target][data-composition]').forEach(function (section) {
-            var on = section.dataset.target === target.value && section.dataset.composition === composition.value;
+            var on = section.dataset.target === target.value && section.dataset.composition === chosen;
             section.hidden = !on;
             if (section.tagName === 'FIELDSET') {
                 section.disabled = !on;
@@ -21,6 +27,6 @@
     }
 
     target.addEventListener('change', apply);
-    composition.addEventListener('change', apply);
+    compositions.forEach(function (radio) { radio.addEventListener('change', apply); });
     apply();
 })();
