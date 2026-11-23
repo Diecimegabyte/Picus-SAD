@@ -11,7 +11,9 @@ import java.util.UUID;
  * @param municipality comune in cui opera
  * @param organizationId OPT che risponde per l'erogatore, {@code null} se non è un'OPT erogatrice collegata
  * @param accountUserId utente che risponde per l'erogatore, {@code null} se non è un operatore collegato
+ * @param proximityRank prossimità rispetto all'OPT richiedente: 0 = stesso comune, 1 = comune confinante,
+ *                      2 = altro comune o sconosciuto (valore di default quando non calcolato)
  */
 public record ProviderView(UUID id, String displayName, ProviderType type, String municipality,
-        UUID organizationId, UUID accountUserId) {
+        UUID organizationId, UUID accountUserId, int proximityRank) {
 }
