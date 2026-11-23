@@ -79,7 +79,7 @@ class RoleAccessMatrixTests {
     void stylesheetAndFontsArePublic() throws Exception {
         mvc.perform(get("/css/picus.css")).andExpect(status().isOk());
         mvc.perform(get("/fonts/poppins-latin-800-normal.woff2")).andExpect(status().isOk());
-        mvc.perform(get("/img/golfo-di-napoli.webp")).andExpect(status().isOk());
+        mvc.perform(get("/img/campania-solidale.webp")).andExpect(status().isOk());
         mvc.perform(get("/js/confirm.js")).andExpect(status().isOk());
     }
 
