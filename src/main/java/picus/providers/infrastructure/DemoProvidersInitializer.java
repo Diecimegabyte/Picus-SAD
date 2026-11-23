@@ -47,16 +47,16 @@ class DemoProvidersInitializer implements ApplicationRunner {
 
     @Override
     public void run(ApplicationArguments args) {
-        // Tre comuni: "Comune demo" e "Comune confinante" sono adiacenti in picus.municipality-adjacencies (US-08a).
-        createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Altro comune",
+        // Comuni reali della Campania: Pozzuoli e Casoria confinano con Napoli, Salerno no (US-08a).
+        createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Salerno",
             List.of("Sostegno psicologico", "Altro da definire"), null, null);
         // Le OPT erogatrici sono candidate per le misure che dichiarano (US-05): la griglia resta vuota.
-        createIfMissing(OPT_ALPHA_PROVIDER_ID, "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Comune demo",
+        createIfMissing(OPT_ALPHA_PROVIDER_ID, "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Napoli",
             List.of(), OPT_ALPHA_ID, null);
-        createIfMissing(OPT_ID, "OPT Beta", ProviderKind.OPT_EROGATRICE, "Comune demo",
+        createIfMissing(OPT_ID, "OPT Beta", ProviderKind.OPT_EROGATRICE, "Pozzuoli",
             List.of(), OPT_BETA_ID, null);
         createIfMissing(OPERATOR_ID, "Operatore demo del Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
-            "Comune confinante",
+            "Casoria",
             List.of("Sostegno psicologico", "Orientamento alla ricerca di lavoro", "Altro da definire"),
             null, operatorAccountId());
     }

@@ -32,6 +32,9 @@ public class Organization {
     @Column(nullable = false)
     private String name;
 
+    @Column(nullable = false, length = 6)
+    private String municipalityCode;
+
     @Column(nullable = false)
     private String municipality;
 
@@ -60,7 +63,8 @@ public class Organization {
      * Crea un'organizzazione con un nuovo identificativo.
      *
      * @param name ragione sociale
-     * @param municipality comune
+     * @param municipalityCode codice ISTAT del comune
+     * @param municipality nome del comune
      * @param address indirizzo
      * @param taxCode codice fiscale, salvato in maiuscolo
      * @param contactPerson referente
@@ -68,23 +72,25 @@ public class Organization {
      */
     public Organization(
             String name,
+            String municipalityCode,
             String municipality,
             String address,
             String taxCode,
             String contactPerson,
             OrganizationKind type) {
-        this(UUID.randomUUID(), name, municipality, address, taxCode, contactPerson, type, null);
+        this(UUID.randomUUID(), name, municipalityCode, municipality, address, taxCode, contactPerson, type, null);
     }
 
     public Organization(
             String name,
+            String municipalityCode,
             String municipality,
             String address,
             String taxCode,
             String contactPerson,
             OrganizationKind type,
             String category) {
-        this(UUID.randomUUID(), name, municipality, address, taxCode, contactPerson, type, category);
+        this(UUID.randomUUID(), name, municipalityCode, municipality, address, taxCode, contactPerson, type, category);
     }
 
     /**
@@ -93,7 +99,8 @@ public class Organization {
      *
      * @param id identificativo
      * @param name ragione sociale
-     * @param municipality comune
+     * @param municipalityCode codice ISTAT del comune
+     * @param municipality nome del comune
      * @param address indirizzo
      * @param taxCode codice fiscale, salvato in maiuscolo
      * @param contactPerson referente
@@ -102,12 +109,13 @@ public class Organization {
     public Organization(
             UUID id,
             String name,
+            String municipalityCode,
             String municipality,
             String address,
             String taxCode,
             String contactPerson,
             OrganizationKind type) {
-        this(id, name, municipality, address, taxCode, contactPerson, type, null);
+        this(id, name, municipalityCode, municipality, address, taxCode, contactPerson, type, null);
     }
 
     /**
@@ -115,6 +123,7 @@ public class Organization {
      *
      * @param id identificativo
      * @param name ragione sociale
+     * @param municipalityCode codice ISTAT del comune
      * @param municipality comune
      * @param address indirizzo
      * @param taxCode codice fiscale, salvato in maiuscolo
@@ -125,6 +134,7 @@ public class Organization {
     public Organization(
             UUID id,
             String name,
+            String municipalityCode,
             String municipality,
             String address,
             String taxCode,
@@ -134,14 +144,15 @@ public class Organization {
         this.id = Objects.requireNonNull(id, "Identificativo obbligatorio");
         this.type = Objects.requireNonNull(type, "Tipologia obbligatoria");
         this.category = category;
-        apply(name, municipality, address, taxCode, contactPerson);
+        apply(name, municipalityCode, municipality, address, taxCode, contactPerson);
     }
 
     /**
      * Aggiorna l'anagrafica e registra chi l'ha modificata e quando (QS-02).
      *
      * @param name ragione sociale
-     * @param municipality comune
+     * @param municipalityCode codice ISTAT del comune
+     * @param municipality nome del comune
      * @param address indirizzo
      * @param taxCode codice fiscale, salvato in maiuscolo
      * @param contactPerson referente
@@ -150,6 +161,7 @@ public class Organization {
      */
     public void update(
             String name,
+            String municipalityCode,
             String municipality,
             String address,
             String taxCode,
@@ -158,7 +170,7 @@ public class Organization {
             Instant at) {
         String author = requiredText(actor, "Autore della modifica");
         Instant when = Objects.requireNonNull(at, "Data della modifica obbligatoria");
-        apply(name, municipality, address, taxCode, contactPerson);
+        apply(name, municipalityCode, municipality, address, taxCode, contactPerson);
         this.updatedBy = author;
         this.updatedAt = when;
     }
@@ -176,13 +188,16 @@ public class Organization {
         this.category = trimmed == null || trimmed.isEmpty() ? null : trimmed;
     }
 
-    private void apply(String name, String municipality, String address, String taxCode, String contactPerson) {
+    private void apply(String name, String municipalityCode, String municipality, String address, String taxCode,
+            String contactPerson) {
         String checkedName = requiredText(name, "Ragione sociale");
+        String checkedMunicipalityCode = requiredText(municipalityCode, "Codice ISTAT del comune");
         String checkedMunicipality = requiredText(municipality, "Comune");
         String checkedAddress = requiredText(address, "Indirizzo");
         String checkedTaxCode = requiredText(taxCode, "Codice fiscale").toUpperCase(Locale.ROOT);
         String checkedContact = requiredText(contactPerson, "Referente");
         this.name = checkedName;
+        this.municipalityCode = checkedMunicipalityCode;
         this.municipality = checkedMunicipality;
         this.address = checkedAddress;
         this.taxCode = checkedTaxCode;

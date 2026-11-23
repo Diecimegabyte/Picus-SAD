@@ -84,7 +84,7 @@ class OfferedMeasureServiceTests {
             List.of(new MeasureView(MEASURE_ID, "Sostegno scolastico", "Descrizione")));
         when(providers.findByOrganizationId(ORG_BETA)).thenReturn(List.of());
         when(organizations.findById(ORG_BETA)).thenReturn(Optional.of(
-            new OrganizationView(ORG_BETA, "OPT Beta", "Comune demo", OrganizationType.OPT)));
+            new OrganizationView(ORG_BETA, "OPT Beta", "Comune demo", OrganizationType.OPT, "063060")));
 
         service.declareOfferedMeasure(new DeclareOfferedMeasureCommand(MEASURE_ID, List.of(SLOT_FRI_PM)));
 

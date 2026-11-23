@@ -64,14 +64,20 @@ class OfferedMeasureFlowTests {
         assertThat(offeredMeasures.findByOrganizationId(ALPHA)).hasSize(1);
         assertThat(offeredMeasures.findByOrganizationId(BETA)).hasSize(1);
 
-        mvc.perform(get("/banco/offered-measures").session(banco))
+        // OPT Alpha è a Napoli (063049), OPT Beta a Pozzuoli (063060): ogni comune mostra solo le sue OPT.
+        mvc.perform(get("/banco/offered-measures").session(banco).param("comune", "063049"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("OPT Alpha")))
-            .andExpect(content().string(containsString("OPT Beta")))
+            .andExpect(content().string(not(containsString("OPT Beta"))))
             .andExpect(content().string(containsString(measure.name())))
             .andExpect(content().string(containsString("Lunedì 08:00–13:00")))
-            .andExpect(content().string(containsString("Venerdì 14:00–18:00")))
-            .andExpect(content().string(containsString("Martedì 14:00–18:00")))
+            .andExpect(content().string(containsString("Venerdì 14:00–18:00")));
+        mvc.perform(get("/banco/offered-measures").session(banco).param("comune", "063060"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("OPT Beta")))
+            .andExpect(content().string(containsString("Martedì 14:00–18:00")));
+        mvc.perform(get("/banco/offered-measures").session(banco))
+            .andExpect(status().isOk())
             .andExpect(content().string(not(containsString("Modifica"))))
             .andExpect(content().string(not(containsString("Rimuovi"))));
         mvc.perform(get("/opt/measures").session(alpha))
@@ -92,9 +98,10 @@ class OfferedMeasureFlowTests {
                 .param("slotRows[0].day", "WEDNESDAY").param("slotRows[0].start", "08:00").param("slotRows[0].end", "13:00"))
             .andExpect(redirectedUrl("/opt/measures"));
         reload();
-        mvc.perform(get("/banco/offered-measures").session(banco))
+        mvc.perform(get("/banco/offered-measures").session(banco).param("comune", "063049"))
             .andExpect(content().string(containsString("Mercoledì 08:00–13:00")))
-            .andExpect(content().string(not(containsString("Lunedì"))))
+            .andExpect(content().string(not(containsString("Lunedì"))));
+        mvc.perform(get("/banco/offered-measures").session(banco).param("comune", "063060"))
             .andExpect(content().string(containsString("Martedì 14:00–18:00")));
         mvc.perform(post("/banco/offered-measures").session(banco).with(csrf()))
             .andExpect(status().isMethodNotAllowed());
@@ -110,8 +117,12 @@ class OfferedMeasureFlowTests {
         mvc.perform(post("/opt/measures/" + measure.id() + "/delete").session(alpha).with(csrf()))
             .andExpect(redirectedUrl("/opt/measures"));
         reload();
-        mvc.perform(get("/banco/offered-measures").session(banco))
+        mvc.perform(get("/banco/offered-measures").session(banco).param("comune", "063049"))
             .andExpect(content().string(not(containsString("OPT Alpha"))))
+            .andExpect(content().string(containsString("Nessuna OPT con offerta in questo comune.")))
+            // Pozzuoli confina con Napoli: il comune vuoto suggerisce dove trovare offerta.
+            .andExpect(content().string(containsString("Nei comuni confinanti:")));
+        mvc.perform(get("/banco/offered-measures").session(banco).param("comune", "063060"))
             .andExpect(content().string(containsString("OPT Beta")));
         assertThat(offeredMeasures.findByOrganizationId(ALPHA)).isEmpty();
         assertThat(offeredMeasures.findByOrganizationId(BETA)).hasSize(1);

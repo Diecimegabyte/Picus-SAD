@@ -7,7 +7,7 @@ package picus.identity.application;
  * @param email email di accesso
  * @param initialPassword password iniziale scelta dall'Amministratore e comunicata fuori dall'app
  * @param name ragione sociale
- * @param municipality comune
+ * @param municipalityCode codice ISTAT del comune
  * @param address indirizzo
  * @param taxCode codice fiscale
  * @param contactPerson referente
@@ -17,7 +17,7 @@ public record NewOptAccount(
         String email,
         String initialPassword,
         String name,
-        String municipality,
+        String municipalityCode,
         String address,
         String taxCode,
         String contactPerson) {

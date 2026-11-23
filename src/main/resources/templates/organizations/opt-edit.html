@@ -10,7 +10,7 @@
 <form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}" data-confirm="I dati dell'organizzazione saranno aggiornati." data-confirm-ok="Salva">
     <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
     <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
-    <label for="municipality">Comune</label><input id="municipality" th:field="*{municipality}" required>
+    <th:block th:replace="~{fragments/comune :: select}"></th:block>
     <label for="address">Indirizzo</label><input id="address" th:field="*{address}" required>
     <label for="taxCode">Codice fiscale</label><input id="taxCode" th:field="*{taxCode}" required>
     <label for="contactPerson">Referente</label><input id="contactPerson" th:field="*{contactPerson}" required>

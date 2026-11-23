@@ -5,21 +5,116 @@
 <header th:replace="~{fragments/layout :: header('Offerta delle OPT')}"></header>
 <main id="contenuto">
 <h1>Misure e capacità dichiarate dalle OPT</h1>
-<p>Le fasce settimanali indicano quando l’OPT dichiara di erogare una misura. Non indicano posti liberi o appuntamenti.</p>
-<p>Le dichiarazioni sono aggiornate dalle rispettive OPT. Questa pagina è di sola consultazione.</p>
-<p th:if="${#lists.isEmpty(offeredMeasures)}">Nessuna misura dichiarata dalle OPT. Compare qui quando un'OPT dichiara una misura che eroga.</p>
-<div class="table-scroll"><table th:unless="${#lists.isEmpty(offeredMeasures)}">
-    <caption>Offerta dichiarata per organizzazione e misura</caption>
-    <thead><tr><th scope="col">OPT</th><th scope="col">Misura</th><th scope="col">Fasce settimanali</th></tr></thead>
-    <tbody><tr th:each="offered : ${offeredMeasures}">
-        <td th:text="${offered.organizationName()}">OPT</td>
-        <td th:text="${offered.measureName()}">Misura</td>
-        <td><ul><li th:each="slot : ${offered.slots()}"
-            th:text="${slot}">Fascia</li></ul></td>
-    </tr></tbody>
-</table></div>
+<p>Scegli un comune sulla mappa o dall'elenco per vedere le OPT che vi operano, le misure che dichiarano e in quali fasce settimanali. Le fasce non indicano posti liberi o appuntamenti; le aggiornano le OPT.</p>
+
+<form method="get" class="filter" th:action="@{/banco/offered-measures}">
+    <div>
+        <label for="misura">Misura</label>
+        <select id="misura" name="misura">
+            <option value="">Tutte le misure</option>
+            <option th:each="m : ${misure}" th:value="${m.id}" th:text="${m.name}"
+                    th:selected="${misuraScelta != null and misuraScelta.id == m.id}">Misura</option>
+        </select>
+    </div>
+    <div>
+        <label for="provincia">Provincia</label>
+        <select id="provincia" name="provincia">
+            <option value="">Tutta la Campania</option>
+            <option th:each="p : ${province}" th:value="${p.code}" th:text="${p.name}"
+                    th:selected="${provinciaScelta != null and provinciaScelta.code == p.code}">Provincia</option>
+        </select>
+    </div>
+    <div>
+        <label for="comune">Comune</label>
+        <select id="comune" name="comune">
+            <option value="">Tutti i comuni</option>
+            <optgroup th:each="entry : ${comuniPerProvincia}" th:label="${'Provincia di ' + entry.key.name}">
+                <option th:each="c : ${entry.value}" th:value="${c.code}" th:text="${c.name}"
+                        th:attr="data-provincia=${c.provinceCode}"
+                        th:selected="${comuneScelto != null and comuneScelto.code == c.code}">Comune</option>
+            </optgroup>
+        </select>
+    </div>
+    <button>Mostra</button>
+    <a th:href="@{/banco/offered-measures}">Azzera</a>
+</form>
+
+<div class="offerta">
+    <figure class="offerta-mappa">
+        <svg th:replace="~{fragments/mappa-campania :: mappa}"></svg>
+        <figcaption>
+            <p class="legenda-titolo" th:text="${misuraScelta == null ? 'OPT con almeno una misura dichiarata' : 'OPT che dichiarano ' + misuraScelta.name}">OPT per comune</p>
+            <ul class="legenda">
+                <li><span class="campione l0" aria-hidden="true"></span>Nessuna</li>
+                <li><span class="campione l1" aria-hidden="true"></span>1</li>
+                <li><span class="campione l2" aria-hidden="true"></span>2–4</li>
+                <li><span class="campione l3" aria-hidden="true"></span>5–9</li>
+                <li><span class="campione l4" aria-hidden="true"></span>10 o più</li>
+            </ul>
+            <p class="crediti">Confini comunali: ISTAT, 1° gennaio 2026, licenza CC-BY 4.0.</p>
+        </figcaption>
+    </figure>
+
+    <section class="offerta-pannello" aria-labelledby="pannello-titolo">
+        <th:block th:if="${comuneScelto != null}">
+            <h2 id="pannello-titolo" th:text="${comuneScelto.name}">Comune</h2>
+            <p class="pannello-sottotitolo">
+                <span th:text="${'Provincia di ' + provinciaScelta.name + '.'}">Provincia.</span>
+                <a th:href="@{/banco/offered-measures(provincia=${provinciaScelta.code},misura=${misuraScelta?.id})}">Vedi i comuni della provincia</a>
+            </p>
+            <th:block th:if="${#lists.isEmpty(opt)}">
+                <p class="empty" th:text="${misuraScelta == null ? 'Nessuna OPT con offerta in questo comune.' : 'Nessuna OPT di questo comune dichiara ' + misuraScelta.name + '.'}">Nessuna OPT.</p>
+                <th:block th:unless="${#lists.isEmpty(confinanti)}">
+                    <p>Nei comuni confinanti:</p>
+                    <ul class="comuni">
+                        <li th:each="c : ${confinanti}"><a th:href="${mappa.href(c.comune.code)}" th:text="${c.comune.name}">Comune</a> <span th:text="${c.opt == 1 ? '1 OPT' : c.opt + ' OPT'}"></span></li>
+                    </ul>
+                </th:block>
+            </th:block>
+            <article class="opt" th:each="o : ${opt}">
+                <h3 th:text="${o.name}">OPT</h3>
+                <dl>
+                    <th:block th:each="m : ${o.measures}">
+                        <dt th:text="${m.measureName}">Misura</dt>
+                        <dd><ul class="fasce"><li th:each="slot : ${m.slots}" th:text="${slot}">Fascia</li></ul></dd>
+                    </th:block>
+                </dl>
+            </article>
+        </th:block>
+
+        <th:block th:if="${comuneScelto == null and provinciaScelta != null}">
+            <h2 id="pannello-titolo" th:text="${'Provincia di ' + provinciaScelta.name}">Provincia</h2>
+            <p class="pannello-sottotitolo"><a th:href="@{/banco/offered-measures(misura=${misuraScelta?.id})}">Torna a tutta la Campania</a></p>
+            <p class="empty" th:if="${#lists.isEmpty(comuniConOfferta)}">Nessun comune della provincia ha OPT con questa offerta.</p>
+            <table th:unless="${#lists.isEmpty(comuniConOfferta)}">
+                <caption>Comuni con offerta, dal più servito</caption>
+                <thead><tr><th scope="col">Comune</th><th scope="col" class="num">OPT</th></tr></thead>
+                <tbody><tr th:each="c : ${comuniConOfferta}">
+                    <td><a th:href="${mappa.href(c.comune.code)}" th:text="${c.comune.name}">Comune</a></td>
+                    <td class="num" th:text="${c.opt}">1</td>
+                </tr></tbody>
+            </table>
+        </th:block>
+
+        <th:block th:if="${comuneScelto == null and provinciaScelta == null}">
+            <h2 id="pannello-titolo">Campania</h2>
+            <p class="pannello-sottotitolo">Scegli una provincia per avvicinare la mappa.</p>
+            <p class="empty" th:if="${#aggregates.sum(riepilogoProvince.![opt]) == 0}" th:text="${misuraScelta == null ? 'Nessuna misura dichiarata dalle OPT. Compare qui quando un''OPT dichiara una misura che eroga.' : 'Nessuna OPT dichiara ' + misuraScelta.name + '.'}">Nessuna misura dichiarata.</p>
+            <table>
+                <caption>Offerta per provincia</caption>
+                <thead><tr><th scope="col">Provincia</th><th scope="col" class="num">Comuni serviti</th><th scope="col" class="num">OPT</th></tr></thead>
+                <tbody><tr th:each="p : ${riepilogoProvince}">
+                    <td><a th:href="@{/banco/offered-measures(provincia=${p.provincia.code},misura=${misuraScelta?.id})}" th:text="${p.provincia.name}">Provincia</a></td>
+                    <td class="num" th:text="${p.comuni}">0</td>
+                    <td class="num" th:text="${p.opt}">0</td>
+                </tr></tbody>
+            </table>
+        </th:block>
+    </section>
+</div>
 <p><a th:href="@{/banco}">Torna alla mia area</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script defer th:src="@{/js/filtro-mappa.js}"></script>
 </body>
 </html>

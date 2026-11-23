@@ -23,6 +23,7 @@ import picus.identity.domain.OperatorType;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.organizations.application.OptRegistryService;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationView;
 
@@ -38,11 +39,12 @@ class AccountAdministrationServiceTests {
     @Autowired UserAccountRepository userAccounts;
     @Autowired OperatorProfileRepository operatorProfiles;
     @Autowired OrganizationQueryService organizations;
+    @Autowired OptRegistryService optRegistry;
     @Autowired PasswordEncoder passwordEncoder;
 
     private static NewOptAccount newOpt(String username, String email) {
         return new NewOptAccount(username, email, PASSWORD,
-            "Cooperativa Demo", "Napoli", "Via Roma 10", "DEMO123", "Mario Rossi");
+            "Cooperativa Demo", "063049", "Via Roma 10", "DEMO123", "Mario Rossi");
     }
 
     private static NewOperatorAccount newOperator(String username, String email) {
@@ -103,11 +105,47 @@ class AccountAdministrationServiceTests {
     void shortInitialPasswordIsRejectedAndNothingIsCreated() {
         int before = service.listAccounts().size();
         NewOptAccount command = new NewOptAccount("coop-demo", "coop@example.org", "corta",
-            "Cooperativa Demo", "Napoli", "Via Roma 10", "DEMO123", "Mario Rossi");
+            "Cooperativa Demo", "063049", "Via Roma 10", "DEMO123", "Mario Rossi");
 
         assertThatThrownBy(() -> service.createOptAccount(command))
             .isInstanceOf(IllegalArgumentException.class);
         assertThat(service.listAccounts()).hasSize(before);
+    }
+
+    @Test
+    void optAccountWithAnUnknownMunicipalityCodeIsRejected() {
+        int before = service.listAccounts().size();
+        NewOptAccount command = new NewOptAccount("coop-demo", "coop@example.org", PASSWORD,
+            "Cooperativa Demo", "999999", "Via Roma 10", "DEMO123", "Mario Rossi");
+
+        assertThatThrownBy(() -> service.createOptAccount(command))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Comune non valido");
+        assertThat(service.listAccounts()).hasSize(before);
+    }
+
+    @Test
+    void optRegistryStoresCodeAndNameOfTheMunicipality() {
+        UUID id = service.createOptAccount(newOpt("coop-demo", "coop@example.org"));
+        UUID organizationId = userAccounts.findById(id).orElseThrow().getOrganizationId();
+
+        optRegistry.update(organizationId, "Cooperativa Demo", "061022", "Via Verdi 1", "DEMO123", "Mario Rossi");
+
+        OrganizationView organization = organizations.findById(organizationId).orElseThrow();
+        assertThat(organization.municipalityCode()).isEqualTo("061022");
+        assertThat(organization.municipality()).isEqualTo("Caserta");
+    }
+
+    @Test
+    void optRegistryRejectsAnUnknownMunicipalityCodeAndKeepsTheOldOne() {
+        UUID id = service.createOptAccount(newOpt("coop-demo", "coop@example.org"));
+        UUID organizationId = userAccounts.findById(id).orElseThrow().getOrganizationId();
+
+        assertThatThrownBy(() -> optRegistry.update(organizationId, "Cooperativa Demo", "065116x", "Via Verdi 1",
+                "DEMO123", "Mario Rossi"))
+            .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("Comune non valido");
+
+        OrganizationView organization = organizations.findById(organizationId).orElseThrow();
+        assertThat(organization.municipalityCode()).isEqualTo("063049");
     }
 
     @Test

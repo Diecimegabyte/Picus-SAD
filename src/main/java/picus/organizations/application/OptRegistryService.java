@@ -10,6 +10,8 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.organizations.api.Municipality;
+import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.OrganizationAdministrationService;
 import picus.organizations.domain.Organization;
 import picus.organizations.domain.OrganizationKind;
@@ -28,12 +30,15 @@ import picus.organizations.domain.OrganizationRepository;
 public class OptRegistryService implements OrganizationAdministrationService {
 
     private final OrganizationRepository organizations;
+    private final MunicipalityDirectory municipalities;
 
     @Override
     @Transactional
-    public UUID registerOpt(String name, String municipality, String address, String taxCode, String contactPerson) {
-        Organization organization = organizations.save(
-            new Organization(name, municipality, address, taxCode, contactPerson, OrganizationKind.OPT));
+    public UUID registerOpt(String name, String municipalityCode, String address, String taxCode,
+            String contactPerson) {
+        Municipality municipality = findMunicipality(municipalityCode);
+        Organization organization = organizations.save(new Organization(name, municipality.code(), municipality.name(),
+            address, taxCode, contactPerson, OrganizationKind.OPT));
         log.info("OPT {} registrata da {}", organization.getId(), currentUsername());
         return organization.getId();
     }
@@ -52,6 +57,7 @@ public class OptRegistryService implements OrganizationAdministrationService {
             organization.getId(),
             organization.getName(),
             organization.getMunicipality(),
+            organization.getMunicipalityCode(),
             organization.getAddress(),
             organization.getTaxCode(),
             organization.getContactPerson(),
@@ -65,17 +71,18 @@ public class OptRegistryService implements OrganizationAdministrationService {
      *
      * @param organizationId identificativo dell'OPT
      * @param name ragione sociale
-     * @param municipality comune
+     * @param municipalityCode codice ISTAT del comune
      * @param address indirizzo
      * @param taxCode codice fiscale
      * @param contactPerson referente
      * @throws OrganizationNotFoundException se l'OPT non esiste
-     * @throws IllegalArgumentException se un dato obbligatorio manca
+     * @throws IllegalArgumentException se un dato obbligatorio manca o il codice non è un comune della Campania
      */
     @Transactional
-    public void update(UUID organizationId, String name, String municipality, String address, String taxCode,
+    public void update(UUID organizationId, String name, String municipalityCode, String address, String taxCode,
             String contactPerson) {
-        update(organizationId, name, municipality, address, taxCode, contactPerson, findOpt(organizationId).getCategory());
+        update(organizationId, name, municipalityCode, address, taxCode, contactPerson,
+            findOpt(organizationId).getCategory());
     }
 
     /**
@@ -83,23 +90,31 @@ public class OptRegistryService implements OrganizationAdministrationService {
      *
      * @param organizationId identificativo dell'OPT
      * @param name ragione sociale
-     * @param municipality comune
+     * @param municipalityCode codice ISTAT del comune
      * @param address indirizzo
      * @param taxCode codice fiscale
      * @param contactPerson referente
      * @param category tipologia (es. Parrocchia, Comune, Protezione Civile), vuota per toglierla
      * @throws OrganizationNotFoundException se l'OPT non esiste
-     * @throws IllegalArgumentException se un dato obbligatorio manca
+     * @throws IllegalArgumentException se un dato obbligatorio manca o il codice non è un comune della Campania
      */
     @Transactional
-    public void update(UUID organizationId, String name, String municipality, String address, String taxCode,
+    public void update(UUID organizationId, String name, String municipalityCode, String address, String taxCode,
             String contactPerson, String category) {
         Organization organization = findOpt(organizationId);
+        Municipality municipality = findMunicipality(municipalityCode);
         String actor = currentUsername();
-        organization.update(name, municipality, address, taxCode, contactPerson, actor, Instant.now());
+        organization.update(name, municipality.code(), municipality.name(), address, taxCode, contactPerson, actor,
+            Instant.now());
         organization.changeCategory(category);
         organizations.save(organization);
         log.info("Anagrafica dell'OPT {} modificata da {}", organizationId, actor);
+    }
+
+    private Municipality findMunicipality(String code) {
+        return municipalities.find(code)
+            .orElseThrow(() -> new IllegalArgumentException(
+                "Comune non valido: scegli un comune della Campania dall'elenco."));
     }
 
     private Organization findOpt(UUID organizationId) {

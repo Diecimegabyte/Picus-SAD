@@ -84,7 +84,7 @@ class RecipientGroupServiceTests {
         UUID opt = UUID.randomUUID();
         UUID unknown = UUID.randomUUID();
         when(organizationQueries.findAllOpts()).thenReturn(List.of(
-            new OrganizationView(opt, "OPT A", "Comune A", picus.organizations.api.OrganizationType.OPT, "Parrocchia")));
+            new OrganizationView(opt, "OPT A", "Comune A", picus.organizations.api.OrganizationType.OPT, null, "Parrocchia")));
 
         UpdateRecipientGroupCommand command = new UpdateRecipientGroupCommand(
             "Nuovo", "Nuova Desc", RecipientGroupType.OPT,
@@ -131,9 +131,9 @@ class RecipientGroupServiceTests {
     @Test
     void typologyCountsIgnoreCaseAndSpaces() {
         when(organizationQueries.findAllOpts()).thenReturn(List.of(
-            new OrganizationView(UUID.randomUUID(), "A", "X", picus.organizations.api.OrganizationType.OPT, "Parrocchia"),
-            new OrganizationView(UUID.randomUUID(), "B", "X", picus.organizations.api.OrganizationType.OPT, " parrocchia "),
-            new OrganizationView(UUID.randomUUID(), "C", "X", picus.organizations.api.OrganizationType.OPT, null)));
+            new OrganizationView(UUID.randomUUID(), "A", "X", picus.organizations.api.OrganizationType.OPT, null, "Parrocchia"),
+            new OrganizationView(UUID.randomUUID(), "B", "X", picus.organizations.api.OrganizationType.OPT, null, " parrocchia "),
+            new OrganizationView(UUID.randomUUID(), "C", "X", picus.organizations.api.OrganizationType.OPT, null, null)));
         when(identityQueries.findActiveOperators()).thenReturn(List.of());
 
         var counts = service.getTypologyCountsByTarget();
@@ -147,7 +147,7 @@ class RecipientGroupServiceTests {
         UUID opt = UUID.randomUUID();
         UUID op = UUID.randomUUID();
         when(organizationQueries.findAllOpts()).thenReturn(List.of(
-            new OrganizationView(opt, "OPT A", "Comune A", picus.organizations.api.OrganizationType.OPT, "Banco alimentare")));
+            new OrganizationView(opt, "OPT A", "Comune A", picus.organizations.api.OrganizationType.OPT, null, "Banco alimentare")));
         when(identityQueries.findActiveOperators()).thenReturn(List.of(
             new OperatorAccountView(op, "op1", "Operatore 1", "Interno", true)));
 
@@ -191,8 +191,8 @@ class RecipientGroupServiceTests {
         UUID opt1 = UUID.randomUUID();
         UUID opt2 = UUID.randomUUID();
         when(organizationQueries.findAllOpts()).thenReturn(List.of(
-            new OrganizationView(opt1, "Parrocchia A", "Comune A", picus.organizations.api.OrganizationType.OPT, "Parrocchia"),
-            new OrganizationView(opt2, "Comune B", "Comune B", picus.organizations.api.OrganizationType.OPT, "Comune")
+            new OrganizationView(opt1, "Parrocchia A", "Comune A", picus.organizations.api.OrganizationType.OPT, null, "Parrocchia"),
+            new OrganizationView(opt2, "Comune B", "Comune B", picus.organizations.api.OrganizationType.OPT, null, "Comune")
         ));
 
         var resolved = service.resolveRecipients(groupId, Collections.emptySet());

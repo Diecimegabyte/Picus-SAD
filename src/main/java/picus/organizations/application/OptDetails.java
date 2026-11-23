@@ -9,6 +9,7 @@ import java.util.UUID;
  * @param id identificativo dell'OPT
  * @param name ragione sociale
  * @param municipality comune
+ * @param municipalityCode codice ISTAT del comune
  * @param address indirizzo
  * @param taxCode codice fiscale
  * @param contactPerson referente
@@ -20,6 +21,7 @@ public record OptDetails(
         UUID id,
         String name,
         String municipality,
+        String municipalityCode,
         String address,
         String taxCode,
         String contactPerson,
