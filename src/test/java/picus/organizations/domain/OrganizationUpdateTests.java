@@ -13,7 +13,8 @@ class OrganizationUpdateTests {
     private static final Instant NOW = Instant.parse("2026-11-16T10:00:00Z");
 
     private static Organization opt() {
-        return new Organization("OPT Demo", "Napoli", "Via Roma 10", "DEMO123", "Mario Rossi", OrganizationKind.OPT);
+        return new Organization("OPT Demo", "063049", "Napoli", "Via Roma 10", "DEMO123", "Mario Rossi",
+            OrganizationKind.OPT);
     }
 
     @Test
@@ -25,7 +26,7 @@ class OrganizationUpdateTests {
     void givenIdentifierIsKept() {
         UUID id = UUID.randomUUID();
 
-        Organization organization = new Organization(id, "OPT Demo", "Napoli", "Via Roma 10", "DEMO123",
+        Organization organization = new Organization(id, "OPT Demo", "063049", "Napoli", "Via Roma 10", "DEMO123",
             "Mario Rossi", OrganizationKind.OPT);
 
         assertThat(organization.getId()).isEqualTo(id);
@@ -35,10 +36,11 @@ class OrganizationUpdateTests {
     void updateChangesDataAndRecordsAuthorAndDate() {
         Organization organization = opt();
 
-        organization.update(" OPT Nuova ", "Caserta", "Via Verdi 1", " nuovo456 ", "Lucia Neri",
+        organization.update(" OPT Nuova ", "061022", "Caserta", "Via Verdi 1", " nuovo456 ", "Lucia Neri",
             "amministratore-account", NOW);
 
         assertThat(organization.getName()).isEqualTo("OPT Nuova");
+        assertThat(organization.getMunicipalityCode()).isEqualTo("061022");
         assertThat(organization.getMunicipality()).isEqualTo("Caserta");
         assertThat(organization.getAddress()).isEqualTo("Via Verdi 1");
         assertThat(organization.getTaxCode()).isEqualTo("NUOVO456");
@@ -51,7 +53,7 @@ class OrganizationUpdateTests {
     void invalidUpdateLeavesTheOrganizationUnchanged() {
         Organization organization = opt();
 
-        assertThatThrownBy(() -> organization.update("OPT Nuova", "Caserta", " ", "NUOVO456", "Lucia Neri",
+        assertThatThrownBy(() -> organization.update("OPT Nuova", "061022", "Caserta", " ", "NUOVO456", "Lucia Neri",
             "amministratore-account", NOW))
             .isInstanceOf(IllegalArgumentException.class);
 

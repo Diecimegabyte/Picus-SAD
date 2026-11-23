@@ -28,6 +28,7 @@ class OrganizationPersistenceTests {
         // Creiamo un'organizzazione
         Organization organization = new Organization(
             "Cooperativa Sociale Demo",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",
@@ -52,6 +53,7 @@ class OrganizationPersistenceTests {
         assertThat(retrieved.getId()).isEqualTo(id);
         assertThat(retrieved.getName())
             .isEqualTo("Cooperativa Sociale Demo");
+        assertThat(retrieved.getMunicipalityCode()).isEqualTo("063049");
         assertThat(retrieved.getMunicipality()).isEqualTo("Napoli");
         assertThat(retrieved.getAddress()).isEqualTo("Via Roma 10");
         assertThat(retrieved.getTaxCode()).isEqualTo("DEMO123456789");

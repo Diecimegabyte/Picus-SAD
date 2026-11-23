@@ -10,6 +10,7 @@ class OrganizationTests {
     void optRegistrationDataAreStoredNormalized() {
         Organization organization = new Organization(
             "  Cooperativa Sociale Demo  ",
+            " 063049 ",
             " Napoli ",
             " Via Roma 10 ",
             " demo123456789 ",
@@ -19,6 +20,9 @@ class OrganizationTests {
 
         assertThat(organization.getName())
             .isEqualTo("Cooperativa Sociale Demo");
+
+        assertThat(organization.getMunicipalityCode())
+            .isEqualTo("063049");
 
         assertThat(organization.getMunicipality())
             .isEqualTo("Napoli");
@@ -40,6 +44,7 @@ class OrganizationTests {
     void organizationCannotHaveMissingRequiredData() {
         assertThatThrownBy(() -> new Organization(
             " ",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",
@@ -52,6 +57,7 @@ class OrganizationTests {
     void organizationKindIsRequired() {
         assertThatThrownBy(() -> new Organization(
             "Cooperativa Demo",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",

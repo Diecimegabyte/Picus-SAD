@@ -3,6 +3,7 @@ package picus.providers.application;
 import static org.assertj.core.api.Assertions.assertThat;
 
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -10,15 +11,19 @@ import org.springframework.boot.test.context.SpringBootTest;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.providers.api.ProviderQueryService;
+import picus.providers.domain.Provider;
+import picus.providers.domain.ProviderKind;
+import picus.providers.domain.ProviderRepository;
 
-/** Verifica che la prossimità usi davvero la configurazione application.yml (US-08a). */
+/** Verifica che la prossimità usi davvero i confini ISTAT caricati da geo/ (US-08a). */
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:proximity", "picus.demo.offered-measures=true"})
 class ProximityOrderingIntegrationTests {
-    // OPT Alpha della demo, nel "Comune demo" (vedi DemoOrganizationsInitializer).
+    // OPT Alpha della demo, a Napoli (vedi DemoOrganizationsInitializer): richiedente, quindi esclusa dai candidati.
     private static final UUID OPT_ALPHA_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
 
     @Autowired ProviderQueryService providers;
     @Autowired CatalogQueryService catalog;
+    @Autowired ProviderRepository providerRepository;
 
     @Test
     void candidatesAreOrderedBySameMunicipalityAdjacentAndOthers() {
@@ -27,14 +32,18 @@ class ProximityOrderingIntegrationTests {
             .map(MeasureView::id)
             .findFirst()
             .orElseThrow();
+        // Demo: nessun candidato è a Napoli oltre all'OPT Alpha. Un Centro a Napoli rende visibile il primo livello.
+        providerRepository.save(new Provider(UUID.randomUUID(), "Centro di prova a Napoli", ProviderKind.CENTRO_PICUS,
+            "Napoli", Set.of(measureId)));
 
         List<String> municipalities = providers.findProvidersOffering(measureId, OPT_ALPHA_ID).stream()
             .map(p -> p.municipality())
             .toList();
 
-        assertThat(municipalities).containsExactly("Comune demo", "Comune confinante", "Altro comune");
-        // L'OPT Beta dichiara «Altro da definire» e compare; l'OPT Alpha è la richiedente e non compare.
+        // Stesso comune (Napoli), confinanti (Casoria, Pozzuoli), altri (Salerno).
+        assertThat(municipalities).containsExactly("Napoli", "Casoria", "Pozzuoli", "Salerno");
+        // L'OPT Alpha è la richiedente e non compare; OPT Beta e Operatore sono confinanti, Centro PICUS è lontano.
         assertThat(providers.findProvidersOffering(measureId, OPT_ALPHA_ID)).extracting(p -> p.displayName())
-            .containsExactly("OPT Beta", "Operatore demo del Banco", "Centro PICUS");
+            .containsExactly("Centro di prova a Napoli", "Operatore demo del Banco", "OPT Beta", "Centro PICUS");
     }
 }

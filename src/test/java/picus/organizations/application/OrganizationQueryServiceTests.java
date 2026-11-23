@@ -34,6 +34,7 @@ class OrganizationQueryServiceTests {
 
         Organization organization = new Organization(
             "Cooperativa Sociale Demo",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",
@@ -58,6 +59,7 @@ class OrganizationQueryServiceTests {
         assertThat(view.id()).isEqualTo(id);
         assertThat(view.name()).isEqualTo("Cooperativa Sociale Demo");
         assertThat(view.municipality()).isEqualTo("Napoli");
+        assertThat(view.municipalityCode()).isEqualTo("063049");
         assertThat(view.type()).isEqualTo(OrganizationType.OPT);
     }
 
@@ -66,6 +68,7 @@ class OrganizationQueryServiceTests {
 
         Organization organization = new Organization(
             "Cooperativa Demo",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",

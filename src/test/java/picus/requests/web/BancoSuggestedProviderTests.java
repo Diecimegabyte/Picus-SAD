@@ -35,7 +35,7 @@ class BancoSuggestedProviderTests {
     @Autowired OrganizationRepository organizations;
 
     // «Altro da definire» è offerta dall'OPT Beta (dichiarazione US-05), dal Centro PICUS e dall'Operatore demo;
-    // il primo in ordine di prossimità è l'OPT Beta (Comune demo), perché l'OPT Alpha richiedente è esclusa.
+    // il primo in ordine di prossimità è l'Operatore demo (Casoria, confinante e prima in ordine alfabetico), perché l'OPT Alpha richiedente (Napoli) è esclusa.
     // I candidati si mostrano solo a richiesta presa in carico: la presa in carico avviene via Banco.
     UUID requestIdInProgress() throws Exception {
         UUID altro = catalog.activeMeasures().stream()
@@ -66,9 +66,9 @@ class BancoSuggestedProviderTests {
 
     @Test
     void whenNoProvidersInZoneCentroPicusIsSuggested() throws Exception {
-        // OPT in un comune lontano: nessun erogatore è in zona (rank 2 per tutti).
+        // Codice ISTAT assente dalla directory: nessun erogatore è in zona (rank 2 per tutti).
         UUID isolata = UUID.fromString("99999999-9999-9999-9999-999999999999");
-        organizations.save(new Organization(isolata, "OPT Isolata", "Comune isolato",
+        organizations.save(new Organization(isolata, "OPT Isolata", "000000", "Comune isolato",
             "Via remota", "DEMOISOLATA0001", "Referente", OrganizationKind.OPT));
 
         UUID altro = catalog.activeMeasures().stream()

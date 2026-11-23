@@ -42,7 +42,8 @@ class OrganizationQueryServiceImpl implements OrganizationQueryService {
             organization.getId(),
             organization.getName(),
             organization.getMunicipality(),
-            organizationType(organization.getType())
+            organizationType(organization.getType()),
+            organization.getMunicipalityCode()
         );
     }
 

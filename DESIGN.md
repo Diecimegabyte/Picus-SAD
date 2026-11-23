@@ -306,6 +306,12 @@ Un esito (un'azione andata a buon fine, o un errore) si comunica in due modi: un
 - **Panorama del golfo:** `static/img/golfo-di-napoli.webp`, 1200×239, a larghezza piena sotto la presentazione. È decorativo: `alt=""`, con dimensioni dichiarate per evitare salti di layout. Ai lati è sfumato con `mask-image` (trasparente, pieno al 12% e all'88%, trasparente), così il panorama si dissolve nel bianco invece di finire con un taglio netto.
 - **Messaggi:** l'errore di accesso, l'uscita, la password cambiata o reimpostata e l'account disattivato usano `role="alert"` o `role="status"`, come i messaggi di pagina.
 
+### Mappa dei comuni (Offerta delle OPT)
+- **SVG generato, reso dal server:** `fragments/mappa-campania.html` è scritto da `tools/mappa/genera-mappa.mjs` dai confini ISTAT (CC-BY 4.0, crediti sotto la legenda) e non si modifica a mano. Ogni comune è un `<a>` con `<title>`: si clicca, si raggiunge col Tab e ha il nome come tooltip, senza JavaScript.
+- **Scala sequenziale oliva a 5 classi** (`--map-l0`…`--map-l4`: nessuna, 1, 2–4, 5–9, 10 o più OPT), validata con lo strumento dataviz: classi adiacenti distinte anche per i daltonismi. Il contrasto basso delle classi chiare è compensato dal bordo bianco tra i comuni e dall'elenco testuale nel pannello, che è la vista alternativa alla mappa.
+- **Stati:** hover e focus scuriscono il bordo del comune (3px in focus); il comune scelto ha bordo Arancio e `aria-current`. I bordi non crescono con lo zoom (`vector-effect: non-scaling-stroke`).
+- **Zoom per provincia:** il server cambia il `viewBox`; le altre province restano visibili ma attenuate. Da 60rem in su mappa e pannello stanno su due colonne e la mappa resta ferma mentre si scorre l'elenco.
+
 ## Do's and Don'ts
 
 ### Do:
