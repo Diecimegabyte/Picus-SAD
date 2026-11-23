@@ -4,20 +4,12 @@ import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.RecipientGroupType;
 
 import java.time.Instant;
+import java.util.List;
 import java.util.Set;
 import java.util.UUID;
 
 /**
- * Comunicazione come la mostrano le pagine del Banco e dei destinatari.
- *
- * @param id identificativo
- * @param title oggetto
- * @param content testo
- * @param recipientGroup come è salvato chi la riceve
- * @param targetOrganizationIds OPT selezionate, vuoto se non selezionate
- * @param audienceLabel a chi è andata, per esempio «Gruppo «Parrocchie», tranne 1»
- * @param category tipologia
- * @param createdAt data di invio
+ * Comunicazione come la mostrano le pagine del Banco e dei destinatari (US-12, US-13).
  */
 public record CommunicationSummaryView(
         UUID id,
@@ -27,5 +19,23 @@ public record CommunicationSummaryView(
         Set<UUID> targetOrganizationIds,
         String audienceLabel,
         CommunicationCategory category,
-        Instant createdAt
-) {}
+        Instant createdAt,
+        List<AttachmentMetadata> attachments
+) {
+    public CommunicationSummaryView {
+        attachments = attachments == null ? List.of() : List.copyOf(attachments);
+    }
+
+    public CommunicationSummaryView(
+            UUID id,
+            String title,
+            String content,
+            RecipientGroupType recipientGroup,
+            Set<UUID> targetOrganizationIds,
+            String audienceLabel,
+            CommunicationCategory category,
+            Instant createdAt
+    ) {
+        this(id, title, content, recipientGroup, targetOrganizationIds, audienceLabel, category, createdAt, List.of());
+    }
+}

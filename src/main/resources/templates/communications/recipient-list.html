@@ -23,6 +23,15 @@
         </div>
         <div class="card-body">
             <p th:text="${c.content()}">Contenuto</p>
+            <div th:unless="${#lists.isEmpty(c.attachments())}">
+                <p><strong>Allegati:</strong></p>
+                <ul>
+                    <li th:each="att : ${c.attachments()}">
+                        <a th:href="@{/communications/{commId}/attachments/{attId}(commId=${c.id()},attId=${att.id()})}"
+                           th:text="${att.fileName() + ' (' + att.formattedSize() + ')'}">documento.pdf (120 KB)</a>
+                    </li>
+                </ul>
+            </div>
         </div>
     </div>
 </div>
