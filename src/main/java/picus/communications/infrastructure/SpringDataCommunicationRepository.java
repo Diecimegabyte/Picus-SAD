@@ -1,6 +1,8 @@
 package picus.communications.infrastructure;
 
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.query.Param;
 import picus.communications.domain.RecipientGroupType;
 
 import java.util.List;
@@ -9,4 +11,13 @@ import java.util.UUID;
 
 interface SpringDataCommunicationRepository extends JpaRepository<CommunicationEntity, UUID> {
     List<CommunicationEntity> findByRecipientGroupInOrderByCreatedAtDesc(Set<RecipientGroupType> recipientGroups);
+
+    @Query("""
+        SELECT DISTINCT c FROM CommunicationEntity c 
+        LEFT JOIN c.targetOrganizationIds orgId 
+        WHERE c.recipientGroup = 'ALL_OPTS' 
+           OR (c.recipientGroup = 'SPECIFIC_OPTS' AND orgId = :orgId)
+        ORDER BY c.createdAt DESC
+    """)
+    List<CommunicationEntity> findForOrganizationOrderByCreatedAtDesc(@Param("orgId") UUID orgId);
 }

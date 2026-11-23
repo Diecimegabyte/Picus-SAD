@@ -3,7 +3,6 @@ package picus.communications.web;
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -39,7 +38,6 @@ public class BancoCommunicationController {
     public String createCommunication(
             @Valid @ModelAttribute("form") CreateCommunicationForm form,
             BindingResult bindingResult,
-            Authentication authentication,
             Model model,
             RedirectAttributes redirectAttributes
     ) {
@@ -55,6 +53,7 @@ public class BancoCommunicationController {
                 form.getTitle(),
                 form.getContent(),
                 form.getRecipientGroup(),
+                form.getTargetOrganizationIds(),
                 authorAccountId
         );
 

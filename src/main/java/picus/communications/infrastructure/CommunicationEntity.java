@@ -5,6 +5,8 @@ import lombok.Getter;
 import picus.communications.domain.RecipientGroupType;
 
 import java.time.Instant;
+import java.util.HashSet;
+import java.util.Set;
 import java.util.UUID;
 
 @Entity
@@ -25,6 +27,14 @@ class CommunicationEntity {
     @Column(name = "recipient_group", nullable = false, length = 50)
     private RecipientGroupType recipientGroup;
 
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "communication_target_organizations",
+            joinColumns = @JoinColumn(name = "communication_id")
+    )
+    @Column(name = "organization_id")
+    private Set<UUID> targetOrganizationIds = new HashSet<>();
+
     @Column(name = "author_account_id", nullable = false)
     private UUID authorAccountId;
 
@@ -38,6 +48,7 @@ class CommunicationEntity {
             String title,
             String content,
             RecipientGroupType recipientGroup,
+            Set<UUID> targetOrganizationIds,
             UUID authorAccountId,
             Instant createdAt
     ) {
@@ -45,6 +56,7 @@ class CommunicationEntity {
         this.title = title;
         this.content = content;
         this.recipientGroup = recipientGroup;
+        this.targetOrganizationIds = targetOrganizationIds != null ? new HashSet<>(targetOrganizationIds) : new HashSet<>();
         this.authorAccountId = authorAccountId;
         this.createdAt = createdAt;
     }

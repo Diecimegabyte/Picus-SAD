@@ -24,6 +24,7 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 communication.getTitle(),
                 communication.getContent(),
                 communication.getRecipientGroup(),
+                communication.getTargetOrganizationIds(),
                 communication.getAuthorAccountId(),
                 communication.getCreatedAt()
         );
@@ -46,12 +47,24 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 .toList();
     }
 
+    @Override
+    public List<Communication> findForOrganization(UUID organizationId) {
+        if (organizationId == null) {
+            return List.of();
+        }
+        return springData.findForOrganizationOrderByCreatedAtDesc(organizationId)
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
     private Communication toDomain(CommunicationEntity entity) {
         return new Communication(
                 entity.getId(),
                 entity.getTitle(),
                 entity.getContent(),
                 entity.getRecipientGroup(),
+                entity.getTargetOrganizationIds(),
                 entity.getAuthorAccountId(),
                 entity.getCreatedAt()
         );

@@ -2,7 +2,8 @@ package picus.communications.domain;
 
 public enum RecipientGroupType {
     ALL_OPTS("Tutte le OPT"),
-    ALL_OPERATORS("Tutti gli operatori del Banco");
+    ALL_OPERATORS("Tutti gli operatori del Banco"),
+    SPECIFIC_OPTS("OPT selezionate");
 
     private final String label;
 

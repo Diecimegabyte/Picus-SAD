@@ -1,7 +1,9 @@
 package picus.communications.domain;
 
 import java.time.Instant;
+import java.util.Collections;
 import java.util.Objects;
+import java.util.Set;
 import java.util.UUID;
 
 public class Communication {
@@ -10,6 +12,7 @@ public class Communication {
     private final String title;
     private final String content;
     private final RecipientGroupType recipientGroup;
+    private final Set<UUID> targetOrganizationIds;
     private final UUID authorAccountId;
     private final Instant createdAt;
 
@@ -18,6 +21,7 @@ public class Communication {
             String title,
             String content,
             RecipientGroupType recipientGroup,
+            Set<UUID> targetOrganizationIds,
             UUID authorAccountId,
             Instant createdAt
     ) {
@@ -25,6 +29,7 @@ public class Communication {
         this.title = Objects.requireNonNull(title, "title non può essere null").trim();
         this.content = Objects.requireNonNull(content, "content non può essere null").trim();
         this.recipientGroup = Objects.requireNonNull(recipientGroup, "recipientGroup non può essere null");
+        this.targetOrganizationIds = targetOrganizationIds != null ? Set.copyOf(targetOrganizationIds) : Collections.emptySet();
         this.authorAccountId = Objects.requireNonNull(authorAccountId, "authorAccountId non può essere null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt non può essere null");
     }
@@ -45,11 +50,25 @@ public class Communication {
         return recipientGroup;
     }
 
+    public Set<UUID> getTargetOrganizationIds() {
+        return targetOrganizationIds;
+    }
+
     public UUID getAuthorAccountId() {
         return authorAccountId;
     }
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public boolean isRecipient(UUID organizationId) {
+        if (recipientGroup == RecipientGroupType.ALL_OPTS) {
+            return true;
+        }
+        if (recipientGroup == RecipientGroupType.SPECIFIC_OPTS) {
+            return organizationId != null && targetOrganizationIds.contains(organizationId);
+        }
+        return false;
     }
 }

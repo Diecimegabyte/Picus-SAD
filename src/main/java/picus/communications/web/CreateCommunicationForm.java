@@ -7,6 +7,10 @@ import lombok.Getter;
 import lombok.Setter;
 import picus.communications.domain.RecipientGroupType;
 
+import java.util.HashSet;
+import java.util.Set;
+import java.util.UUID;
+
 @Getter
 @Setter
 public class CreateCommunicationForm {
@@ -20,4 +24,6 @@ public class CreateCommunicationForm {
 
     @NotNull(message = "Seleziona una categoria di destinatari")
     private RecipientGroupType recipientGroup;
+
+    private Set<UUID> targetOrganizationIds = new HashSet<>();
 }

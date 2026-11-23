@@ -2,13 +2,16 @@ package picus.communications.web;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
-import org.springframework.security.core.Authentication;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import picus.communications.application.CommunicationService;
 import picus.communications.domain.RecipientGroupType;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+
+import java.util.UUID;
 
 @Controller
 @RequestMapping("/communications")
@@ -17,16 +20,21 @@ import picus.communications.domain.RecipientGroupType;
 public class RecipientCommunicationController {
 
     private final CommunicationService communicationService;
+    private final IdentityQueryService identityQueryService;
 
     @GetMapping
-    public String listForRecipient(Authentication authentication, Model model) {
-        RecipientGroupType targetGroup = RecipientGroupType.ALL_OPTS;
-        if (authentication.getAuthorities().stream().anyMatch(a -> a.getAuthority().equals("ROLE_OPERATORE_BANCO"))) {
-            targetGroup = RecipientGroupType.ALL_OPERATORS;
+    public String listForRecipient(Model model) {
+        CurrentUser currentUser = identityQueryService.currentUser();
+        UUID organizationId = currentUser.organizationId();
+
+        if (organizationId != null) {
+            model.addAttribute("communications", communicationService.listForOrganization(organizationId));
+            model.addAttribute("targetGroupLabel", "La tua OPT");
+        } else {
+            model.addAttribute("communications", communicationService.listForRecipientGroup(RecipientGroupType.ALL_OPERATORS));
+            model.addAttribute("targetGroupLabel", RecipientGroupType.ALL_OPERATORS.label());
         }
 
-        model.addAttribute("communications", communicationService.listForRecipientGroup(targetGroup));
-        model.addAttribute("targetGroupLabel", targetGroup.label());
         return "communications/recipient-list";
     }
 }

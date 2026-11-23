@@ -31,12 +31,14 @@ class CommunicationServiceTests {
     }
 
     @Test
-    void createsAndSavesCommunication() {
+    void createsAndSavesCommunicationWithSpecificOpts() {
         UUID authorId = UUID.randomUUID();
+        UUID targetOrgId = UUID.randomUUID();
         CreateCommunicationCommand command = new CreateCommunicationCommand(
-                "Avviso Importante",
-                "Contenuto della comunicazione",
-                RecipientGroupType.ALL_OPTS,
+                "Avviso Mirato",
+                "Contenuto riservato a specifiche OPT",
+                RecipientGroupType.SPECIFIC_OPTS,
+                Set.of(targetOrgId),
                 authorId
         );
 
@@ -47,23 +49,25 @@ class CommunicationServiceTests {
         verify(repository).save(captor.capture());
 
         Communication saved = captor.getValue();
-        assertThat(saved.getTitle()).isEqualTo("Avviso Importante");
-        assertThat(saved.getRecipientGroup()).isEqualTo(RecipientGroupType.ALL_OPTS);
+        assertThat(saved.getTitle()).isEqualTo("Avviso Mirato");
+        assertThat(saved.getRecipientGroup()).isEqualTo(RecipientGroupType.SPECIFIC_OPTS);
+        assertThat(saved.getTargetOrganizationIds()).containsExactly(targetOrgId);
         assertThat(saved.getCreatedAt()).isEqualTo(Instant.parse("2026-11-21T10:00:00Z"));
     }
 
     @Test
-    void listsCommunicationsFilteredByRecipientGroup() {
+    void listsCommunicationsForSpecificOrganization() {
+        UUID orgId = UUID.randomUUID();
         Communication c1 = new Communication(
                 UUID.randomUUID(), "Titolo 1", "Testo 1",
-                RecipientGroupType.ALL_OPTS, UUID.randomUUID(), Instant.now(clock)
+                RecipientGroupType.SPECIFIC_OPTS, Set.of(orgId), UUID.randomUUID(), Instant.now(clock)
         );
-        when(repository.findByRecipientGroupIn(Set.of(RecipientGroupType.ALL_OPTS)))
-                .thenReturn(List.of(c1));
+        when(repository.findForOrganization(orgId)).thenReturn(List.of(c1));
 
-        List<CommunicationSummaryView> result = service.listForRecipientGroup(RecipientGroupType.ALL_OPTS);
+        List<CommunicationSummaryView> result = service.listForOrganization(orgId);
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).title()).isEqualTo("Titolo 1");
+        assertThat(result.get(0).targetOrganizationIds()).contains(orgId);
     }
 }

@@ -27,6 +27,7 @@ public class CommunicationService {
                 command.title(),
                 command.content(),
                 command.recipientGroup(),
+                command.targetOrganizationIds(),
                 command.authorAccountId(),
                 Instant.now(clock)
         );
@@ -35,16 +36,18 @@ public class CommunicationService {
     }
 
     @Transactional(readOnly = true)
+    public List<CommunicationSummaryView> listForOrganization(UUID organizationId) {
+        return communicationRepository.findForOrganization(organizationId)
+                .stream()
+                .map(this::toSummaryView)
+                .toList();
+    }
+
+    @Transactional(readOnly = true)
     public List<CommunicationSummaryView> listForRecipientGroup(RecipientGroupType recipientGroup) {
         return communicationRepository.findByRecipientGroupIn(Set.of(recipientGroup))
                 .stream()
-                .map(c -> new CommunicationSummaryView(
-                        c.getId(),
-                        c.getTitle(),
-                        c.getContent(),
-                        c.getRecipientGroup(),
-                        c.getCreatedAt()
-                ))
+                .map(this::toSummaryView)
                 .toList();
     }
 
@@ -52,13 +55,18 @@ public class CommunicationService {
     public List<CommunicationSummaryView> listAllForBanco() {
         return communicationRepository.findByRecipientGroupIn(Set.of(RecipientGroupType.values()))
                 .stream()
-                .map(c -> new CommunicationSummaryView(
-                        c.getId(),
-                        c.getTitle(),
-                        c.getContent(),
-                        c.getRecipientGroup(),
-                        c.getCreatedAt()
-                ))
+                .map(this::toSummaryView)
                 .toList();
+    }
+
+    private CommunicationSummaryView toSummaryView(Communication c) {
+        return new CommunicationSummaryView(
+                c.getId(),
+                c.getTitle(),
+                c.getContent(),
+                c.getRecipientGroup(),
+                c.getTargetOrganizationIds(),
+                c.getCreatedAt()
+        );
     }
 }

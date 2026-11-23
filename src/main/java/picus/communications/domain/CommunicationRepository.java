@@ -9,4 +9,5 @@ public interface CommunicationRepository {
     void save(Communication communication);
     Optional<Communication> findById(UUID id);
     List<Communication> findByRecipientGroupIn(Set<RecipientGroupType> recipientGroups);
+    List<Communication> findForOrganization(UUID organizationId);
 }
