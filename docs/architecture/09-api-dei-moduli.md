@@ -1,10 +1,12 @@
 # API dei moduli
 
-> **Versione 0.2 del 14/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
+> **Versione 0.3 del 22/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
 **Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. `providers.api` è implementata da `ProviderQueryServiceImpl`, con erogatori e misure offerte nel database e dati demo precaricati; `requests` usa il filtro per misura sia nella consultazione Banco sia prima di registrare una proposta. `catalog` (`CatalogQueryServiceImpl`) e `organizations` (`OrganizationQueryServiceImpl`, US-01) sono implementate, vedi §5. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
+
+**Aggiornamento del 22/11/2026 (US-24/#16):** nuovo contratto `communications.api` (§3.6) e due metodi nuovi in `identity.api` e `organizations.api`, registrati al §6 e da approvare con il gruppo prima del merge.
 
 ## 1. Perché le API in un monolite
 
@@ -27,10 +29,12 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `IdentityQueryService` | `CurrentUser currentUser()` | Utente corrente con ruolo e organizzazione. Non restituisce `null` | US-02, US-03 |
+| `IdentityQueryService` | `List<OperatorAccountView> findActiveOperators()` | Account attivi con ruolo Operatore pagato dal Banco, ordinati per username; lista vuota se nessuno | US-24 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `CurrentUser` | record | `userId`, `username`, `role`, `organizationId` (`null` per gli utenti del Banco) |
+| `OperatorAccountView` | record | `id`, `username`, `displayName` (nome del profilo o username), `operatorType` (etichetta della tipologia, «Interno» senza profilo), `active`. Nessun dato contrattuale o di contatto (QS-04) |
 | `UserRole` | enum | `OPERATORE_BANCO`, `OPERATORE_OPT`, `OPERATORE_PAGATO_DAL_BANCO`, `AMMINISTRATORE_ACCOUNT` |
 
 ### 3.2 `organizations`
@@ -41,11 +45,12 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 | --- | --- | --- | --- |
 | `OrganizationQueryService` | `Optional<OrganizationView> findById(UUID organizationId)` | L'organizzazione, o `Optional` vuoto se non esiste | US-07, US-03 |
 | `OrganizationQueryService` | `boolean exists(UUID organizationId)` | `true` se l'organizzazione esiste | US-07 |
+| `OrganizationQueryService` | `List<OrganizationView> findAllOpts()` | Tutte le OPT, senza il Banco e senza ordine garantito; lista vuota se nessuna | US-24 |
 | `OrganizationAdministrationService` | `UUID registerOpt(String name, String municipality, String address, String taxCode, String contactPerson)` | Identificativo della nuova OPT. Solo per l'Amministratore Account | US-01 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
-| `OrganizationView` | record | `id`, `name`, `municipality`, `type` |
+| `OrganizationView` | record | `id`, `name`, `municipality`, `type`, `category` (tipologia dell'OPT per i gruppi di destinatari, `null` se non indicata). Il costruttore a quattro argomenti resta per i chiamanti precedenti |
 | `OrganizationType` | enum | `BANCO`, `OPT` |
 
 `OrganizationAdministrationService` (**Proposta**, US-01 del 16/11, da validare con il gruppo secondo il §6) è usato da `identity` per creare l'anagrafica di una OPT insieme al suo account. L'anagrafica completa passa come parametri e non come record API, perché `ApiContractsTests` vieta nei record componenti come `address` (QS-03); qui sono dati dell'organizzazione, non degli assistiti. La modifica dell'anagrafica resta interna a `organizations` (pagina `/admin/organizations/{id}/edit`), quindi non serve un record API con indirizzo e codice fiscale.
@@ -74,14 +79,14 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId)` | Gli erogatori che offrono la misura, lista vuota se nessuno la offre. Centro PICUS e Operatori dalla griglia; un'OPT erogatrice solo se la sua organizzazione dichiara la misura (US-05) | US-09, US-05 |
-| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Come sopra, esclusa l'OPT richiedente, ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (`picus.municipality-adjacencies`), altri comuni; lista vuota se nessuno la offre | US-08a |
+| `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Come sopra, esclusa l'OPT richiedente, ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (adiacenze ISTAT 2026 da `geo/comuni-confinanti.csv` (generato da `tools/mappa/genera-mappa.mjs`), confrontate per codice ISTAT), altri comuni; lista vuota se nessuno la offre | US-08a |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
 | `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
 | `ProviderQueryService` | `List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId)` | Gli identificativi degli erogatori collegati all'utente (Operatore pagato dal Banco) o all'organizzazione (OPT erogatrice) che risponde alle proposte; lista vuota se nessuno | US-09 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
-| `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde) |
+| `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde), `proximityRank` (0 = stesso comune, 1 = comune confinante, 2 = altro comune; US-08a/US-08b) |
 | `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
 | `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (lista ordinata da lunedì a domenica e per orario di inizio; senza dati identificativi, QS-03) |
 | `WeeklySlotView` | record | `dayOfWeek`, `startTime`, `endTime` |
@@ -102,6 +107,26 @@ Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP ne
 
 `RequestState` esiste accanto all'enum di dominio `RequestStatus`, che resta interno a `requests`: l'API non può esporre classi di `domain` (regola 5). La conversione tra i due enum spetta al livello `application` di `requests` (**Proposta**).
 
+### 3.6 `communications`
+
+Implementazione: `RecipientGroupQueryServiceImpl` nel livello `application` di `communications` (**Proposta**, US-24/#16). Oggi nessun altro modulo la chiama, e `ProductionArchitectureTests` lo vieta: è il punto di lettura del futuro invio US-12, che starà nello stesso modulo.
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `RecipientGroupQueryService` | `List<RecipientGroupSummaryView> findAllGroups()` | Tutti i gruppi, lista vuota se nessuno | US-24 |
+| `RecipientGroupQueryService` | `Optional<RecipientGroupSummaryView> findGroupById(UUID groupId)` | Il gruppo, o `Optional` vuoto se non esiste | US-24 |
+| `RecipientGroupQueryService` | `List<RecipientGroupSummaryView> findGroupsByTargetType(RecipientGroupType targetType)` | I gruppi di OPT o di operatori | US-24, US-12 |
+| `RecipientGroupQueryService` | `List<ResolvedRecipientView> resolveRecipients(UUID groupId, Set<UUID> excludedIds)` | I destinatari effettivi del gruppo, tolti gli esclusi (`excludedIds` può essere vuoto o `null`). Lancia un'eccezione se il gruppo non esiste | US-24 AC 3, US-12 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `RecipientGroupSummaryView` | record | `id`, `name`, `description`, `targetType`, `compositionType`, `filterTypology` (`null` se a mano), `memberCount` (destinatari risolti oggi) |
+| `ResolvedRecipientView` | record | `recipientId` (UUID dell'OPT o dell'account operatore), `displayName`, `recipientType`, `detail` (comune dell'OPT o tipologia dell'operatore) |
+| `RecipientGroupType` | enum | `OPT`, `OPERATORE` |
+| `GroupCompositionType` | enum | `TIPOLOGIA`, `MANUALE` |
+
+La risoluzione legge ogni volta OPT e operatori da `organizations.api` e `identity.api`: un gruppo per tipologia comprende anche le OPT o gli operatori aggiunti dopo, e un account revocato esce dal gruppo. Le esclusioni non si salvano nel gruppo: le passa chi invia, e il futuro invio US-12 conserverà l'insieme risolto al momento della pubblicazione ([ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md) §2, OQ-12).
+
 ## 4. Chi usa cosa nell'MVP
 
 Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 17/11, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
@@ -116,7 +141,11 @@ flowchart TD
   Pr -->|"uses"| O["organizations.api<br/>OrganizationQueryService"]
   Cat["catalog"] -->|"uses"| Id
   Idm["identity"] -->|"uses"| O
+  Com["communications"] -->|"uses"| Id
+  Com -->|"uses"| O
 ```
+
+Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia).
 
 I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
 
@@ -143,12 +172,21 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 
 **Modifica registrata (US-09, 18/11/2026):** `ProviderView` ha i due componenti `organizationId` e `accountUserId` e `ProviderQueryService` ha il metodo `findProviderIdsAnsweredBy(UUID userId, UUID organizationId)`. Chi li usa: il livello `application` di `requests` (risposta del candidato e proposte ricevute). Il gruppo deve ancora approvare la modifica prima del merge. Il controllo degli accessi di `/operatore/proposals` è nella configurazione di sicurezza (`/operatore/proposals` e `/operatore/proposals/**` per il solo ruolo Operatore pagato dal Banco).
 
+**Modifica registrata (US-24/#16, 22/11/2026):** tre cambi, tutti aggiunte che non rompono i chiamanti.
+
+- `IdentityQueryService.findActiveOperators()` e il record `OperatorAccountView` (§3.1).
+- `OrganizationQueryService.findAllOpts()` e il componente `category` di `OrganizationView` (§3.2). Il costruttore a quattro argomenti resta, quindi `identity`, `providers` e i test esistenti non cambiano.
+- Il nuovo contratto `communications.api.RecipientGroupQueryService` (§3.6).
+
+Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è aggiornato con i metodi nuovi. Manca ancora l'issue dedicata al cambio dei contratti (punto 1): la PR di US-24 la sostituisce solo se il gruppo è d'accordo. Il gruppo deve approvare la modifica prima del merge.
+
 ## 7. Punti aperti
 
 - `IdentityQueryService.currentUser()` non restituisce `null`. Senza utente autenticato lancia `AuthenticationCredentialsNotFoundException` di Spring Security (**Proposta**, US-02 del 14/11). Nella pratica non succede, perché ogni pagina richiede il login.
 - `OrganizationQueryService.exists` verifica solo l'esistenza. La module view parla di OPT "esistente e attiva": lo stato di attività non è ancora nel contratto. Con US-01 la revoca riguarda solo l'account dell'OPT, non la sua anagrafica.
 - `OrganizationAdministrationService` introduce una dipendenza `identity → organizations.api`. Per non creare il ciclo inverso, `organizations` controlla il ruolo con `@PreAuthorize` di Spring Security e non tramite `identity.api`.
 - `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
+- `RecipientGroupQueryService` non ha ancora consumatori: le firme vanno confermate quando si progetta l'invio US-12, insieme a OQ-12 (gruppi persistenti e conservazione dei destinatari effettivi).
 - Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
 
 Riferimenti: [03-module-view.md](03-module-view.md) (moduli e dependency rules), [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md) (struttura interna dei moduli), [07-architecture-backlog.md](07-architecture-backlog.md) (decisioni aperte).

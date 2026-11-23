@@ -33,6 +33,9 @@ class CurrentUserServiceTests {
     @Mock
     UserAccountRepository userAccounts;
 
+    @Mock
+    picus.identity.domain.OperatorProfileRepository operatorProfiles;
+
     @InjectMocks
     CurrentUserService service;
 
@@ -86,6 +89,30 @@ class CurrentUserServiceTests {
         assertThat(Role.values()).hasSameSizeAs(UserRole.values());
         Arrays.stream(Role.values())
             .forEach(role -> assertThat(UserRole.valueOf(role.name())).isNotNull());
+    }
+
+    @Test
+    void findActiveOperatorsReturnsOnlyActiveOperators() {
+        UUID op1Id = UUID.randomUUID();
+        UserAccount op1 = new UserAccount("op-attivo", "op1@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
+        org.springframework.test.util.ReflectionTestUtils.setField(op1, "id", op1Id);
+
+        UserAccount op2 = new UserAccount("op-inattivo", "op2@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
+        op2.revoke("admin", java.time.Instant.now());
+
+        when(userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.OPERATORE_PAGATO_DAL_BANCO)))
+            .thenReturn(List.of(op1, op2));
+        when(operatorProfiles.findById(op1Id))
+            .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(op1Id, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "12345")));
+
+        var result = service.findActiveOperators();
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).id()).isEqualTo(op1Id);
+        assertThat(result.get(0).username()).isEqualTo("op-attivo");
+        assertThat(result.get(0).displayName()).isEqualTo("Mario Rossi");
+        assertThat(result.get(0).operatorType()).isEqualTo("Esterno sul territorio");
+        assertThat(result.get(0).active()).isTrue();
     }
 
     private void authenticateAs(String username) {

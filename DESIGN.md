@@ -53,6 +53,20 @@ components:
   masthead-ente:
     backgroundColor: "{colors.olive-deep}"
     textColor: "{colors.surface}"
+  mantra:
+    backgroundColor: "{colors.olive-deep}"
+    textColor: "{colors.surface}"
+  account-menu:
+    backgroundColor: "{colors.olive-deep}"
+    textColor: "{colors.surface}"
+  account-avatar:
+    backgroundColor: "{colors.orange}"
+    textColor: "{colors.ink}"
+    rounded: "50%"
+  menu-badge:
+    backgroundColor: "{colors.orange}"
+    textColor: "{colors.ink}"
+    rounded: "999px"
   page-title:
     backgroundColor: "{colors.beige}"
     textColor: "{colors.olive}"
@@ -93,6 +107,28 @@ components:
     textColor: "{colors.ink}"
     rounded: "{rounded.radius}"
     padding: "0.875rem 1.25rem"
+  desk-todo:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+  tally:
+    textColor: "{colors.olive}"
+  flash-ok:
+    backgroundColor: "{colors.ok-soft}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.radius}"
+    padding: "0.875rem 1.125rem"
+  flash-error:
+    backgroundColor: "{colors.danger-soft}"
+    textColor: "{colors.danger}"
+    rounded: "{rounded.radius}"
+    padding: "0.875rem 1.125rem"
+  confirm-dialog:
+    backgroundColor: "{colors.surface}"
+    textColor: "{colors.ink}"
+    rounded: "{rounded.radius}"
+    padding: "1.5rem"
+  login-art:
+    backgroundColor: "{colors.surface}"
 ---
 
 # Design System: PICUS
@@ -121,15 +157,15 @@ Palette calda e istituzionale: due verdi oliva per l'azione, due arancio per la 
 - **Oliva Profondo** (#2F3D0C): fascia dell'ente, stato di hover dei bottoni e dei link, testo bianco sopra questo fondo nella testata.
 
 ### Accent
-- **Arancio Campitura** (#F28C28): fascia del percorso a tutta larghezza, evidenziazione dei badge «nuovo», selezione del testo, anello esterno del focus. È una campitura: mai testo bianco sopra, mai testo su bianco.
+- **Arancio Campitura** (#F28C28): fascia del percorso a tutta larghezza, evidenziazione dei badge «nuovo», selezione del testo, anello esterno del focus, avatar dell'account, badge dei contatori nel menu d'area. È una campitura: mai testo bianco sopra, mai testo su bianco.
 - **Arancio Testo** (#A84E00): indicatore della voce di menu corrente e ogni testo o indicatore arancio su fondo bianco. Sul bianco dà 5,6:1.
 
 ### Neutral
 - **Inchiostro** (#1F1F1F): testo del corpo, testo sulla fascia arancio, bordo dell'anello di focus.
 - **Grigio Caldo** (#57534A): testo secondario, intestazioni di tabella, bordo inferiore dei campi. Sul bianco dà 7,4:1, sul beige 5,6:1.
 - **Beige Titolo** (#E6E1D6): fondo a tutta larghezza del titolo di pagina.
-- **Beige Morbido** (#F5F2EC): righe evidenziate delle tabelle, pannelli dei riepiloghi (`dl`).
-- **Filetto** (#D6CFBF) e **Filetto Forte** (#B9B09C): separatori, bordi di articoli e fieldset, bordo dei menu di scorrimento.
+- **Beige Morbido** (#F5F2EC): righe evidenziate delle tabelle, pannelli dei riepiloghi (`dl`), fondo della fascia del piè di pagina.
+- **Filetto** (#D6CFBF) e **Filetto Forte** (#B9B09C): separatori, bordi di articoli e fieldset, bordo dei menu di scorrimento, righe della scrivania.
 - **Bianco** (#FFFFFF): fondo della pagina e delle superfici di input, testo sopra gli oliva.
 
 ### Semantic
@@ -151,12 +187,14 @@ Palette calda e istituzionale: due verdi oliva per l'azione, due arancio per la 
 **Character:** Poppins dà ai titoli il peso istituzionale del riferimento; Titillium Web tiene il corpo umanista e arioso, leggibile anche con molto testo in un'amministrazione.
 
 ### Hierarchy
-- **Display** (800, da 2rem a 3.25rem con clamp, interlinea 1.1, tracking -0.025em): solo il titolo h1 di pagina, su fondo beige a tutta larghezza.
+- **Display** (800, da 2rem a 3.25rem con clamp, interlinea 1.1, tracking -0.025em): solo il titolo h1 di pagina, su fondo beige a tutta larghezza. Fa eccezione il titolo della pagina di accesso, che è il mantra (vedi Pagina di accesso).
 - **Headline** (700, 1.5rem, interlinea 1.25, tracking -0.01em): titoli di sezione h2, sempre oliva.
 - **Title** (700, 1.125rem, interlinea 1.3): titoli h3 e legend dei fieldset (legend a 1rem).
 - **Body** (400, 1.0625rem, interlinea 1.6; 1rem sotto i 768px): testo corrente. Paragrafi limitati a 70ch.
 - **Label** (700, 0.8125rem, tracking 0.06em, maiuscolo): fascia del percorso, badge, intestazioni di tabella (Titillium Web 600). Il grassetto del testo corrente è 600.
 - **Navigazione d'area** (700, 0.9375rem, tracking 0.02em, maiuscolo, Poppins): solo nel menu dell'area.
+- **Mantra** (700, 0.9375rem, Poppins): nella fascia dell'ente, bianco.
+- **Saluto della scrivania** (700, 1.375rem, Poppins, inchiostro) e **numeri dei conteggi** (800, 1.5rem e 2rem, Poppins, oliva): solo nell'area personale.
 
 ### Named Rules
 **The One Display Rule.** Il titolo grande a tutta larghezza compare una volta per pagina, come h1. Titoli di sezione e di tabella restano nella scala più piccola.
@@ -169,7 +207,7 @@ Ritmo verticale: i blocchi (paragrafi, liste, tabelle, form, sezioni) hanno 1.25
 
 Testata: fascia dell'ente alta 2.75rem, area del prodotto con wordmark a 2.25rem, menu d'area alto 3rem con voci in riga che scorrono in orizzontale se non entrano. Fascia del percorso alta 2.75rem.
 
-Responsive: sotto i 768px (47.99rem) il sottotitolo del prodotto è nascosto, il wordmark scende a 1.875rem, il link dell'area nella fascia dell'ente è nascosto (l'area resta nella fascia del percorso), il menu d'area va a capo invece di scorrere, i riepiloghi `dl` diventano una colonna sola, i campi di input perdono il limite di larghezza. Il layout deve funzionare da 375px.
+Responsive: sotto i 768px (47.99rem) il sottotitolo del prodotto è nascosto, il wordmark scende a 1.875rem, il link dell'area nella fascia dell'ente è nascosto (l'area resta nella fascia del percorso), il menu d'area va a capo invece di scorrere, i riepiloghi `dl` diventano una colonna sola, i campi di input perdono il limite di larghezza. Il layout deve funzionare da 375px. Sotto i 40rem (640px) la testata nasconde il mantra e il nome e il ruolo dell'account, che restano letti dagli screen reader. Sotto i 56rem la pagina di accesso va su una colonna sola.
 
 ## Elevation & Depth
 
@@ -178,13 +216,16 @@ Il sistema è piatto. Non usa ombre di elevazione: la profondità si esprime con
 ### Shadow Vocabulary
 - **Anello di focus** (`box-shadow: 0 0 0 6px #F28C28`, con `outline: 3px solid #1F1F1F; outline-offset: 2px`): su ogni elemento interattivo in focus da tastiera. Non cambia con lo stato di hover.
 - **Bordo di scorrimento** (gradiente radiale inchiostro al 22%, 0.875rem di larghezza): sul lato di una tabella o di un riquadro scorrevole dove c'è altro contenuto. Indica lo scorrimento, non è elevazione.
+- **Pannello dell'account aperto** (`box-shadow: 0 8px 24px` a inchiostro al 18%): l'unica ombra di contenuto, e compare solo mentre il menu è aperto. A riposo il menu non ha ombra.
 
 ### Named Rules
-**The Flat Surface Rule.** Nessuna superficie ha ombra a riposo. Le superfici si distinguono per fondo e filetto.
+**The Flat Surface Rule.** Nessuna superficie ha ombra a riposo. Le superfici si distinguono per fondo e filetto. L'ombra del pannello aperto dell'account è l'unica eccezione, e vale solo finché il pannello è aperto.
 
 ## Shapes
 
-Angoli quasi squadrati: il raggio è unico, 4px (`--radius`), su bottoni, campi, articoli, fieldset, riquadri di messaggio e pannelli. La fascia arancio, la fascia dell'ente e il titolo beige sono rettangoli a tutta larghezza senza angoli arrotondati. Le tabelle sono a filetti orizzontali, senza bordi verticali né angoli. Le campiture e i filetti sono il linguaggio di forma: non ci sono pill, icone in cerchio né forme decorative.
+Angoli quasi squadrati: il raggio è unico, 4px (`--radius`), su bottoni, campi, articoli, fieldset, riquadri di messaggio, pannelli e riquadro di conferma. La fascia arancio, la fascia dell'ente e il titolo beige sono rettangoli a tutta larghezza senza angoli arrotondati. Le tabelle sono a filetti orizzontali, senza bordi verticali né angoli. Le campiture e i filetti sono il linguaggio di forma.
+
+Eccezioni già in codice, da non estendere: il badge dei contatori nel menu d'area ha raggio 999px (pillola) e l'avatar dell'account è tondo (50%). Sono le uniche forme tonde del sistema; nei componenti nuovi non si usano.
 
 ## Components
 
@@ -203,7 +244,13 @@ Ogni componente è sobrio e riconoscibile per il suo ruolo: la fascia comunica d
 - **State:** la voce di pagina è l'ultima, senza link. I link della fascia sono inchiostro, con sottolineatura all'hover.
 
 ### Masthead (testata ente e prodotto)
-- **Ente:** fascia Oliva Profondo, testo bianco, 0.9375rem. Il pulsante «Esci» ha testo bianco e contorno bianco al 70% di opacità, con hover bianco e testo Oliva Profondo.
+- **Ente:** fascia Oliva Profondo, testo bianco, 0.9375rem, alta almeno 2.75rem. Sulle pagine senza accesso la fascia resta vuota.
+- **Mantra:** per un utente autenticato, a sinistra della fascia dell'ente, la frase «PICUS, una rete per chi ha bisogno.» in Poppins 700, bianco. Compare solo qui e nella pagina di accesso: nel piè di pagina non c'è.
+- **Menu dell'account:** a destra della fascia dell'ente, sempre per un utente autenticato. È un `details`/`summary` nativo: funziona senza JavaScript, si apre e si chiude con il mouse e con la tastiera. Il riquadro (`summary`) mostra l'avatar, il nome e il ruolo.
+  - **Avatar:** cerchio di 2rem con fondo Arancio Campitura, testo inchiostro in Poppins 700 a 0.8125rem, con le iniziali dell'utente. È decorativo (`aria-hidden`).
+  - **Pannello:** aperto, un riquadro bianco con filetto `--line`, raggio 4px, larghezza minima 16rem, allineato a destra sotto il riquadro. Contiene «Accesso effettuato come» con il nome, il ruolo, il link «Cambia password» e il pulsante «Esci» in oliva pieno.
+  - **Stato:** l'indicatore di apertura è un triangolo «▾» che resta sempre visibile. L'anello di focus del `summary` è bianco.
+- **Contatori nel menu:** nel menu d'area, accanto alla voce, un badge arancio con il numero da gestire. Il badge è decorativo; il testo nascosto «N da gestire» lo rende leggibile agli screen reader. I conteggi per ruolo sono nella sezione Area personale.
 - **Prodotto:** fondo bianco. Il wordmark «PIC» in oliva e «US» in arancio, Poppins 800 a 2.25rem. Il colore arancio di «US» è un'eccezione d'identità della wordmark, non un colore di testo: il testo su bianco resta oliva o inchiostro.
 - **Area menu:** fondo bianco con filetto superiore. Voci in Poppins 700 maiuscolo, oliva, con filetto inferiore di 4px trasparente, che diventa Filetto Forte all'hover. La voce corrente è inchiostro con filetto Arancio Testo.
 
@@ -213,7 +260,7 @@ Ogni componente è sobrio e riconoscibile per il suo ruolo: la fascia comunica d
 
 ### Tables
 - **Style:** larghezza piena, bordo inferiore di 2px oliva sotto le intestazioni, filetti orizzontali `--line` tra le righe. Intestazioni Titillium Web 600 maiuscolo in Grigio Caldo.
-- **State:** la riga all'hover prende Beige Morbido. Non ci sono righe a zebra.
+- **State:** la riga all'hover prende Beige Morbido. Non ci sono righe a zebra. La riga di intestazione di una coda (`tr.queue-head`) ha fondo Beige Morbido e testo 600.
 - **Overflow:** le tabelle larghe stanno in un contenitore `.table-scroll` o `.history` che scorre orizzontalmente, con il bordo di scorrimento.
 
 ### Inputs / Fields
@@ -226,9 +273,44 @@ Ogni componente è sobrio e riconoscibile per il suo ruolo: la fascia comunica d
 - **Errore:** riquadro Rosso Errore Morbido con bordo rosso, testo rosso, raggio 4px, padding 0.875rem 1.25rem. Il testo dell'elenco di errori è in `ul.error`.
 - **Stato:** riquadro Verde Esito con bordo oliva, testo inchiostro.
 - **Nuovo:** badge arancio a 0.8125rem, maiuscolo, testo inchiostro, per le voci nuove.
+- **Esito di pagina:** il banner dopo il titolo, con icona. Vedi Esiti e conferme.
 
-### Cards / Containers
-Non esistono card. I contenitori sono filetti: `article` con bordo `--line` e padding 1.25rem 1.5rem; `fieldset` con bordo `--line` e legend oliva; `dl` su fondo Beige Morbido con due colonne (una sola sotto i 768px).
+### Area personale (scrivania)
+Ogni ruolo atterra sulla propria scrivania dopo l'accesso, nella stessa struttura: OPT su `/opt`, Banco su `/banco`, Operatore pagato dal Banco su `/operatore`. Il titolo è «La mia area». L'amministratore dell'account atterra invece su `/admin`, che è una pagina di gestione e non una scrivania.
+
+Struttura, dall'alto:
+1. **Saluto** (`.desk-greeting`): «Buongiorno», «Buon pomeriggio» o «Buonasera», seguito dal nome. Il saluto dipende dall'ora di Roma: dalle 5 alle 13:59 il mattino, dalle 14 alle 17:59 il pomeriggio, il resto la sera. Sta subito sotto il titolo.
+2. **Da fare** (`section.desk-todo`): un elenco di righe a filetto (`ul.todo`). Ogni riga dice quanto attende, con un numero in oliva grande e una frase, e ha una sola azione a destra. Le azioni che cambiano lo stato passano dalla conferma (vedi Esiti e conferme).
+   - Banco: la prima richiesta in coda («… è la prima in coda») con «Prendi in carico», poi le richieste in lavorazione con «Apri».
+   - OPT: le proposte da valutare con «Valuta», gli esiti non letti con «Notifiche degli esiti».
+   - Operatore: fino a tre proposte in attesa con «Rispondi», poi «e altre N» se sono di più. Sotto, le richieste assegnate in un elenco a parte.
+3. **Conteggi** (`ul.tally`): numeri grandi in oliva con l'etichetta in Grigio Caldo sotto, ciascuno un link alla sezione corrispondente della lista. Banco: In coda, In lavorazione, Accettate, Rifiutate. OPT: uno per stato, con link alle sezioni di «Le tue richieste».
+4. **Scorciatoie** (`nav` con `p`): i link alle altre pagine dell'area, distanziati in riga e che vanno a capo su schermi stretti.
+
+Stati vuoti: quando non c'è nulla, il testo dice che cosa succede e dove comparirà il lavoro, senza un messaggio secco. Esempi: «Nessuna richiesta in coda. Le nuove richieste delle OPT compaiono qui appena arrivano.»; «Niente in sospeso. Quando il Banco ti propone una richiesta o risponde alle tue, lo trovi qui.»; «Nessuna proposta in attesa. Quando il Banco ti indirizza una richiesta, la trovi qui.» Lo stato vuoto non usa icone né colori di allarme.
+
+### Esiti e conferme
+Un esito (un'azione andata a buon fine, o un errore) si comunica in due modi: un banner di pagina e, prima di un'azione che non si annulla, una finestra di conferma.
+
+- **Banner di pagina** (`fragments/layout :: flash`): va subito dopo il titolo, larghezza massima 70ch, con icona e testo. Il successo è `role="status"`: fondo Verde Esito, bordo oliva, icona di spunta oliva. L'errore è `role="alert"`: fondo Rosso Errore Morbido, bordo e testo rosso, icona con punto esclamativo. Il colore non è l'unico segnale: contano l'icona e il testo.
+- **Conferma** (`data-confirm` sul form, `static/js/confirm.js`): è un miglioramento progressivo. Con `<dialog>` il form non parte subito: si apre una finestra modale con il testo di `data-confirm`, che dice la conseguenza, e un pulsante «Annulla» e un pulsante con il verbo (`data-confirm-ok`, di default «Conferma»).
+  - Il focus iniziale è su «Annulla»: il default sicuro è non fare nulla.
+  - «Annulla» ed Esc chiudono la finestra e riportano il focus al pulsante che aveva inviato il form.
+  - Senza `<dialog>` si usa `window.confirm` con lo stesso testo. Senza JavaScript il form si invia come prima: i controlli lato server restano quelli di sempre.
+- **Testi:** il testo della conferma dice che cosa succede («Prendi in carico la richiesta: da ora la gestisci tu.») e il pulsante ripete il verbo («Prendi in carico»). Non si usano «Sì», «OK» o «Procedi».
+- **Riquadro della conferma** (`.confirm-dialog`): bianco, bordo `--line`, raggio 4px, padding 1.5rem, sfondo oscurato a inchiostro al 45%. Il titolo è h2 senza margine superiore.
+
+### Pagina di accesso
+- **Due colonne da 56rem in su:** a sinistra la presentazione, a destra il modulo, in un riquadro bianco con bordo `--line` (`main.login`). Sotto 56rem una colonna sola, con la presentazione in cima.
+- **Mantra come h1:** «PICUS, una rete per chi ha bisogno.» è l'unico h1 della pagina, in Poppins 800 oliva, con il fondo beige annullato: la regola generale del titolo a tutta larghezza non vale qui. Sotto il mantra, un paragrafo in Grigio Caldo a 1.125rem presenta il servizio.
+- **Panorama del golfo:** `static/img/golfo-di-napoli.webp`, 1200×239, a larghezza piena sotto la presentazione. È decorativo: `alt=""`, con dimensioni dichiarate per evitare salti di layout. Ai lati è sfumato con `mask-image` (trasparente, pieno al 12% e all'88%, trasparente), così il panorama si dissolve nel bianco invece di finire con un taglio netto.
+- **Messaggi:** l'errore di accesso, l'uscita, la password cambiata o reimpostata e l'account disattivato usano `role="alert"` o `role="status"`, come i messaggi di pagina.
+
+### Mappa dei comuni (Offerta delle OPT)
+- **SVG generato, reso dal server:** `fragments/mappa-campania.html` è scritto da `tools/mappa/genera-mappa.mjs` dai confini ISTAT (CC-BY 4.0, crediti sotto la legenda) e non si modifica a mano. Ogni comune è un `<a>` con `<title>`: si clicca, si raggiunge col Tab e ha il nome come tooltip, senza JavaScript.
+- **Scala sequenziale oliva a 5 classi** (`--map-l0`…`--map-l4`: nessuna, 1, 2–4, 5–9, 10 o più OPT), validata con lo strumento dataviz: classi adiacenti distinte anche per i daltonismi. Il contrasto basso delle classi chiare è compensato dal bordo bianco tra i comuni e dall'elenco testuale nel pannello, che è la vista alternativa alla mappa.
+- **Stati:** hover e focus scuriscono il bordo del comune (3px in focus); il comune scelto ha bordo Arancio e `aria-current`. I bordi non crescono con lo zoom (`vector-effect: non-scaling-stroke`).
+- **Zoom per provincia:** il server cambia il `viewBox`; le altre province restano visibili ma attenuate. Da 60rem in su mappa e pannello stanno su due colonne e la mappa resta ferma mentre si scorre l'elenco.
 
 ## Do's and Don'ts
 
@@ -241,14 +323,21 @@ Non esistono card. I contenitori sono filetti: `article` con bordo `--line` e pa
 - **Do** usare i componenti di `templates/fragments/layout.html` (`head(...)` e `header(...)`) in ogni pagina.
 - **Do** mantenere ogni focus visibile con l'anello di focus a doppio colore.
 - **Do** lasciare tutti i testi visibili invariati quando si cambia lo stile: i test MVC verificano le stringhe.
+- **Do** scrivere lo stato vuoto come istruzione: che cosa succede e dove comparirà il lavoro.
 
 ### Don't:
 - **Don't** mettere testo bianco sopra l'arancio pieno (#F28C28): il contrasto è 2,4:1.
 - **Don't** usare l'arancio pieno come colore del testo su bianco.
-- **Don't** aggiungere `<style>` nei template né attributi `style="..."`: lo stile sta in `static/css/picus.css`.
+- **Don't** aggiungere `<style>` o `<script>` nei template né attributi `style="..."`: lo stile sta in `static/css/picus.css`, il JavaScript in `static/js/`.
 - **Don't** introdurre card, cruscotti a riquadri o pagine di campagna: il sistema è un gestionale.
 - **Don't** usare ombre di elevazione sulle superfici a riposo, né ombre a spostamento netto.
 - **Don't** usare caratteri-icona, icone a font o loghi del riferimento Banco Alimentare.
 - **Don't** usare un font di sistema come display: il titolo è sempre Poppins.
 - **Don't** aggiungere un'etichetta sopra il titolo (kicker, eyebrow) né cambiare il testo visibile per ragioni di stile.
 - **Don't** usare un rosso per azioni normali: il rosso è riservato a errori e rimozioni.
+- **Don't** usare la forma a pillola (raggio 999px) per i componenti nuovi: il badge dei contatori è l'unica eccezione in codice.
+- **Don't** usare bordi laterali spessi come segnale di stato: gli esiti usano un bordo sottile su tutti i lati.
+- **Don't** usare il maiuscolo per nuove etichette: restano solo la navigazione d'area, la fascia del percorso, le intestazioni di tabella e il badge «Nuovo».
+
+### Note
+- Il controllo del design sui template segnala la regola `flat-type-hierarchy` come falso positivo. Il rilevatore non carica `picus.css` attraverso `th:href`, quindi legge h1, h2 e corpo alla stessa dimensione. Con il CSS reale la gerarchia rispetta la sezione Typography. Le eccezioni sono registrate in `.impeccable/config.json` con la motivazione.

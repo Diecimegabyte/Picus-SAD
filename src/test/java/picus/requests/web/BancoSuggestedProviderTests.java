@@ -17,6 +17,9 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
+import picus.organizations.domain.Organization;
+import picus.organizations.domain.OrganizationKind;
+import picus.organizations.domain.OrganizationRepository;
 import picus.requests.domain.RecipientType;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
@@ -29,9 +32,10 @@ class BancoSuggestedProviderTests {
     @Autowired MockMvc mvc;
     @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
+    @Autowired OrganizationRepository organizations;
 
     // «Altro da definire» è offerta dall'OPT Beta (dichiarazione US-05), dal Centro PICUS e dall'Operatore demo;
-    // il primo in ordine di prossimità è l'OPT Beta (Comune demo), perché l'OPT Alpha richiedente è esclusa.
+    // il primo in ordine di prossimità è l'Operatore demo (Casoria, confinante e prima in ordine alfabetico), perché l'OPT Alpha richiedente (Napoli) è esclusa.
     // I candidati si mostrano solo a richiesta presa in carico: la presa in carico avviene via Banco.
     UUID requestIdInProgress() throws Exception {
         UUID altro = catalog.activeMeasures().stream()
@@ -58,5 +62,25 @@ class BancoSuggestedProviderTests {
             // Id fisso del Centro PICUS demo (DemoProvidersInitializer): la riga filtrata è davvero presente.
             .andExpect(content().string(containsString("value=\"44444444-4444-4444-4444-444444444444\"")))
             .andExpect(content().string(not(containsString("Suggerito"))));
+    }
+
+    @Test
+    void whenNoProvidersInZoneCentroPicusIsSuggested() throws Exception {
+        // Codice ISTAT assente dalla directory: nessun erogatore è in zona (rank 2 per tutti).
+        UUID isolata = UUID.fromString("99999999-9999-9999-9999-999999999999");
+        organizations.save(new Organization(isolata, "OPT Isolata", "000000", "Comune isolato",
+            "Via remota", "DEMOISOLATA0001", "Referente", OrganizationKind.OPT));
+
+        UUID altro = catalog.activeMeasures().stream()
+            .filter(m -> m.name().equals("Altro da definire")).findFirst().orElseThrow().id();
+        UUID id = requests.save(new ServiceRequest(isolata, altro, RecipientType.SINGOLO, "Richiesta remota")).getId();
+        mvc.perform(post("/banco/requests/" + id + "/take-charge")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()))
+            .andExpect(status().isFound());
+
+        // Con tutti i candidati a distanza (rank 2), il Centro PICUS deve essere quello Suggerito (US-08b, criterio 3).
+        mvc.perform(get("/banco/requests/" + id).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("value=\"44444444-4444-4444-4444-444444444444\" required checked=\"checked\"")));
     }
 }

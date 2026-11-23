@@ -2,7 +2,11 @@ package picus.requests.application;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.Mockito.*;
+import java.lang.reflect.RecordComponent;
+import java.time.Duration;
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.test.util.ReflectionTestUtils;
@@ -37,6 +41,7 @@ class RequestServiceTests {
     @BeforeEach void setup() {
         service = new RequestService(repository, identity, catalog, providers, notifications);
         lenient().when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
+        lenient().when(repository.countAcceptedProposalsByProviderId(any())).thenReturn(Map.of());
     }
     void as(UserRole role, UUID organization) { when(identity.currentUser()).thenReturn(new CurrentUser(userId,"utente",role,organization)); }
     ServiceRequest request() { return new ServiceRequest(org,MEASURE_ID,RecipientType.NUCLEO,"Nota"); }
@@ -47,6 +52,7 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.listForOpt()).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.findForOpt(id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(MEASURE_ID,RecipientType.SINGOLO,"Nota"))).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.listOutcomeHistoryForOpt()).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(repository, providers);
     }
 
@@ -60,6 +66,8 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.recordProviderRefusal(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.recordAcceptance(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.rejectRequest(id,"Motivo")).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.listProposalHistoryForBanco(List.of(ProposalStatus.ACCEPTED), 0)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.countSubmittedForBanco()).isInstanceOf(AccessDeniedException.class);
         verifyNoInteractions(repository, providers);
     }
 
@@ -191,7 +199,7 @@ class RequestServiceTests {
         UUID ownProfile = UUID.randomUUID(), other = UUID.randomUUID();
         // La lista per il richiedente non contiene il suo profilo OPT (esclusione in ProviderQueryServiceImpl).
         when(providers.findProvidersOffering(request.getMeasureId(), org)).thenReturn(List.of(
-            new ProviderView(other, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", UUID.randomUUID(), null)));
+            new ProviderView(other, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", UUID.randomUUID(), null, 0)));
 
         assertThatThrownBy(() -> service.proposeToProvider(id, ownProfile))
             .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("erogatore che offre la misura");
@@ -205,7 +213,7 @@ class RequestServiceTests {
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
         UUID eligible = UUID.randomUUID(), incompatible = UUID.randomUUID();
         when(providers.findProvidersOffering(request.getMeasureId(), org)).thenReturn(List.of(
-            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo", null, null)));
+            new ProviderView(eligible, "Erogatore compatibile", ProviderType.OPT_EROGATRICE, "Comune demo", null, null, 0)));
         assertThatThrownBy(() -> service.proposeToProvider(id,incompatible)).isInstanceOf(IllegalArgumentException.class);
         assertThat(request.getProposals()).isEmpty();
         verify(repository,never()).save(any());
@@ -213,6 +221,93 @@ class RequestServiceTests {
         assertThat(request.getPendingProposalId()).isEqualTo(proposalId);
         assertThat(request.getProposals().getFirst().getProviderId()).isEqualTo(eligible);
         verify(repository).save(request);
+    }
+
+    @Test void bancoHistoryMapsTheRepositoryPageWithProviderNamesAndDates() {
+        as(UserRole.OPERATORE_BANCO, null);
+        UUID alpha = UUID.randomUUID(), beta = UUID.randomUUID();
+        ServiceRequest request = request();
+        request.takeCharge();
+        request.recordProviderRefusal(request.proposeToProvider(alpha));
+        request.recordAcceptance(request.proposeToProvider(beta));
+        RequestProposal refused = request.getProposals().get(0), accepted = request.getProposals().get(1);
+        when(repository.findResolvedProposalsForBanco(List.of(ProposalStatus.ACCEPTED, ProposalStatus.REFUSED), 2, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(new ResolvedProposalPage.Item(request, accepted),
+                new ResolvedProposalPage.Item(request, refused)), true));
+        when(providers.findById(alpha)).thenReturn(Optional.of(new ProviderView(alpha, "OPT Alfa", ProviderType.OPT_EROGATRICE, "Comune demo", null, null, 2)));
+        when(providers.findById(beta)).thenReturn(Optional.of(new ProviderView(beta, "Centro demo", ProviderType.CENTRO_PICUS, "Altro comune", null, null, 2)));
+
+        // PENDING arriva dalla vista ma non raggiunge mai la query.
+        ProposalHistoryPage page = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED, ProposalStatus.PENDING, ProposalStatus.REFUSED), 2);
+
+        assertThat(page.page()).isEqualTo(2);
+        assertThat(page.hasNext()).isTrue();
+        assertThat(page.rows()).extracting(ProposalHistoryRow::outcome, ProposalHistoryRow::providerName)
+            .containsExactly(tuple(ProposalStatus.ACCEPTED, "Centro demo"), tuple(ProposalStatus.REFUSED, "OPT Alfa"));
+        assertThat(page.rows()).allSatisfy(row -> {
+            assertThat(row.proposedAt()).isNotNull();
+            assertThat(row.resolvedAt()).isNotNull();
+        });
+    }
+
+    @Test void candidateHistoryAsksOnlyForProposalsToItsOwnProviders() {
+        as(UserRole.OPERATORE_OPT, org);
+        UUID mine = UUID.randomUUID();
+        ServiceRequest request = request();
+        request.takeCharge();
+        request.recordProviderRefusal(request.proposeToProvider(mine));
+        when(providers.findProviderIdsAnsweredBy(null, org)).thenReturn(List.of(mine));
+        when(repository.findResolvedProposalsTo(List.of(mine), List.of(ProposalStatus.REFUSED), 0, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(new ResolvedProposalPage.Item(request, request.getProposals().getFirst())), false));
+
+        assertThat(service.listProposalHistoryForCandidate(List.of(ProposalStatus.REFUSED), 0).rows()).singleElement().satisfies(row -> {
+            assertThat(row.outcome()).isEqualTo(ProposalStatus.REFUSED);
+            assertThat(row.providerName()).isEqualTo("Erogatore non presente nell'elenco");
+        });
+    }
+
+    @Test void candidateWithoutProvidersHasEmptyHistoryWithoutQueries() {
+        as(UserRole.OPERATORE_OPT, org);
+        when(providers.findProviderIdsAnsweredBy(null, org)).thenReturn(List.of());
+
+        assertThat(service.listProposalHistoryForCandidate(List.of(ProposalStatus.ACCEPTED), 0).rows()).isEmpty();
+        verify(repository, never()).findResolvedProposalsTo(any(), any(), anyInt(), anyInt());
+    }
+
+    @Test void optOutcomeHistoryShowsDecisionsAndDatesWithoutProviderNames() {
+        as(UserRole.OPERATORE_OPT, org);
+        ServiceRequest accepted = request();
+        accepted.takeCharge();
+        accepted.recordAcceptance(accepted.proposeToProvider(UUID.randomUUID()));
+        ServiceRequest rejected = request();
+        rejected.takeCharge();
+        rejected.recordProviderRefusal(rejected.proposeToProvider(UUID.randomUUID()));
+        rejected.reject("Motivo");
+        ServiceRequest open = request();
+        ReflectionTestUtils.setField(accepted, "resolvedAt", Instant.parse("2026-03-01T10:00:00Z"));
+        ReflectionTestUtils.setField(rejected, "resolvedAt", Instant.parse("2026-03-02T10:00:00Z"));
+        when(repository.findByOrganizationId(org)).thenReturn(List.of(accepted, open, rejected));
+        when(catalog.findById(MEASURE_ID)).thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Tutela legale", "D")));
+
+        List<OutcomeHistoryRow> outcomes = service.listOutcomeHistoryForOpt();
+
+        assertThat(outcomes).extracting(OutcomeHistoryRow::outcome, OutcomeHistoryRow::decidedAt)
+            .containsExactly(
+                tuple(RequestStatus.RIFIUTATA, Instant.parse("2026-03-02T10:00:00Z")),
+                tuple(RequestStatus.ACCETTATA, Instant.parse("2026-03-01T10:00:00Z")));
+        assertThat(outcomes).allSatisfy(row -> assertThat(row.measureName()).isEqualTo("Tutela legale"));
+        verifyNoInteractions(providers);
+        assertThat(OutcomeHistoryRow.class.getRecordComponents()).extracting(RecordComponent::getName)
+            .doesNotContain("providerName", "candidate");
+    }
+
+    @Test
+    void waitingDaysCountsWholeDaysAndNeverGoesNegative() {
+        Instant arrival = Instant.parse("2026-01-01T10:00:00Z");
+        assertThat(RequestService.daysBetween(arrival, arrival)).isZero();
+        assertThat(RequestService.daysBetween(arrival, arrival.plus(Duration.ofDays(3)).plus(Duration.ofHours(5)))).isEqualTo(3);
+        assertThat(RequestService.daysBetween(arrival, arrival.minus(Duration.ofDays(2)))).isZero();
     }
 
 }

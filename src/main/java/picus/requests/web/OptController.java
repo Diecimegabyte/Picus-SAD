@@ -2,6 +2,7 @@ package picus.requests.web;
 
 import java.util.UUID;
 import java.util.EnumMap;
+import java.util.LinkedHashMap;
 import java.util.List;
 import picus.requests.domain.RequestStatus;
 import picus.requests.application.RequestDetails;
@@ -31,21 +32,35 @@ public class OptController {
     long unseenCount() { return notifications.unseenCountForOpt(); }
 
     @GetMapping
-    String dashboard() { return "requests/opt"; }
+    String dashboard(Model model) {
+        var groups = groupByStatus(requests.listForOpt());
+        var statusCounts = new LinkedHashMap<RequestStatus, Integer>();
+        for (var state : RequestStatus.values()) {
+            statusCounts.put(state, groups.get(state).size());
+        }
+        model.addAttribute("pendingProposals", requests.listPendingProposalsForCandidate());
+        model.addAttribute("statusCounts", statusCounts);
+        return "requests/opt";
+    }
 
     @GetMapping("/requests")
     String list(Model model) {
-        var ownRequests = requests.listForOpt();
         var states = RequestStatus.values();
-        var groups = new EnumMap<RequestStatus, List<RequestDetails>>(RequestStatus.class);
-        for (var state : states) {
-            groups.put(state, ownRequests.stream().filter(request -> request.status() == state).toList());
-        }
         model.addAttribute("states", states);
-        model.addAttribute("groups", groups);
+        model.addAttribute("groups", groupByStatus(requests.listForOpt()));
         model.addAttribute("assigned", requests.listAssignedToCandidate());
         model.addAttribute("banco", false);
         return "requests/list";
+    }
+
+    @GetMapping("/history")
+    String history(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
+        String filter = HistoryFilter.normalize(esito);
+        model.addAttribute("outcomes", HistoryFilter.outcomes(requests.listOutcomeHistoryForOpt(), filter));
+        model.addAttribute("history", requests.listProposalHistoryForCandidate(HistoryFilter.proposalOutcomes(filter), Math.max(0, pagina)));
+        model.addAttribute("esito", filter);
+        model.addAttribute("view", "opt");
+        return "requests/history";
     }
 
     @GetMapping("/requests/new")
@@ -77,5 +92,13 @@ public class OptController {
         model.addAttribute("request", request);
         model.addAttribute("banco", false);
         return "requests/detail";
+    }
+
+    private static EnumMap<RequestStatus, List<RequestDetails>> groupByStatus(List<RequestDetails> ownRequests) {
+        var groups = new EnumMap<RequestStatus, List<RequestDetails>>(RequestStatus.class);
+        for (var state : RequestStatus.values()) {
+            groups.put(state, ownRequests.stream().filter(request -> request.status() == state).toList());
+        }
+        return groups;
     }
 }

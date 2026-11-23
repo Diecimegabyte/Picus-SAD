@@ -6,7 +6,7 @@ Questa guida dice in quale package va ogni classe e che cosa può importare. I t
 
 ## 1. La struttura in breve
 
-PICUS è un monolite, cioè un solo programma, diviso in cinque **moduli**: `identity`, `organizations`, `catalog`, `requests`, `providers`. Ogni modulo è diviso in cinque **livelli**, che sono package. Il package radice è `picus`, quindi il livello `web` del modulo `requests` è `picus.requests.web`.
+PICUS è un monolite, cioè un solo programma, diviso in **moduli**: i cinque della baseline, `identity`, `organizations`, `catalog`, `requests`, `providers`, più `communications`, attivato con US-24 ([ADR-009](../adr/ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md), da validare). Ogni modulo è diviso in cinque **livelli**, che sono package. Il package radice è `picus`, quindi il livello `web` del modulo `requests` è `picus.requests.web`.
 
 | Livello | Che cosa contiene | Esempi in `requests` |
 | --- | --- | --- |

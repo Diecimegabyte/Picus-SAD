@@ -1,0 +1,47 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Gruppi destinatari — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Gruppi destinatari')}"></header>
+<main id="contenuto">
+<h1>Gruppi destinatari</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p>Un gruppo raccoglie le OPT oppure gli operatori pagati dal Banco a cui mandare la stessa comunicazione. Puoi comporlo <strong>per tipologia</strong>, per esempio tutte le Parrocchie, e allora si aggiorna da solo; oppure <strong>scegliendo i destinatari uno per uno</strong>.</p>
+<p><a th:href="@{/banco/recipient-groups/new}">Crea un gruppo</a></p>
+<p class="empty" th:if="${#lists.isEmpty(groups)}">Non c'è ancora nessun gruppo. <a th:href="@{/banco/recipient-groups/new}">Crea un gruppo</a> per scegliere a chi mandare le comunicazioni.</p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(groups)}"><table>
+    <caption th:text="${#lists.size(groups) == 1 ? '1 gruppo' : #lists.size(groups) + ' gruppi'}">5 gruppi</caption>
+    <thead>
+    <tr>
+        <th scope="col">Gruppo</th>
+        <th scope="col">Chi riceve</th>
+        <th scope="col">Come è composto</th>
+        <th scope="col">Destinatari oggi</th>
+        <th scope="col">Azioni</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="g : ${groups}" th:with="isOpt=${g.targetType.name() == 'OPT'}">
+        <td>
+            <a th:href="@{/banco/recipient-groups/{id}(id=${g.id})}" th:text="${g.name}">Nome</a>
+            <br th:unless="${#strings.isEmpty(g.description)}"><span th:text="${g.description}"></span>
+        </td>
+        <td th:text="${isOpt ? 'OPT' : 'Operatori'}">OPT</td>
+        <td th:text="${g.compositionType.name() == 'TIPOLOGIA'
+                ? (isOpt ? 'Tutte le OPT di tipologia «' : 'Tutti gli operatori di tipologia «') + g.filterTypology + '»'
+                : 'Scelti uno per uno'}">Tutte le OPT di tipologia «Parrocchia»</td>
+        <td th:text="${g.memberCount}">0</td>
+        <td>
+            <a th:href="@{/banco/recipient-groups/{id}/edit(id=${g.id})}">Modifica</a>
+            <form th:action="@{/banco/recipient-groups/{id}/delete(id=${g.id})}" method="post"
+                  data-confirm="Il gruppo sarà eliminato. Le OPT e gli operatori non vengono toccati." data-confirm-ok="Elimina">
+                <button type="submit">Elimina</button>
+            </form>
+        </td>
+    </tr>
+    </tbody>
+</table></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

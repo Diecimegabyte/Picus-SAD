@@ -11,8 +11,6 @@ spring:
     console:
       enabled: false
 picus:
-  # Coppie di comuni confinanti separate da virgola, nella forma ComuneA=ComuneB.
-  municipality-adjacencies: "Comune demo=Comune confinante"
   # Indirizzo pubblico dell'app, usato nei link di reset (mai l'header Host della richiesta).
   base-url: http://localhost:8080
   mail:
@@ -22,3 +20,6 @@ picus:
     # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
     # Username ed email degli account: docs/sviluppo/01-ambiente-e-comandi.md, sezione "Accesso all'applicazione".
     demo-password: picus-demo
+  demo:
+    # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
+    many-opts: true

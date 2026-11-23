@@ -57,7 +57,7 @@ Le richieste leggono le misure da `catalog.api` (`CatalogQueryService`). Le offe
 
 Per un'OPT erogatrice la griglia non conta: è candidata per una misura solo se la sua organizzazione la dichiara con fasce (US-05, dati demo in `DemoOfferedMeasuresInitializer`). Il profilo erogatore di un'OPT che dichiara una misura viene creato automaticamente, se manca, con il nome e il comune dell'organizzazione. Nella consultazione dei candidati l'OPT richiedente non compare mai per la propria richiesta.
 
-I comuni operativi fittizi sono tre: l'OPT Beta e l'OPT Alpha sono in «Comune demo», l'Operatore demo del Banco in «Comune confinante», il Centro PICUS in «Altro comune». «Comune demo» e «Comune confinante» sono adiacenti in `picus.municipality-adjacencies`, così l'ordinamento per prossimità di US-08a è visibile. Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
+I comuni dei profili demo sono reali della Campania: l'OPT Alpha è a Napoli, l'OPT Beta a Pozzuoli, l'Operatore demo del Banco a Casoria, il Centro PICUS a Salerno. Pozzuoli e Casoria confinano con Napoli, Salerno no, così l'ordinamento per prossimità di US-08a è visibile. Sono dati dimostrativi, non persone o organizzazioni reali. Il caricamento è idempotente: ripeterlo non duplica i profili e non sovrascrive quelli già presenti. Si conserva H2 in memoria della baseline: i dati della demo vengono ricreati al riavvio (ADR-004).
 
 Per provare il percorso:
 

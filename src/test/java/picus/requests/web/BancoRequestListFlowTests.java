@@ -67,6 +67,8 @@ class BancoRequestListFlowTests {
             .andExpect(content().string(containsString("Nessuna richiesta.")))
             .andExpect(content().string(containsString("href=\"/banco/requests/" + first + "\"")))
             .andExpect(content().string(containsString("In coda, posizione 2")))
+            .andExpect(content().string(containsString("Prendi in carico")))
+            .andExpect(content().string(containsString("/banco/requests/" + first + "/take-charge")))
             .andExpect(content().string(not(containsString("href=\"/banco/requests/" + second + "\""))))
             .andReturn().getResponse().getContentAsString();
 
@@ -103,5 +105,39 @@ class BancoRequestListFlowTests {
         }
         mvc.perform(get("/banco/requests/" + first).with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(content().string(containsString(reference(first))));
+    }
+
+    @Test void deskOffersToTakeChargeTheHeadOfTheQueue() throws Exception {
+        UUID first = queued(Instant.parse("2026-01-01T12:00:00Z"));
+        mvc.perform(get("/banco").with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Da fare")))
+            .andExpect(content().string(containsString("Prendi in carico")))
+            .andExpect(content().string(containsString("/banco/requests/" + first + "/take-charge")));
+    }
+
+    @Test void menuShowsTheQueueCountWhenAnOptSubmits() throws Exception {
+        UUID measure = catalog.activeMeasures().get(0).id();
+        mvc.perform(post("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())
+                .param("measureId", measure.toString()).param("recipientType", "SINGOLO")
+                .param("note", "Richiesta per il menu"))
+            .andExpect(status().isFound());
+
+        mvc.perform(get("/banco/requests").with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"badge\"")))
+            .andExpect(content().string(containsString("da gestire")));
+    }
+
+    @Test void takeChargeAsksForConfirmationAndConfirmsWithAFlash() throws Exception {
+        UUID first = queued(Instant.parse("2026-01-01T12:00:00Z"));
+        mvc.perform(get("/banco/requests/" + first).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("data-confirm=\"La richiesta passerà a In lavorazione.\"")));
+
+        mvc.perform(post("/banco/requests/" + first + "/take-charge")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()))
+            .andExpect(status().isFound())
+            .andExpect(flash().attribute("success", "Richiesta presa in carico."));
     }
 }

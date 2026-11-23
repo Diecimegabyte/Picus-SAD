@@ -42,6 +42,7 @@ class AccountAdministrationFlowTests {
 
     @Autowired MockMvc mvc;
     @Autowired UserAccountRepository userAccounts;
+    @Autowired picus.organizations.api.OrganizationQueryService organizationQueries;
 
     private static RequestPostProcessor admin() {
         return user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT");
@@ -54,7 +55,7 @@ class AccountAdministrationFlowTests {
             .param("initialPassword", PASSWORD)
             .param("confirmPassword", PASSWORD)
             .param("name", "Cooperativa " + username)
-            .param("municipality", "Napoli")
+            .param("municipalityCode", "063049")
             .param("address", "Via Roma 10")
             .param("taxCode", "DEMO123")
             .param("contactPerson", "Mario Rossi")
@@ -126,14 +127,19 @@ class AccountAdministrationFlowTests {
             .andExpect(redirectedUrl("/admin"));
         mvc.perform(post("/admin/organizations/{id}", created.getOrganizationId())
                 .param("name", "Cooperativa Beta Rinominata")
-                .param("municipality", "Caserta")
+                .param("municipalityCode", "061022")
                 .param("address", "Via Verdi 1")
                 .param("taxCode", "NUOVO456")
                 .param("contactPerson", "Lucia Neri")
+                .param("category", " Protezione Civile ")
                 .with(csrf()).with(admin()))
             .andExpect(redirectedUrl("/admin?optUpdated"));
 
         assertThat(account("coop-beta").getEmail()).isEqualTo("nuova@example.org");
+        assertThat(organizationQueries.findAllOpts())
+            .filteredOn(opt -> opt.id().equals(created.getOrganizationId()))
+            .extracting(opt -> opt.category())
+            .containsExactly("Protezione Civile");
         mvc.perform(get("/admin").with(admin()))
             .andExpect(content().string(containsString("Cooperativa Beta Rinominata")))
             .andExpect(content().string(containsString("Modificato da amministratore-account")));
@@ -199,7 +205,7 @@ class AccountAdministrationFlowTests {
                 .param("email", "intruso@example.org").with(csrf()).with(other))
             .andExpect(status().isForbidden());
         mvc.perform(post("/admin/organizations/{id}", target.getOrganizationId())
-                .param("name", "X").param("municipality", "X").param("address", "X")
+                .param("name", "X").param("municipalityCode", "063049").param("address", "X")
                 .param("taxCode", "X").param("contactPerson", "X").with(csrf()).with(other))
             .andExpect(status().isForbidden());
         mvc.perform(post("/admin/accounts/{id}/revoke", target.getId()).with(csrf()).with(other))

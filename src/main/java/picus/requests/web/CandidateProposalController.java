@@ -60,7 +60,7 @@ public class CandidateProposalController {
     private String answer(String base, UUID requestId, UUID proposalId, boolean accept, RedirectAttributes redirect) {
         try {
             requests.answerAsCandidate(requestId, proposalId, accept);
-            redirect.addFlashAttribute("message", accept ? "Proposta accettata." : "Proposta rifiutata.");
+            redirect.addFlashAttribute("success", accept ? "Proposta accettata." : "Proposta rifiutata.");
         } catch (InvalidTransitionException | IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

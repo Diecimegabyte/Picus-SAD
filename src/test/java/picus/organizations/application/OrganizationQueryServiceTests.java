@@ -34,6 +34,7 @@ class OrganizationQueryServiceTests {
 
         Organization organization = new Organization(
             "Cooperativa Sociale Demo",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",
@@ -58,6 +59,7 @@ class OrganizationQueryServiceTests {
         assertThat(view.id()).isEqualTo(id);
         assertThat(view.name()).isEqualTo("Cooperativa Sociale Demo");
         assertThat(view.municipality()).isEqualTo("Napoli");
+        assertThat(view.municipalityCode()).isEqualTo("063049");
         assertThat(view.type()).isEqualTo(OrganizationType.OPT);
     }
 
@@ -66,6 +68,7 @@ class OrganizationQueryServiceTests {
 
         Organization organization = new Organization(
             "Cooperativa Demo",
+            "063049",
             "Napoli",
             "Via Roma 10",
             "DEMO123456789",
@@ -86,5 +89,24 @@ class OrganizationQueryServiceTests {
         assertThat(service.findById(UUID.randomUUID())).isEmpty();
 
         assertThat(service.exists(null)).isFalse();
+    }
+
+    @Test
+    void findAllOptsReturnsAllRegisteredOpts() {
+        Organization banco = new Organization(
+            "Banco Alimentare", "063049", "Napoli", "Via Banco 1", "BANCO12345678", "Direttore Banco", OrganizationKind.BANCO
+        );
+        Organization opt = new Organization(
+            "Parrocchia San Ciro", "063059", "Portici", "Piazza San Ciro 1", "PARROCCHIA123", "Don Giuseppe", OrganizationKind.OPT, "Parrocchia"
+        );
+
+        organizations.save(banco);
+        organizations.save(opt);
+
+        var opts = service.findAllOpts();
+
+        assertThat(opts).isNotEmpty();
+        assertThat(opts).allMatch(o -> o.type() == OrganizationType.OPT);
+        assertThat(opts).anyMatch(o -> o.name().equals("Parrocchia San Ciro") && "Parrocchia".equals(o.category()));
     }
 }
