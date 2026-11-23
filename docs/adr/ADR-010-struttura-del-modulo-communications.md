@@ -52,8 +52,9 @@ erDiagram
         enum recipient_kind "OPT | OPERATORE"
         uuid recipient_id "organizationId o accountId"
         string display_name "copia all'invio"
-        instant opened_at "US-14, prima apertura"
-        instant confirmed_at "US-14, prima conferma"
+        instant opened_at "prima apertura (avviso)"
+        uuid opened_by_account_id
+        instant confirmed_at "US-14, prima conferma (prova di lettura)"
         uuid confirmed_by_account_id
     }
 ```
@@ -65,7 +66,14 @@ erDiagram
 | `communication_recipients` | US-12a, poi US-12b, US-12c, US-14 | Si scrive nella **stessa transazione** dell'invio. Vincolo univoco su (`communication_id`, `recipient_kind`, `recipient_id`). È l'**unica** fonte di visibilità, notifica e lettura. |
 | `communication_attachments` | US-13 | Collegata alla comunicazione; contenuto in `@Lob` per la demo (vedi §6). |
 
-La lettura e la conferma (US-14) sono colonne della riga destinatario e non una tabella a parte. Il vincolo univoco garantisce una sola ricevuta per destinatario (ADR-007 §3), e la prima scrittura vince. Per un'OPT basta una ricevuta, che registra l'account che ha confermato: è l'ipotesi di ADR-007 sulla granularità, ancora da confermare con OQ-13.
+Apertura e conferma sono due eventi distinti, come in ADR-007 §3, e stanno come colonne della riga destinatario invece che in una tabella a parte:
+
+| Evento | Come si registra | Cosa salva | A cosa serve |
+| --- | --- | --- | --- |
+| **Apertura** | `POST /communications/{id}/open` (§7), mai un GET | data e account della **prima** apertura (`opened_at`, `opened_by_account_id`) | spegnere l'avviso di non letta e il badge (US-12c, US-14 AC 2) |
+| **Conferma** | `POST /communications/{id}/confirm` | data e account della **prima** conferma (`confirmed_at`, `confirmed_by_account_id`); se l'apertura manca, la registra insieme | prova di lettura: percentuale e elenco delle conferme mancanti lato Banco (US-14, QS-09) |
+
+Le statistiche del Banco contano solo le **conferme**; l'apertura è un'informazione in più, non una ricevuta. Il vincolo univoco garantisce che esista una sola riga per destinatario; per conservare autore e data della **prima** scrittura, entrambi gli eventi sono un **aggiornamento condizionale atomico** (`UPDATE … SET confirmed_at = :ora, confirmed_by_account_id = :account WHERE id = :riga AND confirmed_at IS NULL`, e lo stesso per l'apertura). Se l'aggiornamento non tocca righe, perché la conferma esisteva già o un POST concorrente è arrivato prima, il caso d'uso rilegge la riga e restituisce la ricevuta esistente senza cambiarla. Per un'OPT basta una ricevuta, che registra l'account che ha confermato: è l'ipotesi di ADR-007 sulla granularità, ancora da confermare con OQ-13.
 
 **Tipo di destinatario:** si usa solo `RecipientGroupTarget {OPT, OPERATORE}` nel dominio e `RecipientGroupType {OPT, OPERATORE}` in `api`, entrambi di #134. L'enum `domain.RecipientGroupType {ALL_OPTS, ALL_OPERATORS, SPECIFIC_OPTS}` di #135/#137 si elimina. Il «a chi mando» diventa il valore `Audience` del §2.
 
@@ -108,13 +116,13 @@ Le esclusioni dei singoli destinatari valgono per **tutti** i tipi e si applican
   - `/communications/**` è riservato a `OPERATORE_OPT` e `OPERATORE_PAGATO_DAL_BANCO`, con un `requestMatchers` nuovo. Tutti gli altri ruoli ricevono 403.
 - **Regola di visibilità, una sola e in `CommunicationAccessPolicy`:** un utente vede una comunicazione se esiste una riga destinatario con (`OPT`, la sua `organizationId`) oppure (`OPERATORE`, il suo `accountId`). Identità e organizzazione si leggono da `IdentityQueryService.currentUser()`, mai da parametri del client.
 - **Dove si applica la regola:** a elenco, dettaglio, apertura, conferma e download degli allegati. Una comunicazione assente o estranea dà sempre **404 uniforme**.
-- **Scritture:** sono tutte POST con CSRF. Il caricamento degli allegati è `multipart/form-data` nel form di invio.
+- **Scritture:** sono tutte POST con CSRF, comprese apertura e conferma; i GET sono di sola lettura e non cambiano nessuno stato. Il caricamento degli allegati è `multipart/form-data` nel form di invio.
 - **Test obbligatori in ogni PR che aggiunge un percorso:** una riga in `RoleAccessMatrixTests` e un test di isolamento tra due OPT.
 
 ### 5. Notifiche e promemoria (US-12c)
 
 La «notifica interna» di US-12c **non** usa le tabelle di `requests` (ADR-006), che sono legate a una pratica. Riprende però lo stesso schema di US-11:
-- una comunicazione è **non letta** finché `opened_at` è vuoto;
+- una comunicazione è **non letta** finché `opened_at` è vuoto, cioè finché il destinatario non l'ha aperta con il POST di apertura (§1, §7);
 - il conteggio arriva nel menu tramite `ShellModelAdvice` e `CommunicationInboxQueryService.countUnread`, come il contatore del Banco;
 - la notifica resta visibile finché la comunicazione non viene aperta, come chiede US-14 AC 2.
 
@@ -135,12 +143,13 @@ Il promemoria della scheda trimestrale è una comunicazione con `category = PROM
 | `GET /banco/communications` (elenco inviate), `GET /banco/communications/new`, `POST /banco/communications` (invio) | Banco | US-12a, US-13 |
 | `GET /banco/communications/{id}`: dettaglio con destinatari, percentuale di lettura e non lettori | Banco | US-12a, US-14 |
 | `GET /communications`: area del destinatario, dalla più recente, con le non lette evidenziate | OPT, operatore | US-12b, US-12c |
-| `GET /communications/{id}`: dettaglio (oggetto, testo, mittente, data, allegati); la prima apertura registra `opened_at` tramite `CommunicationService.open` | OPT, operatore | US-12b, US-14 |
-| `POST /communications/{id}/confirm` | OPT, operatore | US-14 |
+| `POST /communications/{id}/open`: registra la prima apertura e reindirizza al dettaglio (PRG). Nell'area destinatario ogni comunicazione si apre con un piccolo form verso questo percorso, non con un link | OPT, operatore | US-12b |
+| `GET /communications/{id}`: dettaglio (oggetto, testo, mittente, data, allegati), di **sola lettura** | OPT, operatore | US-12b |
+| `POST /communications/{id}/confirm`: prima conferma, atomica (§1) | OPT, operatore | US-14 |
 
 I template stanno in `templates/communications/` con i prefissi `banco-*`, `inbox-*` e `group-*`. La voce di menu «Comunicazioni» compare per Banco, OPT e operatori, con il badge delle non lette per i destinatari.
 
-Un dettaglio da validare in US-14 riguarda la registrazione di `opened_at` dentro il GET del dettaglio: è una chiamata esplicita al caso d'uso, non un access log, come chiede ADR-007 §3. Se il gruppo preferisce un evento separato, basta spostarla in un POST senza cambiare il modello.
+L'apertura passa da un POST e non dal GET del dettaglio perché un GET può partire senza che la persona abbia letto nulla: precaricamento del browser, anteprima di un link, scanner di sicurezza. In quel caso l'avviso si spegnerebbe da solo. Il form verso `/open` funziona anche senza JavaScript; chi arriva al dettaglio da un segnalibro vede il contenuto, e l'avviso si spegne alla prima apertura dall'area o alla conferma.
 
 ## Alternative considerate
 
@@ -209,19 +218,19 @@ La scelta costa una riscrittura di parte del lavoro già aperto. In cambio il mo
 
 | Passo | Storia | Da fare | PR di partenza |
 | --- | --- | --- | --- |
-| 1 | US-24 AC 1-2 | Scheletro del modulo, `package-info`, regole ArchUnit, gruppi | #134 (pronta) |
+| 1 | US-24 AC 1-2 | Scheletro del modulo, `package-info`, regole ArchUnit, gruppi | **già in `main`** (#134, 23/11) |
 | 2 | US-12a (#124) | `Communication`, `CommunicationRecipient`, `RecipientResolver` con `TUTTE_LE_OPT` e `TUTTI_GLI_OPERATORI`, pagine Banco, vincoli di accesso del §4. Eliminare `domain.RecipientGroupType`, `CommunicationEntity`, il bean `Clock` e la modifica al `pom.xml` | rifare #135 sopra `main` |
-| 3 | US-12b (#125) | Area destinatari e dettaglio, `CommunicationAccessPolicy`, test di isolamento tra OPT | da #137, ma il suo contenuto attuale (`SPECIFIC_OPTS`) va sostituito dal passo 4 |
+| 3 | US-12b (#125) | Area destinatari e dettaglio, `CommunicationAccessPolicy`, `POST /open` con `opened_at` e `opened_by_account_id`, test di isolamento tra OPT | da #137, ma il suo contenuto attuale (`SPECIFIC_OPTS`) va sostituito dal passo 4 |
 | 4 | US-24 AC 3 | `AudienceType.GRUPPO` ed esclusioni nel form di invio | piccola PR dopo il passo 2 |
-| 5 | US-13 (#17) | Allegati nella transazione di invio, download annidato, servizio spostato in `application`, `package-info` e test ArchUnit uniti a quelli di #134 | rebase di #136 |
+| 5 | US-13 (#17) | Allegati nella transazione di invio e download lato Banco; il download lato destinatario usa la `CommunicationAccessPolicy` del passo 3, servizio spostato in `application`, `package-info` e test ArchUnit uniti a quelli di #134 | rebase di #136 |
 | 6 | US-12c (#126) | `countUnread`, badge nel menu, categoria `PROMEMORIA_SCHEDA` | da #138 |
-| 7 | US-14 (#18) | `opened_at`, `confirmed_at`, conferma via POST, percentuale e non lettori lato Banco | nuova |
+| 7 | US-14 (#18) | `confirmed_at` e `confirmed_by_account_id` con aggiornamento atomico, conferma via POST, percentuale e conferme mancanti lato Banco | nuova |
 
-I passi 3, 4 e 5 possono procedere in parallelo una volta mergiato il passo 2. Il passo 6 dipende dal 3 e il 7 dal 3.
+Dopo il passo 2 i passi 3 e 4 procedono in parallelo. Il passo 5 può partire dopo il 2 per la parte Banco, ma il download lato destinatario si integra solo dopo il 3, che introduce `CommunicationAccessPolicy`. Il passo 6 dipende dal 3, perché il badge si spegne con l'apertura registrata lì; anche il 7 dipende dal 3.
 
 ## Verifica
 
 - `ProductionArchitectureTests`: dipendenze ammesse del modulo come al §3 (un solo insieme di regole).
 - `ApiContractsTests`: firme di `RecipientGroupQueryService` e `CommunicationInboxQueryService`.
 - `RoleAccessMatrixTests`: ogni percorso del §7 con tutti i ruoli.
-- Test di flusso per storia: invio con snapshot e immutabilità (US-12a), isolamento tra due OPT e 404 uniforme (US-12b), conteggio delle non lette (US-12c), allegato rifiutato per formato o dimensione e download negato a un non destinatario (US-13), prima conferma conservata in caso di doppio POST concorrente (US-14).
+- Test di flusso per storia: invio con snapshot e immutabilità (US-12a), isolamento tra due OPT e 404 uniforme (US-12b), un GET del dettaglio che non cambia `opened_at` e un'apertura che spegne il badge (US-12b, US-12c), allegato rifiutato per formato o dimensione e download negato a un non destinatario (US-13), prima conferma conservata con autore e data in caso di doppio POST concorrente, e statistiche Banco calcolate sulle sole conferme (US-14).
