@@ -323,12 +323,8 @@ main.login { display: grid; grid-template-columns: 1fr; gap: 2.5rem; padding-top
 .login-form { padding: 1.75rem; border: 1px solid var(--line); border-radius: var(--radius); background: #fff; }
 .login-form h2 { margin-top: 0; }
 .login-art { margin-top: 2rem; }
-/* Sfumata ai lati: il panorama si dissolve nel bianco della pagina invece di finire con un taglio. */
-.login-art img {
-    display: block; width: 100%; height: auto;
-    -webkit-mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-    mask-image: linear-gradient(to right, transparent, #000 12%, #000 88%, transparent);
-}
+/* L'illustrazione ha già il fondo bianco della pagina: nessuna sfumatura, che taglierebbe le opere ai lati. */
+.login-art img { display: block; width: 100%; height: auto; }
 
 /* ---- Piè di pagina ---- */
 

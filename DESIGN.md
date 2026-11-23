@@ -303,7 +303,7 @@ Un esito (un'azione andata a buon fine, o un errore) si comunica in due modi: un
 ### Pagina di accesso
 - **Due colonne da 56rem in su:** a sinistra la presentazione, a destra il modulo, in un riquadro bianco con bordo `--line` (`main.login`). Sotto 56rem una colonna sola, con la presentazione in cima.
 - **Mantra come h1:** «PICUS, una rete per chi ha bisogno.» è l'unico h1 della pagina, in Poppins 800 oliva, con il fondo beige annullato: la regola generale del titolo a tutta larghezza non vale qui. Sotto il mantra, un paragrafo in Grigio Caldo a 1.125rem presenta il servizio.
-- **Panorama del golfo:** `static/img/golfo-di-napoli.webp`, 1200×239, a larghezza piena sotto la presentazione. È decorativo: `alt=""`, con dimensioni dichiarate per evitare salti di layout. Ai lati è sfumato con `mask-image` (trasparente, pieno al 12% e all'88%, trasparente), così il panorama si dissolve nel bianco invece di finire con un taglio netto.
+- **Campania solidale:** `static/img/campania-solidale.webp`, 1200×496, a larghezza piena sotto la presentazione. È un'illustrazione nei colori del brand (oliva e arancio) scelta da Matteo il 23/11/2026, generata con Gemini e ritagliata senza il logo: le opere delle cinque province (Paestum, Maschio Angioino, Arco di Traiano, Reggia di Caserta, un borgo irpino), la rete che le collega e le persone che si aiutano. È decorativa: `alt=""`, con dimensioni dichiarate per evitare salti di layout. Ha già il fondo bianco, quindi non ha sfumature ai lati.
 - **Messaggi:** l'errore di accesso, l'uscita, la password cambiata o reimpostata e l'account disattivato usano `role="alert"` o `role="status"`, come i messaggi di pagina.
 
 ### Mappa dei comuni (Offerta delle OPT)
