@@ -1,6 +1,6 @@
 # ADR-003: Struttura interna dei moduli
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (Internal organization of a module, Dependency rules), [03-module-view.md](../architecture/03-module-view.md).
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Fonti: slide ADD della docente (Internal organization of a module, Dependency rules), [03-module-view.md](../architecture/03-module-view.md). Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
 ## Contesto
 

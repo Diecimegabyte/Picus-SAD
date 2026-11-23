@@ -1,8 +1,8 @@
 # ADR-001: Monolite modulare
 
-> **Versione 0.2 del 14/11/2026** · Stato: **Proposto** (bozza da validare con il gruppo) · Fonti: slide ADD della docente (The modular monolith), [01-driver-architetturali.md](../architecture/01-driver-architetturali.md). Indicazione di Suman nella conversazione di lavoro del 14/11/2026 (da confermare con il committente): il reporting è trimestrale, con una settimana disponibile per preparazione e consegna.
+> **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Fonti: slide ADD della docente (The modular monolith), [01-driver-architetturali.md](../architecture/01-driver-architetturali.md). Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
-> **Allineamento S2-07 del 18/11/2026:** distinti gli scenari selezionati per il round dai driver futuri e rimossi i riferimenti alle soglie obsolete di QS-07. Stato Proposto invariato; revisione del gruppo ancora da svolgere.
+> **Allineamento S2-07 del 18/11/2026:** distinti gli scenari selezionati per il round dai driver futuri e rimossi i riferimenti alle soglie obsolete di QS-07. Revisione collegiale completata con accettazione formale nella Review S2.
 
 ## Contesto
 

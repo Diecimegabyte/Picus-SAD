@@ -83,7 +83,7 @@ class CandidateAnswerTests {
         as(UserRole.OPERATORE_BANCO, null);
         when(repository.findByIdForBanco(requestId)).thenReturn(Optional.of(request));
         when(providers.findById(providerId)).thenReturn(Optional.of(
-            new ProviderView(providerId, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", optBeta, null)));
+            new ProviderView(providerId, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", optBeta, null, 0)));
 
         assertThatThrownBy(() -> service.recordAcceptance(requestId, proposalId))
             .isInstanceOf(IllegalArgumentException.class).hasMessage("Questo candidato risponde dal proprio account.");
@@ -96,7 +96,7 @@ class CandidateAnswerTests {
         as(UserRole.OPERATORE_BANCO, null);
         when(repository.findByIdForBanco(requestId)).thenReturn(Optional.of(request));
         when(providers.findById(providerId)).thenReturn(Optional.of(
-            new ProviderView(providerId, "Centro PICUS", ProviderType.CENTRO_PICUS, "Altro comune", null, null)));
+            new ProviderView(providerId, "Centro PICUS", ProviderType.CENTRO_PICUS, "Altro comune", null, null, 2)));
 
         service.recordAcceptance(requestId, proposalId);
 

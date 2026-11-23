@@ -18,11 +18,10 @@ class PendingWorkQueryServiceImpl implements PendingWorkQueryService {
     private final OutcomeNotificationService notifications;
 
     @Override
-    // shortcut: il Banco legge tutta la coda a ogni pagina per contare le Inviate; passare a una query di conteggio se la coda cresce.
     public PendingWork forCurrentUser() {
         CurrentUser user = identity.currentUser();
         return switch (user.role()) {
-            case OPERATORE_BANCO -> new PendingWork(requests.listGroupedForBanco().submitted().size(), 0, 0);
+            case OPERATORE_BANCO -> new PendingWork(requests.countSubmittedForBanco(), 0, 0);
             // Un OPT senza organizzazione non ha lavoro da contare: il menu non deve far fallire la pagina.
             case OPERATORE_OPT -> user.organizationId() == null ? PendingWork.none() : new PendingWork(0, requests.listPendingProposalsForCandidate().size(),
                 notifications.unseenCountForOpt());

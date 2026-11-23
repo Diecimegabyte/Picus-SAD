@@ -1,6 +1,6 @@
 # ADR-007 — Comunicazione interna, canali esterni e prova di lettura
 
-**Stato:** Proposto, da validare con il gruppo.
+**Stato:** Accettato (validata e approvata all'unanimità nella Sprint Review S2 del 20/11/2026).
 
 **Data:** 15/11/2026. **Ambito:** [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40).
 

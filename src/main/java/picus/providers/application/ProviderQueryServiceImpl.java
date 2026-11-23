@@ -2,9 +2,7 @@ package picus.providers.application;
 
 import java.util.ArrayList;
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.List;
-import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -88,12 +86,11 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
             .map(OrganizationView::municipalityCode);
         if (requestingCode.isEmpty()) { return candidates; }
 
-        Map<UUID, Integer> ranks = new HashMap<>();
-        candidates.forEach(provider -> ranks.put(provider.id(),
-            proximityRank(requestingCode.get(), municipalityCode(provider))));
         return candidates.stream()
+            .map(provider -> withProximityRank(provider,
+                proximityRank(requestingCode.get(), municipalityCode(provider))))
             .sorted(Comparator
-                .comparingInt((ProviderView provider) -> ranks.get(provider.id()))
+                .comparingInt(ProviderView::proximityRank)
                 .thenComparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
                 .thenComparing(provider -> provider.id().toString()))
@@ -163,7 +160,12 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
                 .orElse(municipality);
         }
         return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), municipality,
-            p.getOrganizationId(), p.getAccountUserId());
+            p.getOrganizationId(), p.getAccountUserId(), 2);
+    }
+
+    private static ProviderView withProximityRank(ProviderView v, int rank) {
+        return new ProviderView(v.id(), v.displayName(), v.type(), v.municipality(),
+            v.organizationId(), v.accountUserId(), rank);
     }
 
     /** Switch senza default: un nuovo tipo interno non compila finché non ha un tipo pubblico. */

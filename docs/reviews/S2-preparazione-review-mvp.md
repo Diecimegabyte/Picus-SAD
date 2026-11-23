@@ -18,6 +18,7 @@ Obiettivo proposto: un'OPT invia una richiesta, il Banco la lavora scegliendo ma
 
 Le PR #66 → #67 → #68 → #69 → #71 → #74 → #75 sono integrate in main il 15/11, con la #76 (evidenze #45) tramite #75; #65 (issue #38) è una PR architetturale distinta, integrata lo stesso giorno. La demo va ripetuta sulla versione integrata prima della presentazione al gruppo.
 Il flusso end-to-end è stato eseguito il 15/11 su ambiente pulito e riproducibile, senza bug osservati in quella sessione. Il 18/11 è emerso un bug sull'instradamento delle proposte tra OPT (i candidati non derivavano dalle dichiarazioni US-05), corretto con la PR #120: la demo va quindi ripetuta su `main` aggiornato.
+Il flusso MVP è stato presentato in conferenza con la prof, tutto ok.
 
 ## Demo e verifiche
 

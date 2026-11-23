@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.ProposalStatus;
@@ -29,6 +31,7 @@ import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.InvalidTransitionException;
 import picus.requests.domain.RequestProposal;
 import picus.requests.domain.RequestStatus;
+import picus.requests.domain.ResolvedProposalPage;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
 
@@ -38,8 +41,6 @@ import picus.requests.domain.ServiceRequestRepository;
 @Transactional(readOnly = true)
 public class RequestService {
     private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
-    private static final Comparator<ProposalHistoryRow> BY_RESOLVED_DESC =
-        Comparator.comparing(ProposalHistoryRow::resolvedAt, Comparator.nullsLast(Comparator.<Instant>reverseOrder()));
     private final ServiceRequestRepository requests;
     private final IdentityQueryService identity;
     private final CatalogQueryService catalog;
@@ -116,13 +117,45 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            List<ProviderView> candidates = providers.findProvidersOffering(
-                request.getMeasureId(), request.getOrganizationId());
+            List<ProviderView> candidates = rankCandidates(
+                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId()));
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
         });
+    }
+
+    /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
+    private List<ProviderView> rankCandidates(List<ProviderView> candidates) {
+        if (candidates.isEmpty()) { return candidates; }
+
+        List<UUID> ids = candidates.stream().map(ProviderView::id).toList();
+        Map<UUID, Long> accepted = requests.countAcceptedProposalsByProviderId(ids);
+
+        // Il Centro interviene da remoto: la sua sede non conta come disponibilità in zona.
+        boolean hasNearbyProvider = candidates.stream()
+            .anyMatch(provider -> provider.type() != ProviderType.CENTRO_PICUS && provider.proximityRank() < 2);
+        int centroPosition = hasNearbyProvider ? 2 : 0;
+
+        Comparator<ProviderView> comparator = Comparator
+            .comparingInt((ProviderView provider) -> provider.type() == ProviderType.CENTRO_PICUS ? centroPosition : 1)
+            .thenComparingInt(ProviderView::proximityRank)
+            .thenComparingInt(provider -> typeRank(provider.type()))
+            .thenComparingLong(provider -> accepted.getOrDefault(provider.id(), 0L))
+            .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(provider -> provider.id().toString());
+
+        return candidates.stream().sorted(comparator).toList();
+    }
+
+    /** Rank del tipo per l'ordinamento secondario (US-08b, criterio 1). */
+    private static int typeRank(ProviderType type) {
+        return switch (type) {
+            case OPERATORE_PAGATO_DAL_BANCO -> 0;
+            case OPT_EROGATRICE -> 1;
+            case CENTRO_PICUS -> 2;
+        };
     }
 
     /** Il Banco registra la risposta solo se il candidato non ha un account (Centro PICUS). */
@@ -217,24 +250,37 @@ public class RequestService {
             .toList();
     }
 
-    /** Storico del Banco: ogni proposta già esitata, di tutte le pratiche, dalla più recente. */
-    public List<ProposalHistoryRow> listProposalHistoryForBanco() {
+    /** Proposte per pagina negli storici. */
+    public static final int HISTORY_PAGE_SIZE = 25;
+
+    /** Pratiche Inviate in coda, contate a database: contatore del menu Banco. */
+    public long countSubmittedForBanco() {
         requireRole(UserRole.OPERATORE_BANCO);
-        // shortcut: legge tutte le pratiche, paginare o filtrare in query se lo storico cresce.
-        return requests.findAllForBanco().stream()
-            .flatMap(request -> resolvedRows(request, null).stream())
-            .sorted(BY_RESOLVED_DESC)
-            .toList();
+        return requests.countSubmittedForBanco();
     }
 
-    /** Storico del candidato che risponde: solo le proposte rivolte ai suoi erogatori, dalla più recente. */
-    public List<ProposalHistoryRow> listProposalHistoryForCandidate() {
+    /** Storico del Banco: proposte di tutte le pratiche con uno degli esiti indicati, dalla più recente, una pagina alla volta. */
+    public ProposalHistoryPage listProposalHistoryForBanco(Collection<ProposalStatus> outcomes, int page) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        return historyPage(requests.findResolvedProposalsForBanco(resolvedOnly(outcomes), page, HISTORY_PAGE_SIZE), page);
+    }
+
+    /** Storico del candidato che risponde: solo le proposte rivolte ai suoi erogatori, dalla più recente, una pagina alla volta. */
+    public ProposalHistoryPage listProposalHistoryForCandidate(Collection<ProposalStatus> outcomes, int page) {
         List<UUID> providerIds = answerableProviderIds(currentCandidate());
-        if (providerIds.isEmpty()) { return List.of(); }
-        return requests.findWithResolvedProposalTo(providerIds).stream()
-            .flatMap(request -> resolvedRows(request, providerIds).stream())
-            .sorted(BY_RESOLVED_DESC)
-            .toList();
+        if (providerIds.isEmpty()) { return new ProposalHistoryPage(List.of(), page, false); }
+        return historyPage(requests.findResolvedProposalsTo(providerIds, resolvedOnly(outcomes), page, HISTORY_PAGE_SIZE), page);
+    }
+
+    /** Lo storico non mostra mai proposte aperte, qualunque filtro arrivi dalla vista. */
+    private static List<ProposalStatus> resolvedOnly(Collection<ProposalStatus> outcomes) {
+        return outcomes.stream().filter(status -> status != ProposalStatus.PENDING).toList();
+    }
+
+    private ProposalHistoryPage historyPage(ResolvedProposalPage found, int page) {
+        List<ProposalHistoryRow> rows = found.items().stream()
+            .map(item -> historyRow(item.request(), item.proposal())).toList();
+        return new ProposalHistoryPage(rows, page, found.hasNext());
     }
 
     /**
@@ -251,15 +297,10 @@ public class RequestService {
             .toList();
     }
 
-    /** Proposte esitate della pratica: tutte se {@code providerIds} è null, altrimenti solo quelle di quegli erogatori. */
-    private List<ProposalHistoryRow> resolvedRows(ServiceRequest request, Collection<UUID> providerIds) {
-        return request.getProposals().stream()
-            .filter(proposal -> proposal.getStatus() != ProposalStatus.PENDING)
-            .filter(proposal -> providerIds == null || providerIds.contains(proposal.getProviderId()))
-            .map(proposal -> new ProposalHistoryRow(request.getId(), RequestReference.format(request.getNumber()),
-                measureNameOf(request), providerNameOf(proposal.getProviderId()), proposal.getProposedAt(),
-                proposal.getStatus(), proposal.getResolvedAt()))
-            .toList();
+    private ProposalHistoryRow historyRow(ServiceRequest request, RequestProposal proposal) {
+        return new ProposalHistoryRow(request.getId(), RequestReference.format(request.getNumber()),
+            measureNameOf(request), providerNameOf(proposal.getProviderId()), proposal.getProposedAt(),
+            proposal.getStatus(), proposal.getResolvedAt());
     }
 
     private String providerNameOf(UUID providerId) {

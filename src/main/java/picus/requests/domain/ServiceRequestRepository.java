@@ -2,6 +2,7 @@ package picus.requests.domain;
 
 import java.util.Collection;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -21,6 +22,16 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
     /** Pratiche con una proposta accettata da uno degli erogatori indicati: viste «assegnate» del candidato. */
     List<ServiceRequest> findWithAcceptedProposalTo(Collection<UUID> providerIds);
-    /** Pratiche con una proposta già esitata (accettata o rifiutata) da uno degli erogatori indicati: storico del candidato. */
-    List<ServiceRequest> findWithResolvedProposalTo(Collection<UUID> providerIds);
+    /**
+     * Conta le proposte ACCEPTED per ciascun erogatore nella lista fornita.
+     * Il risultato contiene solo gli identificativi che hanno almeno un'accettazione.
+     * Usato per il sub-ordinamento per carico (US-08b, #12).
+     */
+    Map<UUID, Long> countAcceptedProposalsByProviderId(Collection<UUID> providerIds);
+    /** Numero di pratiche Inviate, senza leggerle: contatore del menu Banco. */
+    long countSubmittedForBanco();
+    /** Proposte con uno degli esiti indicati, dalla più recente: pagina {@code page} (da 0) di {@code size}. Storico del Banco. */
+    ResolvedProposalPage findResolvedProposalsForBanco(Collection<ProposalStatus> outcomes, int page, int size);
+    /** Come {@link #findResolvedProposalsForBanco}, solo verso gli erogatori indicati: storico del candidato. */
+    ResolvedProposalPage findResolvedProposalsTo(Collection<UUID> providerIds, Collection<ProposalStatus> outcomes, int page, int size);
 }

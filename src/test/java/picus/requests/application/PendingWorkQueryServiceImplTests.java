@@ -4,9 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.time.Instant;
 import java.util.Collections;
-import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -17,8 +15,6 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.requests.api.PendingWork;
-import picus.requests.domain.RecipientType;
-import picus.requests.domain.RequestStatus;
 
 @ExtendWith(MockitoExtension.class)
 class PendingWorkQueryServiceImplTests {
@@ -31,10 +27,7 @@ class PendingWorkQueryServiceImplTests {
     @Test
     void bancoCountsTheSubmittedRequestsInQueue() {
         as(UserRole.OPERATORE_BANCO);
-        var row = new BancoRequestRow(UUID.randomUUID(), 1L, "Misura", RecipientType.SINGOLO,
-            Instant.parse("2026-01-01T10:00:00Z"), RequestStatus.INVIATA, true, 1, 0);
-        when(requests.listGroupedForBanco()).thenReturn(new BancoRequestList(
-            List.of(row, row), List.of(), List.of(), List.of()));
+        when(requests.countSubmittedForBanco()).thenReturn(2L);
 
         assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(2, 0, 0));
     }
