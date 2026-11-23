@@ -28,6 +28,7 @@ public class CommunicationService {
                 command.content(),
                 command.recipientGroup(),
                 command.targetOrganizationIds(),
+                command.category(),
                 command.authorAccountId(),
                 Instant.now(clock)
         );
@@ -66,6 +67,7 @@ public class CommunicationService {
                 c.getContent(),
                 c.getRecipientGroup(),
                 c.getTargetOrganizationIds(),
+                c.getCategory(),
                 c.getCreatedAt()
         );
     }

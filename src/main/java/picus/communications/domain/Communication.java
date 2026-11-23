@@ -13,6 +13,7 @@ public class Communication {
     private final String content;
     private final RecipientGroupType recipientGroup;
     private final Set<UUID> targetOrganizationIds;
+    private final CommunicationCategory category;
     private final UUID authorAccountId;
     private final Instant createdAt;
 
@@ -22,6 +23,7 @@ public class Communication {
             String content,
             RecipientGroupType recipientGroup,
             Set<UUID> targetOrganizationIds,
+            CommunicationCategory category,
             UUID authorAccountId,
             Instant createdAt
     ) {
@@ -30,6 +32,7 @@ public class Communication {
         this.content = Objects.requireNonNull(content, "content non può essere null").trim();
         this.recipientGroup = Objects.requireNonNull(recipientGroup, "recipientGroup non può essere null");
         this.targetOrganizationIds = targetOrganizationIds != null ? Set.copyOf(targetOrganizationIds) : Collections.emptySet();
+        this.category = category != null ? category : CommunicationCategory.INSTITUTIONAL;
         this.authorAccountId = Objects.requireNonNull(authorAccountId, "authorAccountId non può essere null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt non può essere null");
     }
@@ -52,6 +55,10 @@ public class Communication {
 
     public Set<UUID> getTargetOrganizationIds() {
         return targetOrganizationIds;
+    }
+
+    public CommunicationCategory getCategory() {
+        return category;
     }
 
     public UUID getAuthorAccountId() {

@@ -10,6 +10,7 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.communications.application.CommunicationService;
 import picus.communications.application.CreateCommunicationCommand;
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.RecipientGroupType;
 import picus.identity.api.IdentityQueryService;
 
@@ -31,6 +32,7 @@ public class BancoCommunicationController {
         }
         model.addAttribute("communications", communicationService.listAllForBanco());
         model.addAttribute("recipientGroups", RecipientGroupType.values());
+        model.addAttribute("categories", CommunicationCategory.values());
         return "communications/banco-list";
     }
 
@@ -44,6 +46,7 @@ public class BancoCommunicationController {
         if (bindingResult.hasErrors()) {
             model.addAttribute("communications", communicationService.listAllForBanco());
             model.addAttribute("recipientGroups", RecipientGroupType.values());
+            model.addAttribute("categories", CommunicationCategory.values());
             return "communications/banco-list";
         }
 
@@ -54,6 +57,7 @@ public class BancoCommunicationController {
                 form.getContent(),
                 form.getRecipientGroup(),
                 form.getTargetOrganizationIds(),
+                form.getCategory(),
                 authorAccountId
         );
 

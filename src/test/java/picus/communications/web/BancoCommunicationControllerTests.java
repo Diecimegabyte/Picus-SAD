@@ -33,7 +33,7 @@ class BancoCommunicationControllerTests {
 
     @Test
     @WithUserDetails("operatore-banco")
-    void allowsAccessAndCreatesCommunicationForSpecificOpts() throws Exception {
+    void allowsAccessAndCreatesQuarterlyReportReminder() throws Exception {
         mockMvc.perform(get("/banco/communications"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("communications/banco-list"));
@@ -42,10 +42,11 @@ class BancoCommunicationControllerTests {
 
         mockMvc.perform(post("/banco/communications")
                         .with(csrf())
-                        .param("title", "Avviso per OPT Selezionata")
-                        .param("content", "Contenuto del messaggio indirizzato")
+                        .param("title", "Sollecito Scheda Trimestrale")
+                        .param("content", "Si prega di compilare la scheda trimestrale.")
                         .param("recipientGroup", "SPECIFIC_OPTS")
-                        .param("targetOrganizationIds", targetOrgId.toString()))
+                        .param("targetOrganizationIds", targetOrgId.toString())
+                        .param("category", "QUARTERLY_REPORT_REMINDER"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/banco/communications"));
     }

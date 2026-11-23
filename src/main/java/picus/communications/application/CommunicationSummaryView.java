@@ -1,5 +1,6 @@
 package picus.communications.application;
 
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.RecipientGroupType;
 
 import java.time.Instant;
@@ -12,5 +13,6 @@ public record CommunicationSummaryView(
         String content,
         RecipientGroupType recipientGroup,
         Set<UUID> targetOrganizationIds,
+        CommunicationCategory category,
         Instant createdAt
 ) {}

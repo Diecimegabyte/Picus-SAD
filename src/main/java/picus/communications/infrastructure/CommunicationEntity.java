@@ -2,6 +2,7 @@ package picus.communications.infrastructure;
 
 import jakarta.persistence.*;
 import lombok.Getter;
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.RecipientGroupType;
 
 import java.time.Instant;
@@ -35,6 +36,10 @@ class CommunicationEntity {
     @Column(name = "organization_id")
     private Set<UUID> targetOrganizationIds = new HashSet<>();
 
+    @Enumerated(EnumType.STRING)
+    @Column(name = "category", nullable = false, length = 50)
+    private CommunicationCategory category = CommunicationCategory.INSTITUTIONAL;
+
     @Column(name = "author_account_id", nullable = false)
     private UUID authorAccountId;
 
@@ -49,6 +54,7 @@ class CommunicationEntity {
             String content,
             RecipientGroupType recipientGroup,
             Set<UUID> targetOrganizationIds,
+            CommunicationCategory category,
             UUID authorAccountId,
             Instant createdAt
     ) {
@@ -57,6 +63,7 @@ class CommunicationEntity {
         this.content = content;
         this.recipientGroup = recipientGroup;
         this.targetOrganizationIds = targetOrganizationIds != null ? new HashSet<>(targetOrganizationIds) : new HashSet<>();
+        this.category = category != null ? category : CommunicationCategory.INSTITUTIONAL;
         this.authorAccountId = authorAccountId;
         this.createdAt = createdAt;
     }

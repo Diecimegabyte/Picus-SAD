@@ -25,6 +25,7 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 communication.getContent(),
                 communication.getRecipientGroup(),
                 communication.getTargetOrganizationIds(),
+                communication.getCategory(),
                 communication.getAuthorAccountId(),
                 communication.getCreatedAt()
         );
@@ -65,6 +66,7 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 entity.getContent(),
                 entity.getRecipientGroup(),
                 entity.getTargetOrganizationIds(),
+                entity.getCategory(),
                 entity.getAuthorAccountId(),
                 entity.getCreatedAt()
         );

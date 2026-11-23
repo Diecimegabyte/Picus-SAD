@@ -5,6 +5,7 @@ import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 import lombok.Getter;
 import lombok.Setter;
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.RecipientGroupType;
 
 import java.util.HashSet;
@@ -26,4 +27,7 @@ public class CreateCommunicationForm {
     private RecipientGroupType recipientGroup;
 
     private Set<UUID> targetOrganizationIds = new HashSet<>();
+
+    @NotNull(message = "Seleziona la tipologia di comunicazione")
+    private CommunicationCategory category = CommunicationCategory.INSTITUTIONAL;
 }

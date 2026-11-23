@@ -4,6 +4,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
 import picus.communications.domain.Communication;
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.CommunicationRepository;
 import picus.communications.domain.RecipientGroupType;
 
@@ -31,14 +32,15 @@ class CommunicationServiceTests {
     }
 
     @Test
-    void createsAndSavesCommunicationWithSpecificOpts() {
+    void createsAndSavesQuarterlyReportReminder() {
         UUID authorId = UUID.randomUUID();
         UUID targetOrgId = UUID.randomUUID();
         CreateCommunicationCommand command = new CreateCommunicationCommand(
-                "Avviso Mirato",
-                "Contenuto riservato a specifiche OPT",
+                "Sollecito Scheda Trimestrale Q4",
+                "Si ricorda di inviare la scheda entro il 30 del mese.",
                 RecipientGroupType.SPECIFIC_OPTS,
                 Set.of(targetOrgId),
+                CommunicationCategory.QUARTERLY_REPORT_REMINDER,
                 authorId
         );
 
@@ -49,7 +51,8 @@ class CommunicationServiceTests {
         verify(repository).save(captor.capture());
 
         Communication saved = captor.getValue();
-        assertThat(saved.getTitle()).isEqualTo("Avviso Mirato");
+        assertThat(saved.getTitle()).isEqualTo("Sollecito Scheda Trimestrale Q4");
+        assertThat(saved.getCategory()).isEqualTo(CommunicationCategory.QUARTERLY_REPORT_REMINDER);
         assertThat(saved.getRecipientGroup()).isEqualTo(RecipientGroupType.SPECIFIC_OPTS);
         assertThat(saved.getTargetOrganizationIds()).containsExactly(targetOrgId);
         assertThat(saved.getCreatedAt()).isEqualTo(Instant.parse("2026-11-21T10:00:00Z"));
@@ -60,7 +63,8 @@ class CommunicationServiceTests {
         UUID orgId = UUID.randomUUID();
         Communication c1 = new Communication(
                 UUID.randomUUID(), "Titolo 1", "Testo 1",
-                RecipientGroupType.SPECIFIC_OPTS, Set.of(orgId), UUID.randomUUID(), Instant.now(clock)
+                RecipientGroupType.SPECIFIC_OPTS, Set.of(orgId),
+                CommunicationCategory.QUARTERLY_REPORT_REMINDER, UUID.randomUUID(), Instant.now(clock)
         );
         when(repository.findForOrganization(orgId)).thenReturn(List.of(c1));
 
@@ -68,6 +72,6 @@ class CommunicationServiceTests {
 
         assertThat(result).hasSize(1);
         assertThat(result.get(0).title()).isEqualTo("Titolo 1");
-        assertThat(result.get(0).targetOrganizationIds()).contains(orgId);
+        assertThat(result.get(0).category()).isEqualTo(CommunicationCategory.QUARTERLY_REPORT_REMINDER);
     }
 }
