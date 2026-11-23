@@ -25,6 +25,8 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 communication.getContent(),
                 communication.getRecipientGroup(),
                 communication.getTargetOrganizationIds(),
+                communication.getTargetOperatorIds(),
+                communication.getAudienceLabel(),
                 communication.getCategory(),
                 communication.getAuthorAccountId(),
                 communication.getCreatedAt()
@@ -59,6 +61,17 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 .toList();
     }
 
+    @Override
+    public List<Communication> findForOperator(UUID operatorAccountId) {
+        if (operatorAccountId == null) {
+            return List.of();
+        }
+        return springData.findForOperatorOrderByCreatedAtDesc(operatorAccountId)
+                .stream()
+                .map(this::toDomain)
+                .toList();
+    }
+
     private Communication toDomain(CommunicationEntity entity) {
         return new Communication(
                 entity.getId(),
@@ -66,6 +79,8 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 entity.getContent(),
                 entity.getRecipientGroup(),
                 entity.getTargetOrganizationIds(),
+                entity.getTargetOperatorIds(),
+                entity.getAudienceLabel(),
                 entity.getCategory(),
                 entity.getAuthorAccountId(),
                 entity.getCreatedAt()

@@ -1,0 +1,132 @@
+package picus.communications.application;
+
+import java.util.Comparator;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import org.springframework.stereotype.Component;
+import picus.communications.api.RecipientGroupSummaryView;
+import picus.communications.api.ResolvedRecipientView;
+import picus.communications.domain.AudienceType;
+import picus.communications.domain.RecipientGroupNotFoundException;
+import picus.communications.domain.RecipientGroupType;
+import picus.identity.api.IdentityQueryService;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
+
+/**
+ * Unico punto che trasforma la scelta del Banco in destinatari (ADR-010 §2, US-24 AC 3).
+ *
+ * <p>Le esclusioni puntuali valgono per tutti i tipi e si applicano qui, prima di salvare. Un nuovo
+ * tipo di destinatario si aggiunge in questa classe e da nessun'altra parte.
+ *
+ * <p>Finché il passo 2 di ADR-010 non introduce lo snapshot {@code communication_recipients}, il
+ * risultato si traduce nel modello di US-12a: senza esclusioni «tutte le OPT» e «tutti gli operatori»
+ * restano {@code ALL_*}; con esclusioni o con un gruppo diventano {@code SPECIFIC_*} con gli
+ * identificativi risolti adesso, quindi una modifica successiva del gruppo non cambia chi doveva riceverla.
+ */
+@Component
+@RequiredArgsConstructor
+class RecipientResolver {
+
+    private final OrganizationQueryService organizationQueries;
+    private final IdentityQueryService identityQueries;
+    private final RecipientGroupService recipientGroups;
+
+    /**
+     * Destinatari che il Banco può vedere ed escludere per una scelta, senza esclusioni.
+     *
+     * @param audience tipo di destinatario scelto
+     * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
+     * @return destinatari ordinati per nome
+     */
+    List<ResolvedRecipientView> candidates(AudienceType audience, UUID groupId) {
+        return switch (Objects.requireNonNull(audience, "Scegli a chi mandare la comunicazione")) {
+            case TUTTE_LE_OPT -> organizationQueries.findAllOpts().stream()
+                .sorted(Comparator.comparing(OrganizationView::name, String.CASE_INSENSITIVE_ORDER))
+                .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(),
+                    picus.communications.api.RecipientGroupType.OPT, opt.municipality()))
+                .toList();
+            case TUTTI_GLI_OPERATORI -> identityQueries.findActiveOperators().stream()
+                .sorted(Comparator.comparing(op -> op.displayName(), String.CASE_INSENSITIVE_ORDER))
+                .map(op -> new ResolvedRecipientView(op.id(), op.displayName(),
+                    picus.communications.api.RecipientGroupType.OPERATORE, op.operatorType()))
+                .toList();
+            case GRUPPO -> recipientGroups.resolveRecipients(requireGroup(groupId), Set.of());
+        };
+    }
+
+    /**
+     * Risolve la scelta del Banco e toglie gli esclusi.
+     *
+     * @param audience tipo di destinatario scelto
+     * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
+     * @param excludedIds destinatari da togliere da questo invio; quelli estranei sono ignorati
+     * @return destinatari effettivi e come salvarli
+     * @throws IllegalArgumentException se manca il gruppo o se non resta nessun destinatario
+     * @throws RecipientGroupNotFoundException se il gruppo non esiste
+     */
+    ResolvedAudience resolve(AudienceType audience, UUID groupId, Set<UUID> excludedIds) {
+        List<ResolvedRecipientView> all = candidates(audience, groupId);
+        Set<UUID> excluded = excludedIds != null ? excludedIds : Set.of();
+        List<ResolvedRecipientView> kept = all.stream().filter(r -> !excluded.contains(r.recipientId())).toList();
+        int removed = all.size() - kept.size();
+        if (kept.isEmpty()) {
+            throw new IllegalArgumentException(all.isEmpty()
+                ? "Il gruppo scelto oggi non ha destinatari: scegli un altro gruppo."
+                : "Hai escluso tutti i destinatari: togline almeno uno dagli esclusi.");
+        }
+
+        boolean operators = audience == AudienceType.TUTTI_GLI_OPERATORI
+            || (audience == AudienceType.GRUPPO && groupSummary(groupId).targetType() == picus.communications.api.RecipientGroupType.OPERATORE);
+        String label = label(audience, groupId) + (removed == 0 ? "" : ", tranne " + removed);
+        Set<UUID> ids = kept.stream().map(ResolvedRecipientView::recipientId).collect(Collectors.toCollection(LinkedHashSet::new));
+
+        if (audience == AudienceType.TUTTE_LE_OPT && removed == 0) {
+            return new ResolvedAudience(RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), label, kept.size());
+        }
+        if (audience == AudienceType.TUTTI_GLI_OPERATORI && removed == 0) {
+            return new ResolvedAudience(RecipientGroupType.ALL_OPERATORS, Set.of(), Set.of(), label, kept.size());
+        }
+        return operators
+            ? new ResolvedAudience(RecipientGroupType.SPECIFIC_OPERATORS, Set.of(), ids, label, kept.size())
+            : new ResolvedAudience(RecipientGroupType.SPECIFIC_OPTS, ids, Set.of(), label, kept.size());
+    }
+
+    private String label(AudienceType audience, UUID groupId) {
+        return switch (audience) {
+            case TUTTE_LE_OPT -> "Tutte le OPT";
+            case TUTTI_GLI_OPERATORI -> "Tutti gli operatori";
+            case GRUPPO -> "Gruppo «" + groupSummary(groupId).name() + "»";
+        };
+    }
+
+    private RecipientGroupSummaryView groupSummary(UUID groupId) {
+        return recipientGroups.findGroupSummaryById(requireGroup(groupId))
+            .orElseThrow(() -> new RecipientGroupNotFoundException(groupId));
+    }
+
+    private static UUID requireGroup(UUID groupId) {
+        if (groupId == null) {
+            throw new IllegalArgumentException("Scegli il gruppo a cui mandare la comunicazione.");
+        }
+        return groupId;
+    }
+
+    /**
+     * Destinatari effettivi di un invio, nella forma del modello attuale.
+     *
+     * @param storedType come si salva chi riceve
+     * @param organizationIds OPT selezionate, vuoto per gli altri tipi
+     * @param operatorIds account operatore selezionati, vuoto per gli altri tipi
+     * @param label a chi è andata, come la legge il Banco
+     * @param count quanti destinatari ricevono la comunicazione
+     */
+    record ResolvedAudience(RecipientGroupType storedType, Set<UUID> organizationIds, Set<UUID> operatorIds,
+            String label, int count) {
+    }
+}

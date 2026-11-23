@@ -1,7 +1,9 @@
 # Module view
 
-> **Versione 0.4 del 22/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 0.5 del 23/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
 
+> **Revisione del 23 novembre 2026 (v0.5):** in `communications` sono entrate anche le comunicazioni di US-12a/b/c e l'invio a un gruppo con esclusioni (US-24 AC 3, passo 4 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)). Restano rimandate US-13 e US-14. La struttura del modulo è quella proposta da ADR-010; il suo stato di attuazione è nella sezione omonima dell'ADR.
+>
 > **Revisione del 22 novembre 2026 (v0.4):** US-24/#16 attiva il sesto modulo `communications`, previsto tra i moduli rimandati, con i soli gruppi di destinatari (§1). Usa `identity.api` e `organizations.api`; nessun modulo lo usa ancora (§4, verificato da `ProductionArchitectureTests`). US-12, US-13 e US-14 restano rimandate. Da validare con il gruppo, come il cambio dei contratti in [09-api-dei-moduli.md](09-api-dei-moduli.md) §6.
 >
 > **Revisione del 16 novembre 2026 (v0.3):** S2-10/#39: colonna dei dati posseduti e aree emerse con il modulo che le possiede (§1), mappa storie MVP → modulo (§1), regola 6 anti-ciclo come Proposta verificata da `ModuleRules.modulesAreFreeOfCycles` (§3, AB-07), uses view completa con matrice delle dipendenze (§4), coesione per confine (§7). Corretto: `requests` non usa `organizations.api`.
@@ -21,7 +23,7 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | `catalog_measures` | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione e riattivazione (nessuna eliminazione), data e autore dell'ultima modifica) |
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-08b, US-09, US-11 | `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen` | US-07, US-23, US-09, US-11 |
 | `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
-| `communications` | Comunicazioni istituzionali del Banco. Oggi solo i gruppi di destinatari | US-24 (US-12, US-13, US-14 dopo) | `recipient_groups`, `recipient_group_members` | Dopo l'MVP: US-24, gruppi di OPT e di operatori per tipologia o a mano, risoluzione con esclusioni puntuali ([guida](../sviluppo/17-us-24-gruppi-destinatari.md)) |
+| `communications` | Comunicazioni istituzionali del Banco e gruppi di destinatari | US-24, US-12 (US-13, US-14 dopo) | `recipient_groups`, `recipient_group_members`, `communications`, `communication_target_organizations`, `communication_target_operators` | Dopo l'MVP: gruppi di OPT e di operatori (US-24), invio a tutte le OPT, a tutti gli operatori o a un gruppo con esclusioni puntuali, area destinatari e promemoria (US-12) ([guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
 
@@ -34,7 +36,7 @@ Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirement
 * Catalogo delle misure → `catalog` (US-04).
 * Erogatori, misure offerte e capacità → `providers` (US-05, US-06).
 * Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
-* Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). I gruppi di destinatari (US-24) stanno in `communications`; invio, allegati e conferma di lettura (US-12, US-13, US-14) restano rimandati (AB-03, AB-13) e andranno nello stesso modulo.
+* Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24) e invio delle comunicazioni (US-12) stanno in `communications`; allegati e conferma di lettura (US-13, US-14) restano rimandati (AB-03, AB-13) e andranno nello stesso modulo, secondo ADR-010.
 * Monitoraggio trimestrale → modulo `reporting`, rimandato (US-15, US-16, US-17, US-18, US-21).
 
 ### Mappa storie MVP → modulo
@@ -52,10 +54,11 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | US-01 | `identity` | `organizations` | Creazione e revoca degli account, pagine `/admin/accounts/...` (`AdminController`); verificata nel codice |
 | US-04 | `catalog` | `identity` | Consultazione e gestione Banco (`CatalogManagementService`) |
 | US-05 | `providers` | `identity`, `catalog`, `organizations` | Dichiarazione di misure e capacità OPT |
-| US-24 | `communications` | `identity`, `organizations` | Gruppi di destinatari del Banco; la tipologia dell'OPT si modifica dalla pagina `/admin/organizations/{id}/edit` di `organizations` |
+| US-24 | `communications` | `identity`, `organizations` | Gruppi di destinatari del Banco; la tipologia dell'OPT si modifica dalla pagina `/admin/organizations/{id}/edit` di `organizations`. AC 3 nel form di invio di US-12 (`RecipientResolver`, ADR-010 §2) |
+| US-12 | `communications` | `identity`, `organizations` | Invio del Banco e area comunicazioni dei destinatari; struttura e passi in ADR-010 |
 
 
-**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): comunicazioni e notifiche (US-12, US-13, US-14, canale da decidere in OQ-04; il modulo `communications` è entrato con US-24 e accoglierà queste storie), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
+**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): comunicazioni e notifiche (US-13, US-14, canale da decidere in OQ-04; il modulo `communications` è entrato con US-24 e US-12 e accoglierà queste storie), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
 
 ### Dati di dominio principali
 
@@ -71,7 +74,7 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | `catalog` | `picus.catalog.api` | `CatalogQueryService` | Elenco delle misure attive, verifica di una misura |
 | `providers` | `picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
 | `requests` | `picus.requests.api` | `RequestQueryService`, `RequestView` | Consultare le richieste da altri moduli (esempio nelle slide) |
-| `communications` | `picus.communications.api` | `RecipientGroupQueryService` | Gruppi di destinatari e risoluzione con esclusioni, per il futuro invio US-12 |
+| `communications` | `picus.communications.api` | `RecipientGroupQueryService` | Gruppi di destinatari e risoluzione con esclusioni; oggi nessun altro modulo lo usa, l'invio di US-12 sta nello stesso modulo |
 
 Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti e delle implementazioni: [09-api-dei-moduli.md](09-api-dei-moduli.md).
 
@@ -138,7 +141,7 @@ Uso effettivo (archi del grafo): `requests` usa `identity.api` (utente corrente 
 
 ### Matrice delle dipendenze ammesse e vietate
 
-Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena degli altri: `ProductionArchitectureTests` gli consente solo `identity.api` e `organizations.api` (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). Il futuro invio US-12 resterà dentro `communications`, quindi non serve aprire questi archi ora. Una dipendenza verso l'alto chiuderebbe un ciclo, perché ogni modulo più alto dipende già, direttamente o indirettamente, da tutti quelli più in basso.
+Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena degli altri: `ProductionArchitectureTests` gli consente solo `identity.api` e `organizations.api` (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). L'invio di US-12 sta dentro `communications`, quindi non serve aprire questi archi. Una dipendenza verso l'alto chiuderebbe un ciclo, perché ogni modulo più alto dipende già, direttamente o indirettamente, da tutti quelli più in basso.
 
 `organizations` non usa `identity.api`: per il controllo dei ruoli usa `@PreAuthorize` (Spring Security, vedi [09-api-dei-moduli.md](09-api-dei-moduli.md)), proprio per evitare un ciclo con `identity`, che usa `organizations`.
 
@@ -174,4 +177,4 @@ Ogni modulo tiene insieme dati e regole che cambiano per le stesse ragioni (coes
 * **`catalog`**: misure di sostegno e loro attivazione, gestite dal Banco. Espone `CatalogQueryService` (misure attive, verifica di una misura); le misure si disattivano e non si cancellano, così i riferimenti di richieste e offerte restano risolvibili.
 * **`providers`**: erogatori, misure offerte e disponibilità, che cambiano insieme con le dichiarazioni delle OPT. Espone `ProviderQueryService` (erogatori per misura e comune); usa `identity`, `catalog` e `organizations` solo tramite le loro api.
 * **`requests`**: ciclo di vita della richiesta e notifiche di esito ([ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md)). Espone `RequestQueryService` e `RequestView`; il modulo non contiene dati identificativi dell'assistito (QS-03), e misure e OPT compaiono solo come UUID.
-* **`communications`**: gruppi di destinatari, che cambiano insieme con le esigenze di comunicazione del Banco. Espone `RecipientGroupQueryService` (gruppi e risoluzione dei destinatari con esclusioni puntuali). OPT e operatori compaiono solo come UUID; nomi e tipologie si leggono a ogni risoluzione da `organizations.api` e `identity.api`, senza copie.
+* **`communications`**: gruppi di destinatari e comunicazioni del Banco, che cambiano insieme con le esigenze di comunicazione. Espone `RecipientGroupQueryService` (gruppi e risoluzione dei destinatari con esclusioni puntuali). Un solo componente interno, `RecipientResolver`, decide chi riceve un invio (ADR-010 §2). OPT e operatori compaiono solo come UUID, fissati al momento dell'invio; nomi e tipologie si leggono da `organizations.api` e `identity.api`.

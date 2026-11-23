@@ -1,8 +1,10 @@
 # US-24 — Gruppi di destinatari
 
-> **Versione 0.1 del 22/11/2026** · Stato: **proposta, da validare con il gruppo** · Fonti: [issue #16](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/16), [backlog](../requirements/04-product-backlog.md) US-24, [ADR-009](../adr/ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md), [ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md) §2, [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md) §3.6, OQ-12.
+> **Versione 0.2 del 23/11/2026** · Stato: **proposta, da validare con il gruppo** · Fonti: [issue #16](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/16), [backlog](../requirements/04-product-backlog.md) US-24, [ADR-009](../adr/ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md) §2 e passo 4, [ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md) §2, [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md) §3.6, OQ-12.
 
-Il Banco definisce gruppi di OPT e di operatori pagati dal Banco, per indirizzare le comunicazioni solo ai destinatari interessati. La storia attiva il modulo `communications` (ADR-009, Proposto). L'invio vero e proprio è US-12, non ancora implementata: qui c'è solo ciò che le servirà.
+> **Revisione del 23/11/2026 (v0.2):** criterio 3 completato con il passo 4 di ADR-010: il form di invio di US-12 permette di scegliere un gruppo ed escludere singoli destinatari. Comuni dei dati demo allineati ai codici ISTAT di `main`.
+
+Il Banco definisce gruppi di OPT e di operatori pagati dal Banco, per indirizzare le comunicazioni solo ai destinatari interessati. La storia attiva il modulo `communications` (ADR-009, Proposto). I gruppi si usano nel form di invio delle comunicazioni (US-12), dove il Banco può anche escludere singoli destinatari da quell'invio.
 
 ## Criteri di accettazione e dove sono soddisfatti
 
@@ -10,7 +12,7 @@ Il Banco definisce gruppi di OPT e di operatori pagati dal Banco, per indirizzar
 | --- | --- | --- |
 | 1. Il Banco crea, modifica ed elimina gruppi di OPT e gruppi di operatori | Pagine `/banco/recipient-groups` (elenco, nuovo, dettaglio, modifica, eliminazione con conferma). Voce «Gruppi destinatari» nel menu del Banco | `RecipientGroupFlowTests`: percorso Banco, rifiuto per gli altri ruoli, CSRF, 404 |
 | 2. Composizione per tipologia (parrocchie, Comuni, Protezioni Civili) o a mano | Nel form si sceglie OPT o operatori, poi «Per tipologia» (una tipologia) o «A mano» (caselle). Per le OPT la tipologia si imposta dall'anagrafica (`/admin/organizations/{id}/edit`); per gli operatori è quella del profilo | `RecipientGroupServiceTests`, `RecipientGroupFlowTests`, `AccountAdministrationFlowTests` |
-| 3. Il Banco esclude singoli destinatari da un invio | `RecipientGroupQueryService.resolveRecipients(groupId, excludedIds)` toglie gli esclusi. Nessuna pagina in US-24: la scelta degli esclusi sta nel form di invio di US-12 | `publicApiResolvesGroupWithPointExclusionsForUs12`, `resolveRecipientsManualWithExclusions` |
+| 3. Il Banco esclude singoli destinatari da un invio | Nel form di invio `/banco/communications` si sceglie «Un gruppo di destinatari» e si spunta chi escludere da questo invio. `RecipientResolver` (ADR-010 §2) risolve il gruppo, toglie gli esclusi e salva gli identificativi; le esclusioni valgono anche per «Tutte le OPT» e «Tutti gli operatori» | `GroupCommunicationFlowTests`, `RecipientResolverTests`, `publicApiResolvesGroupWithPointExclusionsForUs12` |
 
 ## Regole del gruppo
 
@@ -20,11 +22,20 @@ Il Banco definisce gruppi di OPT e di operatori pagati dal Banco, per indirizzar
 - Un account operatore revocato esce dai gruppi, perché `identity.api` restituisce solo gli operatori attivi.
 - Eliminare un gruppo non tocca OPT e account.
 
-## Esclusioni e futuro invio (US-12)
+## Invio a un gruppo ed esclusioni (criterio 3)
 
-Le esclusioni non si salvano nel gruppo: sono una scelta del singolo invio, come dice il criterio 3. US-12 chiamerà `resolveRecipients` con gli esclusi scelti dal Banco e conserverà l'insieme risolto al momento della pubblicazione (ADR-007 §2). Una modifica successiva del gruppo non cambia i destinatari di un invio già fatto. Questa è l'ipotesi di OQ-12, ancora da confermare con il committente.
+Le esclusioni non si salvano nel gruppo: sono una scelta del singolo invio, come dice il criterio 3. Gli identificativi dei destinatari si fissano al momento dell'invio (ADR-007 §2), quindi una modifica successiva del gruppo non cambia chi doveva ricevere una comunicazione già inviata. Questa è l'ipotesi di OQ-12, ancora da confermare con il committente.
 
-US-24 non ha una pagina per le esclusioni, per non duplicare il form di invio che arriverà con US-12. Chi sviluppa US-12 fa scegliere il gruppo, mostra i destinatari con `resolveRecipients(groupId, Set.of())`, fa spuntare chi escludere e ricalcola con `resolveRecipients(groupId, esclusi)`. Gli identificativi che non appartengono al gruppo sono ignorati; un gruppo inesistente lancia un'eccezione (vedi i punti aperti).
+Nel form di invio (`/banco/communications`, voce «Comunicazioni» nel menu del Banco):
+
+1. in «A chi la mandi» il Banco sceglie «Tutte le OPT», «Tutti gli operatori pagati dal Banco» o «Un gruppo di destinatari»;
+2. con il gruppo compare l'elenco dei gruppi, ciascuno con quanti destinatari ha oggi, per esempio «Parrocchie (3 OPT)»;
+3. in «Escludi qualcuno da questo invio» spunta chi non deve riceverla; il conteggio «Riceveranno la comunicazione 2 destinatari su 3» si aggiorna mentre spunta (`static/js/communication-form.js`);
+4. dopo l'invio lo storico mostra a chi è andata, per esempio «Gruppo «Parrocchie», tranne 1».
+
+Un gruppo senza destinatari o un invio in cui sono stati esclusi tutti viene rifiutato con un messaggio nel form, e non si salva nulla. Gli identificativi che non appartengono alla scelta sono ignorati. Un gruppo di operatori raggiunge gli operatori: ciascuno la vede nella propria area comunicazioni.
+
+Come si salva oggi: finché il passo 2 di ADR-010 non introduce lo snapshot `communication_recipients`, `RecipientResolver` traduce il risultato nel modello di US-12a (`SPECIFIC_OPTS` o `SPECIFIC_OPERATORS` con gli identificativi risolti, oppure `ALL_*` se non c'è nessuna esclusione). Dettagli in ADR-010, «Stato dell'attuazione».
 
 Il dettaglio del gruppo mostra «Chi fa parte del gruppo» con i destinatari di oggi e spiega come si aggiorna: da solo per tipologia, con «Modifica il gruppo» se scelto a mano.
 
@@ -52,9 +63,9 @@ Il database H2 si ricrea a ogni avvio con questi dati di fantasia, creati solo s
 
 | OPT (`DemoOrganizationsInitializer`) | Comune | Tipologia |
 | --- | --- | --- |
-| OPT Alpha, OPT Beta (con account demo) | Comune demo | Parrocchia, Comune |
+| OPT Alpha, OPT Beta (con account demo) | Napoli, Pozzuoli | Parrocchia, Comune |
 | Parrocchia Santa Lucia (demo), Parrocchia San Vito (demo) | Napoli, Pozzuoli | Parrocchia |
-| Comune di Casalnuovo (demo) | Casalnuovo | Comune |
+| Comune di Casalnuovo (demo) | Casalnuovo di Napoli | Comune |
 | Protezione Civile Pozzuoli (demo), Protezione Civile Portici (demo) | Pozzuoli, Portici | Protezione Civile |
 | Associazione Mensa Solidale (demo) | Napoli | Altro |
 
@@ -83,7 +94,8 @@ Con gli [account demo](01-ambiente-e-comandi.md):
 2. Apri «Parrocchie»: tre OPT, tra cui OPT Alpha, e la spiegazione che il gruppo si aggiorna da solo. Apri «Napoli e Pozzuoli»: le tre OPT scelte a mano.
 3. Come Amministratore Account apri la modifica di «OPT Beta» e cambia la tipologia da «Comune» a «Parrocchia». Come Banco riapri «Parrocchie»: ora le OPT sono quattro, senza modificare il gruppo.
 4. Crea un gruppo nuovo: scegli operatori, poi «Scegliendo i destinatari uno per uno», e spunta l'operatore demo. Il form mostra le tipologie con il loro conteggio, per esempio «Parrocchia (3 oggi)».
-5. Elimina un gruppo: torni all'elenco con il messaggio di esito.
+5. Apri «Comunicazioni», scegli «Un gruppo di destinatari» e «Parrocchie (3 OPT)», spunta «Parrocchia San Vito (demo)» in «Escludi qualcuno da questo invio»: il conteggio dice 2 su 3. Invia: lo storico mostra «Gruppo «Parrocchie», tranne 1». Come `operatore-opt` (OPT Alpha) la comunicazione compare in `/communications`.
+6. Elimina un gruppo: torni all'elenco con il messaggio di esito. Le comunicazioni già inviate a quel gruppo restano, con i loro destinatari.
 
 ## Limiti e punti aperti
 
@@ -91,4 +103,5 @@ Con gli [account demo](01-ambiente-e-comandi.md):
 - La tipologia si imposta solo modificando un'OPT già creata, non nel form di creazione dell'account OPT.
 - Le tipologie proposte (Parrocchia, Comune, Protezione Civile, Altro; Interno, Esterno sul territorio) sono fisse nel codice; altre tipologie compaiono appena un'OPT le usa.
 - Il gruppo non ha lock ottimistico nel form: due modifiche contemporanee si sovrascrivono, l'ultima vince.
-- `RecipientGroupQueryService.resolveRecipients` lancia `RecipientGroupNotFoundException` (tipo del dominio di `communications`) per un gruppo inesistente; per un chiamante di un altro modulo va deciso con US-12 se restituire una lista vuota o un'eccezione del package `api`.
+- `RecipientGroupQueryService.resolveRecipients` lancia `RecipientGroupNotFoundException` (tipo del dominio di `communications`) per un gruppo inesistente. Dentro il modulo il form di invio la intercetta e mostra «Il gruppo scelto non esiste più»; per un chiamante di un altro modulo andrebbe esposta un'eccezione del package `api`, ma oggi nessun modulo la usa.
+- Il salvataggio dei destinatari è ancora quello transitorio descritto in ADR-010 («Stato dell'attuazione»): lo snapshot con nome e ricevute arriva con il passo 2.

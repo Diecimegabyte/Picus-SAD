@@ -36,6 +36,19 @@ class CommunicationEntity {
     @Column(name = "organization_id")
     private Set<UUID> targetOrganizationIds = new HashSet<>();
 
+    /** Account operatore risolti all'invio, per i gruppi di operatori (US-24 AC 3). */
+    @ElementCollection(fetch = FetchType.EAGER)
+    @CollectionTable(
+            name = "communication_target_operators",
+            joinColumns = @JoinColumn(name = "communication_id")
+    )
+    @Column(name = "operator_account_id")
+    private Set<UUID> targetOperatorIds = new HashSet<>();
+
+    /** A chi è stata mandata, come la legge il Banco (es. «Gruppo «Parrocchie»», ADR-010 §1). */
+    @Column(name = "audience_label", length = 200)
+    private String audienceLabel;
+
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 50)
     private CommunicationCategory category = CommunicationCategory.INSTITUTIONAL;
@@ -54,6 +67,8 @@ class CommunicationEntity {
             String content,
             RecipientGroupType recipientGroup,
             Set<UUID> targetOrganizationIds,
+            Set<UUID> targetOperatorIds,
+            String audienceLabel,
             CommunicationCategory category,
             UUID authorAccountId,
             Instant createdAt
@@ -63,6 +78,8 @@ class CommunicationEntity {
         this.content = content;
         this.recipientGroup = recipientGroup;
         this.targetOrganizationIds = targetOrganizationIds != null ? new HashSet<>(targetOrganizationIds) : new HashSet<>();
+        this.targetOperatorIds = targetOperatorIds != null ? new HashSet<>(targetOperatorIds) : new HashSet<>();
+        this.audienceLabel = audienceLabel;
         this.category = category != null ? category : CommunicationCategory.INSTITUTIONAL;
         this.authorAccountId = authorAccountId;
         this.createdAt = createdAt;

@@ -9,7 +9,6 @@ import org.springframework.security.test.context.support.WithUserDetails;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 
-import java.util.UUID;
 
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
@@ -38,14 +37,11 @@ class BancoCommunicationControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(view().name("communications/banco-list"));
 
-        UUID targetOrgId = UUID.randomUUID();
-
         mockMvc.perform(post("/banco/communications")
                         .with(csrf())
                         .param("title", "Sollecito Scheda Trimestrale")
                         .param("content", "Si prega di compilare la scheda trimestrale.")
-                        .param("recipientGroup", "SPECIFIC_OPTS")
-                        .param("targetOrganizationIds", targetOrgId.toString())
+                        .param("audience", "TUTTE_LE_OPT")
                         .param("category", "QUARTERLY_REPORT_REMINDER"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/banco/communications"));

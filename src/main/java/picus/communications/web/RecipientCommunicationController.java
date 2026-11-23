@@ -31,7 +31,8 @@ public class RecipientCommunicationController {
             model.addAttribute("communications", communicationService.listForOrganization(organizationId));
             model.addAttribute("targetGroupLabel", "La tua OPT");
         } else {
-            model.addAttribute("communications", communicationService.listForRecipientGroup(RecipientGroupType.ALL_OPERATORS));
+            // Anche le comunicazioni mandate a un gruppo di operatori che lo comprende (US-24 AC 3).
+            model.addAttribute("communications", communicationService.listForOperator(currentUser.userId()));
             model.addAttribute("targetGroupLabel", RecipientGroupType.ALL_OPERATORS.label());
         }
 

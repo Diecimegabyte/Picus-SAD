@@ -67,5 +67,9 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 | Elenco, dettaglio e form `GET /banco/recipient-groups/**` | No | Sì | No | No |
 | Creazione, modifica ed eliminazione `POST /banco/recipient-groups/**` | No | Sì, con CSRF | No | No |
 | Tipologia dell'OPT nella pagina `/admin/organizations/{id}/edit` | No | No | No | Sì, con CSRF |
+| Form di invio e storico `GET /banco/communications` | No | Sì | No | No |
+| Invio a tutte le OPT, a tutti gli operatori o a un gruppo, con esclusioni `POST /banco/communications` | No | Sì, con CSRF | No | No |
 
-Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
+Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RoleAccessMatrixTests` verifica `/banco/recipient-groups` e `/banco/communications` con tutti e quattro i ruoli (ADR-010 §4). `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente; `GroupCommunicationFlowTests` verifica l'invio a un gruppo con esclusioni, il rifiuto per l'OPT e senza CSRF. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
+
+L'area dei destinatari `/communications` non ha ancora una regola per ruolo in `SecurityConfiguration`: la introduce il passo 3 di ADR-010 (§4). Oggi un operatore vede le comunicazioni a tutti gli operatori e quelle dei gruppi di operatori che lo comprendono; un'OPT quelle a tutte le OPT e quelle che la includono.
