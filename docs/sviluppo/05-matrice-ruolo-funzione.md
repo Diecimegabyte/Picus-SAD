@@ -68,4 +68,4 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 | Creazione, modifica ed eliminazione `POST /banco/recipient-groups/**` | No | Sì, con CSRF | No | No |
 | Tipologia dell'OPT nella pagina `/admin/organizations/{id}/edit` | No | No | No | Sì, con CSRF |
 
-Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](16-us-24-gruppi-destinatari.md).
+Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).

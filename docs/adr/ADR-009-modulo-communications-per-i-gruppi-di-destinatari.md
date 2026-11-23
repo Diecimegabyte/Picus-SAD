@@ -40,4 +40,4 @@ US-24 chiede al Banco di definire gruppi di OPT e di operatori, per tipologia o 
 
 - `ProductionArchitectureTests`: `communicationsDependsOnlyOnAllowedModuleApis`, `noDomainModuleDependsOnCommunications`, `modulesDoNotDependOnShell`; assenza di cicli in `ModuleRules`.
 - `ApiContractsTests`: firme di `RecipientGroupQueryService` e dei due metodi nuovi.
-- `RecipientGroupFlowTests` e `RecipientGroupServiceTests`: percorso Banco, ruoli, CSRF e risoluzione con esclusioni. Dettagli nella [guida US-24](../sviluppo/16-us-24-gruppi-destinatari.md).
+- `RecipientGroupFlowTests` e `RecipientGroupServiceTests`: percorso Banco, ruoli, CSRF e risoluzione con esclusioni. Dettagli nella [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md).

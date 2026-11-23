@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Comparator;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
@@ -22,6 +23,7 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.ProposalStatus;
@@ -115,13 +117,45 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            List<ProviderView> candidates = providers.findProvidersOffering(
-                request.getMeasureId(), request.getOrganizationId());
+            List<ProviderView> candidates = rankCandidates(
+                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId()));
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
         });
+    }
+
+    /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
+    private List<ProviderView> rankCandidates(List<ProviderView> candidates) {
+        if (candidates.isEmpty()) { return candidates; }
+
+        List<UUID> ids = candidates.stream().map(ProviderView::id).toList();
+        Map<UUID, Long> accepted = requests.countAcceptedProposalsByProviderId(ids);
+
+        // Il Centro interviene da remoto: la sua sede non conta come disponibilità in zona.
+        boolean hasNearbyProvider = candidates.stream()
+            .anyMatch(provider -> provider.type() != ProviderType.CENTRO_PICUS && provider.proximityRank() < 2);
+        int centroPosition = hasNearbyProvider ? 2 : 0;
+
+        Comparator<ProviderView> comparator = Comparator
+            .comparingInt((ProviderView provider) -> provider.type() == ProviderType.CENTRO_PICUS ? centroPosition : 1)
+            .thenComparingInt(ProviderView::proximityRank)
+            .thenComparingInt(provider -> typeRank(provider.type()))
+            .thenComparingLong(provider -> accepted.getOrDefault(provider.id(), 0L))
+            .thenComparing(ProviderView::displayName, String.CASE_INSENSITIVE_ORDER)
+            .thenComparing(provider -> provider.id().toString());
+
+        return candidates.stream().sorted(comparator).toList();
+    }
+
+    /** Rank del tipo per l'ordinamento secondario (US-08b, criterio 1). */
+    private static int typeRank(ProviderType type) {
+        return switch (type) {
+            case OPERATORE_PAGATO_DAL_BANCO -> 0;
+            case OPT_EROGATRICE -> 1;
+            case CENTRO_PICUS -> 2;
+        };
     }
 
     /** Il Banco registra la risposta solo se il candidato non ha un account (Centro PICUS). */
