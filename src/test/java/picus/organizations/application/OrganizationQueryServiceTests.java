@@ -90,4 +90,23 @@ class OrganizationQueryServiceTests {
 
         assertThat(service.exists(null)).isFalse();
     }
+
+    @Test
+    void findAllOptsReturnsAllRegisteredOpts() {
+        Organization banco = new Organization(
+            "Banco Alimentare", "063049", "Napoli", "Via Banco 1", "BANCO12345678", "Direttore Banco", OrganizationKind.BANCO
+        );
+        Organization opt = new Organization(
+            "Parrocchia San Ciro", "063059", "Portici", "Piazza San Ciro 1", "PARROCCHIA123", "Don Giuseppe", OrganizationKind.OPT, "Parrocchia"
+        );
+
+        organizations.save(banco);
+        organizations.save(opt);
+
+        var opts = service.findAllOpts();
+
+        assertThat(opts).isNotEmpty();
+        assertThat(opts).allMatch(o -> o.type() == OrganizationType.OPT);
+        assertThat(opts).anyMatch(o -> o.name().equals("Parrocchia San Ciro") && "Parrocchia".equals(o.category()));
+    }
 }

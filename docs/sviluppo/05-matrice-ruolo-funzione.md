@@ -59,3 +59,13 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 | Consultazione globale `GET /banco/offered-measures` | No | Sì, sola lettura | No | No |
 
 `OfferedMeasureFlowTests` usa account seed reali per il percorso Alpha/Beta/Banco e la matrice della consultazione; `OfferedMeasureControllerTests` verifica anche il rifiuto delle scritture degli altri ruoli e senza CSRF. [Guida US-05](12-us-05-misure-capacita.md).
+
+## Gruppi di destinatari (US-24)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco, dettaglio e form `GET /banco/recipient-groups/**` | No | Sì | No | No |
+| Creazione, modifica ed eliminazione `POST /banco/recipient-groups/**` | No | Sì, con CSRF | No | No |
+| Tipologia dell'OPT nella pagina `/admin/organizations/{id}/edit` | No | No | No | Sì, con CSRF |
+
+Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).

@@ -29,13 +29,14 @@ class ApiContractsTests {
 
     static Stream<Arguments> contracts() {
         return Stream.of(
-            Arguments.of("identity", "IdentityQueryService", List.of("currentUser")),
-            Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists")),
+            Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "findActiveOperators")),
+            Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists", "findAllOpts")),
             Arguments.of("organizations", "OrganizationAdministrationService", List.of("registerOpt")),
             Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),
             Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findProvidersOffering", "findById", "findProviderIdsAnsweredBy", "findOfferedMeasuresByOrganization")),
             Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")),
-            Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")));
+            Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")),
+            Arguments.of("communications", "RecipientGroupQueryService", List.of("findAllGroups", "findGroupById", "findGroupsByTargetType", "resolveRecipients")));
     }
 
     @ParameterizedTest(name = "{0}.api.{1}")

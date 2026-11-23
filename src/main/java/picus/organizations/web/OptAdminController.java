@@ -47,7 +47,8 @@ class OptAdminController {
         model.addAttribute("details", details);
         model.addAttribute("form", new OptForm(
             details.name(), details.municipalityCode(), details.address(), details.taxCode(),
-            details.contactPerson()));
+            details.contactPerson(), details.category()));
+        model.addAttribute("categories", OptForm.SUGGESTED_CATEGORIES);
         model.addAttribute("comuniPerProvincia", directory.byProvince());
         return VIEW;
     }
@@ -67,13 +68,14 @@ class OptAdminController {
         if (!result.hasErrors()) {
             try {
                 optRegistry.update(id, form.name(), form.municipalityCode(), form.address(), form.taxCode(),
-                    form.contactPerson());
+                    form.contactPerson(), form.category());
                 return "redirect:/admin?optUpdated";
             } catch (IllegalArgumentException e) {
                 result.reject("invalid", e.getMessage());
             }
         }
         model.addAttribute("details", optRegistry.details(id));
+        model.addAttribute("categories", OptForm.SUGGESTED_CATEGORIES);
         model.addAttribute("comuniPerProvincia", directory.byProvince());
         return VIEW;
     }

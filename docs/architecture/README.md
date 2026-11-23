@@ -15,7 +15,7 @@ Baseline di architettura del primo round ADD: monolite modulare Spring Boot con 
 | [05-deployment-view.md](05-deployment-view.md) | Nodi, artefatti e percorsi di comunicazione |
 | [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md) | Walkthrough del flusso MVP, analisi di QS-01 e QS-03, specifica del walking skeleton |
 | [07-architecture-backlog.md](07-architecture-backlog.md) | Rischi e decisioni aperte |
-| [09-api-dei-moduli.md](09-api-dei-moduli.md) | Interfacce API dei cinque moduli, tipi scambiati, chi usa cosa nell'MVP, stato dei contratti |
+| [09-api-dei-moduli.md](09-api-dei-moduli.md) | Interfacce API dei moduli (i cinque della baseline e `communications` di US-24), tipi scambiati, chi usa cosa, stato dei contratti |
 | [10-persistenza-comunicazione-e-dati.md](10-persistenza-comunicazione-e-dati.md) | S2-11: quattro deliverable, proprietà/privacy dei dati, OQ e verifiche; ADR-004/ADR-007 proposte |
 | [../adr/](../adr/README.md) | Cinque ADR iniziali (Proposte) |
 

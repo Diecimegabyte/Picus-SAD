@@ -42,6 +42,7 @@ class AccountAdministrationFlowTests {
 
     @Autowired MockMvc mvc;
     @Autowired UserAccountRepository userAccounts;
+    @Autowired picus.organizations.api.OrganizationQueryService organizationQueries;
 
     private static RequestPostProcessor admin() {
         return user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT");
@@ -130,10 +131,15 @@ class AccountAdministrationFlowTests {
                 .param("address", "Via Verdi 1")
                 .param("taxCode", "NUOVO456")
                 .param("contactPerson", "Lucia Neri")
+                .param("category", " Protezione Civile ")
                 .with(csrf()).with(admin()))
             .andExpect(redirectedUrl("/admin?optUpdated"));
 
         assertThat(account("coop-beta").getEmail()).isEqualTo("nuova@example.org");
+        assertThat(organizationQueries.findAllOpts())
+            .filteredOn(opt -> opt.id().equals(created.getOrganizationId()))
+            .extracting(opt -> opt.category())
+            .containsExactly("Protezione Civile");
         mvc.perform(get("/admin").with(admin()))
             .andExpect(content().string(containsString("Cooperativa Beta Rinominata")))
             .andExpect(content().string(containsString("Modificato da amministratore-account")));

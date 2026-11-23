@@ -1,5 +1,6 @@
 package picus.architecture;
 
+import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.classes;
 import static com.tngtech.archunit.lang.syntax.ArchRuleDefinition.noClasses;
 import static org.assertj.core.api.Assertions.assertThat;
 
@@ -39,8 +40,34 @@ class ProductionArchitectureTests {
     void modulesDoNotDependOnShell() {
         noClasses().that().resideInAnyPackage(
                 ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                ROOT + ".requests..", ROOT + ".providers..")
+                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..")
             .should().dependOnClassesThat().resideInAPackage(ROOT + ".shell..")
+            .allowEmptyShould(true)
+            .check(production());
+    }
+
+    @Test
+    void communicationsDependsOnlyOnAllowedModuleApis() {
+        classes().that().resideInAPackage(ROOT + ".communications..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage(
+                ROOT + ".communications..",
+                ROOT + ".organizations.api..",
+                ROOT + ".identity.api..",
+                "java..",
+                "jakarta..",
+                "org.springframework..",
+                "org.slf4j..",
+                "lombok..")
+            .allowEmptyShould(true)
+            .check(production());
+    }
+
+    @Test
+    void noDomainModuleDependsOnCommunications() {
+        noClasses().that().resideInAnyPackage(
+                ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
+                ROOT + ".requests..", ROOT + ".providers..")
+            .should().dependOnClassesThat().resideInAPackage(ROOT + ".communications..")
             .allowEmptyShould(true)
             .check(production());
     }

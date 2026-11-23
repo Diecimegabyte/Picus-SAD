@@ -30,3 +30,9 @@ ADR-006 è proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Projects/p
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
 | [ADR-008](ADR-008-stack-tecnologico.md) | Stack tecnologico e librerie di base | Accettato | S2-12/#41, criteri e alternative, dipendenze del `pom.xml`, [strategia di test](../sviluppo/14-strategia-di-test.md) |
+
+## Decisione US-24 sul modulo delle comunicazioni
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-009](ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md) | Modulo communications per i gruppi di destinatari | Proposto | US-24/#16, estende ADR-001 e ADR-007, AB-13, OQ-12, [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md) |

@@ -1,0 +1,53 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${'Gruppo ' + group.name() + ' — PICUS'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Dettaglio gruppo destinatari')}"></header>
+<main id="contenuto"
+      th:with="isOpt=${group.targetType().name() == 'OPT'},
+               byTypology=${group.compositionType().name() == 'TIPOLOGIA'},
+               total=${#lists.size(group.resolvedRecipients())}">
+<h1 th:text="${group.name()}">Gruppo</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p th:unless="${#strings.isEmpty(group.description())}" th:text="${group.description()}">Descrizione</p>
+
+<dl>
+    <dt>Chi riceve le comunicazioni</dt>
+    <dd th:text="${isOpt ? 'Organizzazioni Partner Territoriali (OPT)' : 'Operatori pagati dal Banco'}">OPT</dd>
+    <dt>Come è composto</dt>
+    <dd th:if="${byTypology}" th:text="${(isOpt ? 'Tutte le OPT' : 'Tutti gli operatori') + ' di tipologia «' + group.filterTypology() + '»'}">Tutte le OPT di tipologia «Parrocchia»</dd>
+    <dd th:unless="${byTypology}">Destinatari scelti uno per uno</dd>
+    <dt>Creato</dt><dd th:text="${group.createdBy() + ', ' + @dates.format(group.createdAt())}"></dd>
+    <th:block th:if="${group.updatedAt() != null}">
+        <dt>Ultima modifica</dt><dd th:text="${group.updatedBy() + ', ' + @dates.format(group.updatedAt())}"></dd>
+    </th:block>
+</dl>
+<p><a th:href="@{/banco/recipient-groups/{id}/edit(id=${group.id()})}">Modifica il gruppo</a></p>
+<form th:action="@{/banco/recipient-groups/{id}/delete(id=${group.id()})}" method="post"
+      data-confirm="Il gruppo sarà eliminato. Le OPT e gli operatori non vengono toccati." data-confirm-ok="Elimina">
+    <button type="submit">Elimina il gruppo</button>
+</form>
+
+<section aria-labelledby="members-title">
+    <h2 id="members-title" th:text="${'Chi fa parte del gruppo (' + total + ')'}">Chi fa parte del gruppo (2)</h2>
+    <p th:if="${byTypology}" th:text="${'Il gruppo si aggiorna da solo: ' + (isOpt ? 'un''OPT' : 'un operatore') + ' entra quando ha la tipologia «' + group.filterTypology() + '» ed esce quando la cambia.'}">Il gruppo si aggiorna da solo.</p>
+    <p th:unless="${byTypology}">Per aggiungere o togliere destinatari usa «Modifica il gruppo».</p>
+    <p class="empty" th:if="${total == 0}"
+       th:text="${byTypology
+            ? 'Oggi nessuno ha la tipologia «' + group.filterTypology() + '». ' + (isOpt ? 'L''Amministratore Account può assegnarla dalla scheda dell''OPT.' : '')
+            : 'Nessuno dei destinatari scelti è ancora disponibile.'}">Nessun destinatario.</p>
+    <div class="table-scroll" th:unless="${total == 0}"><table>
+        <thead><tr><th scope="col">Destinatario</th><th scope="col" th:text="${isOpt ? 'Comune' : 'Tipologia'}">Comune</th></tr></thead>
+        <tbody>
+        <tr th:each="r : ${group.resolvedRecipients()}">
+            <td th:text="${r.displayName()}">Nome</td>
+            <td th:text="${r.detail()}">Dettaglio</td>
+        </tr>
+        </tbody>
+    </table></div>
+</section>
+<p><a th:href="@{/banco/recipient-groups}">Torna ai gruppi destinatari</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

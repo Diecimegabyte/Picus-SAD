@@ -61,6 +61,7 @@ public class OptRegistryService implements OrganizationAdministrationService {
             organization.getAddress(),
             organization.getTaxCode(),
             organization.getContactPerson(),
+            organization.getCategory(),
             organization.getUpdatedBy(),
             organization.getUpdatedAt());
     }
@@ -80,11 +81,32 @@ public class OptRegistryService implements OrganizationAdministrationService {
     @Transactional
     public void update(UUID organizationId, String name, String municipalityCode, String address, String taxCode,
             String contactPerson) {
+        update(organizationId, name, municipalityCode, address, taxCode, contactPerson,
+            findOpt(organizationId).getCategory());
+    }
+
+    /**
+     * Modifica l'anagrafica di una OPT, compresa la tipologia usata dai gruppi di destinatari (US-24, AC 2).
+     *
+     * @param organizationId identificativo dell'OPT
+     * @param name ragione sociale
+     * @param municipalityCode codice ISTAT del comune
+     * @param address indirizzo
+     * @param taxCode codice fiscale
+     * @param contactPerson referente
+     * @param category tipologia (es. Parrocchia, Comune, Protezione Civile), vuota per toglierla
+     * @throws OrganizationNotFoundException se l'OPT non esiste
+     * @throws IllegalArgumentException se un dato obbligatorio manca o il codice non è un comune della Campania
+     */
+    @Transactional
+    public void update(UUID organizationId, String name, String municipalityCode, String address, String taxCode,
+            String contactPerson, String category) {
         Organization organization = findOpt(organizationId);
         Municipality municipality = findMunicipality(municipalityCode);
         String actor = currentUsername();
         organization.update(name, municipality.code(), municipality.name(), address, taxCode, contactPerson, actor,
             Instant.now());
+        organization.changeCategory(category);
         organizations.save(organization);
         log.info("Anagrafica dell'OPT {} modificata da {}", organizationId, actor);
     }

@@ -52,6 +52,9 @@ public class Organization {
     private OrganizationKind type;
 
     @Column(length = 100)
+    private String category;
+
+    @Column(length = 100)
     private String updatedBy;
 
     private Instant updatedAt;
@@ -75,7 +78,19 @@ public class Organization {
             String taxCode,
             String contactPerson,
             OrganizationKind type) {
-        this(UUID.randomUUID(), name, municipalityCode, municipality, address, taxCode, contactPerson, type);
+        this(UUID.randomUUID(), name, municipalityCode, municipality, address, taxCode, contactPerson, type, null);
+    }
+
+    public Organization(
+            String name,
+            String municipalityCode,
+            String municipality,
+            String address,
+            String taxCode,
+            String contactPerson,
+            OrganizationKind type,
+            String category) {
+        this(UUID.randomUUID(), name, municipalityCode, municipality, address, taxCode, contactPerson, type, category);
     }
 
     /**
@@ -100,8 +115,35 @@ public class Organization {
             String taxCode,
             String contactPerson,
             OrganizationKind type) {
+        this(id, name, municipalityCode, municipality, address, taxCode, contactPerson, type, null);
+    }
+
+    /**
+     * Crea un'organizzazione con un identificativo dato e categoria.
+     *
+     * @param id identificativo
+     * @param name ragione sociale
+     * @param municipalityCode codice ISTAT del comune
+     * @param municipality comune
+     * @param address indirizzo
+     * @param taxCode codice fiscale, salvato in maiuscolo
+     * @param contactPerson referente
+     * @param type tipologia
+     * @param category tipologia/categoria specifica (es. Parrocchia, Comune, Protezione Civile)
+     */
+    public Organization(
+            UUID id,
+            String name,
+            String municipalityCode,
+            String municipality,
+            String address,
+            String taxCode,
+            String contactPerson,
+            OrganizationKind type,
+            String category) {
         this.id = Objects.requireNonNull(id, "Identificativo obbligatorio");
         this.type = Objects.requireNonNull(type, "Tipologia obbligatoria");
+        this.category = category;
         apply(name, municipalityCode, municipality, address, taxCode, contactPerson);
     }
 
@@ -131,6 +173,19 @@ public class Organization {
         apply(name, municipalityCode, municipality, address, taxCode, contactPerson);
         this.updatedBy = author;
         this.updatedAt = when;
+    }
+
+    /**
+     * Imposta la tipologia dell'OPT usata per comporre i gruppi di destinatari (US-24, AC 2).
+     *
+     * @param category tipologia (es. Parrocchia, Comune, Protezione Civile); vuota o {@code null} la toglie
+     */
+    public void changeCategory(String category) {
+        String trimmed = category == null ? null : category.trim();
+        if (trimmed != null && trimmed.length() > 100) {
+            throw new IllegalArgumentException("Tipologia troppo lunga (massimo 100 caratteri)");
+        }
+        this.category = trimmed == null || trimmed.isEmpty() ? null : trimmed;
     }
 
     private void apply(String name, String municipalityCode, String municipality, String address, String taxCode,

@@ -26,7 +26,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-09 Inoltro all'erogatore: proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
 | US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 (C8) | Sì |
 | US-12 Invio comunicazioni | 5 | Alta | QS-07, QS-09 | OQ-04, OQ-12 | No |
-| US-24 Gruppi di destinatari | 5 | Media | | OQ-12 | No |
+| US-24 Gruppi di destinatari | 5 | Media | QS-03, QS-04 | OQ-12 | No (implementata dopo il taglio MVP nel branch `feature/us-24-recipient-groups`, issue #16, con l'ipotesi di OQ-12) |
 | US-13 Allegati | 5 | Media | | | No |
 | US-14 Conferma di lettura | 5 | Alta | QS-09 | OQ-04, OQ-13 | No |
 | US-15 Scheda trimestrale | 6 | Alta | QS-04, QS-06 | OQ-06, OQ-14 | No |
