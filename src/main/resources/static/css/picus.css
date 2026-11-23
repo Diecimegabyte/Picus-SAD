@@ -313,6 +313,13 @@ section[aria-labelledby^="sez-"] { scroll-margin-top: 1rem; }
 body:has(main.login) { --wrap: 96rem; }
 /* main occupa già l'altezza libera tra testata e piè di pagina (body è una colonna flex): il contenuto si centra lì dentro. */
 main.login { display: grid; grid-template-columns: 1fr; align-content: center; gap: 2.5rem; padding-top: 2.5rem; }
+/* Su telefono il modulo viene prima: chi entra dal cellulare vede i campi senza scorrere. Presentazione e illustrazione seguono. */
+@media (max-width: 55.99rem) {
+    main.login { padding-top: 1.5rem; }
+    .login-form { order: -1; }
+}
+/* Il piè di pagina ripeteva l'aiuto che ora sta nel modulo: sul login non serve. */
+main.login + .site-footer { display: none; }
 @media (min-width: 56rem) {
     main.login { grid-template-columns: minmax(0, 1fr) minmax(24rem, 30rem); align-items: center; column-gap: clamp(3rem, 6vw, 7rem); }
 }
@@ -334,13 +341,17 @@ main.login { display: grid; grid-template-columns: 1fr; align-content: center; g
 .password-field input:not([type="checkbox"]):not([type="radio"]) { padding-right: 6.5rem; }
 .password-field .password-toggle {
     position: absolute; top: 50%; right: .25rem; transform: translateY(-50%);
-    min-height: 2.25rem; padding: 0 .75rem; font: 600 .9375rem var(--text);
+    min-height: 2.75rem; padding: 0 .875rem; font: 600 1rem var(--text);
     color: var(--olive); background: transparent; border: 0;
 }
 .password-field .password-toggle:hover { color: var(--olive-deep); background: var(--beige-soft); }
 .login-art { margin-top: 2rem; }
-/* L'illustrazione ha già il fondo bianco della pagina: nessuna sfumatura, che taglierebbe le opere ai lati. */
-.login-art img { display: block; width: 100%; height: auto; }
+.login-art img {
+    display: block; width: 100%; height: auto;
+    /* Il fondo è già bianco come la pagina; solo il lato destro, tagliato nel disegno, sfuma nel bianco. */
+    -webkit-mask-image: linear-gradient(to right, #000 90%, transparent);
+    mask-image: linear-gradient(to right, #000 90%, transparent);
+}
 
 /* ---- Piè di pagina ---- */
 

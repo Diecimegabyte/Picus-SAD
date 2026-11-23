@@ -13,20 +13,24 @@
 <section class="login-form" aria-labelledby="login-title">
 <h2 id="login-title">Accedi alla tua area</h2>
 
-<p class="error" role="alert" th:if="${param.error}">Username, email o password non validi.</p>
+<!-- Il focus va sul messaggio (autofocus + tabindex): chi usa lettore di schermo o tastiera sente subito cosa fare. -->
+<p class="error" role="alert" id="login-error" tabindex="-1" autofocus th:if="${param.error}">Username, email o password non corretti. Controlla maiuscole e spazi, oppure usa «Password dimenticata?» qui sotto.</p>
 <p role="status" th:if="${param.logout}">Sei uscito da PICUS.</p>
 <p role="status" th:if="${param.passwordChanged}">Password cambiata: accedi con la nuova password.</p>
 <p role="status" th:if="${param.reset}">Password reimpostata: accedi con la nuova password.</p>
-<p class="error" role="alert" th:if="${param.revoked}">Il tuo account non è più attivo. Per informazioni rivolgiti all'amministrazione account del Banco.</p>
+<p class="error" role="alert" tabindex="-1" autofocus th:if="${param.revoked}">Il tuo account non è più attivo. Per informazioni rivolgiti all'amministrazione account del Banco.</p>
 
-<form th:action="@{/login}" method="post">
+<!-- th:attr non può leggere i parametri della richiesta (Thymeleaf 3.1): il flag passa da th:with. -->
+<form th:action="@{/login}" method="post" th:with="loginFailed=${param.error != null}">
     <p>
         <label for="username">Username o email</label><br>
-        <input type="text" id="username" name="username" autocomplete="username" required>
+        <input type="text" id="username" name="username" autocomplete="username" autocapitalize="none" autocorrect="off" spellcheck="false" required
+               th:attr="aria-invalid=${loginFailed ? 'true' : null},aria-describedby=${loginFailed ? 'login-error' : null}">
     </p>
     <p>
         <label for="password">Password</label><br>
-        <input type="password" id="password" name="password" autocomplete="current-password" required data-mostra>
+        <input type="password" id="password" name="password" autocomplete="current-password" required data-mostra
+               th:attr="aria-invalid=${loginFailed ? 'true' : null},aria-describedby=${loginFailed ? 'login-error' : null}">
     </p>
     <p>
         <button type="submit">Accedi</button>

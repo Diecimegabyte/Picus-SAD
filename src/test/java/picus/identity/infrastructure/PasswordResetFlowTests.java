@@ -1,6 +1,7 @@
 package picus.identity.infrastructure;
 
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.never;
@@ -47,6 +48,22 @@ class PasswordResetFlowTests {
         mockMvc.perform(get("/login"))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Password dimenticata?")));
+    }
+
+    @Test
+    void loginErrorTellsWhatToDoAndIsLinkedToTheFields() throws Exception {
+        mockMvc.perform(get("/login").param("error", ""))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Controlla maiuscole e spazi")))
+            .andExpect(content().string(containsString("id=\"login-error\" tabindex=\"-1\" autofocus")))
+            .andExpect(content().string(containsString("aria-invalid=\"true\" aria-describedby=\"login-error\"")));
+    }
+
+    @Test
+    void loginFieldsCarryNoErrorStateBeforeAFailedAttempt() throws Exception {
+        mockMvc.perform(get("/login"))
+            .andExpect(content().string(not(containsString("aria-invalid"))))
+            .andExpect(content().string(containsString("autocapitalize=\"none\"")));
     }
 
     @Test

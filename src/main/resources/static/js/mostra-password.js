@@ -13,15 +13,16 @@
         button.type = 'button';
         button.className = 'password-toggle';
         button.setAttribute('aria-controls', input.id);
-        button.setAttribute('aria-pressed', 'false');
+        // Il nome accessibile dice anche quale campo: «Mostra password». Niente aria-pressed, perché il testo cambia già.
         button.textContent = 'Mostra';
+        button.setAttribute('aria-label', 'Mostra password');
         wrapper.appendChild(button);
 
         button.addEventListener('click', function () {
             var visible = input.type === 'password';
             input.type = visible ? 'text' : 'password';
             button.textContent = visible ? 'Nascondi' : 'Mostra';
-            button.setAttribute('aria-pressed', String(visible));
+            button.setAttribute('aria-label', visible ? 'Nascondi password' : 'Mostra password');
         });
 
         // Prima dell'invio il campo torna nascosto: il browser non salva la password come testo semplice.
