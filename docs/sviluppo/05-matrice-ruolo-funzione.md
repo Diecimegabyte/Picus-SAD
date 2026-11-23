@@ -73,3 +73,15 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RoleAccessMatrixTests` verifica `/banco/recipient-groups` e `/banco/communications` con tutti e quattro i ruoli (ADR-010 §4). `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente; `GroupCommunicationFlowTests` verifica l'invio a un gruppo con esclusioni, il rifiuto per l'OPT e senza CSRF. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
 
 L'area dei destinatari `/communications` non ha ancora una regola per ruolo in `SecurityConfiguration`: la introduce il passo 3 di ADR-010 (§4). Oggi un operatore vede le comunicazioni a tutti gli operatori e quelle dei gruppi di operatori che lo comprendono; un'OPT quelle a tutte le OPT e quelle che la includono.
+
+## Allegati alle comunicazioni (US-13)
+
+Ogni riga è verificata con i ruoli del sistema da `CommunicationAttachmentServiceTests` e `CommunicationAttachmentFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Caricamento allegati in composizione (`POST /banco/communications`, multipart) | No | Sì (PDF, DOCX, XLSX; max 10 MB per file) | No | No |
+| Download allegato lato Banco (`GET /banco/communications/{id}/attachments/{attachmentId}`) | No (403) | Sì | No (403) | No (403) |
+| Download allegato lato destinatario (`GET /communications/{id}/attachments/{attachmentId}`) | Solo comunicazioni destinate alla propria OPT (altrimenti 404) | No (403) | Solo comunicazioni destinate al proprio account (altrimenti 404) | No (403) |
+
+Allegato inesistente o associato a una comunicazione diversa: risposta **404** uniforme. Richieste anonime: redirect al `/login`. [Guida US-13](18-us-13-allegati-comunicazioni.md).
