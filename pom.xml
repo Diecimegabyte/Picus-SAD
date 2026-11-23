@@ -127,6 +127,7 @@
                 <dependency>
                     <groupId>org.postgresql</groupId>
                     <artifactId>postgresql</artifactId>
+                    <version>42.7.7</version>
                     <scope>test</scope>
                 </dependency>
             </dependencies>
@@ -135,6 +136,7 @@
                     <plugin>
                         <groupId>org.apache.maven.plugins</groupId>
                         <artifactId>maven-failsafe-plugin</artifactId>
+                        <version>3.5.4</version>
                         <executions>
                             <execution>
                                 <goals><goal>integration-test</goal><goal>verify</goal></goals>

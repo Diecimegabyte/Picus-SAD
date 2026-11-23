@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Gestione Comunicazioni Istituzionali — Banco</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+<div class="container">
+    <h1>Comunicazioni Istituzionali — Area Banco</h1>
+
+    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
+
+    <section class="card mb-4">
+        <h2>Nuova Comunicazione</h2>
+        <form th:action="@{/banco/communications}" th:object="${form}" method="post">
+            <div class="form-group">
+                <label for="title">Titolo / Oggetto</label>
+                <input type="text" id="title" th:field="*{title}" class="form-control" required />
+                <div th:if="${#fields.hasErrors('title')}" th:errors="*{title}" class="error-message"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="category">Tipologia Comunicazione</label>
+                <select id="category" th:field="*{category}" class="form-control" required>
+                    <option th:each="cat : ${categories}"
+                            th:value="${cat}"
+                            th:text="${cat.label()}">Tipologia</option>
+                </select>
+                <div th:if="${#fields.hasErrors('category')}" th:errors="*{category}" class="error-message"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="recipientGroup">Destinatari</label>
+                <select id="recipientGroup" th:field="*{recipientGroup}" class="form-control" required>
+                    <option value="">-- Seleziona Gruppo --</option>
+                    <option th:each="group : ${recipientGroups}"
+                            th:value="${group}"
+                            th:text="${group.label()}">Gruppo</option>
+                </select>
+                <div th:if="${#fields.hasErrors('recipientGroup')}" th:errors="*{recipientGroup}" class="error-message"></div>
+            </div>
+
+            <div class="form-group">
+                <label for="content">Contenuto del messaggio</label>
+                <textarea id="content" th:field="*{content}" rows="5" class="form-control" required></textarea>
+                <div th:if="${#fields.hasErrors('content')}" th:errors="*{content}" class="error-message"></div>
+            </div>
+
+            <button type="submit" class="btn btn-primary">Pubblica Comunicazione</button>
+        </form>
+    </section>
+
+    <section class="card">
+        <h2>Storico Comunicazioni Pubblicate</h2>
+        <table class="table" th:if="${!communications.isEmpty()}">
+            <thead>
+            <tr>
+                <th>Data</th>
+                <th>Tipologia</th>
+                <th>Titolo</th>
+                <th>Destinatari</th>
+                <th>Contenuto</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${communications}">
+                <td th:text="${#temporals.format(c.createdAt(), 'dd/MM/yyyy HH:mm')}">Data</td>
+                <td><span class="badge badge-info" th:text="${c.category().label()}">Tipologia</span></td>
+                <td th:text="${c.title()}">Titolo</td>
+                <td><span class="badge" th:text="${c.recipientGroup().label()}">Destinatari</span></td>
+                <td th:text="${c.content()}">Contenuto</td>
+            </tr>
+            </tbody>
+        </table>
+        <p th:if="${communications.isEmpty()}">Nessuna comunicazione pubblicata.</p>
+    </section>
+</div>
+</body>
+</html>
+2. recipient-list.html
+Mostra il badge della tipologia (evidenziando i promemoria di scheda trimestrale):
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <title>Comunicazioni Istituzionali</title>
+    <link rel="stylesheet" th:href="@{/css/main.css}">
+</head>
+<body>
+<div class="container">
+    <h1>Comunicazioni Istituzionali (<span th:text="${targetGroupLabel}">Destinatari</span>)</h1>
+
+    <div th:if="${communications.isEmpty()}" class="card">
+        <p>Non ci sono comunicazioni per questo gruppo.</p>
+    </div>
+
+    <div th:each="c : ${communications}" class="card mb-3">
+        <div class="card-header d-flex justify-content-between align-items-center">
+            <div>
+                <span class="badge badge-warning mr-2" th:text="${c.category().label()}">Tipologia</span>
+                <h3 class="d-inline" th:text="${c.title()}">Titolo</h3>
+            </div>
+            <small th:text="${#temporals.format(c.createdAt(), 'dd/MM/yyyy HH:mm')}">Data</small>
+        </div>
+        <div class="card-body">
+            <p th:text="${c.content()}">Contenuto</p>
+        </div>
+    </div>
+</div>
+</body>
+</html>
