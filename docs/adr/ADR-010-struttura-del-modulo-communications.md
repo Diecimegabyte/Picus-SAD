@@ -221,16 +221,35 @@ La scelta costa una riscrittura di parte del lavoro già aperto. In cambio il mo
 | 1 | US-24 AC 1-2 | Scheletro del modulo, `package-info`, regole ArchUnit, gruppi | **già in `main`** (#134, 23/11) |
 | 2 | US-12a (#124) | `Communication`, `CommunicationRecipient`, `RecipientResolver` con `TUTTE_LE_OPT` e `TUTTI_GLI_OPERATORI`, pagine Banco, vincoli di accesso del §4. Eliminare `domain.RecipientGroupType`, `CommunicationEntity`, il bean `Clock` e la modifica al `pom.xml` | rifare #135 sopra `main` |
 | 3 | US-12b (#125) | Area destinatari e dettaglio, `CommunicationAccessPolicy`, `POST /open` con `opened_at` e `opened_by_account_id`, test di isolamento tra OPT | da #137, ma il suo contenuto attuale (`SPECIFIC_OPTS`) va sostituito dal passo 4 |
-| 4 | US-24 AC 3 | `AudienceType.GRUPPO` ed esclusioni nel form di invio | piccola PR dopo il passo 2 |
+| 4 | US-24 AC 3 | `AudienceType.GRUPPO` ed esclusioni nel form di invio | **fatto sul branch `feature/us-24-recipient-groups`** (23/11), prima del passo 2: vedi «Stato dell'attuazione» |
 | 5 | US-13 (#17) | Allegati nella transazione di invio e download lato Banco; il download lato destinatario usa la `CommunicationAccessPolicy` del passo 3, servizio spostato in `application`, `package-info` e test ArchUnit uniti a quelli di #134 | rebase di #136 |
 | 6 | US-12c (#126) | `countUnread`, badge nel menu, categoria `PROMEMORIA_SCHEDA` | da #138 |
 | 7 | US-14 (#18) | `confirmed_at` e `confirmed_by_account_id` con aggiornamento atomico, conferma via POST, percentuale e conferme mancanti lato Banco | nuova |
 
 Dopo il passo 2 i passi 3 e 4 procedono in parallelo. Il passo 5 può partire dopo il 2 per la parte Banco, ma il download lato destinatario si integra solo dopo il 3, che introduce `CommunicationAccessPolicy`. Il passo 6 dipende dal 3, perché il badge si spegne con l'apertura registrata lì; anche il 7 dipende dal 3.
 
+## Stato dell'attuazione (23/11/2026)
+
+Le PR di US-12a, US-12b e US-12c sono state unite in `main` così com'erano, prima che questa ADR fosse accettata: il modulo usa ancora il modello di #135 (`domain.RecipientGroupType`, `CommunicationEntity`, bean `Clock`, visibilità calcolata dal tipo). I passi 2 e 3 restano quindi da fare.
+
+Il **passo 4** (US-24 AC 3) è stato fatto comunque, in modo che il passo 2 debba cambiare un solo punto:
+
+| Elemento | Come è fatto | Cosa cambia col passo 2 |
+| --- | --- | --- |
+| `domain.AudienceType {TUTTE_LE_OPT, TUTTI_GLI_OPERATORI, GRUPPO}` | Come al §2. È il valore scelto nel form e passato nel comando di invio | Nulla |
+| `application.RecipientResolver` (package-private) | Unico punto di risoluzione, come al §2. Usa `findAllOpts`, `findActiveOperators` e la stessa logica di `resolveRecipients` per i gruppi. Le esclusioni valgono per tutti i tipi e si applicano prima di salvare; un invio senza destinatari è rifiutato | Restituisce le righe dello snapshot invece del risultato tradotto |
+| Salvataggio | Il resolver traduce nel modello attuale: senza esclusioni `ALL_OPTS` e `ALL_OPERATORS`; con esclusioni o con un gruppo `SPECIFIC_OPTS` (OPT) oppure il nuovo `SPECIFIC_OPERATORS` (account operatore, tabella `communication_target_operators`), con gli identificativi risolti all'invio. La colonna `audience_label` conserva «Gruppo «Parrocchie», tranne 1» come al §1 | Gli identificativi passano in `communication_recipients`; `SPECIFIC_*` sparisce con `domain.RecipientGroupType` |
+| Form di invio `/banco/communications` | Scelta tra le tre `AudienceType`, elenco dei gruppi con il numero di destinatari, caselle «Escludi qualcuno da questo invio» per la scelta corrente e conteggio di chi riceverà. Template nel layout comune, script `communication-form.js`, voce «Comunicazioni» nel menu del Banco | Nulla |
+| Area destinatario | Un operatore vede anche le comunicazioni mandate a un gruppo di operatori che lo comprende (`findForOperator`) | Sostituita dalla `CommunicationAccessPolicy` del passo 3 |
+
+Il gruppo resta un insieme di criteri (ADR-009): una modifica successiva del gruppo non cambia chi doveva ricevere una comunicazione già inviata, perché gli identificativi si fissano all'invio.
+
+Restano aperti, e non fanno parte del passo 4: lo snapshot completo con nome del destinatario (passo 2), l'eliminazione di `CommunicationEntity` e del bean `Clock` (passo 2), i ruoli su `/communications/**` e la `CommunicationAccessPolicy` (passo 3, §4), il layout comune nella pagina `recipient-list.html` (passo 3).
+
 ## Verifica
 
 - `ProductionArchitectureTests`: dipendenze ammesse del modulo come al §3 (un solo insieme di regole).
 - `ApiContractsTests`: firme di `RecipientGroupQueryService` e `CommunicationInboxQueryService`.
 - `RoleAccessMatrixTests`: ogni percorso del §7 con tutti i ruoli.
+- Passo 4, già presente: `RecipientResolverTests` (tutti i tipi, esclusioni, gruppo di OPT e di operatori, gruppo vuoto o assente) e `GroupCommunicationFlowTests` (invio al gruppo demo «Parrocchie» con un escluso, invio a «Operatori interni», errori del form, solo Banco e CSRF).
 - Test di flusso per storia: invio con snapshot e immutabilità (US-12a), isolamento tra due OPT e 404 uniforme (US-12b), un GET del dettaglio che non cambia `opened_at` e un'apertura che spegne il badge (US-12b, US-12c), allegato rifiutato per formato o dimensione e download negato a un non destinatario (US-13), prima conferma conservata con autore e data in caso di doppio POST concorrente, e statistiche Banco calcolate sulle sole conferme (US-14).

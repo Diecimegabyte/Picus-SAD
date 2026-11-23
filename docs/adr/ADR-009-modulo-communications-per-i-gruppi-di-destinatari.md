@@ -41,3 +41,7 @@ US-24 chiede al Banco di definire gruppi di OPT e di operatori, per tipologia o 
 - `ProductionArchitectureTests`: `communicationsDependsOnlyOnAllowedModuleApis`, `noDomainModuleDependsOnCommunications`, `modulesDoNotDependOnShell`; assenza di cicli in `ModuleRules`.
 - `ApiContractsTests`: firme di `RecipientGroupQueryService` e dei due metodi nuovi.
 - `RecipientGroupFlowTests` e `RecipientGroupServiceTests`: percorso Banco, ruoli, CSRF e risoluzione con esclusioni. Dettagli nella [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md).
+
+## Seguito (23/11/2026)
+
+La struttura completa del modulo è in [ADR-010](ADR-010-struttura-del-modulo-communications.md), che riprende i punti 2-4 di questa ADR. Il punto 4 è realizzato dal passo 4 di ADR-010: nell'invio l'esclusione passa da un unico componente interno, `RecipientResolver`, che usa la stessa logica di `resolveRecipients` e fissa i destinatari al momento dell'invio. `GroupCommunicationFlowTests` verifica l'invio a un gruppo con un escluso.

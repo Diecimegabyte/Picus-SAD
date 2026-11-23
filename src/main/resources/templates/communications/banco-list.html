@@ -1,112 +1,109 @@
 <!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Gestione Comunicazioni Istituzionali — Banco</title>
-    <link rel="stylesheet" th:href="@{/css/main.css}">
-</head>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Comunicazioni — PICUS')}"></head>
 <body>
-<div class="container">
-    <h1>Comunicazioni Istituzionali — Area Banco</h1>
+<header th:replace="~{fragments/layout :: header('Comunicazioni')}"></header>
+<main id="contenuto">
+<h1>Comunicazioni</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p>Scrivi una comunicazione e scegli a chi mandarla: a tutte le OPT, a tutti gli operatori o a un <a th:href="@{/banco/recipient-groups}">gruppo di destinatari</a>. Puoi togliere singoli destinatari solo da questo invio: il gruppo non cambia.</p>
 
-    <div th:if="${successMessage}" class="alert alert-success" th:text="${successMessage}"></div>
-
-    <section class="card mb-4">
-        <h2>Nuova Comunicazione</h2>
-        <form th:action="@{/banco/communications}" th:object="${form}" method="post">
-            <div class="form-group">
-                <label for="title">Titolo / Oggetto</label>
-                <input type="text" id="title" th:field="*{title}" class="form-control" required />
-                <div th:if="${#fields.hasErrors('title')}" th:errors="*{title}" class="error-message"></div>
-            </div>
-
-            <div class="form-group">
-                <label for="category">Tipologia Comunicazione</label>
-                <select id="category" th:field="*{category}" class="form-control" required>
-                    <option th:each="cat : ${categories}"
-                            th:value="${cat}"
-                            th:text="${cat.label()}">Tipologia</option>
-                </select>
-                <div th:if="${#fields.hasErrors('category')}" th:errors="*{category}" class="error-message"></div>
-            </div>
-
-            <div class="form-group">
-                <label for="recipientGroup">Destinatari</label>
-                <select id="recipientGroup" th:field="*{recipientGroup}" class="form-control" required>
-                    <option value="">-- Seleziona Gruppo --</option>
-                    <option th:each="group : ${recipientGroups}"
-                            th:value="${group}"
-                            th:text="${group.label()}">Gruppo</option>
-                </select>
-                <div th:if="${#fields.hasErrors('recipientGroup')}" th:errors="*{recipientGroup}" class="error-message"></div>
-            </div>
-
-            <div class="form-group">
-                <label for="content">Contenuto del messaggio</label>
-                <textarea id="content" th:field="*{content}" rows="5" class="form-control" required></textarea>
-                <div th:if="${#fields.hasErrors('content')}" th:errors="*{content}" class="error-message"></div>
-            </div>
-
-            <button type="submit" class="btn btn-primary">Pubblica Comunicazione</button>
-        </form>
-    </section>
-
-    <section class="card">
-        <h2>Storico Comunicazioni Pubblicate</h2>
-        <table class="table" th:if="${!communications.isEmpty()}">
-            <thead>
-            <tr>
-                <th>Data</th>
-                <th>Tipologia</th>
-                <th>Titolo</th>
-                <th>Destinatari</th>
-                <th>Contenuto</th>
-            </tr>
-            </thead>
-            <tbody>
-            <tr th:each="c : ${communications}">
-                <td th:text="${#temporals.format(c.createdAt(), 'dd/MM/yyyy HH:mm')}">Data</td>
-                <td><span class="badge badge-info" th:text="${c.category().label()}">Tipologia</span></td>
-                <td th:text="${c.title()}">Titolo</td>
-                <td><span class="badge" th:text="${c.recipientGroup().label()}">Destinatari</span></td>
-                <td th:text="${c.content()}">Contenuto</td>
-            </tr>
-            </tbody>
-        </table>
-        <p th:if="${communications.isEmpty()}">Nessuna comunicazione pubblicata.</p>
-    </section>
-</div>
-</body>
-</html>
-2. recipient-list.html
-Mostra il badge della tipologia (evidenziando i promemoria di scheda trimestrale):
-<!DOCTYPE html>
-<html xmlns:th="http://www.thymeleaf.org">
-<head>
-    <meta charset="UTF-8">
-    <title>Comunicazioni Istituzionali</title>
-    <link rel="stylesheet" th:href="@{/css/main.css}">
-</head>
-<body>
-<div class="container">
-    <h1>Comunicazioni Istituzionali (<span th:text="${targetGroupLabel}">Destinatari</span>)</h1>
-
-    <div th:if="${communications.isEmpty()}" class="card">
-        <p>Non ci sono comunicazioni per questo gruppo.</p>
+<section aria-labelledby="new-title">
+<h2 id="new-title">Nuova comunicazione</h2>
+<form method="post" th:action="@{/banco/communications}" th:object="${form}" class="communication-form"
+      th:with="currentKey=${form.audience() != null and form.audience().name() == 'GRUPPO' ? (form.groupId() != null ? form.groupId().toString() : '') : (form.audience() != null ? form.audience().name() : '')}"
+      data-confirm="La comunicazione sarà inviata subito ai destinatari e non si potrà modificare." data-confirm-ok="Invia">
+    <div th:if="${#fields.hasGlobalErrors()}">
+        <p class="error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+    </div>
+    <div>
+        <label for="title">Oggetto</label>
+        <input id="title" type="text" th:field="*{title}" maxlength="200" required>
+        <p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
+    </div>
+    <div>
+        <label for="category">Tipologia</label>
+        <select id="category" th:field="*{category}">
+            <option th:each="cat : ${categories}" th:value="${cat}" th:text="${cat.label()}">Comunicazione istituzionale</option>
+        </select>
+        <p class="error" th:if="${#fields.hasErrors('category')}" th:errors="*{category}"></p>
     </div>
 
-    <div th:each="c : ${communications}" class="card mb-3">
-        <div class="card-header d-flex justify-content-between align-items-center">
-            <div>
-                <span class="badge badge-warning mr-2" th:text="${c.category().label()}">Tipologia</span>
-                <h3 class="d-inline" th:text="${c.title()}">Titolo</h3>
-            </div>
-            <small th:text="${#temporals.format(c.createdAt(), 'dd/MM/yyyy HH:mm')}">Data</small>
+    <fieldset>
+        <legend>A chi la mandi</legend>
+        <div th:each="a : ${audiences}">
+            <label><input type="radio" th:field="*{audience}" th:value="${a}" data-audience> <span th:text="${a.label()}">Tutte le OPT</span></label>
         </div>
-        <div class="card-body">
-            <p th:text="${c.content()}">Contenuto</p>
+        <p class="error" th:if="${#fields.hasErrors('audience')}" th:errors="*{audience}"></p>
+        <div data-group-picker th:hidden="${form.audience() == null or form.audience().name() != 'GRUPPO'}">
+            <label for="groupId">Gruppo</label>
+            <select id="groupId" th:field="*{groupId}" aria-describedby="groupId-hint">
+                <option value="">Scegli un gruppo</option>
+                <option th:each="g : ${groups}" th:value="${g.id()}"
+                        th:text="${g.name() + ' (' + g.memberCount() + (g.targetType().name() == 'OPT' ? ' OPT' : (g.memberCount() == 1 ? ' operatore' : ' operatori')) + ')'}">Parrocchie (3 OPT)</option>
+            </select>
+            <p class="field-hint" id="groupId-hint">Tra parentesi quanti destinatari ha oggi il gruppo. <a th:href="@{/banco/recipient-groups}">Gestisci i gruppi</a></p>
+            <p class="error" th:if="${#fields.hasErrors('groupId')}" th:errors="*{groupId}"></p>
         </div>
+    </fieldset>
+
+    <!-- Una sezione di esclusioni per ogni scelta possibile: quelle non scelte sono nascoste e disabilitate, così non vengono inviate. -->
+    <fieldset th:each="entry : ${recipientsByChoice}" th:with="on=${entry.key == currentKey}"
+              th:attr="data-choice=${entry.key}" th:hidden="${!on}" th:disabled="${!on}">
+        <legend>Escludi qualcuno da questo invio</legend>
+        <p class="field-hint">Facoltativo. Spunta chi non deve ricevere questa comunicazione, per esempio chi è già stato avvisato.</p>
+        <p class="empty" th:if="${#lists.isEmpty(entry.value)}">Oggi questa scelta non ha destinatari.</p>
+        <div class="candidates" tabindex="0" role="region" aria-label="Destinatari da escludere" th:unless="${#lists.isEmpty(entry.value)}">
+            <table>
+                <thead><tr><th scope="col">Escludi</th><th scope="col">Destinatario</th><th scope="col" th:text="${entry.value[0].recipientType().name() == 'OPT' ? 'Comune' : 'Tipologia'}">Comune</th></tr></thead>
+                <tbody>
+                <tr th:each="r : ${entry.value}">
+                    <td><input type="checkbox" name="excludedIds" th:id="${'exclude-' + entry.key + '-' + r.recipientId()}" th:value="${r.recipientId()}"
+                               th:checked="${on and form.excludedIds().contains(r.recipientId())}"></td>
+                    <td><label th:for="${'exclude-' + entry.key + '-' + r.recipientId()}" th:text="${r.displayName()}">Nome</label></td>
+                    <td th:text="${r.detail()}">Dettaglio</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="count" data-recipient-count th:attr="data-total=${#lists.size(entry.value)}"
+           th:text="${'Riceveranno la comunicazione ' + #lists.size(entry.value) + ' destinatari su ' + #lists.size(entry.value) + '.'}">Riceveranno la comunicazione 3 destinatari su 3.</p>
+    </fieldset>
+
+    <div>
+        <label for="content">Testo</label>
+        <textarea id="content" th:field="*{content}" rows="6" required aria-describedby="content-hint"></textarea>
+        <p class="field-hint" id="content-hint">Non scrivere dati personali degli assistiti.</p>
+        <p class="error" th:if="${#fields.hasErrors('content')}" th:errors="*{content}"></p>
     </div>
-</div>
+    <button type="submit">Invia la comunicazione</button>
+</form>
+</section>
+
+<section aria-labelledby="sent-title">
+<h2 id="sent-title">Comunicazioni inviate</h2>
+<p class="empty" th:if="${#lists.isEmpty(communications)}">Non hai ancora inviato nessuna comunicazione.</p>
+<div class="table-scroll" th:unless="${#lists.isEmpty(communications)}"><table>
+    <thead>
+    <tr>
+        <th scope="col">Data</th>
+        <th scope="col">Tipologia</th>
+        <th scope="col">Oggetto</th>
+        <th scope="col">Destinatari</th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:each="c : ${communications}">
+        <td th:text="${@dates.format(c.createdAt())}">23/11/2026 10:00</td>
+        <td th:text="${c.category().label()}">Comunicazione istituzionale</td>
+        <td th:text="${c.title()}">Oggetto</td>
+        <td th:text="${c.audienceLabel()}">Gruppo «Parrocchie»</td>
+    </tr>
+    </tbody>
+</table></div>
+</section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/communication-form.js}"></script>
 </body>
 </html>
