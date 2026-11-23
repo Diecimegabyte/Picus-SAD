@@ -1,0 +1,13 @@
+package picus.communications.application;
+
+import picus.communications.domain.RecipientGroupType;
+import java.time.Instant;
+import java.util.UUID;
+
+public record CommunicationSummaryView(
+        UUID id,
+        String title,
+        String content,
+        RecipientGroupType recipientGroup,
+        Instant createdAt
+) {}

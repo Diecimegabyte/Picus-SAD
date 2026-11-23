@@ -1,0 +1,69 @@
+package picus.communications.application;
+
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.mockito.ArgumentCaptor;
+import picus.communications.domain.Communication;
+import picus.communications.domain.CommunicationRepository;
+import picus.communications.domain.RecipientGroupType;
+
+import java.time.Clock;
+import java.time.Instant;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Set;
+import java.util.UUID;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.mockito.Mockito.*;
+
+class CommunicationServiceTests {
+
+    private CommunicationRepository repository;
+    private Clock clock;
+    private CommunicationService service;
+
+    @BeforeEach
+    void setUp() {
+        repository = mock(CommunicationRepository.class);
+        clock = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneId.of("UTC"));
+        service = new CommunicationService(repository, clock);
+    }
+
+    @Test
+    void createsAndSavesCommunication() {
+        UUID authorId = UUID.randomUUID();
+        CreateCommunicationCommand command = new CreateCommunicationCommand(
+                "Avviso Importante",
+                "Contenuto della comunicazione",
+                RecipientGroupType.ALL_OPTS,
+                authorId
+        );
+
+        UUID generatedId = service.createCommunication(command);
+
+        assertThat(generatedId).isNotNull();
+        ArgumentCaptor<Communication> captor = ArgumentCaptor.forClass(Communication.class);
+        verify(repository).save(captor.capture());
+
+        Communication saved = captor.getValue();
+        assertThat(saved.getTitle()).isEqualTo("Avviso Importante");
+        assertThat(saved.getRecipientGroup()).isEqualTo(RecipientGroupType.ALL_OPTS);
+        assertThat(saved.getCreatedAt()).isEqualTo(Instant.parse("2026-11-21T10:00:00Z"));
+    }
+
+    @Test
+    void listsCommunicationsFilteredByRecipientGroup() {
+        Communication c1 = new Communication(
+                UUID.randomUUID(), "Titolo 1", "Testo 1",
+                RecipientGroupType.ALL_OPTS, UUID.randomUUID(), Instant.now(clock)
+        );
+        when(repository.findByRecipientGroupIn(Set.of(RecipientGroupType.ALL_OPTS)))
+                .thenReturn(List.of(c1));
+
+        List<CommunicationSummaryView> result = service.listForRecipientGroup(RecipientGroupType.ALL_OPTS);
+
+        assertThat(result).hasSize(1);
+        assertThat(result.get(0).title()).isEqualTo("Titolo 1");
+    }
+}
