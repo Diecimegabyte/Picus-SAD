@@ -221,7 +221,8 @@ public class RecipientGroupService {
                 .map(opt -> new AvailableRecipientChoice(
                     opt.id(),
                     opt.name(),
-                    (opt.category() != null ? opt.category() + " — " : "") + opt.municipality()))
+                    opt.category(),
+                    opt.municipality()))
                 .toList();
         } else {
             return identityQueries.findActiveOperators().stream()
@@ -229,7 +230,8 @@ public class RecipientGroupService {
                 .map(op -> new AvailableRecipientChoice(
                     op.id(),
                     op.displayName(),
-                    op.operatorType()))
+                    op.operatorType(),
+                    null))
                 .toList();
         }
     }

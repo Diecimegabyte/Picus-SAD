@@ -12,30 +12,27 @@
 <p th:unless="${#strings.isEmpty(group.description())}" th:text="${group.description()}">Descrizione</p>
 
 <dl>
-    <dt>Chi riceve le comunicazioni</dt>
+    <dt>Destinatari</dt>
     <dd th:text="${isOpt ? 'Organizzazioni Partner Territoriali (OPT)' : 'Operatori pagati dal Banco'}">OPT</dd>
-    <dt>Come è composto</dt>
-    <dd th:if="${byTypology}" th:text="${(isOpt ? 'Tutte le OPT' : 'Tutti gli operatori') + ' di tipologia «' + group.filterTypology() + '»'}">Tutte le OPT di tipologia «Parrocchia»</dd>
-    <dd th:unless="${byTypology}">Destinatari scelti uno per uno</dd>
+    <dt>Composizione</dt>
+    <dd th:if="${byTypology}" th:text="${'Tipologia: ' + group.filterTypology()}">Tipologia: Parrocchia</dd>
+    <dd th:unless="${byTypology}">Selezione manuale</dd>
     <dt>Creato</dt><dd th:text="${group.createdBy() + ', ' + @dates.format(group.createdAt())}"></dd>
     <th:block th:if="${group.updatedAt() != null}">
         <dt>Ultima modifica</dt><dd th:text="${group.updatedBy() + ', ' + @dates.format(group.updatedAt())}"></dd>
     </th:block>
 </dl>
-<p><a th:href="@{/banco/recipient-groups/{id}/edit(id=${group.id()})}">Modifica il gruppo</a></p>
-<form th:action="@{/banco/recipient-groups/{id}/delete(id=${group.id()})}" method="post"
-      data-confirm="Il gruppo sarà eliminato. Le OPT e gli operatori non vengono toccati." data-confirm-ok="Elimina">
-    <button type="submit">Elimina il gruppo</button>
-</form>
+<div class="form-actions">
+    <a class="button" th:href="@{/banco/recipient-groups/{id}/edit(id=${group.id()})}">Modifica</a>
+    <form th:action="@{/banco/recipient-groups/{id}/delete(id=${group.id()})}" method="post"
+          data-confirm="Eliminare il gruppo? OPT e operatori restano in anagrafica." data-confirm-ok="Elimina">
+        <button type="submit">Elimina</button>
+    </form>
+</div>
 
 <section aria-labelledby="members-title">
-    <h2 id="members-title" th:text="${'Chi fa parte del gruppo (' + total + ')'}">Chi fa parte del gruppo (2)</h2>
-    <p th:if="${byTypology}" th:text="${'Il gruppo si aggiorna da solo: ' + (isOpt ? 'un''OPT' : 'un operatore') + ' entra quando ha la tipologia «' + group.filterTypology() + '» ed esce quando la cambia.'}">Il gruppo si aggiorna da solo.</p>
-    <p th:unless="${byTypology}">Per aggiungere o togliere destinatari usa «Modifica il gruppo».</p>
-    <p class="empty" th:if="${total == 0}"
-       th:text="${byTypology
-            ? 'Oggi nessuno ha la tipologia «' + group.filterTypology() + '». ' + (isOpt ? 'L''Amministratore Account può assegnarla dalla scheda dell''OPT.' : '')
-            : 'Nessuno dei destinatari scelti è ancora disponibile.'}">Nessun destinatario.</p>
+    <h2 id="members-title" th:text="${'Membri (' + total + ')'}">Membri (2)</h2>
+    <p class="empty" th:if="${total == 0}">Nessun membro.</p>
     <div class="table-scroll" th:unless="${total == 0}"><table>
         <thead><tr><th scope="col">Destinatario</th><th scope="col" th:text="${isOpt ? 'Comune' : 'Tipologia'}">Comune</th></tr></thead>
         <tbody>
