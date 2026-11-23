@@ -10,7 +10,8 @@ public record CreateCommunicationCommand(
         String title,
         String content,
         RecipientGroupType recipientGroup,
-        Set<UUID> targetOrganizationIds,
+        UUID selectedGroupId,
+        Set<UUID> excludedIds,
         CommunicationCategory category,
         UUID authorAccountId
 ) {}

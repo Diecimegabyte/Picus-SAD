@@ -3,31 +3,48 @@ package picus.communications.application;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.communications.api.RecipientGroupQueryService;
+import picus.communications.api.ResolvedRecipientView;
 import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationRepository;
 import picus.communications.domain.RecipientGroupType;
 
 import java.time.Clock;
 import java.time.Instant;
+import java.util.Collections;
 import java.util.List;
 import java.util.Set;
 import java.util.UUID;
+import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
 public class CommunicationService {
 
     private final CommunicationRepository communicationRepository;
+    private final RecipientGroupQueryService recipientGroupQueryService;
     private final Clock clock;
 
     @Transactional
     public UUID createCommunication(CreateCommunicationCommand command) {
+        Set<UUID> targetOrgIds = Collections.emptySet();
+
+        if (command.selectedGroupId() != null) {
+            List<ResolvedRecipientView> resolved = recipientGroupQueryService.resolveRecipients(
+                    command.selectedGroupId(),
+                    command.excludedIds()
+            );
+            targetOrgIds = resolved.stream()
+                    .map(ResolvedRecipientView::recipientId)
+                    .collect(Collectors.toSet());
+        }
+
         Communication communication = new Communication(
                 UUID.randomUUID(),
                 command.title(),
                 command.content(),
                 command.recipientGroup(),
-                command.targetOrganizationIds(),
+                targetOrgIds,
                 command.category(),
                 command.authorAccountId(),
                 Instant.now(clock)

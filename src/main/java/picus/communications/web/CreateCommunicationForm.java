@@ -23,11 +23,13 @@ public class CreateCommunicationForm {
     @NotBlank(message = "Il contenuto è obbligatorio")
     private String content;
 
-    @NotNull(message = "Seleziona una categoria di destinatari")
-    private RecipientGroupType recipientGroup;
-
-    private Set<UUID> targetOrganizationIds = new HashSet<>();
-
     @NotNull(message = "Seleziona la tipologia di comunicazione")
     private CommunicationCategory category = CommunicationCategory.INSTITUTIONAL;
+
+    @NotNull(message = "Seleziona una categoria o gruppo di destinatari")
+    private RecipientGroupType recipientGroup;
+
+    private UUID selectedGroupId;
+
+    private Set<UUID> excludedIds = new HashSet<>();
 }

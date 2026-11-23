@@ -8,6 +8,7 @@ import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import picus.communications.api.RecipientGroupQueryService;
 import picus.communications.application.CommunicationService;
 import picus.communications.application.CreateCommunicationCommand;
 import picus.communications.domain.CommunicationCategory;
@@ -23,6 +24,7 @@ import java.util.UUID;
 public class BancoCommunicationController {
 
     private final CommunicationService communicationService;
+    private final RecipientGroupQueryService recipientGroupQueryService;
     private final IdentityQueryService identityQueryService;
 
     @GetMapping
@@ -33,6 +35,7 @@ public class BancoCommunicationController {
         model.addAttribute("communications", communicationService.listAllForBanco());
         model.addAttribute("recipientGroups", RecipientGroupType.values());
         model.addAttribute("categories", CommunicationCategory.values());
+        model.addAttribute("availableGroups", recipientGroupQueryService.findAllGroups());
         return "communications/banco-list";
     }
 
@@ -47,6 +50,7 @@ public class BancoCommunicationController {
             model.addAttribute("communications", communicationService.listAllForBanco());
             model.addAttribute("recipientGroups", RecipientGroupType.values());
             model.addAttribute("categories", CommunicationCategory.values());
+            model.addAttribute("availableGroups", recipientGroupQueryService.findAllGroups());
             return "communications/banco-list";
         }
 
@@ -56,7 +60,8 @@ public class BancoCommunicationController {
                 form.getTitle(),
                 form.getContent(),
                 form.getRecipientGroup(),
-                form.getTargetOrganizationIds(),
+                form.getSelectedGroupId(),
+                form.getExcludedIds(),
                 form.getCategory(),
                 authorAccountId
         );
