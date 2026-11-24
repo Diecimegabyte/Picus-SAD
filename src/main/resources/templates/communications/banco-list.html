@@ -97,6 +97,7 @@
                 <th scope="col">Tipologia</th>
                 <th scope="col">Oggetto</th>
                 <th scope="col">Destinatari</th>
+                <th scope="col">Conferme di lettura</th>
                 <th scope="col">Allegati</th>
             </tr>
             </thead>
@@ -104,8 +105,13 @@
             <tr th:each="c : ${communications}">
                 <td th:text="${@dates.format(c.createdAt())}">23/11/2026 10:00</td>
                 <td th:text="${c.category().label()}">Comunicazione istituzionale</td>
-                <td th:text="${c.title()}">Oggetto</td>
+                <td><a th:href="@{/banco/communications/{id}(id=${c.id()})}" th:text="${c.title()}">Oggetto</a></td>
                 <td th:text="${c.audienceLabel()}">Gruppo «Parrocchie»</td>
+                <td th:with="s=${readingStats.get(c.id())}">
+                    <span th:if="${s == null}">—</span>
+                    <a th:unless="${s == null}" th:href="@{/banco/communications/{id}(id=${c.id()})}"
+                       th:text="${s.confirmed() + ' su ' + s.recipients() + ' (' + s.confirmedPercent() + '%)'}">3 su 5 (60%)</a>
+                </td>
                 <td>
                     <span th:if="${#lists.isEmpty(c.attachments())}">—</span>
                     <ul th:unless="${#lists.isEmpty(c.attachments())}">

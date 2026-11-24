@@ -206,6 +206,58 @@ public class CommunicationService {
         return toSummaryViews(communicationRepository.findByRecipientGroupIn(Set.of(recipientGroup)));
     }
 
+    /**
+     * Dettaglio di una comunicazione inviata per il Banco, con percentuale di lettura, destinatari che non hanno
+     * ancora confermato e registro di aperture e conferme (US-14, QS-09). Le statistiche contano solo le conferme.
+     *
+     * @param communicationId comunicazione
+     * @return il dettaglio, oppure vuoto se la comunicazione non esiste
+     */
+    @Transactional(readOnly = true)
+    public Optional<BancoCommunicationDetailView> detailForBanco(UUID communicationId) {
+        if (communicationId == null) {
+            return Optional.empty();
+        }
+        return communicationRepository.findById(communicationId).map(c -> {
+            List<ReadReceiptView> receipts = recipientRepository == null ? List.of()
+                    : recipientRepository.findByCommunicationIdOrderByDisplayNameAsc(communicationId).stream()
+                        .map(r -> new ReadReceiptView(r.getRecipientKind(), r.getDisplayName(), r.getOpenedAt(),
+                                r.getConfirmedAt()))
+                        .toList();
+            List<AttachmentMetadata> files = attachmentRepository == null ? List.of()
+                    : attachmentRepository.findByCommunicationIdOrderByUploadedAtAscIdAsc(communicationId).stream()
+                        .map(CommunicationService::toAttachmentMetadata)
+                        .toList();
+            return new BancoCommunicationDetailView(c.getId(), c.getTitle(), c.getContent(), c.getAudienceLabel(),
+                    c.getCategory(), c.getCreatedAt(), files, stats(receipts),
+                    receipts.stream().filter(r -> !r.confirmed()).toList(), receipts);
+        });
+    }
+
+    /**
+     * Stato di lettura di ogni comunicazione inviata, per la colonna «Conferme di lettura» dell'elenco del Banco.
+     *
+     * @param communicationIds comunicazioni dell'elenco
+     * @return conteggi per comunicazione; le comunicazioni senza righe destinatario non compaiono
+     */
+    @Transactional(readOnly = true)
+    public Map<UUID, ReadingStats> readingStats(List<UUID> communicationIds) {
+        if (recipientRepository == null || communicationIds == null || communicationIds.isEmpty()) {
+            return Map.of();
+        }
+        return recipientRepository.findByCommunicationIdIn(communicationIds).stream()
+                .collect(Collectors.groupingBy(CommunicationRecipient::getCommunicationId,
+                        Collectors.collectingAndThen(Collectors.toList(), rows -> new ReadingStats(rows.size(),
+                                (int) rows.stream().filter(CommunicationRecipient::isOpened).count(),
+                                (int) rows.stream().filter(CommunicationRecipient::isConfirmed).count()))));
+    }
+
+    private static ReadingStats stats(List<ReadReceiptView> receipts) {
+        return new ReadingStats(receipts.size(),
+                (int) receipts.stream().filter(r -> r.openedAt() != null).count(),
+                (int) receipts.stream().filter(ReadReceiptView::confirmed).count());
+    }
+
     @Transactional(readOnly = true)
     public List<CommunicationSummaryView> listAllForBanco() {
         return toSummaryViews(communicationRepository.findByRecipientGroupIn(Set.of(RecipientGroupType.values())));

@@ -24,4 +24,14 @@ interface SpringDataCommunicationRecipientRepository
     """)
     int markOpened(@Param("id") UUID recipientRowId, @Param("openedAt") Instant openedAt,
             @Param("accountId") UUID accountId);
+
+    @Override
+    @Modifying(flushAutomatically = true, clearAutomatically = true)
+    @Query("""
+        UPDATE CommunicationRecipient r
+           SET r.confirmedAt = :confirmedAt, r.confirmedByAccountId = :accountId
+         WHERE r.id = :id AND r.confirmedAt IS NULL
+    """)
+    int markConfirmed(@Param("id") UUID recipientRowId, @Param("confirmedAt") Instant confirmedAt,
+            @Param("accountId") UUID accountId);
 }
