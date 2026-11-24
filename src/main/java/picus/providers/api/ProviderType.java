@@ -12,5 +12,8 @@ public enum ProviderType {
     OPERATORE_PAGATO_DAL_BANCO,
 
     /** Centro PICUS. */
-    CENTRO_PICUS
+    CENTRO_PICUS,
+
+    /** Operatore esterno messo a disposizione da un'OPT (tipo 3): risponde l'OPT di appartenenza. */
+    OPERATORE_OPT
 }

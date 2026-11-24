@@ -40,7 +40,8 @@ class ProviderPersistenceTests {
 
     @Test void normalStartupSeedsThreeKindsAndRepeatedInitializationDoesNotDuplicateThem() {
         assertThat(api.findProvidersOffering(altro())).hasSize(3)
-            .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.values());
+            .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.OPT_EROGATRICE,
+                ProviderType.OPERATORE_PAGATO_DAL_BANCO, ProviderType.CENTRO_PICUS);
         initializer.run(null); initializer.run(null);
         entityManager.flush(); entityManager.clear();
         assertThat(api.findProvidersOffering(altro())).hasSize(3);

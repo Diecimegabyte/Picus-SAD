@@ -153,6 +153,8 @@ public class RequestService {
     private static int typeRank(ProviderType type) {
         return switch (type) {
             case OPERATORE_PAGATO_DAL_BANCO -> 0;
+            // Solo gli operatori pagati dal Banco fanno parte del programma (US-08b, criterio 1).
+            case OPERATORE_OPT -> 1;
             case OPT_EROGATRICE -> 1;
             case CENTRO_PICUS -> 2;
         };
