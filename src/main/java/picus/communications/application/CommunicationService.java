@@ -261,7 +261,7 @@ public class CommunicationService {
                 .toList();
     }
 
-    private static AttachmentMetadata toAttachmentMetadata(CommunicationAttachment attachment) {
+    static AttachmentMetadata toAttachmentMetadata(CommunicationAttachmentRepository.Summary attachment) {
         return new AttachmentMetadata(
                 attachment.getId(),
                 attachment.getCommunicationId(),
