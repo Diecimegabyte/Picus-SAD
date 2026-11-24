@@ -337,6 +337,28 @@ class OperatorSheetServiceTests {
         assertThat(centroView.organizationName()).isNull();
     }
 
+    @Test
+    void findForEditGivesTheMainCodeCoveredCodesAndMeasuresOfTheCentroSheet() {
+        authenticate(UserRole.OPERATORE_BANCO);
+        UUID sheetId = UUID.randomUUID();
+        UUID providerId = UUID.randomUUID();
+        OperatorSheet centro = OperatorSheet.forCentroStaff(sheetId, providerId, "Psicologo demo", "0811234567",
+            "psicologo@centro.it", "Psicologo", false, true);
+        when(sheets.findById(sheetId)).thenReturn(Optional.of(centro));
+        when(providers.findById(providerId)).thenReturn(Optional.of(
+            new Provider(providerId, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Salerno", Set.of(MEASURE))));
+        when(directory.findByName("Salerno")).thenReturn(Optional.of(municipality("065146", "Salerno")));
+        when(catalog.findById(MEASURE)).thenReturn(Optional.of(new MeasureView(MEASURE, "Ascolto", "Descrizione")));
+
+        var data = service.findForEdit(sheetId).orElseThrow();
+
+        assertThat(data.municipalityCode()).isEqualTo("065146");
+        assertThat(data.coveredMunicipalityCodes()).isEmpty();
+        assertThat(data.measureIds()).containsExactly(MEASURE);
+        assertThat(data.view().coverageEditable()).isFalse();
+        assertThat(data.view().typologyLabel()).isEqualTo("Interno pagato dal Banco · Centro PICUS");
+    }
+
     private void authenticate(UserRole role) {
         when(identity.currentUser()).thenReturn(new CurrentUser(UUID.randomUUID(), "utente", role,
             role == UserRole.OPERATORE_OPT ? ORG : null));

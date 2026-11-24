@@ -1,0 +1,149 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head((sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore') + ' — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header(sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore')}"></header>
+<main id="contenuto">
+<h1 th:text="${sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore'}">Scheda operatore</h1>
+
+<nav th:if="${sheet == null}" class="request-status-nav" aria-label="Tipo di operatore">
+    <a th:href="@{/banco/operators/new(tipo='BANCO')}" th:attr="aria-current=${form.opt ? null : 'page'}">Operatore pagato dal Banco</a>
+    <a th:href="@{/banco/operators/new(tipo='OPT')}" th:attr="aria-current=${form.opt ? 'page' : null}">Operatore messo a disposizione da un'OPT</a>
+</nav>
+
+<form method="post" th:action="@{${sheet == null ? '/banco/operators/new' : '/banco/operators/' + sheet.id + '/edit'}}"
+      th:object="${form}" class="operator-sheet-form">
+    <input type="hidden" th:if="${sheet == null}" name="tipo" th:value="${form.tipo}">
+    <div th:if="${#fields.hasGlobalErrors()}" role="alert">
+        <p class="error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
+    </div>
+
+    <fieldset th:if="${sheet == null and !form.opt}">
+        <legend>Operatore</legend>
+        <th:block th:if="${#lists.isEmpty(operatorsWithoutSheet)}">
+            <p>Ogni operatore del Banco ha già una scheda. I nuovi account operatore si creano dall'Amministratore Account.</p>
+        </th:block>
+        <th:block th:unless="${#lists.isEmpty(operatorsWithoutSheet)}">
+            <label for="accountUserId">Operatore</label>
+            <select id="accountUserId" th:field="*{accountUserId}" required
+                    th:attr="aria-describedby=${#fields.hasErrors('accountUserId') ? 'err-accountUserId' : null},aria-invalid=${#fields.hasErrors('accountUserId') ? 'true' : null}">
+                <option value="">Scegli l'operatore</option>
+                <option th:each="op : ${operatorsWithoutSheet}" th:value="${op.id}"
+                        th:text="${op.displayName + ' (' + (op.operatorType ?: 'tipologia non indicata') + ')'}">Operatore</option>
+            </select>
+            <p class="error" id="err-accountUserId" th:if="${#fields.hasErrors('accountUserId')}" th:errors="*{accountUserId}"></p>
+            <p class="optional">Nome, tipologia e contatti arrivano dall'account dell'operatore, gestito dall'Amministratore Account.</p>
+        </th:block>
+    </fieldset>
+
+    <fieldset th:if="${(sheet == null and form.opt) or (sheet != null and sheet.category.name() == 'OPERATORE_OPT')}">
+        <legend>Operatore dell'OPT</legend>
+        <th:block th:if="${sheet == null}">
+            <label for="organizationId">OPT di appartenenza</label>
+            <select id="organizationId" th:field="*{organizationId}" required
+                    th:attr="aria-describedby=${#fields.hasErrors('organizationId') ? 'err-organizationId' : null},aria-invalid=${#fields.hasErrors('organizationId') ? 'true' : null}">
+                <option value="">Scegli l'OPT</option>
+                <option th:each="o : ${optList}" th:value="${o.id}" th:text="${o.name}">OPT</option>
+            </select>
+            <p class="error" id="err-organizationId" th:if="${#fields.hasErrors('organizationId')}" th:errors="*{organizationId}"></p>
+        </th:block>
+        <p th:if="${sheet != null}"><span class="optional">OPT di appartenenza:</span> <strong th:text="${sheet.organizationName}">OPT</strong></p>
+        <p class="scheda-nota">Registra solo operatori professionali messi a disposizione dall'OPT: volontari e personale dell'OPT non sono operatori.
+            Questi operatori lavorano solo in presenza. Le proposte arrivano all'OPT, che risponde dal proprio account.</p>
+    </fieldset>
+
+    <fieldset th:if="${(sheet == null and form.opt) or (sheet != null and sheet.contactsEditable)}">
+        <legend>Contatti</legend>
+        <label for="fullName">Nome e cognome</label>
+        <input id="fullName" type="text" th:field="*{fullName}" maxlength="150" required
+               th:attr="aria-describedby=${#fields.hasErrors('fullName') ? 'err-fullName' : null},aria-invalid=${#fields.hasErrors('fullName') ? 'true' : null}">
+        <p class="error" id="err-fullName" th:if="${#fields.hasErrors('fullName')}" th:errors="*{fullName}"></p>
+        <label for="phone">Telefono</label>
+        <input id="phone" type="tel" th:field="*{phone}" maxlength="40" required
+               th:attr="aria-describedby=${#fields.hasErrors('phone') ? 'err-phone' : null},aria-invalid=${#fields.hasErrors('phone') ? 'true' : null}">
+        <p class="error" id="err-phone" th:if="${#fields.hasErrors('phone')}" th:errors="*{phone}"></p>
+        <label for="email">Email</label>
+        <input id="email" type="email" th:field="*{email}" maxlength="150" required
+               th:attr="aria-describedby=${#fields.hasErrors('email') ? 'err-email' : null},aria-invalid=${#fields.hasErrors('email') ? 'true' : null}">
+        <p class="error" id="err-email" th:if="${#fields.hasErrors('email')}" th:errors="*{email}"></p>
+    </fieldset>
+
+    <fieldset th:if="${sheet != null and !sheet.contactsEditable}">
+        <legend>Contatti</legend>
+        <dl>
+            <dt>Nome e cognome</dt><dd th:text="${sheet.fullName}">Nome</dd>
+            <dt>Telefono</dt><dd th:text="${sheet.phone ?: '—'}">Telefono</dd>
+            <dt>Email</dt><dd th:text="${sheet.email ?: '—'}">Email</dd>
+        </dl>
+        <p class="optional">Questi dati si cambiano dall'account dell'operatore, gestito dall'Amministratore Account.</p>
+    </fieldset>
+
+    <fieldset>
+        <legend>Qualifica</legend>
+        <label for="qualification">Qualifica</label>
+        <input id="qualification" type="text" th:field="*{qualification}" list="qualifiche-suggerite" maxlength="120" required
+               th:attr="aria-describedby=${#fields.hasErrors('qualification') ? 'err-qualification' : 'suggerimento-qualifica'},aria-invalid=${#fields.hasErrors('qualification') ? 'true' : null}">
+        <datalist id="qualifiche-suggerite">
+            <option value="Assistente sociale"></option>
+            <option value="Psicologo"></option>
+            <option value="Educatore"></option>
+            <option value="Mediatore culturale"></option>
+            <option value="Consulente legale"></option>
+            <option value="Medico"></option>
+        </datalist>
+        <p class="error" id="err-qualification" th:if="${#fields.hasErrors('qualification')}" th:errors="*{qualification}"></p>
+        <p class="optional" id="suggerimento-qualifica">Scegli un suggerimento o scrivi la qualifica.</p>
+
+        <fieldset th:if="${sheet == null ? !form.opt : sheet.modeEditable}">
+            <legend>Modalità</legend>
+            <label><input type="checkbox" th:field="*{inPerson}"> In presenza</label>
+            <label><input type="checkbox" th:field="*{remote}"> A distanza</label>
+        </fieldset>
+    </fieldset>
+
+    <fieldset th:if="${sheet == null or sheet.coverageEditable}">
+        <legend>Territorio</legend>
+        <th:block th:replace="~{fragments/comune :: select('Comune principale')}"></th:block>
+        <p class="error" th:if="${#fields.hasErrors('municipalityCode')}" th:errors="*{municipalityCode}"></p>
+
+        <p class="optional">Altri comuni coperti, oltre a quello principale. Apri una provincia per scegliere i comuni.</p>
+        <div class="comuni-cerca" data-cerca-wrap hidden>
+            <label for="cerca-comuni">Cerca un comune</label>
+            <input type="search" id="cerca-comuni" autocomplete="off" data-cerca-comuni>
+            <p class="empty" data-nessun-risultato hidden>Nessun comune trovato con questo nome.</p>
+        </div>
+        <th:block th:each="entry : ${comuniPerProvincia}">
+        <details class="provincia" th:attr="data-provincia=${entry.key.code}"
+                 th:with="n=${selezionatiPerProvincia.getOrDefault(entry.key.code, 0L)}" th:open="${n > 0}">
+            <summary><span th:text="${'Provincia di ' + entry.key.name}">Provincia</span>
+                <span class="conteggio" data-conteggio th:text="${n == 0 ? 'nessuno selezionato' : n + ' selezionati'}">nessuno selezionato</span></summary>
+            <ul class="comuni-scelta">
+                <li th:each="c : ${entry.value}" th:attr="data-nome=${#strings.toLowerCase(c.name)}">
+                    <label><input type="checkbox" name="coveredMunicipalityCodes" th:value="${c.code}"
+                                  th:checked="${form.coveredMunicipalityCodes.contains(c.code)}">
+                        <span th:text="${c.name}">Comune</span></label>
+                </li>
+            </ul>
+        </details>
+        </th:block>
+    </fieldset>
+    <p class="scheda-nota" th:if="${sheet != null and !sheet.coverageEditable}">Territorio e misure sono quelli del Centro PICUS: non si modificano da qui.</p>
+
+    <fieldset th:if="${sheet == null or sheet.coverageEditable}">
+        <legend>Misure erogabili</legend>
+        <p class="error" th:if="${#fields.hasErrors('measureIds')}" th:errors="*{measureIds}"></p>
+        <label th:each="m : ${activeMeasures}"><input type="checkbox" name="measureIds" th:value="${m.id}"
+                                                     th:checked="${form.measureIds.contains(m.id)}">
+            <span th:text="${m.name}">Misura</span></label>
+    </fieldset>
+
+    <div class="form-actions">
+        <button type="submit">Salva la scheda</button>
+        <a th:href="@{/banco/operators}">Annulla</a>
+    </div>
+</form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script defer th:src="@{/js/operator-sheet-form.js}"></script>
+</body>
+</html>

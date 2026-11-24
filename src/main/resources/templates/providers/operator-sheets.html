@@ -1,0 +1,52 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Operatori — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Operatori')}"></header>
+<main id="contenuto">
+<h1>Operatori</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p>Le schede degli operatori che rispondono alle proposte: qualifica, comuni coperti, misure e modalità di lavoro. Il Banco vede tutte le schede; i contatti degli operatori del Banco si cambiano dal loro account.</p>
+<p><a class="button" th:href="@{/banco/operators/new}">Nuova scheda</a></p>
+
+<div class="table-scroll"><table>
+    <thead>
+    <tr>
+        <th scope="col">Nome</th>
+        <th scope="col">Tipologia</th>
+        <th scope="col">Qualifica</th>
+        <th scope="col">Territorio</th>
+        <th scope="col">Modalità</th>
+        <th scope="col">Misure</th>
+        <th scope="col">Contatti</th>
+        <th scope="col"><span class="visually-hidden">Azioni</span></th>
+    </tr>
+    </thead>
+    <tbody>
+    <tr th:if="${#lists.isEmpty(sheets)}">
+        <td colspan="8">Nessuna scheda operatore. Usa «Nuova scheda» per registrare un operatore del Banco o uno messo a disposizione da un'OPT: compare qui appena lo salvi.</td>
+    </tr>
+    <tr th:each="s : ${sheets}">
+        <td th:text="${s.fullName}">Nome</td>
+        <td>
+            <span th:text="${s.typologyLabel}">Tipologia</span>
+            <th:block th:if="${s.organizationName != null}"><br><span th:text="${s.organizationName}">OPT</span></th:block>
+        </td>
+        <td th:text="${s.qualification}">Qualifica</td>
+        <td th:text="${#lists.isEmpty(s.coveredMunicipalities) ? s.municipality : s.municipality + ', ' + #strings.listJoin(s.coveredMunicipalities, ', ')}">Territorio</td>
+        <td th:text="${s.inPerson and s.remote ? 'In presenza e a distanza' : (s.inPerson ? 'In presenza' : 'A distanza')}">Modalità</td>
+        <td th:text="${#strings.listJoin(s.measureNames, ', ')}">Misure</td>
+        <td>
+            <th:block th:if="${s.phone != null}"><a th:href="${'tel:' + #strings.replace(s.phone, ' ', '')}" th:text="${s.phone}">Telefono</a></th:block>
+            <th:block th:if="${s.phone != null and s.email != null}"><br></th:block>
+            <th:block th:if="${s.email != null}"><a th:href="${'mailto:' + s.email}" th:text="${s.email}">Email</a></th:block>
+        </td>
+        <td><a th:href="@{/banco/operators/{id}/edit(id=${s.id})}">Modifica<span class="visually-hidden" th:text="${' ' + s.fullName}"></span></a></td>
+    </tr>
+    </tbody>
+</table></div>
+<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

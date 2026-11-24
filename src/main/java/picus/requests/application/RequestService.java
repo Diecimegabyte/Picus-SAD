@@ -418,7 +418,8 @@ public class RequestService {
             .filter(proposal -> proposal.getId().equals(request.getPendingProposalId()))
             .findFirst().orElseThrow();
         return new CandidateProposalView(request.getId(), pending.getId(), measureNameOf(request),
-            request.getRecipientType().getLabel(), request.getNote().getValue(), pending.getProposedAt());
+            request.getRecipientType().getLabel(), request.getNote().getValue(), pending.getProposedAt(),
+            providerNameOf(pending.getProviderId()));
     }
 
     private AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {

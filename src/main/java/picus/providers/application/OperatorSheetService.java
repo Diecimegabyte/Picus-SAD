@@ -71,6 +71,23 @@ public class OperatorSheetService {
     }
 
     /**
+     * Dati per il form di modifica: vista, comune principale, comuni coperti e misure.
+     *
+     * @param id identificativo della scheda
+     * @return i dati, o vuoto se la scheda non esiste
+     */
+    @Transactional(readOnly = true)
+    public Optional<OperatorSheetEditData> findForEdit(UUID id) {
+        requireBanco();
+        return sheets.findById(id).map(sheet -> {
+            Provider provider = findProvider(sheet.getProviderId());
+            String code = directory.findByName(provider.getMunicipality()).map(Municipality::code).orElse(null);
+            return new OperatorSheetEditData(toView(sheet), code, provider.getCoveredMunicipalityCodes(),
+                provider.getOfferedMeasureIds());
+        });
+    }
+
+    /**
      * Operatori del Banco attivi che non hanno ancora una scheda.
      *
      * @return gli account senza scheda
