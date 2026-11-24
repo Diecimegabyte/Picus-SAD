@@ -5,90 +5,105 @@
 <header th:replace="~{fragments/layout :: header(isNew ? 'Nuovo gruppo destinatari' : 'Modifica gruppo destinatari')}"></header>
 <main id="contenuto">
 <h1 th:text="${isNew ? 'Nuovo gruppo destinatari' : 'Modifica gruppo destinatari'}">Gruppo destinatari</h1>
-<p>Un gruppo raccoglie le OPT oppure gli operatori a cui mandare la stessa comunicazione. Dagli un nome, scegli chi deve riceverla e come comporlo.</p>
 <form method="post" th:action="@{${formAction}}" th:object="${form}" class="recipient-group-form">
     <div th:if="${#fields.hasGlobalErrors()}">
         <p class="error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
     </div>
     <div>
         <label for="name">Nome del gruppo</label>
-        <input id="name" type="text" th:field="*{name}" maxlength="150" required aria-describedby="name-hint">
-        <p class="field-hint" id="name-hint">Per esempio «Parrocchie» o «Protezioni Civili della costa». Ogni gruppo ha un nome diverso.</p>
+        <input id="name" type="text" th:field="*{name}" maxlength="150" required>
         <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
     </div>
     <div>
-        <label for="description">Descrizione</label>
-        <textarea id="description" th:field="*{description}" maxlength="1000" aria-describedby="description-hint"></textarea>
-        <p class="field-hint" id="description-hint">Facoltativa: a cosa serve il gruppo.</p>
+        <label for="description">Descrizione <span class="optional">(facoltativa)</span></label>
+        <textarea id="description" th:field="*{description}" maxlength="1000"></textarea>
         <p class="error" th:if="${#fields.hasErrors('description')}" th:errors="*{description}"></p>
     </div>
     <div>
-        <label for="targetType">Chi riceve le comunicazioni</label>
+        <label for="targetType">Destinatari</label>
         <select id="targetType" th:field="*{targetType}" data-group-target>
             <option th:each="tt : ${targetTypes}" th:value="${tt}" th:text="${tt.label}">OPT</option>
         </select>
         <p class="error" th:if="${#fields.hasErrors('targetType')}" th:errors="*{targetType}"></p>
     </div>
     <fieldset>
-        <legend>Come vuoi comporre il gruppo</legend>
-        <div>
-            <label><input type="radio" th:field="*{compositionType}" value="TIPOLOGIA" data-group-composition aria-describedby="composition-hint-typology"> Per tipologia</label>
-            <p class="field-hint" id="composition-hint-typology">Tutti quelli di una tipologia, per esempio tutte le Parrocchie. Il gruppo si aggiorna da solo quando cambia l'anagrafica.</p>
-        </div>
-        <div>
-            <label><input type="radio" th:field="*{compositionType}" value="MANUALE" data-group-composition aria-describedby="composition-hint-manual"> Scegliendo i destinatari uno per uno</label>
-            <p class="field-hint" id="composition-hint-manual">Solo quelli che spunti. Per cambiarli torni a modificare il gruppo.</p>
-        </div>
+        <legend>Composizione</legend>
+        <label><input type="radio" th:field="*{compositionType}" value="TIPOLOGIA" data-group-composition> Per tipologia</label>
+        <label><input type="radio" th:field="*{compositionType}" value="MANUALE" data-group-composition> Selezione manuale</label>
         <p class="error" th:if="${#fields.hasErrors('compositionType')}" th:errors="*{compositionType}"></p>
     </fieldset>
 
-    <!-- Una sezione per ogni combinazione destinatari/composizione: quelle non scelte sono nascoste e disabilitate, così non vengono inviate. -->
+    <!-- Una sezione per combinazione destinatari/composizione; quelle non scelte restano nascoste e disabilitate. -->
     <th:block th:each="tt : ${targetTypes}">
-        <th:block th:with="current=${tt == form.targetType}, isOpt=${tt.name() == 'OPT'}">
+        <th:block th:with="current=${tt == form.targetType}, isOpt=${tt.name() == 'OPT'}, choices=${recipientsByTarget.get(tt)}">
         <div th:with="on=${current and form.compositionType != null and form.compositionType.name() == 'TIPOLOGIA'}"
              th:attr="data-target=${tt.name()},data-composition='TIPOLOGIA'" th:hidden="${!on}">
-            <label th:for="${'filterTypology-' + tt.name()}" th:text="${isOpt ? 'Tipologia delle OPT da includere' : 'Tipologia degli operatori da includere'}">Tipologia</label>
-            <select th:id="${'filterTypology-' + tt.name()}" name="filterTypology" th:disabled="${!on}"
-                    th:attr="aria-describedby=${'filterTypology-hint-' + tt.name()}">
+            <label th:for="${'filterTypology-' + tt.name()}">Tipologia</label>
+            <select th:id="${'filterTypology-' + tt.name()}" name="filterTypology" th:disabled="${!on}">
                 <option value="">Scegli una tipologia</option>
                 <option th:each="tipo : ${typologiesByTarget.get(tt)}" th:value="${tipo}"
-                        th:with="n=${typologyCounts.get(tt).get(tipo) ?: 0}"
-                        th:text="${tipo + (n == 1 ? ' (1 oggi)' : ' (' + n + ' oggi)')}"
-                        th:selected="${current and tipo == form.filterTypology}">Parrocchia (3 oggi)</option>
+                        th:text="${tipo + ' (' + (typologyCounts.get(tt).get(tipo) ?: 0) + ')'}"
+                        th:selected="${current and tipo == form.filterTypology}">Parrocchia (3)</option>
             </select>
-            <p class="field-hint" th:id="${'filterTypology-hint-' + tt.name()}"
-               th:text="${isOpt
-                    ? 'Tra parentesi quante OPT hanno oggi quella tipologia. La tipologia di un''OPT la assegna l''Amministratore Account dalla sua scheda.'
-                    : 'Tra parentesi quanti operatori attivi hanno oggi quella tipologia.'}">Tra parentesi quante OPT hanno oggi quella tipologia.</p>
             <p class="error" th:if="${current and #fields.hasErrors('filterTypology')}" th:errors="*{filterTypology}"></p>
         </div>
-        <fieldset th:with="on=${current and form.compositionType != null and form.compositionType.name() == 'MANUALE'}"
+        <fieldset class="recipient-picker" th:with="on=${current and form.compositionType != null and form.compositionType.name() == 'MANUALE'}"
                   th:attr="data-target=${tt.name()},data-composition='MANUALE'" th:hidden="${!on}" th:disabled="${!on}">
-            <legend th:text="${isOpt ? 'Spunta le OPT da includere' : 'Spunta gli operatori da includere'}">Destinatari</legend>
-            <p class="empty" th:if="${#lists.isEmpty(recipientsByTarget.get(tt))}"
-               th:text="${isOpt ? 'Non ci sono OPT in anagrafica.' : 'Non ci sono operatori attivi.'}">Nessun destinatario disponibile.</p>
-            <div class="candidates" tabindex="0" role="region" th:aria-label="${isOpt ? 'OPT selezionabili' : 'Operatori selezionabili'}"
-                 th:unless="${#lists.isEmpty(recipientsByTarget.get(tt))}">
+            <legend th:text="${isOpt ? 'OPT da includere' : 'Operatori da includere'}">Destinatari</legend>
+            <p class="empty" th:if="${#lists.isEmpty(choices)}"
+               th:text="${isOpt ? 'Nessuna OPT in anagrafica.' : 'Nessun operatore attivo.'}">Nessun destinatario disponibile.</p>
+            <th:block th:unless="${#lists.isEmpty(choices)}">
+            <div class="picker-tools" data-picker-tools hidden>
+                <div class="picker-search">
+                    <label th:for="${'picker-search-' + tt.name()}" th:text="${isOpt ? 'Cerca per nome o comune' : 'Cerca per nome'}">Cerca</label>
+                    <input type="search" th:id="${'picker-search-' + tt.name()}" autocomplete="off" data-picker-search>
+                </div>
+                <div>
+                    <label th:for="${'picker-typology-' + tt.name()}">Tipologia</label>
+                    <select th:id="${'picker-typology-' + tt.name()}" data-picker-typology>
+                        <option value="">Tutte</option>
+                        <option th:each="tipo : ${typologiesByTarget.get(tt)}" th:value="${tipo}" th:text="${tipo}">Parrocchia</option>
+                    </select>
+                </div>
+                <label class="picker-only-selected"><input type="checkbox" data-picker-only-selected> Solo selezionati</label>
+                <div class="picker-bulk">
+                    <button type="button" data-picker-select-visible>Seleziona i risultati</button>
+                    <button type="button" data-picker-clear-visible>Deseleziona i risultati</button>
+                </div>
+                <p class="picker-count" role="status" data-picker-count></p>
+            </div>
+            <div class="candidates" tabindex="0" role="region" th:aria-label="${isOpt ? 'OPT selezionabili' : 'Operatori selezionabili'}">
                 <table>
-                    <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col" th:text="${isOpt ? 'OPT' : 'Operatore'}">OPT</th><th scope="col" th:text="${isOpt ? 'Tipologia e comune' : 'Tipologia'}">Tipologia e comune</th></tr></thead>
+                    <thead><tr>
+                        <th scope="col"><span class="visually-hidden">Selezione</span></th>
+                        <th scope="col" th:text="${isOpt ? 'OPT' : 'Operatore'}">OPT</th>
+                        <th scope="col">Tipologia</th>
+                        <th scope="col" th:if="${isOpt}">Comune</th>
+                    </tr></thead>
                     <tbody>
-                    <tr th:each="choice : ${recipientsByTarget.get(tt)}">
+                    <tr th:each="choice : ${choices}"
+                        th:attr="data-search=${#strings.toLowerCase(choice.displayName() + ' ' + (choice.municipality() ?: ''))},data-typology=${choice.typology() ?: ''}">
                         <td><input type="checkbox" name="memberIds" th:id="${'member-' + choice.id()}" th:value="${choice.id()}"
                                    th:checked="${current and form.memberIds.contains(choice.id())}"></td>
                         <td><label th:for="${'member-' + choice.id()}" th:text="${choice.displayName()}">Nome</label></td>
-                        <td th:text="${choice.categoryOrDetail()}">Dettaglio</td>
+                        <td th:text="${choice.typology() ?: '—'}">Parrocchia</td>
+                        <td th:if="${isOpt}" th:text="${choice.municipality()}">Napoli</td>
                     </tr>
                     </tbody>
                 </table>
+                <p class="empty" data-picker-empty hidden>Nessun risultato.</p>
             </div>
+            </th:block>
             <p class="error" th:if="${current and #fields.hasErrors('memberIds')}" th:errors="*{memberIds}"></p>
         </fieldset>
         </th:block>
     </th:block>
 
-    <button type="submit" th:text="${isNew ? 'Crea gruppo' : 'Salva le modifiche'}">Salva</button>
+    <div class="form-actions">
+        <button type="submit" th:text="${isNew ? 'Crea gruppo' : 'Salva le modifiche'}">Salva</button>
+        <a th:href="@{${cancelPath}}">Annulla</a>
+    </div>
 </form>
-<p><a th:href="@{${cancelPath}}">Annulla</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:src="@{/js/recipient-group-form.js}"></script>
