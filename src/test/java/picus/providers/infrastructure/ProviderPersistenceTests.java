@@ -51,7 +51,7 @@ class ProviderPersistenceTests {
     @Test void seededOffersFollowTheDecidedGrid() {
         var byName = catalog.activeMeasures().stream().collect(Collectors.toMap(MeasureView::name, MeasureView::id));
         assertThat(api.findProvidersOffering(byName.get("Accoglienza e ascolto"))).extracting(p -> p.displayName())
-            .containsExactly("OPT Alpha", "OPT Beta");
+            .containsExactly("OPT Alpha", "OPT Beta", "Operatore demo di OPT Alpha");
         assertThat(api.findProvidersOffering(byName.get("Sostegno scolastico"))).extracting(p -> p.displayName())
             .containsExactly("OPT Beta");
         assertThat(api.findProvidersOffering(byName.get("Sostegno psicologico"))).extracting(p -> p.type())

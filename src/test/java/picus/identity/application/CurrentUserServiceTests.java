@@ -115,6 +115,55 @@ class CurrentUserServiceTests {
         assertThat(result.get(0).active()).isTrue();
     }
 
+    @Test
+    void operatorContactUsesProfileNameTypeEmailAndPhone() {
+        UUID id = UUID.randomUUID();
+        UserAccount op = new UserAccount("op-contatto", "contatto@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
+        org.springframework.test.util.ReflectionTestUtils.setField(op, "id", id);
+        when(userAccounts.findById(id)).thenReturn(Optional.of(op));
+        when(operatorProfiles.findById(id))
+            .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(id, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "081 111 2222")));
+
+        var contact = service.findOperatorContact(id);
+
+        assertThat(contact).isPresent();
+        assertThat(contact.get().fullName()).isEqualTo("Mario Rossi");
+        assertThat(contact.get().typeLabel()).isEqualTo("Esterno sul territorio");
+        assertThat(contact.get().email()).isEqualTo("contatto@example.org");
+        assertThat(contact.get().phone()).isEqualTo("081 111 2222");
+        assertThat(contact.get().active()).isTrue();
+    }
+
+    @Test
+    void operatorContactWithoutProfileFallsBackToUsernameAndInterno() {
+        UUID id = UUID.randomUUID();
+        UserAccount op = new UserAccount("op-senza-profilo", "senza@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
+        org.springframework.test.util.ReflectionTestUtils.setField(op, "id", id);
+        when(userAccounts.findById(id)).thenReturn(Optional.of(op));
+        when(operatorProfiles.findById(id)).thenReturn(Optional.empty());
+
+        var contact = service.findOperatorContact(id);
+
+        assertThat(contact).isPresent();
+        assertThat(contact.get().fullName()).isEqualTo("op-senza-profilo");
+        assertThat(contact.get().typeLabel()).isEqualTo("Interno");
+        assertThat(contact.get().phone()).isNull();
+    }
+
+    @Test
+    void operatorContactIsEmptyForAnotherRole() {
+        UUID id = UUID.randomUUID();
+        UserAccount opt = new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}h", Role.OPERATORE_OPT, ORGANIZATION, false);
+        when(userAccounts.findById(id)).thenReturn(Optional.of(opt));
+
+        assertThat(service.findOperatorContact(id)).isEmpty();
+    }
+
+    @Test
+    void operatorContactIsEmptyForNullId() {
+        assertThat(service.findOperatorContact(null)).isEmpty();
+    }
+
     private void authenticateAs(String username) {
         SecurityContextHolder.getContext().setAuthentication(
             UsernamePasswordAuthenticationToken.authenticated(username, null, List.of()));
