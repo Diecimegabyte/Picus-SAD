@@ -142,8 +142,13 @@ class CommunicationAttachmentFlowTests {
                 .andExpect(header().string("Content-Disposition", containsString("circolare-2026.pdf")))
                 .andExpect(content().bytes(pdfBytes));
 
-        // OPT Alpha (destinataria) vede gli allegati in /communications e scarica entrambi i file
+        // OPT Alpha (destinataria) vede la comunicazione con il numero di allegati in /communications,
+        // gli allegati nel dettaglio, e scarica entrambi i file
         mvc.perform(get("/communications").with(optAlpha()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Circolare con modulistica")))
+                .andExpect(content().string(containsString("2 allegati")));
+        mvc.perform(get("/communications/{commId}", commId).with(optAlpha()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("circolare-2026.pdf")))
                 .andExpect(content().string(containsString("/communications/" + commId + "/attachments/" + pdfId)));

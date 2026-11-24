@@ -8,6 +8,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import picus.communications.api.CommunicationInboxQueryService;
 import picus.requests.api.PendingWork;
 import picus.requests.api.PendingWorkQueryService;
 
@@ -57,16 +58,21 @@ class ShellUserTests {
         var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
             List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT")));
         PendingWorkQueryService service = () -> new PendingWork(0, 0, 2);
+        CommunicationInboxQueryService inbox = () -> 3;
         var beans = new StaticListableBeanFactory();
         beans.addBean("pendingWork", service);
+        beans.addBean("inbox", inbox);
 
-        Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class))
+        Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
+                beans.getBeanProvider(CommunicationInboxQueryService.class))
             .shellBadges(principal);
 
-        assertThat(badges).containsExactly(Map.entry("/opt/notifications", 2L));
+        assertThat(badges).containsOnly(Map.entry("/opt/notifications", 2L), Map.entry("/communications", 3L));
     }
 
     private static ShellModelAdvice advice() {
-        return new ShellModelAdvice(new StaticListableBeanFactory().getBeanProvider(PendingWorkQueryService.class));
+        var beans = new StaticListableBeanFactory();
+        return new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
+            beans.getBeanProvider(CommunicationInboxQueryService.class));
     }
 }

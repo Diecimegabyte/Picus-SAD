@@ -72,7 +72,15 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 
 Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RoleAccessMatrixTests` verifica `/banco/recipient-groups` e `/banco/communications` con tutti e quattro i ruoli (ADR-010 §4). `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente; `GroupCommunicationFlowTests` verifica l'invio a un gruppo con esclusioni, il rifiuto per l'OPT e senza CSRF. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
 
-L'area dei destinatari `/communications` non ha ancora una regola per ruolo in `SecurityConfiguration`: la introduce il passo 3 di ADR-010 (§4). Oggi un operatore vede le comunicazioni a tutti gli operatori e quelle dei gruppi di operatori che lo comprendono; un'OPT quelle a tutte le OPT e quelle che la includono.
+## Area comunicazioni dei destinatari (US-12d, #147)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco `GET /communications` | Solo le comunicazioni con la riga della propria organizzazione | No (403) | Solo le comunicazioni con la riga del proprio account | No (403) |
+| Apertura `POST /communications/{id}/open` | Solo proprie, con CSRF; altrimenti 404 | No (403) | Solo proprie, con CSRF; altrimenti 404 | No (403) |
+| Dettaglio `GET /communications/{id}`, di sola lettura | Solo proprie; altrimenti 404 | No (403) | Solo proprie; altrimenti 404 | No (403) |
+
+Regola per ruolo in `SecurityConfiguration` e `@PreAuthorize` sul controller; la visibilità la decide `CommunicationAccessPolicy` dalle righe destinatario salvate all'invio (ADR-010 §1, §4). Una comunicazione di un'altra OPT dà la stessa risposta di una che non esiste. `RoleAccessMatrixTests` verifica `/communications` con tutti e quattro i ruoli; `CommunicationInboxFlowTests` verifica isolamento tra due OPT, 404 uniforme, apertura solo via POST con CSRF e badge.
 
 ## Allegati alle comunicazioni (US-13)
 

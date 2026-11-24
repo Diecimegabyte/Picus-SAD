@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${communication.title() + ' — PICUS'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Comunicazione')}"></header>
+<main id="contenuto">
+<h1 th:text="${communication.title()}">Oggetto</h1>
+<dl>
+    <dt>Mittente</dt><dd th:text="${communication.sender()}">Banco</dd>
+    <dt>Inviata</dt><dd th:text="${@dates.format(communication.sentAt())}">23/11/2026 10:00</dd>
+    <dt>Tipologia</dt><dd th:text="${communication.category().label()}">Comunicazione istituzionale</dd>
+    <dt>Aperta</dt><dd th:text="${communication.openedAt() == null ? 'Non ancora' : @dates.format(communication.openedAt())}">23/11/2026 10:05</dd>
+</dl>
+<section aria-labelledby="text-title">
+    <h2 id="text-title" class="visually-hidden">Testo</h2>
+    <p th:each="paragraph : ${communication.content().split('\R\R')}" th:text="${paragraph}">Testo della comunicazione.</p>
+</section>
+<section th:unless="${#lists.isEmpty(communication.attachments())}" aria-labelledby="attachments-title">
+    <h2 id="attachments-title">Allegati</h2>
+    <ul>
+        <li th:each="a : ${communication.attachments()}">
+            <a th:href="@{/communications/{c}/attachments/{a}(c=${communication.id()},a=${a.id()})}" th:text="${a.fileName()}">modulo.pdf</a>
+            <span th:text="${' (' + (a.sizeBytes() / 1024 + 1) + ' KB)'}"> (120 KB)</span>
+        </li>
+    </ul>
+</section>
+<p><a th:href="@{/communications}">Torna alle comunicazioni</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

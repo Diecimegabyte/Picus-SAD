@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Comunicazioni — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Comunicazioni')}"></header>
+<main id="contenuto">
+<h1>Comunicazioni dal Banco</h1>
+<p th:text="${unread == 0 ? 'Nessuna comunicazione da leggere.' : (unread == 1 ? '1 comunicazione da leggere.' : unread + ' comunicazioni da leggere.')}">2 comunicazioni da leggere.</p>
+<p class="empty" th:if="${#lists.isEmpty(communications)}">Non hai ancora ricevuto comunicazioni. Quando il Banco ne invia una a te o alla tua organizzazione, arriva qui.</p>
+<!-- L'apertura passa da un POST (ADR-010 §7): un link GET potrebbe partire senza che la persona abbia letto. -->
+<article th:each="c : ${communications}" th:attr="data-unread=${c.opened() ? null : 'true'}">
+    <p class="new" th:unless="${c.opened()}">Da leggere</p>
+    <h2 th:text="${c.title()}">Oggetto</h2>
+    <p><span th:text="${c.category().label()}">Comunicazione istituzionale</span> · <time th:text="${@dates.format(c.sentAt())}">23/11/2026 10:00</time><span th:if="${c.attachmentCount() > 0}" th:text="${c.attachmentCount() == 1 ? ' · 1 allegato' : ' · ' + c.attachmentCount() + ' allegati'}"></span></p>
+    <p th:text="${c.excerpt()}">Inizio del testo</p>
+    <form th:action="@{/communications/{id}/open(id=${c.id()})}" method="post">
+        <button type="submit" th:text="${c.opened() ? 'Rileggi' : 'Leggi'}">Leggi</button>
+    </form>
+</article>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

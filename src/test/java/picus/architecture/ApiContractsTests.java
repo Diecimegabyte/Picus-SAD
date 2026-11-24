@@ -36,7 +36,8 @@ class ApiContractsTests {
             Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findProvidersOffering", "findById", "findProviderIdsAnsweredBy", "findOfferedMeasuresByOrganization")),
             Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")),
             Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")),
-            Arguments.of("communications", "RecipientGroupQueryService", List.of("findAllGroups", "findGroupById", "findGroupsByTargetType", "resolveRecipients")));
+            Arguments.of("communications", "RecipientGroupQueryService", List.of("findAllGroups", "findGroupById", "findGroupsByTargetType", "resolveRecipients")),
+            Arguments.of("communications", "CommunicationInboxQueryService", List.of("countUnreadForCurrentUser")));
     }
 
     @ParameterizedTest(name = "{0}.api.{1}")
