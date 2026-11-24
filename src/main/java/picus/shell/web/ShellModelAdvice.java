@@ -17,6 +17,7 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import picus.communications.api.CommunicationInboxQueryService;
 import picus.requests.api.PendingWork;
 import picus.requests.api.PendingWorkQueryService;
 
@@ -30,14 +31,18 @@ import picus.requests.api.PendingWorkQueryService;
 public class ShellModelAdvice {
 
     private final ObjectProvider<PendingWorkQueryService> pendingWork;
+    private final ObjectProvider<CommunicationInboxQueryService> inbox;
 
     /**
-     * Il servizio dei conteggi è opzionale: le slice di test web che non lo caricano ottengono menu senza contatori.
+     * I servizi dei conteggi sono opzionali: le slice di test web che non li caricano ottengono menu senza contatori.
      *
-     * @param pendingWork fornitore del servizio dei conteggi, se presente
+     * @param pendingWork fornitore del servizio dei conteggi delle richieste, se presente
+     * @param inbox fornitore del conteggio delle comunicazioni non lette (ADR-010 §5), se presente
      */
-    ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork) {
+    ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
+            ObjectProvider<CommunicationInboxQueryService> inbox) {
         this.pendingWork = pendingWork;
+        this.inbox = inbox;
     }
 
     /** Una voce di menu: percorso ed etichetta. */
@@ -81,18 +86,21 @@ public class ShellModelAdvice {
             new Link("/opt/proposals", "Proposte ricevute"),
             new Link("/opt/history", "Storico"),
             new Link("/opt/measures", "Misure e capacità"),
-            new Link("/opt/notifications", "Notifiche")), null),
+            new Link("/opt/notifications", "Notifiche"),
+            new Link("/communications", "Comunicazioni")), null),
         "ROLE_OPERATORE_BANCO", new Area("/banco", "La mia area", List.of(
             new Link("/banco", "La mia area"),
             new Link("/banco/requests", "Richieste"),
             new Link("/banco/history", "Storico"),
             new Link("/banco/offered-measures", "Offerta delle OPT"),
             new Link("/banco/catalog", "Catalogo misure"),
+            new Link("/banco/communications", "Comunicazioni"),
             new Link("/banco/recipient-groups", "Gruppi destinatari")), null),
         "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
             new Link("/operatore", "La mia area"),
             new Link("/operatore/proposals", "Proposte ricevute"),
-            new Link("/operatore/history", "Storico")), null),
+            new Link("/operatore/history", "Storico"),
+            new Link("/communications", "Comunicazioni")), null),
         "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "La mia area", List.of(
             new Link("/admin", "Account e accessi"),
             new Link("/admin/accounts/new-opt", "Nuovo account OPT"),
@@ -173,11 +181,19 @@ public class ShellModelAdvice {
             // Account assente dal database: i contatori sono accessori, la pagina si apre senza.
             return Map.of();
         }
+        CommunicationInboxQueryService inboxService = inbox.getIfAvailable();
+        long unreadCommunications;
+        try {
+            unreadCommunications = inboxService == null ? 0 : inboxService.countUnreadForCurrentUser();
+        } catch (AuthenticationCredentialsNotFoundException absent) {
+            unreadCommunications = 0;
+        }
         Map<String, Long> counts = Map.of(
             "/banco/requests", work.submittedInQueue(),
             "/opt/proposals", work.pendingProposals(),
             "/operatore/proposals", work.pendingProposals(),
-            "/opt/notifications", work.unseenOutcomes());
+            "/opt/notifications", work.unseenOutcomes(),
+            "/communications", unreadCommunications);
         Set<String> paths = area.links().stream().map(Link::path).collect(Collectors.toSet());
         return counts.entrySet().stream()
             .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))

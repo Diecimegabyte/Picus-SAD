@@ -54,6 +54,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
                 .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/history").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
+                // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.
+                .requestMatchers("/communications", "/communications/**").hasAnyRole("OPERATORE_OPT", "OPERATORE_PAGATO_DAL_BANCO")
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")
                 .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())

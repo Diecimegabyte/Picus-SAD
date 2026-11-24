@@ -175,8 +175,8 @@ class RecipientGroupFlowTests {
 
         mvc.perform(get("/banco/recipient-groups/" + manual.getId()).with(banco()))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Chi fa parte del gruppo (2)")))
-            .andExpect(content().string(containsString("Destinatari scelti uno per uno")))
+            .andExpect(content().string(containsString("Membri (2)")))
+            .andExpect(content().string(containsString("Selezione manuale")))
             .andExpect(content().string(containsString("OPT Alpha")))
             .andExpect(content().string(containsString("OPT Beta")))
             .andExpect(content().string(not(containsString("excludeId"))));
@@ -203,20 +203,28 @@ class RecipientGroupFlowTests {
     @Test
     void formShowsHowManyRecipientsEachTypologyHas() throws Exception {
         mvc.perform(get("/banco/recipient-groups/new").with(banco()))
-            .andExpect(content().string(containsString("Parrocchia (3 oggi)")))
-            .andExpect(content().string(containsString("Protezione Civile (2 oggi)")))
-            .andExpect(content().string(containsString("Interno (1 oggi)")));
+            .andExpect(content().string(containsString("Parrocchia (3)")))
+            .andExpect(content().string(containsString("Protezione Civile (2)")))
+            .andExpect(content().string(containsString("Interno (1)")));
     }
 
     @Test
-    void detailOfTypologyGroupExplainsItUpdatesItself() throws Exception {
+    void manualSelectionCanBeSearchedAndFilteredByTypology() throws Exception {
+        mvc.perform(get("/banco/recipient-groups/new").with(banco()))
+            .andExpect(content().string(containsString("data-picker-search")))
+            .andExpect(content().string(containsString("data-picker-typology")))
+            .andExpect(content().string(containsString("data-typology=\"Parrocchia\"")))
+            .andExpect(content().string(containsString("data-search=\"opt alpha napoli\"")));
+    }
+
+    @Test
+    void detailOfTypologyGroupShowsItsTypologyAndMembers() throws Exception {
         var parrocchie = groupQueries.findAllGroups().stream()
             .filter(g -> g.name().equals("Parrocchie")).findFirst().orElseThrow();
         mvc.perform(get("/banco/recipient-groups/" + parrocchie.id()).with(banco()))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Chi fa parte del gruppo (3)")))
-            .andExpect(content().string(containsString("Tutte le OPT di tipologia «Parrocchia»")))
-            .andExpect(content().string(containsString("Il gruppo si aggiorna da solo")));
+            .andExpect(content().string(containsString("Membri (3)")))
+            .andExpect(content().string(containsString("Tipologia: Parrocchia")));
     }
 
     @Test

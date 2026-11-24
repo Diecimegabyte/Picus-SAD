@@ -117,6 +117,7 @@ Implementazione: `RecipientGroupQueryServiceImpl` nel livello `application` di `
 | `RecipientGroupQueryService` | `Optional<RecipientGroupSummaryView> findGroupById(UUID groupId)` | Il gruppo, o `Optional` vuoto se non esiste | US-24 |
 | `RecipientGroupQueryService` | `List<RecipientGroupSummaryView> findGroupsByTargetType(RecipientGroupType targetType)` | I gruppi di OPT o di operatori | US-24, US-12 |
 | `RecipientGroupQueryService` | `List<ResolvedRecipientView> resolveRecipients(UUID groupId, Set<UUID> excludedIds)` | I destinatari effettivi del gruppo, tolti gli esclusi (`excludedIds` può essere vuoto o `null`). Lancia un'eccezione se il gruppo non esiste | US-24 AC 3, US-12 |
+| `CommunicationInboxQueryService` | `long countUnreadForCurrentUser()` | Quante comunicazioni l'utente autenticato non ha ancora aperto (righe destinatario senza `opened_at`); 0 per i ruoli senza area comunicazioni. Implementato da `CommunicationInboxService`, usato solo da `shell` per il badge del menu (ADR-010 §5) | US-12c, US-12d |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -179,6 +180,8 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 - Il nuovo contratto `communications.api.RecipientGroupQueryService` (§3.6).
 
 Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è aggiornato con i metodi nuovi. Manca ancora l'issue dedicata al cambio dei contratti (punto 1): la PR di US-24 la sostituisce solo se il gruppo è d'accordo. Il gruppo deve approvare la modifica prima del merge.
+
+**Modifica registrata (US-12d/#147, 24/11/2026):** nuovo contratto `communications.api.CommunicationInboxQueryService` con il solo metodo `countUnreadForCurrentUser()` (§3.6), previsto da ADR-010 §3 e §5. Chi lo usa: `shell` (`ShellModelAdvice`), per il contatore della voce «Comunicazioni»; nessun modulo di dominio, come prima. Nessuna firma esistente cambia. Issue: #147. `ApiContractsTests` è aggiornato. Il gruppo deve approvare la modifica prima del merge.
 
 ## 7. Punti aperti
 

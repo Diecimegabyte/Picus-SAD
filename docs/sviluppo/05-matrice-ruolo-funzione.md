@@ -67,5 +67,29 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 | Elenco, dettaglio e form `GET /banco/recipient-groups/**` | No | Sì | No | No |
 | Creazione, modifica ed eliminazione `POST /banco/recipient-groups/**` | No | Sì, con CSRF | No | No |
 | Tipologia dell'OPT nella pagina `/admin/organizations/{id}/edit` | No | No | No | Sì, con CSRF |
+| Form di invio e storico `GET /banco/communications` | No | Sì | No | No |
+| Invio a tutte le OPT, a tutti gli operatori o a un gruppo, con esclusioni `POST /banco/communications` | No | Sì, con CSRF | No | No |
 
-Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
+Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RoleAccessMatrixTests` verifica `/banco/recipient-groups` e `/banco/communications` con tutti e quattro i ruoli (ADR-010 §4). `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente; `GroupCommunicationFlowTests` verifica l'invio a un gruppo con esclusioni, il rifiuto per l'OPT e senza CSRF. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
+
+## Area comunicazioni dei destinatari (US-12d, #147)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco `GET /communications` | Solo le comunicazioni con la riga della propria organizzazione | No (403) | Solo le comunicazioni con la riga del proprio account | No (403) |
+| Apertura `POST /communications/{id}/open` | Solo proprie, con CSRF; altrimenti 404 | No (403) | Solo proprie, con CSRF; altrimenti 404 | No (403) |
+| Dettaglio `GET /communications/{id}`, di sola lettura | Solo proprie; altrimenti 404 | No (403) | Solo proprie; altrimenti 404 | No (403) |
+
+Regola per ruolo in `SecurityConfiguration` e `@PreAuthorize` sul controller; la visibilità la decide `CommunicationAccessPolicy` dalle righe destinatario salvate all'invio (ADR-010 §1, §4). Una comunicazione di un'altra OPT dà la stessa risposta di una che non esiste. `RoleAccessMatrixTests` verifica `/communications` con tutti e quattro i ruoli; `CommunicationInboxFlowTests` verifica isolamento tra due OPT, 404 uniforme, apertura solo via POST con CSRF e badge.
+
+## Allegati alle comunicazioni (US-13)
+
+Ogni riga è verificata con i ruoli del sistema da `CommunicationAttachmentServiceTests` e `CommunicationAttachmentFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Caricamento allegati in composizione (`POST /banco/communications`, multipart) | No | Sì (PDF, DOCX, XLSX; max 10 MB per file) | No | No |
+| Download allegato lato Banco (`GET /banco/communications/{id}/attachments/{attachmentId}`) | No (403) | Sì | No (403) | No (403) |
+| Download allegato lato destinatario (`GET /communications/{id}/attachments/{attachmentId}`) | Solo comunicazioni destinate alla propria OPT (altrimenti 404) | No (403) | Solo comunicazioni destinate al proprio account (altrimenti 404) | No (403) |
+
+Allegato inesistente o associato a una comunicazione diversa: risposta **404** uniforme. Richieste anonime: redirect al `/login`. [Guida US-13](18-us-13-allegati-comunicazioni.md).
