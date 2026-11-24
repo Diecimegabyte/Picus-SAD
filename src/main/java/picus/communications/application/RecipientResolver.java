@@ -87,14 +87,14 @@ class RecipientResolver {
         Set<UUID> ids = kept.stream().map(ResolvedRecipientView::recipientId).collect(Collectors.toCollection(LinkedHashSet::new));
 
         if (audience == AudienceType.TUTTE_LE_OPT && removed == 0) {
-            return new ResolvedAudience(RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), label, kept.size());
+            return new ResolvedAudience(RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), label, kept.size(), kept);
         }
         if (audience == AudienceType.TUTTI_GLI_OPERATORI && removed == 0) {
-            return new ResolvedAudience(RecipientGroupType.ALL_OPERATORS, Set.of(), Set.of(), label, kept.size());
+            return new ResolvedAudience(RecipientGroupType.ALL_OPERATORS, Set.of(), Set.of(), label, kept.size(), kept);
         }
         return operators
-            ? new ResolvedAudience(RecipientGroupType.SPECIFIC_OPERATORS, Set.of(), ids, label, kept.size())
-            : new ResolvedAudience(RecipientGroupType.SPECIFIC_OPTS, ids, Set.of(), label, kept.size());
+            ? new ResolvedAudience(RecipientGroupType.SPECIFIC_OPERATORS, Set.of(), ids, label, kept.size(), kept)
+            : new ResolvedAudience(RecipientGroupType.SPECIFIC_OPTS, ids, Set.of(), label, kept.size(), kept);
     }
 
     private String label(AudienceType audience, UUID groupId) {
@@ -125,8 +125,19 @@ class RecipientResolver {
      * @param operatorIds account operatore selezionati, vuoto per gli altri tipi
      * @param label a chi è andata, come la legge il Banco
      * @param count quanti destinatari ricevono la comunicazione
+     * @param recipients destinatari effettivi, esclusi tolti: diventano le righe dello snapshot (ADR-010 §1)
      */
     record ResolvedAudience(RecipientGroupType storedType, Set<UUID> organizationIds, Set<UUID> operatorIds,
-            String label, int count) {
+            String label, int count, List<ResolvedRecipientView> recipients) {
+
+        ResolvedAudience {
+            recipients = recipients == null ? List.of() : List.copyOf(recipients);
+        }
+
+        /** Senza l'elenco dei destinatari: per i test che non guardano lo snapshot. */
+        ResolvedAudience(RecipientGroupType storedType, Set<UUID> organizationIds, Set<UUID> operatorIds,
+                String label, int count) {
+            this(storedType, organizationIds, operatorIds, label, count, List.of());
+        }
     }
 }

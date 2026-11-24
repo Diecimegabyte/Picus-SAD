@@ -29,6 +29,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [16-us-08b-affinamento-ordine.md](16-us-08b-affinamento-ordine.md) | Ordinamento candidati: tipologia, carico di appuntamenti e fallback Centro PICUS | Per US-08b (#12) e consultazione candidati Banco |
 | [17-us-24-gruppi-destinatari.md](17-us-24-gruppi-destinatari.md) | Gruppi di destinatari, criteri di accettazione, esclusioni per US-12, confini del modulo `communications` | Mentre sviluppi e verifichi US-24 o progetti US-12 |
 | [18-us-13-allegati-comunicazioni.md](18-us-13-allegati-comunicazioni.md) | Caricamento allegati (PDF, DOCX, XLSX; max 10 MB) e download sicuro per i destinatari | Mentre sviluppi e verifichi US-13 (#17) |
+| [19-us-12d-area-comunicazioni.md](19-us-12d-area-comunicazioni.md) | Persistenza dei messaggi e snapshot dei destinatari, area comunicazioni di OPT e operatori, apertura, badge | Mentre sviluppi US-14 o tocchi la visibilità delle comunicazioni (#147) |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 

@@ -20,7 +20,10 @@ import picus.communications.domain.AudienceType;
 import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationAttachment;
 import picus.communications.domain.CommunicationAttachmentRepository;
+import picus.communications.domain.CommunicationRecipient;
+import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
+import picus.communications.domain.RecipientKind;
 import picus.communications.domain.RecipientGroupType;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
@@ -38,6 +41,8 @@ public class CommunicationService {
     private final RecipientGroupService recipientGroupService;
     private final CommunicationAttachmentRepository attachmentRepository;
     private final IdentityQueryService identityQueryService;
+    private final CommunicationRecipientRepository recipientRepository;
+    private final CommunicationAccessPolicy accessPolicy;
     private final Clock clock;
 
     @Autowired
@@ -47,27 +52,31 @@ public class CommunicationService {
             RecipientGroupService recipientGroupService,
             CommunicationAttachmentRepository attachmentRepository,
             IdentityQueryService identityQueryService,
+            CommunicationRecipientRepository recipientRepository,
+            CommunicationAccessPolicy accessPolicy,
             Clock clock) {
         this.communicationRepository = communicationRepository;
         this.recipientResolver = recipientResolver;
         this.recipientGroupService = recipientGroupService;
         this.attachmentRepository = attachmentRepository;
         this.identityQueryService = identityQueryService;
+        this.recipientRepository = recipientRepository;
+        this.accessPolicy = accessPolicy;
         this.clock = clock;
     }
 
-    /** Costruttore di compatibilità per i test unitari esistenti senza allegati. */
+    /** Costruttore di compatibilità per i test unitari che guardano solo la comunicazione salvata. */
     CommunicationService(
             CommunicationRepository communicationRepository,
             RecipientResolver recipientResolver,
             RecipientGroupService recipientGroupService,
             Clock clock) {
-        this(communicationRepository, recipientResolver, recipientGroupService, null, null, clock);
+        this(communicationRepository, recipientResolver, recipientGroupService, null, null, null, null, clock);
     }
 
     /**
-     * Invia una comunicazione: risolve i destinatari, valida gli eventuali allegati (US-13)
-     * e salva comunicazione e allegati nella stessa transazione.
+     * Invia una comunicazione: risolve i destinatari, valida gli eventuali allegati (US-13) e salva
+     * comunicazione, righe dei destinatari (snapshot, ADR-010 §1) e allegati nella stessa transazione.
      *
      * @param command dati dell'invio
      * @return identificativo della comunicazione
@@ -95,6 +104,14 @@ public class CommunicationService {
                 Instant.now(clock)
         );
         communicationRepository.save(communication);
+        if (recipientRepository != null) {
+            // Snapshot: chi deve ricevere la comunicazione si fissa adesso, con il nome di oggi.
+            for (ResolvedRecipientView r : audience.recipients()) {
+                recipientRepository.save(new CommunicationRecipient(communicationId,
+                        r.recipientType() == picus.communications.api.RecipientGroupType.OPT ? RecipientKind.OPT : RecipientKind.OPERATORE,
+                        r.recipientId(), r.displayName()));
+            }
+        }
         for (CommunicationAttachment attachment : validatedAttachments) {
             attachmentRepository.save(attachment);
         }
@@ -126,14 +143,13 @@ public class CommunicationService {
      */
     @Transactional(readOnly = true)
     public Optional<AttachmentDownload> downloadAttachmentForRecipient(UUID communicationId, UUID attachmentId) {
-        if (communicationId == null || attachmentId == null || attachmentRepository == null || identityQueryService == null) {
+        if (communicationId == null || attachmentId == null || attachmentRepository == null || accessPolicy == null) {
             return Optional.empty();
         }
-        CurrentUser user = identityQueryService.currentUser();
-        Optional<Communication> foundCommunication = communicationRepository.findById(communicationId);
-        if (foundCommunication.isEmpty() || !canRecipientAccess(foundCommunication.get(), user)) {
-            log.warn("Download allegato negato o comunicazione assente: communicationId={}, attachmentId={}, userId={}",
-                    communicationId, attachmentId, user == null ? "anonimo" : user.userId());
+        // Stessa regola dell'area comunicazioni (ADR-010 §4): serve la riga destinatario dell'utente.
+        if (accessPolicy.recipientRow(communicationId).isEmpty()) {
+            log.warn("Download allegato negato o comunicazione assente: communicationId={}, attachmentId={}",
+                    communicationId, attachmentId);
             return Optional.empty();
         }
         return attachmentRepository.findByIdAndCommunicationId(attachmentId, communicationId)
@@ -154,17 +170,35 @@ public class CommunicationService {
         return result;
     }
 
+    /**
+     * Comunicazioni ricevute da un'OPT: quelle che hanno la sua riga destinatario (snapshot all'invio).
+     *
+     * @param organizationId organizzazione dell'OPT
+     * @return comunicazioni dalla più recente
+     */
     @Transactional(readOnly = true)
     public List<CommunicationSummaryView> listForOrganization(UUID organizationId) {
-        return toSummaryViews(communicationRepository.findForOrganization(organizationId));
+        return toSummaryViews(receivedBy(RecipientKind.OPT, organizationId));
     }
 
     /**
-     * Comunicazioni per un operatore pagato dal Banco: a tutti gli operatori o a un gruppo che lo comprende.
+     * Comunicazioni ricevute da un operatore pagato dal Banco: quelle che hanno la sua riga destinatario.
+     *
+     * @param operatorAccountId account dell'operatore
+     * @return comunicazioni dalla più recente
      */
     @Transactional(readOnly = true)
     public List<CommunicationSummaryView> listForOperator(UUID operatorAccountId) {
-        return toSummaryViews(communicationRepository.findForOperator(operatorAccountId));
+        return toSummaryViews(receivedBy(RecipientKind.OPERATORE, operatorAccountId));
+    }
+
+    private List<Communication> receivedBy(RecipientKind kind, UUID recipientId) {
+        if (recipientRepository == null || recipientId == null) {
+            return List.of();
+        }
+        List<UUID> ids = recipientRepository.findByRecipientKindAndRecipientId(kind, recipientId).stream()
+                .map(CommunicationRecipient::getCommunicationId).toList();
+        return communicationRepository.findAllByIds(ids);
     }
 
     @Transactional(readOnly = true)
@@ -198,19 +232,6 @@ public class CommunicationService {
                     authorAccountId));
         }
         return entities;
-    }
-
-    private static boolean canRecipientAccess(Communication communication, CurrentUser user) {
-        if (user == null) {
-            return false;
-        }
-        if (user.role() == UserRole.OPERATORE_OPT) {
-            return communication.isRecipient(user.organizationId());
-        }
-        if (user.role() == UserRole.OPERATORE_PAGATO_DAL_BANCO) {
-            return communication.isOperatorRecipient(user.userId());
-        }
-        return false;
     }
 
     private List<CommunicationSummaryView> toSummaryViews(List<Communication> communications) {

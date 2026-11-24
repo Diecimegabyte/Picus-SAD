@@ -6,6 +6,7 @@ import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationRepository;
 import picus.communications.domain.RecipientGroupType;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.Set;
@@ -51,22 +52,11 @@ class JpaCommunicationRepository implements CommunicationRepository {
     }
 
     @Override
-    public List<Communication> findForOrganization(UUID organizationId) {
-        if (organizationId == null) {
+    public List<Communication> findAllByIds(Collection<UUID> ids) {
+        if (ids == null || ids.isEmpty()) {
             return List.of();
         }
-        return springData.findForOrganizationOrderByCreatedAtDesc(organizationId)
-                .stream()
-                .map(this::toDomain)
-                .toList();
-    }
-
-    @Override
-    public List<Communication> findForOperator(UUID operatorAccountId) {
-        if (operatorAccountId == null) {
-            return List.of();
-        }
-        return springData.findForOperatorOrderByCreatedAtDesc(operatorAccountId)
+        return springData.findByIdInOrderByCreatedAtDesc(ids)
                 .stream()
                 .map(this::toDomain)
                 .toList();

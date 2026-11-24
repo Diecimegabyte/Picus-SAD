@@ -24,7 +24,10 @@ import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationAttachment;
 import picus.communications.domain.CommunicationAttachmentRepository;
 import picus.communications.domain.CommunicationCategory;
+import picus.communications.domain.CommunicationRecipient;
+import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
+import picus.communications.domain.RecipientKind;
 import picus.communications.domain.InvalidAttachmentException;
 import picus.communications.domain.RecipientGroupType;
 import picus.identity.api.CurrentUser;
@@ -44,6 +47,7 @@ class CommunicationAttachmentServiceTests {
     private RecipientGroupService recipientGroupService;
     private CommunicationAttachmentRepository attachmentRepository;
     private IdentityQueryService identityQueryService;
+    private CommunicationRecipientRepository recipientRepository;
     private Clock clock;
     private CommunicationService service;
 
@@ -54,6 +58,7 @@ class CommunicationAttachmentServiceTests {
         recipientGroupService = mock(RecipientGroupService.class);
         attachmentRepository = mock(CommunicationAttachmentRepository.class);
         identityQueryService = mock(IdentityQueryService.class);
+        recipientRepository = mock(CommunicationRecipientRepository.class);
         clock = Clock.fixed(Instant.parse("2026-11-23T10:00:00Z"), ZoneId.of("UTC"));
         service = new CommunicationService(
                 communicationRepository,
@@ -61,6 +66,8 @@ class CommunicationAttachmentServiceTests {
                 recipientGroupService,
                 attachmentRepository,
                 identityQueryService,
+                recipientRepository,
+                new CommunicationAccessPolicy(identityQueryService, recipientRepository),
                 clock);
     }
 
@@ -131,6 +138,9 @@ class CommunicationAttachmentServiceTests {
 
         when(attachmentRepository.findByIdAndCommunicationId(stored.getId(), commId)).thenReturn(Optional.of(stored));
         when(communicationRepository.findById(commId)).thenReturn(Optional.of(comm));
+        // Snapshot: solo OPT Alpha ha la riga destinatario di questa comunicazione.
+        when(recipientRepository.findByCommunicationIdAndRecipientKindAndRecipientId(commId, RecipientKind.OPT, OPT_ALPHA_ORG))
+                .thenReturn(Optional.of(new CommunicationRecipient(commId, RecipientKind.OPT, OPT_ALPHA_ORG, "OPT Alpha")));
 
         // Banco: autorizzato solo sulla comunicazione corretta
         when(identityQueryService.currentUser())

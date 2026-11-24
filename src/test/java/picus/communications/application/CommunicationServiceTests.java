@@ -3,11 +3,15 @@ package picus.communications.application;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.mockito.ArgumentCaptor;
+import picus.communications.api.ResolvedRecipientView;
 import picus.communications.domain.AudienceType;
 import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationCategory;
+import picus.communications.domain.CommunicationRecipient;
+import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
 import picus.communications.domain.RecipientGroupType;
+import picus.communications.domain.RecipientKind;
 
 import java.time.Clock;
 import java.time.Instant;
@@ -18,6 +22,7 @@ import java.util.UUID;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
 
@@ -26,6 +31,7 @@ class CommunicationServiceTests {
     private CommunicationRepository repository;
     private RecipientResolver resolver;
     private RecipientGroupService recipientGroupService;
+    private CommunicationRecipientRepository recipients;
     private Clock clock;
     private CommunicationService service;
 
@@ -34,8 +40,32 @@ class CommunicationServiceTests {
         repository = mock(CommunicationRepository.class);
         resolver = mock(RecipientResolver.class);
         recipientGroupService = mock(RecipientGroupService.class);
+        recipients = mock(CommunicationRecipientRepository.class);
         clock = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneId.of("UTC"));
-        service = new CommunicationService(repository, resolver, recipientGroupService, clock);
+        service = new CommunicationService(repository, resolver, recipientGroupService, null, null, recipients, null, clock);
+    }
+
+    @Test
+    void sendingSavesOneRecipientRowPerResolvedRecipient() {
+        UUID alpha = UUID.randomUUID();
+        UUID operator = UUID.randomUUID();
+        when(resolver.resolve(any(), any(), any())).thenReturn(new RecipientResolver.ResolvedAudience(
+                RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), "Tutte le OPT", 2, List.of(
+                    new ResolvedRecipientView(alpha, "OPT Alpha", picus.communications.api.RecipientGroupType.OPT, "Napoli"),
+                    new ResolvedRecipientView(operator, "Luca Esposito", picus.communications.api.RecipientGroupType.OPERATORE, "Interno"))));
+
+        UUID id = service.createCommunication(new CreateCommunicationCommand(
+                "Avviso", "Testo", AudienceType.TUTTE_LE_OPT, null, Set.of(), CommunicationCategory.INSTITUTIONAL, UUID.randomUUID()));
+
+        ArgumentCaptor<CommunicationRecipient> rows = ArgumentCaptor.forClass(CommunicationRecipient.class);
+        verify(recipients, times(2)).save(rows.capture());
+        assertThat(rows.getAllValues()).allSatisfy(r -> {
+            assertThat(r.getCommunicationId()).isEqualTo(id);
+            assertThat(r.isOpened()).isFalse();
+        });
+        assertThat(rows.getAllValues()).extracting(CommunicationRecipient::getRecipientKind, CommunicationRecipient::getRecipientId,
+                CommunicationRecipient::getDisplayName)
+            .containsExactly(tuple(RecipientKind.OPT, alpha, "OPT Alpha"), tuple(RecipientKind.OPERATORE, operator, "Luca Esposito"));
     }
 
     @Test
@@ -103,7 +133,9 @@ class CommunicationServiceTests {
                 RecipientGroupType.SPECIFIC_OPTS, Set.of(orgId),
                 CommunicationCategory.QUARTERLY_REPORT_REMINDER, UUID.randomUUID(), Instant.now(clock)
         );
-        when(repository.findForOrganization(orgId)).thenReturn(List.of(c1));
+        when(recipients.findByRecipientKindAndRecipientId(RecipientKind.OPT, orgId))
+            .thenReturn(List.of(new CommunicationRecipient(c1.getId(), RecipientKind.OPT, orgId, "OPT")));
+        when(repository.findAllByIds(List.of(c1.getId()))).thenReturn(List.of(c1));
 
         List<CommunicationSummaryView> result = service.listForOrganization(orgId);
 
@@ -116,11 +148,21 @@ class CommunicationServiceTests {
     @Test
     void listsCommunicationsForAnOperator() {
         UUID operator = UUID.randomUUID();
-        when(repository.findForOperator(operator)).thenReturn(List.of(new Communication(
+        Communication turni = new Communication(
                 UUID.randomUUID(), "Turni", "Testo", RecipientGroupType.SPECIFIC_OPERATORS, Set.of(), Set.of(operator),
-                "Gruppo «Operatori interni»", CommunicationCategory.INSTITUTIONAL, UUID.randomUUID(), Instant.now(clock))));
+                "Gruppo «Operatori interni»", CommunicationCategory.INSTITUTIONAL, UUID.randomUUID(), Instant.now(clock));
+        when(recipients.findByRecipientKindAndRecipientId(RecipientKind.OPERATORE, operator))
+            .thenReturn(List.of(new CommunicationRecipient(turni.getId(), RecipientKind.OPERATORE, operator, "Luca Esposito")));
+        when(repository.findAllByIds(List.of(turni.getId()))).thenReturn(List.of(turni));
 
         assertThat(service.listForOperator(operator)).extracting(CommunicationSummaryView::audienceLabel)
             .containsExactly("Gruppo «Operatori interni»");
+    }
+
+    @Test
+    void withoutARecipientRowNothingIsListed() {
+        // Prima dello snapshot «tutte le OPT» si calcolava alla lettura: qualsiasi organizzazione la vedeva.
+        assertThat(service.listForOrganization(UUID.randomUUID())).isEmpty();
+        verify(repository, never()).findByRecipientGroupIn(any());
     }
 }
