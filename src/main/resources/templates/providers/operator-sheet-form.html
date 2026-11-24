@@ -1,8 +1,8 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head((sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore') + ' — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head(${(sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore') + ' — PICUS'})}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header(sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore')}"></header>
+<header th:replace="~{fragments/layout :: header(${sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore'})}"></header>
 <main id="contenuto">
 <h1 th:text="${sheet == null ? 'Nuova scheda operatore' : 'Modifica scheda operatore'}">Scheda operatore</h1>
 
@@ -79,7 +79,7 @@
     </fieldset>
 
     <fieldset>
-        <legend>Qualifica</legend>
+        <legend>Attività</legend>
         <label for="qualification">Qualifica</label>
         <input id="qualification" type="text" th:field="*{qualification}" list="qualifiche-suggerite" maxlength="120" required
                th:attr="aria-describedby=${#fields.hasErrors('qualification') ? 'err-qualification' : 'suggerimento-qualifica'},aria-invalid=${#fields.hasErrors('qualification') ? 'true' : null}">
@@ -106,7 +106,7 @@
         <th:block th:replace="~{fragments/comune :: select('Comune principale')}"></th:block>
         <p class="error" th:if="${#fields.hasErrors('municipalityCode')}" th:errors="*{municipalityCode}"></p>
 
-        <p class="optional">Altri comuni coperti, oltre a quello principale. Apri una provincia per scegliere i comuni.</p>
+        <p class="covered-intro"><strong>Altri comuni coperti</strong> <span class="optional">(facoltativi)</span>: apri una provincia per scegliere i comuni, oltre a quello principale.</p>
         <div class="comuni-cerca" data-cerca-wrap hidden>
             <label for="cerca-comuni">Cerca un comune</label>
             <input type="search" id="cerca-comuni" autocomplete="off" data-cerca-comuni>
