@@ -1,6 +1,8 @@
 # Module view
 
-> **Versione 0.6 del 23/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 0.7 del 24/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+
+> **Revisione del 24 novembre 2026 (v0.7):** implementata US-06 in `providers` (schede operatore, tabelle `operator_sheets` e `provider_municipalities`, tipo `OPERATORE_OPT` per gli operatori di tipo 3, comuni coperti per la prossimità di US-08a). Il contatto degli operatori del Banco passa da `identity.api` con `IdentityQueryService.findOperatorContact` (QS-04). [Guida US-06](../sviluppo/21-us-06-profilazione-operatori.md).
 
 > **Revisione del 23 novembre 2026 (v0.6):** implementata US-13 (#17, passo 5 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) in `communications` con tabella `communication_attachments`, validazione formati PDF/DOCX/XLSX (max 10 MB) e download per Banco e destinatari. Resta rimandata US-14.
 >
@@ -24,7 +26,7 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | `organizations` | Anagrafica del Banco e delle OPT | nessuna storia diretta (supporta US-01, US-03, US-07) | `organizations` | Sola lettura su dati di prova |
 | `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | `catalog_measures` | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione e riattivazione (nessuna eliminazione), data e autore dell'ultima modifica) |
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-08b, US-09, US-11 | `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen` | US-07, US-23, US-09, US-11 |
-| `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
+| `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `provider_municipalities`, `operator_sheets`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori; US-06: schede operatore del Banco su `/banco/operators`, operatori di tipo 3 e comuni coperti, [guida US-06](../sviluppo/21-us-06-profilazione-operatori.md)) |
 | `communications` | Comunicazioni istituzionali del Banco, gruppi di destinatari e allegati | US-24, US-12, US-13 (US-14 dopo) | `recipient_groups`, `recipient_group_members`, `communications`, `communication_recipients`, `communication_target_organizations`, `communication_target_operators`, `communication_attachments` | Dopo l'MVP: gruppi di OPT e di operatori (US-24), invio con esclusioni puntuali e promemoria (US-12), destinatari fissati all'invio, area comunicazioni con apertura e badge (US-12d), allegati PDF/DOCX/XLSX max 10 MB e download destinatari (US-13) ([guida US-12d](../sviluppo/19-us-12d-area-comunicazioni.md), [guida US-13](../sviluppo/18-us-13-allegati-comunicazioni.md), [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
@@ -36,7 +38,7 @@ Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirement
 * Account e ruoli → `identity` (US-01, US-02, US-03).
 * Anagrafica di Banco e OPT → `organizations`.
 * Catalogo delle misure → `catalog` (US-04).
-* Erogatori, misure offerte e capacità → `providers` (US-05, US-06).
+* Erogatori, misure offerte e capacità → `providers` (US-05 implementata; US-06 implementata: schede operatore, operatori di tipo 3 e comuni coperti).
 * Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
 * Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24), invio delle comunicazioni (US-12) e gestione allegati (US-13) stanno in `communications`; la conferma di lettura (US-14) resta rimandata (AB-03, AB-13) e andrà nello stesso modulo, secondo ADR-010.
 * Monitoraggio trimestrale → modulo `reporting`, rimandato (US-15, US-16, US-17, US-18, US-21).
