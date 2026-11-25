@@ -1,7 +1,9 @@
 # Module view
 
-> **Versione 0.6 del 23/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 0.7 del 24/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
 
+> **Revisione del 24 novembre 2026 (v0.7):** implementata US-14 (#18, passo 7 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) in `communications`: conferma di lettura sulla riga destinatario (`confirmed_at`, `confirmed_by_account_id`) e stato di lettura per il Banco. Nessuna tabella e nessun contratto nuovi ([guida US-14](../sviluppo/20-us-14-conferma-lettura.md)).
+>
 > **Revisione del 23 novembre 2026 (v0.6):** implementata US-13 (#17, passo 5 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) in `communications` con tabella `communication_attachments`, validazione formati PDF/DOCX/XLSX (max 10 MB) e download per Banco e destinatari. Resta rimandata US-14.
 >
 > **Revisione del 23 novembre 2026 (v0.5):** in `communications` sono entrate anche le comunicazioni di US-12a/b/c e l'invio a un gruppo con esclusioni (US-24 AC 3, passo 4 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)). Restano rimandate US-13 e US-14. La struttura del modulo è quella proposta da ADR-010; il suo stato di attuazione è nella sezione omonima dell'ADR.
@@ -25,7 +27,7 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | `catalog` | Catalogo delle misure di sostegno (11 più «Altro») | US-04 | `catalog_measures` | Implementato (US-04: consultazione, e gestione Banco su `/banco/catalog` con inserimento, modifica, disattivazione e riattivazione (nessuna eliminazione), data e autore dell'ultima modifica) |
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-08b, US-09, US-11 | `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen` | US-07, US-23, US-09, US-11 |
 | `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
-| `communications` | Comunicazioni istituzionali del Banco, gruppi di destinatari e allegati | US-24, US-12, US-13 (US-14 dopo) | `recipient_groups`, `recipient_group_members`, `communications`, `communication_recipients`, `communication_target_organizations`, `communication_target_operators`, `communication_attachments` | Dopo l'MVP: gruppi di OPT e di operatori (US-24), invio con esclusioni puntuali e promemoria (US-12), destinatari fissati all'invio, area comunicazioni con apertura e badge (US-12d), allegati PDF/DOCX/XLSX max 10 MB e download destinatari (US-13) ([guida US-12d](../sviluppo/19-us-12d-area-comunicazioni.md), [guida US-13](../sviluppo/18-us-13-allegati-comunicazioni.md), [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) |
+| `communications` | Comunicazioni istituzionali del Banco, gruppi di destinatari e allegati | US-24, US-12, US-13, US-14 | `recipient_groups`, `recipient_group_members`, `communications`, `communication_recipients`, `communication_target_organizations`, `communication_target_operators`, `communication_attachments` | Dopo l'MVP: gruppi di OPT e di operatori (US-24), invio con esclusioni puntuali e promemoria (US-12), destinatari fissati all'invio, area comunicazioni con apertura e badge (US-12d), allegati PDF/DOCX/XLSX max 10 MB e download destinatari (US-13), conferma di lettura e stato di lettura per il Banco (US-14) ([guida US-14](../sviluppo/20-us-14-conferma-lettura.md), [guida US-12d](../sviluppo/19-us-12d-area-comunicazioni.md), [guida US-13](../sviluppo/18-us-13-allegati-comunicazioni.md), [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
 
@@ -38,7 +40,7 @@ Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirement
 * Catalogo delle misure → `catalog` (US-04).
 * Erogatori, misure offerte e capacità → `providers` (US-05, US-06).
 * Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
-* Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24), invio delle comunicazioni (US-12) e gestione allegati (US-13) stanno in `communications`; la conferma di lettura (US-14) resta rimandata (AB-03, AB-13) e andrà nello stesso modulo, secondo ADR-010.
+* Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24), invio delle comunicazioni (US-12) e gestione allegati (US-13) stanno in `communications`, insieme alla conferma di lettura (US-14) secondo ADR-010. Canali esterni e solleciti automatici restano rimandati (OQ-04, OQ-13).
 * Monitoraggio trimestrale → modulo `reporting`, da introdurre con le storie US-15, US-16, US-17, US-18 e US-21. [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) propone proprietà dei dati e dipendenze per il round di rendicontazione. L'implementazione e la validazione restano aperte ([#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143)).
 
 ### Mappa storie MVP → modulo
@@ -59,9 +61,10 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | US-24 | `communications` | `identity`, `organizations` | Gruppi di destinatari del Banco; la tipologia dell'OPT si modifica dalla pagina `/admin/organizations/{id}/edit` di `organizations`. AC 3 nel form di invio di US-12 (`RecipientResolver`, ADR-010 §2) |
 | US-12 | `communications` | `identity`, `organizations` | Invio del Banco e area comunicazioni dei destinatari; struttura e passi in ADR-010 |
 | US-13 | `communications` | `identity`, `organizations` | Caricamento allegati (PDF, DOCX, XLSX; max 10 MB) in composizione e download per Banco e destinatari autorizzati |
+| US-14 | `communications` | `identity`, `organizations` | Conferma di lettura sulla riga destinatario; percentuale, non lettori e registro di lettura per il Banco |
 
 
-**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): comunicazioni e notifiche (US-14, canale da decidere in OQ-04; il modulo `communications` è entrato con US-24, US-12 e US-13 e accoglierà questa storia), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
+**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): canali esterni delle comunicazioni (OQ-04; il modulo `communications` è entrato con US-24, US-12, US-13 e US-14), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
 
 ### Dati di dominio principali
 

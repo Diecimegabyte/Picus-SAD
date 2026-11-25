@@ -20,7 +20,7 @@ US-12a, US-12b e US-12c sono state chiuse, ma in `main` l'area dei destinatari e
 
 - **Snapshot dei destinatari.** All'invio, nella stessa transazione della comunicazione, si scrive una riga per destinatario in `communication_recipients` (entità `domain.CommunicationRecipient`): comunicazione, tipo (`OPT` o `OPERATORE`), identificativo dell'organizzazione o dell'account, nome copiato all'invio. Un vincolo univoco impedisce righe doppie per lo stesso destinatario; un indice serve la lettura per destinatario.
 - **Visibilità solo dallo snapshot.** Area comunicazioni, `listForOrganization`, `listForOperator` e download degli allegati leggono le righe. «Tutte le OPT» vuol dire le OPT che esistevano all'invio. Una modifica successiva di un gruppo o dell'anagrafica non cambia le comunicazioni già inviate.
-- **Apertura sulla riga.** `opened_at` e `opened_by_account_id` registrano la prima apertura con un aggiornamento condizionale (`... WHERE id = :id AND opened_at IS NULL`): una seconda apertura o una richiesta concorrente non la cambia. US-14 aggiungerà `confirmed_at` e `confirmed_by_account_id` alla stessa riga.
+- **Apertura sulla riga.** `opened_at` e `opened_by_account_id` registrano la prima apertura con un aggiornamento condizionale (`... WHERE id = :id AND opened_at IS NULL`): una seconda apertura o una richiesta concorrente non la cambia. US-14 aggiunge `confirmed_at` e `confirmed_by_account_id` alla stessa riga ([guida US-14](20-us-14-conferma-lettura.md)).
 
 ### Cosa resta
 
