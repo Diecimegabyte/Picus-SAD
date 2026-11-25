@@ -42,12 +42,16 @@ class JpaCommunicationAttachmentRepositoryTests {
         // Ricerca con communicationId diverso restituisce vuoto (ADR-010 §6)
         assertThat(repository.findByIdAndCommunicationId(first.getId(), otherCommunicationId)).isEmpty();
 
-        List<CommunicationAttachment> singleList = repository.findByCommunicationIdOrderByUploadedAtAscIdAsc(communicationId);
-        assertThat(singleList).extracting(CommunicationAttachment::getId)
+        List<CommunicationAttachmentRepository.Summary> singleList =
+                repository.findByCommunicationIdOrderByUploadedAtAscIdAsc(communicationId);
+        assertThat(singleList).extracting(CommunicationAttachmentRepository.Summary::getId)
                 .containsExactly(first.getId(), second.getId());
 
-        List<CommunicationAttachment> batchList = repository.findByCommunicationIdInOrderByUploadedAtAscIdAsc(List.of(communicationId));
-        assertThat(batchList).extracting(CommunicationAttachment::getFileName)
+        List<CommunicationAttachmentRepository.Summary> batchList =
+                repository.findByCommunicationIdInOrderByUploadedAtAscIdAsc(List.of(communicationId));
+        assertThat(batchList).extracting(CommunicationAttachmentRepository.Summary::getFileName)
                 .containsExactly("guida.pdf", "modulo.docx");
+        assertThat(batchList).extracting(CommunicationAttachmentRepository.Summary::getSizeBytes)
+                .containsExactly((long) pdfBytes.length, (long) docxBytes.length);
     }
 }

@@ -16,7 +16,6 @@ import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.communications.api.CommunicationInboxQueryService;
 import picus.communications.domain.Communication;
-import picus.communications.domain.CommunicationAttachment;
 import picus.communications.domain.CommunicationAttachmentRepository;
 import picus.communications.domain.CommunicationRecipient;
 import picus.communications.domain.CommunicationRecipientRepository;
@@ -62,7 +61,7 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
         Collection<UUID> ids = rows.keySet();
         Map<UUID, Long> attachmentCounts = ids.isEmpty() ? Map.of()
             : attachments.findByCommunicationIdInOrderByUploadedAtAscIdAsc(ids).stream()
-                .collect(Collectors.groupingBy(CommunicationAttachment::getCommunicationId, Collectors.counting()));
+                .collect(Collectors.groupingBy(CommunicationAttachmentRepository.Summary::getCommunicationId, Collectors.counting()));
         return communications.findAllByIds(ids).stream()
             .sorted(Comparator.comparing(Communication::getCreatedAt).reversed())
             .map(c -> new InboxItemView(c.getId(), c.getTitle(), excerpt(c.getContent()), c.getCategory(),
@@ -84,8 +83,7 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
                 c.getId(), c.getTitle(), c.getContent(), SENDER, c.getCategory(), c.getCreatedAt(), row.getOpenedAt(),
                 row.getConfirmedAt(),
                 attachments.findByCommunicationIdOrderByUploadedAtAscIdAsc(c.getId()).stream()
-                    .map(a -> new AttachmentMetadata(a.getId(), a.getCommunicationId(), a.getFileName(),
-                        a.getContentType(), a.getSizeBytes(), a.getUploadedAt()))
+                    .map(CommunicationService::toAttachmentMetadata)
                     .toList())));
     }
 
