@@ -37,3 +37,9 @@ ADR-006 è proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Projects/p
 | --- | --- | --- | --- |
 | [ADR-009](ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md) | Modulo communications per i gruppi di destinatari | Proposto | US-24/#16, estende ADR-001 e ADR-007, AB-13, OQ-12, [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md) |
 | [ADR-010](ADR-010-struttura-del-modulo-communications.md) | Struttura unica del modulo communications | Proposto | EPIC-05/#28: US-12 (#124, #125, #126), US-13/#17, US-14/#18, US-24/#16; completa ADR-007 e ADR-009 |
+
+## Decisione EPIC-06 sulla rendicontazione trimestrale
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-011](ADR-011-confine-reporting-e-ciclo-trimestrale.md) | Confine del modulo reporting e ciclo trimestrale | Proposto | EPIC-06/#29, [#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143), QS-04/QS-06/QS-07, AB-04/05/13 |
