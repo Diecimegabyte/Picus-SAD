@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${communication.title() + ' — PICUS'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Stato di lettura')}"></header>
+<main id="contenuto" th:with="stats=${communication.stats()}">
+<h1 th:text="${communication.title()}">Oggetto</h1>
+<dl>
+    <dt>Inviata</dt><dd th:text="${@dates.format(communication.sentAt())}">23/11/2026 10:00</dd>
+    <dt>Tipologia</dt><dd th:text="${communication.category().label()}">Comunicazione istituzionale</dd>
+    <dt>Destinatari</dt><dd th:text="${communication.audienceLabel()}">Tutte le OPT</dd>
+</dl>
+
+<!-- La percentuale conta solo le conferme: l'apertura non è una prova di lettura (ADR-010 §1, QS-09). -->
+<section aria-labelledby="reading-title">
+    <h2 id="reading-title">Conferme di lettura</h2>
+    <p class="empty" th:if="${stats.recipients() == 0}">Questa comunicazione non ha destinatari registrati.</p>
+    <th:block th:unless="${stats.recipients() == 0}">
+        <p class="reading-summary">
+            <strong th:text="${stats.confirmedPercent() + '%'}">60%</strong>
+            <span th:text="${'hanno confermato la lettura ' + stats.confirmed() + ' destinatari su ' + stats.recipients() + '.'}">hanno confermato la lettura 3 destinatari su 5.</span>
+        </p>
+        <progress class="reading" th:max="${stats.recipients()}" th:value="${stats.confirmed()}"
+                  th:attr="aria-label=${'Conferme di lettura: ' + stats.confirmedPercent() + '%'}">60%</progress>
+        <p class="count" th:text="${stats.opened() == 1 ? 'Aperta da 1 destinatario.' : 'Aperta da ' + stats.opened() + ' destinatari.'}">Aperta da 4 destinatari.</p>
+    </th:block>
+</section>
+
+<section aria-labelledby="missing-title" th:unless="${stats.recipients() == 0}">
+    <h2 id="missing-title" th:text="${'Non hanno ancora confermato (' + stats.missing() + ')'}">Non hanno ancora confermato (2)</h2>
+    <p class="empty" th:if="${stats.missing() == 0}">Tutti i destinatari hanno confermato la lettura.</p>
+    <ul class="missing-readers" th:unless="${stats.missing() == 0}">
+        <li th:each="r : ${communication.missing()}">
+            <span th:text="${r.displayName()}">OPT Beta</span>
+            <span class="count" th:text="${r.openedAt() == null ? ' · non ancora aperta' : ' · aperta il ' + @dates.format(r.openedAt()) + ', senza conferma'}"> · non ancora aperta</span>
+        </li>
+    </ul>
+</section>
+
+<section aria-labelledby="log-title" th:unless="${stats.recipients() == 0}">
+    <h2 id="log-title">Registro di lettura</h2>
+    <p class="field-hint">Date e ore registrate dal sistema alla prima apertura e alla prima conferma di ogni destinatario. Il registro non si può modificare.</p>
+    <div class="table-scroll"><table>
+        <thead>
+        <tr>
+            <th scope="col">Destinatario</th>
+            <th scope="col">Tipo</th>
+            <th scope="col">Aperta</th>
+            <th scope="col">Lettura confermata</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="r : ${communication.receipts()}">
+            <td th:text="${r.displayName()}">OPT Alpha</td>
+            <td th:text="${r.kind().name() == 'OPT' ? 'OPT' : 'Operatore'}">OPT</td>
+            <td th:text="${@dates.format(r.openedAt())}">23/11/2026 10:05</td>
+            <td>
+                <span th:if="${r.confirmed()}" class="state state-confermata" th:text="${@dates.format(r.confirmedAt())}">23/11/2026 10:06</span>
+                <span th:unless="${r.confirmed()}" class="state state-da-confermare">Da confermare</span>
+            </td>
+        </tr>
+        </tbody>
+    </table></div>
+</section>
+
+<section aria-labelledby="text-title">
+    <h2 id="text-title">Testo inviato</h2>
+    <p th:each="paragraph : ${communication.content().split('\R\R')}" th:text="${paragraph}">Testo della comunicazione.</p>
+    <ul th:unless="${#lists.isEmpty(communication.attachments())}">
+        <li th:each="att : ${communication.attachments()}">
+            <a th:href="@{/banco/communications/{c}/attachments/{a}(c=${communication.id()},a=${att.id()})}"
+               th:text="${att.fileName() + ' (' + att.formattedSize() + ')'}">circolare.pdf (120 KB)</a>
+        </li>
+    </ul>
+</section>
+<p><a th:href="@{/banco/communications}">Torna alle comunicazioni</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

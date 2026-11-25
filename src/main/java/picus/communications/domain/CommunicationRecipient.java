@@ -26,7 +26,10 @@ import lombok.NoArgsConstructor;
  * <p>La riga porta anche la prima apertura ({@code openedAt}, {@code openedByAccountId}), che spegne
  * l'avviso di non letta. Si scrive solo con l'aggiornamento condizionale di
  * {@link CommunicationRecipientRepository#markOpened}, così resta la prima anche con richieste concorrenti.
- * La conferma di lettura di US-14 aggiungerà le colonne {@code confirmed_*} a questa stessa riga.
+ *
+ * <p>La conferma di lettura di US-14 ({@code confirmedAt}, {@code confirmedByAccountId}) è la prova di lettura
+ * che il Banco consulta: si scrive solo con {@link CommunicationRecipientRepository#markConfirmed}, con lo
+ * stesso aggiornamento condizionale, e nessun caso d'uso la cancella o la modifica (ADR-010 §1, QS-09).
  */
 @Entity
 @Table(name = "communication_recipients",
@@ -61,6 +64,14 @@ public class CommunicationRecipient {
     @Column(name = "opened_by_account_id")
     private UUID openedByAccountId;
 
+    /** Prima conferma di lettura (US-14): data e ora della prova di lettura. */
+    @Column(name = "confirmed_at")
+    private Instant confirmedAt;
+
+    /** Account che ha confermato per primo; per un'OPT è l'operatore che ha premuto «Confermo la lettura». */
+    @Column(name = "confirmed_by_account_id")
+    private UUID confirmedByAccountId;
+
     /**
      * Crea la riga di un destinatario per una comunicazione appena inviata.
      *
@@ -84,5 +95,14 @@ public class CommunicationRecipient {
      */
     public boolean isOpened() {
         return openedAt != null;
+    }
+
+    /**
+     * Dice se il destinatario ha confermato la lettura (US-14).
+     *
+     * @return {@code true} dopo la prima conferma
+     */
+    public boolean isConfirmed() {
+        return confirmedAt != null;
     }
 }

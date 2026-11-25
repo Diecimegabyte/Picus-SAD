@@ -260,8 +260,8 @@ p.error { padding-left: 1.25rem; }
 
 /* Stato della richiesta: colori dai token, contrasto sopra 4,5:1 su fondo chiaro. */
 .state { display: inline-block; padding: .125rem .625rem; font: 700 .8125rem var(--display); white-space: nowrap; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--beige-soft); color: var(--ink); }
-.state-inviata { color: var(--orange-ink); border-color: var(--orange-ink); background: #fff; }
-.state-in_lavorazione, .state-accettata { color: var(--olive-deep); border-color: var(--olive); background: var(--ok-soft); }
+.state-inviata, .state-da-confermare { color: var(--orange-ink); border-color: var(--orange-ink); background: #fff; }
+.state-in_lavorazione, .state-accettata, .state-confermata { color: var(--olive-deep); border-color: var(--olive); background: var(--ok-soft); }
 .state-rifiutata { color: var(--danger); border-color: var(--danger); background: var(--danger-soft); }
 main h1 .state { vertical-align: middle; font-size: 1rem; margin-left: .5rem; }
 tr.queue-head td { background: var(--beige-soft); font-weight: 600; }
@@ -469,3 +469,12 @@ nav[aria-labelledby="shortcuts-title"] p { display: flex; flex-wrap: wrap; gap: 
 .comuni-scelta li { break-inside: avoid; }
 .provincia label:has(input[type="checkbox"]) { margin: .125rem 0; }
 .comuni-cerca { max-width: 36rem; margin: .5rem 0 1rem; }
+
+/* Conferme di lettura (communications/banco-detail.html, inbox-detail.html; US-14). */
+.reading-summary { font-size: 1.125rem; margin-bottom: .5rem; }
+.reading-summary strong { font: 800 2rem var(--display); color: var(--olive); margin-right: .5rem; vertical-align: middle; }
+progress.reading { display: block; width: 100%; max-width: 32rem; height: .75rem; margin-bottom: .5rem; accent-color: var(--olive); }
+.missing-readers { padding-left: 1.25rem; }
+.missing-readers li { margin-bottom: .25rem; }
+.confirm-reading { margin: 1.5rem 0; padding: 1.25rem 1.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--beige-soft); }
+.confirm-reading h2 { margin-top: 0; }

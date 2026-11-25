@@ -13,8 +13,9 @@ import picus.communications.domain.CommunicationCategory;
  * @param category tipologia
  * @param sentAt data di invio
  * @param opened {@code true} dopo la prima apertura da parte del destinatario
+ * @param confirmed {@code true} dopo la conferma di lettura (US-14)
  * @param attachmentCount numero di allegati
  */
 public record InboxItemView(UUID id, String title, String excerpt, CommunicationCategory category, Instant sentAt,
-        boolean opened, int attachmentCount) {
+        boolean opened, boolean confirmed, int attachmentCount) {
 }

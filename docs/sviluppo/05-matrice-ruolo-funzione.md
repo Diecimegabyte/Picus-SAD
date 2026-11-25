@@ -82,6 +82,15 @@ Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@Pre
 
 Regola per ruolo in `SecurityConfiguration` e `@PreAuthorize` sul controller; la visibilità la decide `CommunicationAccessPolicy` dalle righe destinatario salvate all'invio (ADR-010 §1, §4). Una comunicazione di un'altra OPT dà la stessa risposta di una che non esiste. `RoleAccessMatrixTests` verifica `/communications` con tutti e quattro i ruoli; `CommunicationInboxFlowTests` verifica isolamento tra due OPT, 404 uniforme, apertura solo via POST con CSRF e badge.
 
+## Conferma di lettura (US-14, #18)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Conferma `POST /communications/{id}/confirm` | Solo proprie, con CSRF; altrimenti 404 | No (403) | Solo proprie, con CSRF; altrimenti 404 | No (403) |
+| Stato di lettura `GET /banco/communications/{id}`: percentuale, non confermate, registro | No (403) | Sì; comunicazione assente 404 | No (403) | No (403) |
+
+Stesse regole di sicurezza dell'area comunicazioni e delle pagine del Banco. `CommunicationReadReceiptFlowTests` verifica i quattro ruoli su entrambi i percorsi, il CSRF, l'isolamento tra due OPT e il 404 uniforme. [Guida US-14](20-us-14-conferma-lettura.md).
+
 ## Allegati alle comunicazioni (US-13)
 
 Ogni riga è verificata con i ruoli del sistema da `CommunicationAttachmentServiceTests` e `CommunicationAttachmentFlowTests` (MockMvc, Spring Security e H2 reali).

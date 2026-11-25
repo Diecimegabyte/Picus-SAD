@@ -23,8 +23,8 @@ import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
 
 /**
- * Area comunicazioni dei destinatari: elenco, dettaglio, apertura e conteggio delle non lette
- * (US-12b, US-12c, ADR-010 §4, §5, §7).
+ * Area comunicazioni dei destinatari: elenco, dettaglio, apertura, conferma di lettura e conteggio delle non
+ * lette (US-12b, US-12c, US-14, ADR-010 §1, §4, §5, §7).
  *
  * <p>Ogni metodo parte dall'utente autenticato tramite {@link CommunicationAccessPolicy}: un destinatario vede
  * solo le comunicazioni con la sua riga. Una comunicazione assente o di altri dà sempre lo stesso risultato
@@ -66,7 +66,7 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
         return communications.findAllByIds(ids).stream()
             .sorted(Comparator.comparing(Communication::getCreatedAt).reversed())
             .map(c -> new InboxItemView(c.getId(), c.getTitle(), excerpt(c.getContent()), c.getCategory(),
-                c.getCreatedAt(), rows.get(c.getId()).isOpened(), attachmentCounts.getOrDefault(c.getId(), 0L).intValue()))
+                c.getCreatedAt(), rows.get(c.getId()).isOpened(), rows.get(c.getId()).isConfirmed(), attachmentCounts.getOrDefault(c.getId(), 0L).intValue()))
             .toList();
     }
 
@@ -82,6 +82,7 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
         return accessPolicy.recipientRow(communicationId).flatMap(row ->
             communications.findById(communicationId).map(c -> new InboxDetailView(
                 c.getId(), c.getTitle(), c.getContent(), SENDER, c.getCategory(), c.getCreatedAt(), row.getOpenedAt(),
+                row.getConfirmedAt(),
                 attachments.findByCommunicationIdOrderByUploadedAtAscIdAsc(c.getId()).stream()
                     .map(a -> new AttachmentMetadata(a.getId(), a.getCommunicationId(), a.getFileName(),
                         a.getContentType(), a.getSizeBytes(), a.getUploadedAt()))
@@ -107,6 +108,31 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
             log.info("Comunicazione {} aperta per la prima volta da {} {}", communicationId, key.get().kind(), key.get().id());
         }
         return true;
+    }
+
+    /**
+     * Registra la prima conferma di lettura dell'utente corrente (US-14, ADR-010 §1). Se l'apertura manca, la
+     * registra insieme. Un secondo POST, o uno concorrente, non cambia data e account della prima conferma: gli
+     * aggiornamenti sono condizionali e atomici, e la riga viene riletta per restituire la ricevuta esistente.
+     *
+     * @param communicationId comunicazione
+     * @return data e ora della conferma registrata (adesso o prima); vuoto se la comunicazione non è dell'utente
+     */
+    @Transactional
+    public Optional<Instant> confirm(UUID communicationId) {
+        Optional<CommunicationAccessPolicy.RecipientKey> key = accessPolicy.currentRecipient();
+        Optional<CommunicationRecipient> row = accessPolicy.recipientRow(communicationId);
+        if (key.isEmpty() || row.isEmpty()) {
+            return Optional.empty();
+        }
+        UUID rowId = row.get().getId();
+        Instant now = Instant.now(clock);
+        recipients.markOpened(rowId, now, key.get().accountId());
+        if (recipients.markConfirmed(rowId, now, key.get().accountId()) == 1) {
+            log.info("Lettura della comunicazione {} confermata da {} {} (account {})",
+                communicationId, key.get().kind(), key.get().id(), key.get().accountId());
+        }
+        return recipients.findById(rowId).map(CommunicationRecipient::getConfirmedAt);
     }
 
     @Override

@@ -5,7 +5,9 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -13,15 +15,18 @@ import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
+import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.multipart.MaxUploadSizeExceededException;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.communications.api.RecipientGroupQueryService;
 import picus.communications.application.AttachmentUpload;
 import picus.communications.application.CommunicationService;
+import picus.communications.application.CommunicationSummaryView;
 import picus.communications.application.CreateCommunicationCommand;
 import picus.communications.domain.AudienceType;
 import picus.communications.domain.CommunicationCategory;
@@ -29,7 +34,8 @@ import picus.communications.domain.RecipientGroupNotFoundException;
 import picus.identity.api.IdentityQueryService;
 
 /**
- * Invio e storico delle comunicazioni del Banco con allegati (US-12a, US-13, US-24 AC 3).
+ * Invio e storico delle comunicazioni del Banco con allegati (US-12a, US-13, US-24 AC 3) e stato di lettura di
+ * ogni comunicazione inviata (US-14).
  */
 @Controller
 @RequestMapping("/banco/communications")
@@ -49,6 +55,21 @@ public class BancoCommunicationController {
             model.addAttribute("form", CreateCommunicationForm.empty());
         }
         return render(model);
+    }
+
+    /**
+     * Dettaglio di una comunicazione inviata: percentuale di lettura, destinatari che non hanno ancora confermato
+     * e registro di aperture e conferme (US-14). Di sola lettura.
+     *
+     * @param id comunicazione
+     * @param model modello della vista
+     * @return la vista del dettaglio
+     */
+    @GetMapping("/{id}")
+    public String detail(@PathVariable UUID id, Model model) {
+        model.addAttribute("communication", communicationService.detailForBanco(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comunicazione non trovata.")));
+        return "communications/banco-detail";
     }
 
     @PostMapping
@@ -114,7 +135,10 @@ public class BancoCommunicationController {
     }
 
     private String render(Model model) {
-        model.addAttribute("communications", communicationService.listAllForBanco());
+        List<CommunicationSummaryView> communications = communicationService.listAllForBanco();
+        model.addAttribute("communications", communications);
+        model.addAttribute("readingStats", communicationService.readingStats(
+                communications.stream().map(CommunicationSummaryView::id).toList()));
         model.addAttribute("categories", CommunicationCategory.values());
         model.addAttribute("audiences", AudienceType.values());
         model.addAttribute("groups", recipientGroupQueryService.findAllGroups());

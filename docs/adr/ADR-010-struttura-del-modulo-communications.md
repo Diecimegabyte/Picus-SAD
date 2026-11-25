@@ -224,7 +224,7 @@ La scelta costa una riscrittura di parte del lavoro già aperto. In cambio il mo
 | 4 | US-24 AC 3 | `AudienceType.GRUPPO` ed esclusioni nel form di invio | **fatto sul branch `feature/us-24-recipient-groups`** (23/11), prima del passo 2: vedi «Stato dell'attuazione» |
 | 5 | US-13 (#17) | Allegati nella transazione di invio e download lato Banco; il download lato destinatario usa la `CommunicationAccessPolicy` del passo 3, servizio spostato in `application`, `package-info` e test ArchUnit uniti a quelli di #134 | rebase di #136 |
 | 6 | US-12c (#126) | `countUnread`, badge nel menu, categoria `PROMEMORIA_SCHEDA` | **badge fatto con US-12d (#147)**; la categoria resta `QUARTERLY_REPORT_REMINDER` di #138 |
-| 7 | US-14 (#18) | `confirmed_at` e `confirmed_by_account_id` con aggiornamento atomico, conferma via POST, percentuale e conferme mancanti lato Banco | nuova |
+| 7 | US-14 (#18) | `confirmed_at` e `confirmed_by_account_id` con aggiornamento atomico, conferma via POST, percentuale e conferme mancanti lato Banco | **fatto sul branch `feature/us-14-conferma-lettura`** (24/11): vedi «Aggiornamento del 24/11/2026: US-14» |
 
 Dopo il passo 2 i passi 3 e 4 procedono in parallelo. Il passo 5 può partire dopo il 2 per la parte Banco, ma il download lato destinatario si integra solo dopo il 3, che introduce `CommunicationAccessPolicy`. Il passo 6 dipende dal 3, perché il badge si spegne con l'apertura registrata lì; anche il 7 dipende dal 3.
 
@@ -257,6 +257,19 @@ L'area dei destinatari in `main` era raggiungibile solo scrivendo l'indirizzo, s
 | Badge (§5) | Contratto `communications.api.CommunicationInboxQueryService.countUnreadForCurrentUser()`, usato solo da `shell` per il contatore della voce «Comunicazioni» nel menu di OPT e operatore |
 
 Restano aperti: l'eliminazione di `CommunicationEntity`, `domain.RecipientGroupType` (con le colonne `recipient_group`, `communication_target_*`, ora solo descrittive) e del bean `Clock`; la conferma di lettura (passo 7, US-14), che aggiungerà `confirmed_at` e `confirmed_by_account_id` alla stessa riga.
+
+### Aggiornamento del 24/11/2026: US-14 (#18)
+
+US-14 (branch `feature/us-14-conferma-lettura`) realizza il passo 7 come al §1, senza tabelle né contratti nuovi:
+
+| Elemento | Come è fatto |
+| --- | --- |
+| Conferma (§1) | Colonne `confirmed_at` e `confirmed_by_account_id` in `communication_recipients`. `CommunicationRecipientRepository.markConfirmed` è l'aggiornamento condizionale atomico; `CommunicationInboxService.confirm` registra prima l'apertura se manca, poi la conferma, e rilegge la riga per restituire la ricevuta esistente |
+| Percorso (§7) | `POST /communications/{id}/confirm` con CSRF e PRG verso il dettaglio, dal pulsante «Confermo di aver letto»; regola di accesso di `CommunicationAccessPolicy`, 404 uniforme |
+| Banco | `GET /banco/communications/{id}`: percentuale calcolata sulle sole conferme, non confermate (con lo stato dell'apertura) e registro di lettura; colonna «Conferme di lettura» nell'elenco delle inviate |
+| Verifica | `CommunicationReadReceiptFlowTests` e `ConcurrentReadConfirmationTests` (quattro conferme concorrenti, una sola registrata) |
+
+Restano aperti: nome dell'operatore OPT che ha confermato nel registro del Banco (serve una lettura per identificativo in `identity.api`), solleciti automatici (OQ-13), canali esterni (OQ-04), conservazione del registro (OQ-16).
 
 ## Verifica
 

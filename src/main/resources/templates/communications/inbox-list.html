@@ -10,6 +10,7 @@
 <!-- L'apertura passa da un POST (ADR-010 §7): un link GET potrebbe partire senza che la persona abbia letto. -->
 <article th:each="c : ${communications}" th:attr="data-unread=${c.opened() ? null : 'true'}">
     <p class="new" th:unless="${c.opened()}">Da leggere</p>
+    <p class="state state-da-confermare" th:if="${c.opened() and !c.confirmed()}">Lettura da confermare</p>
     <h2 th:text="${c.title()}">Oggetto</h2>
     <p><span th:text="${c.category().label()}">Comunicazione istituzionale</span> · <time th:text="${@dates.format(c.sentAt())}">23/11/2026 10:00</time><span th:if="${c.attachmentCount() > 0}" th:text="${c.attachmentCount() == 1 ? ' · 1 allegato' : ' · ' + c.attachmentCount() + ' allegati'}"></span></p>
     <p th:text="${c.excerpt()}">Inizio del testo</p>

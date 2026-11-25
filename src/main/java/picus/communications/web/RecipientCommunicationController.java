@@ -11,13 +11,15 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.server.ResponseStatusException;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.communications.application.CommunicationInboxService;
 
 /**
- * Area comunicazioni degli Operatori OPT e degli operatori pagati dal Banco (US-12b, ADR-010 §7).
+ * Area comunicazioni degli Operatori OPT e degli operatori pagati dal Banco (US-12b, US-14, ADR-010 §7).
  *
  * <p>Percorsi riservati a questi due ruoli sia in {@code SecurityConfiguration} sia qui. L'elenco e il
- * dettaglio sono di sola lettura; l'apertura è un POST con CSRF che segue il pattern Post-Redirect-Get.
+ * dettaglio sono di sola lettura; apertura e conferma di lettura sono POST con CSRF che seguono il pattern
+ * Post-Redirect-Get.
  * Una comunicazione assente o di altri risponde sempre 404, senza dire quale dei due casi sia.
  */
 @Controller
@@ -52,6 +54,21 @@ public class RecipientCommunicationController {
         if (!inbox.open(id)) {
             throw notFound();
         }
+        return "redirect:/communications/" + id;
+    }
+
+    /**
+     * Conferma la lettura (US-14): registra data, ora e account della prima conferma e torna al dettaglio.
+     * Una seconda conferma non cambia la prima.
+     *
+     * @param id comunicazione
+     * @param redirectAttributes messaggio di esito per il dettaglio
+     * @return il rinvio al dettaglio
+     */
+    @PostMapping("/{id}/confirm")
+    public String confirm(@PathVariable UUID id, RedirectAttributes redirectAttributes) {
+        inbox.confirm(id).orElseThrow(RecipientCommunicationController::notFound);
+        redirectAttributes.addFlashAttribute("success", "Lettura confermata. Il Banco vede la tua conferma.");
         return "redirect:/communications/" + id;
     }
 
