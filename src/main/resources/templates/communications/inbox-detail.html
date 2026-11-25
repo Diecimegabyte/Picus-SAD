@@ -5,11 +5,13 @@
 <header th:replace="~{fragments/layout :: header('Comunicazione')}"></header>
 <main id="contenuto">
 <h1 th:text="${communication.title()}">Oggetto</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
 <dl>
     <dt>Mittente</dt><dd th:text="${communication.sender()}">Banco</dd>
     <dt>Inviata</dt><dd th:text="${@dates.format(communication.sentAt())}">23/11/2026 10:00</dd>
     <dt>Tipologia</dt><dd th:text="${communication.category().label()}">Comunicazione istituzionale</dd>
     <dt>Aperta</dt><dd th:text="${communication.openedAt() == null ? 'Non ancora' : @dates.format(communication.openedAt())}">23/11/2026 10:05</dd>
+    <dt>Lettura confermata</dt><dd th:text="${communication.confirmedAt() == null ? 'Non ancora' : @dates.format(communication.confirmedAt())}">23/11/2026 10:06</dd>
 </dl>
 <section aria-labelledby="text-title">
     <h2 id="text-title" class="visually-hidden">Testo</h2>
@@ -23,6 +25,14 @@
             <span th:text="${' (' + (a.sizeBytes() / 1024 + 1) + ' KB)'}"> (120 KB)</span>
         </li>
     </ul>
+</section>
+<!-- Conferma di lettura (US-14): POST con CSRF; il Banco vede data e ora come prova di lettura. -->
+<section class="confirm-reading" aria-labelledby="confirm-title" th:if="${communication.confirmedAt() == null}">
+    <h2 id="confirm-title">Conferma di lettura</h2>
+    <p>Quando hai letto la comunicazione e gli eventuali allegati, conferma la lettura. Il Banco vedrà data e ora della tua conferma.</p>
+    <form th:action="@{/communications/{id}/confirm(id=${communication.id()})}" method="post">
+        <button type="submit">Confermo di aver letto</button>
+    </form>
 </section>
 <p><a th:href="@{/communications}">Torna alle comunicazioni</a></p>
 </main>

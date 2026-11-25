@@ -30,6 +30,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [17-us-24-gruppi-destinatari.md](17-us-24-gruppi-destinatari.md) | Gruppi di destinatari, criteri di accettazione, esclusioni per US-12, confini del modulo `communications` | Mentre sviluppi e verifichi US-24 o progetti US-12 |
 | [18-us-13-allegati-comunicazioni.md](18-us-13-allegati-comunicazioni.md) | Caricamento allegati (PDF, DOCX, XLSX; max 10 MB) e download sicuro per i destinatari | Mentre sviluppi e verifichi US-13 (#17) |
 | [19-us-12d-area-comunicazioni.md](19-us-12d-area-comunicazioni.md) | Persistenza dei messaggi e snapshot dei destinatari, area comunicazioni di OPT e operatori, apertura, badge | Mentre sviluppi US-14 o tocchi la visibilità delle comunicazioni (#147) |
+| [20-us-14-conferma-lettura.md](20-us-14-conferma-lettura.md) | Conferma di lettura dei destinatari, percentuale e non lettori lato Banco, registro di lettura | Mentre sviluppi e verifichi US-14 (#18) |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 
