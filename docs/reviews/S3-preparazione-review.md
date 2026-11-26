@@ -31,7 +31,7 @@ Dall'analisi delle run GitHub Actions tra il 24 e il 26 novembre 2026 (`gh run l
 | --- | --- | --- | --- |
 | **Opzione A — Solo manuale / schedulato / post-merge** | Rimuove `pull_request` da `persistence-spike.yml`, lasciando solo `workflow_dispatch` (ed eventuale `push` su `main` / `schedule`) | **~100%** sulle PR | Regressioni specifiche di PostgreSQL (dialetto SQL, mapping JPA, lock FIFO) emergono solo **dopo** il merge o su avvio manuale |
 | **Opzione B — Opt-in tramite label PR** | Esegue lo spike su `pull_request` solo in presenza di una label dedicata + `workflow_dispatch` | **~85–95%** sulle PR | Dipende dalla disciplina del team nel ricordare la label quando si modificano entity o query |
-| **Opzione C — Combinazione mirata *(Scelta adottata)*** | 1) `paths` ristretti ai soli file di persistenza (`pom.xml`, `domain/**`, `infrastructure/**`, `application*`, `db/**`, `*IT.java`, `picus/spike/**`, `AbstractFifoContract.java`, `tools/spike/**`)<br>2) Modalità `--integration-only` in CI (solo test Failsafe `*IT`, saltando Surefire e JaCoCo già coperti da `build.yml`)<br>3) `concurrency` con `cancel-in-progress: true` sulle PR per entrambi i workflow + `workflow_dispatch` | **~60–75%** complessivo (0 min su PR UI/controller/docs; spike più veloce quando scatta; zero run obsolete) | Mantiene la verifica automatica su PostgreSQL **prima del merge** quando cambia la persistenza; richiede solo di mantenere allineati i `paths` (già predisposto `src/main/resources/db/**` per Flyway / ADR-004 K5) e di non impostare `persistence-spike` come *required status check* bloccante su `main` |
+| **Opzione C — Combinazione mirata *(Scelta adottata)*** | 1) `paths` ristretti ai soli file di persistenza (`pom.xml`, `domain/**`, `infrastructure/**`, `application*`, `db/**`, `geo/*.csv`, `*IT.java`, `picus/spike/**`, `AbstractFifoContract.java`, `tools/spike/**`)<br>2) Modalità `--integration-only` in CI (solo test Failsafe `*IT`, saltando Surefire e JaCoCo già coperti da `build.yml`)<br>3) `concurrency` con `cancel-in-progress: true` sulle PR per entrambi i workflow + `workflow_dispatch` | **~60–75%** complessivo (0 min su PR UI/controller/docs; spike più veloce quando scatta; zero run obsolete) | Mantiene la verifica automatica su PostgreSQL **prima del merge** quando cambia la persistenza; richiede solo di mantenere allineati i `paths` (già predisposto `src/main/resources/db/**` per Flyway / ADR-004 K5). Il ruleset `protect-main` non impone check CI obbligatori, quindi le PR che saltano lo spike non restano bloccate |
 
 ```mermaid
 flowchart LR
@@ -42,17 +42,17 @@ flowchart LR
     Manual["workflow_dispatch\n(avvio manuale)"] --> S
 ```
 
-### Evidenze prima / dopo (da completare con l'esito CI della PR #155)
+### Evidenze prima / dopo (con esito CI della PR #156 / #155)
 
 - **Prima ([#154](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/154) e run 24–26/11):** `Build and test` 1m 49s – 2m 44s; `Persistence spike` 2m 50s – 3m 37s su ogni push con modifiche sotto `src/**`.
-- **Dopo (PR collegata a [#155](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/155)):** tempo reale di `Persistence spike --integration-only` in CI e verifica mancato avvio su PR non-persistenza *da annotare dopo il merge/run della PR*.
+- **Dopo ([#156](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/156), collegata a [#155](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/155)):** `Persistence spike --integration-only` su `postgres:18.7` completato in **1m 12s** (01:28:08Z → 01:29:20Z, eseguendo `PostgresFifoIT`, `H2PersistenceSpikeIT`, `PostgresPersistenceSpikeIT` con 0 errori); `Build and test` completato in **2m 02s** (01:28:08Z → 01:30:10Z). Verifica del mancato avvio su PR non-persistenza da osservare sulle PR successive al merge.
 - **In locale:** invariato il default `python3 tools/spike/run_persistence_spike.py` (esegue la verifica completa `clean verify`), mentre `--integration-only` è disponibile anche per prove rapide mirate ai soli `*IT`.
 
 ---
 
 ## 3. Punti di verifica e decisioni da raccogliere il 3 dicembre
 
-- Conferma con il team (e reviewer Matteo) della configurazione CI **Opzione C** e verifica nelle impostazioni GitHub del repository che `persistence-spike` non sia un *required status check* bloccante su `main`.
+- Conferma con il team (e reviewer Matteo) della configurazione CI **Opzione C** (incluso `src/main/resources/geo/*.csv` tra i path di persistenza e verificato in review che il ruleset `protect-main` richiede solo una approvazione e nessun check CI obbligatorio).
 - Validazione delle storie completate in Iteration 3 (demo su ambiente pulito con dati fittizi e lettura del burndown finale S3 dal branch `burndown`).
 - Revisione aperta su eventuali ADR/decisioni introdotte nello sprint (es. `ADR-011` e `OQ-14` per Sezione 1).
 

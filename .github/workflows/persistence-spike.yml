@@ -8,6 +8,7 @@ on:
       - 'src/main/java/picus/*/infrastructure/**'
       - 'src/main/resources/application*'
       - 'src/main/resources/db/**'
+      - 'src/main/resources/geo/*.csv'
       - 'src/test/java/picus/spike/**'
       - 'src/test/java/**/*IT.java'
       - 'src/test/java/picus/requests/infrastructure/AbstractFifoContract.java'
