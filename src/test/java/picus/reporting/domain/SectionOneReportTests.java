@@ -60,17 +60,26 @@ class SectionOneReportTests {
                 Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 7),
                 ACTOR,
                 t2);
-        boolean second = report.submit(
-                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 99),
+        boolean secondIdentical = report.submit(
+                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 7),
                 OTHER_ACTOR,
                 t3);
 
         assertThat(first).isTrue();
-        assertThat(second).isFalse();
+        assertThat(secondIdentical).isFalse();
         assertThat(report.isSubmitted()).isTrue();
         assertThat(report.getSubmittedAt()).isEqualTo(t2);
         assertThat(report.getSubmittedByAccountId()).isEqualTo(ACTOR);
         assertThat(report.countFor(MEASURE, SectionOneCategory.ANZIANI)).isEqualTo(7);
+
+        assertThatThrownBy(() -> report.submit(
+                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 99),
+                OTHER_ACTOR,
+                t3))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata e non può essere modificata");
+        assertThat(report.countFor(MEASURE, SectionOneCategory.ANZIANI)).isEqualTo(7);
+        assertThat(report.getSubmittedAt()).isEqualTo(t2);
 
         assertThatThrownBy(() -> report.updateDraft(Map.of(), OTHER_ACTOR, t3))
                 .isInstanceOf(IllegalStateException.class);

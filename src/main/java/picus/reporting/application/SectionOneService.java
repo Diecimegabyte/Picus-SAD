@@ -1,6 +1,9 @@
 package picus.reporting.application;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.EnumMap;
@@ -14,8 +17,8 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,13 +45,37 @@ import picus.reporting.domain.SubmissionStatus;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 public class SectionOneService {
+
+    private static final ZoneId ROME_ZONE = ZoneId.of("Europe/Rome");
 
     private final SectionOneReportRepository reports;
     private final IdentityQueryService identity;
     private final OrganizationQueryService organizations;
     private final CatalogQueryService catalog;
+    private final Clock clock;
+
+    @Autowired
+    public SectionOneService(
+            SectionOneReportRepository reports,
+            IdentityQueryService identity,
+            OrganizationQueryService organizations,
+            CatalogQueryService catalog) {
+        this(reports, identity, organizations, catalog, Clock.system(ROME_ZONE));
+    }
+
+    SectionOneService(
+            SectionOneReportRepository reports,
+            IdentityQueryService identity,
+            OrganizationQueryService organizations,
+            CatalogQueryService catalog,
+            Clock clock) {
+        this.reports = Objects.requireNonNull(reports, "Repository obbligatorio");
+        this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
+        this.organizations = Objects.requireNonNull(organizations, "OrganizationQueryService obbligatorio");
+        this.catalog = Objects.requireNonNull(catalog, "CatalogQueryService obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
+    }
 
     /**
      * Carica la matrice di Sezione 1 e lo storico per l'OPT autenticata sul trimestre indicato.
@@ -88,6 +115,7 @@ public class SectionOneService {
                 .map(r -> toDisplayStatus(r.getStatus()))
                 .orElse(SectionOneDisplayStatus.MISSING);
 
+        ReportingQuarter currentQuarter = currentQuarter();
         return new SectionOneReportView(
                 organizationName,
                 quarter.code(),
@@ -96,7 +124,9 @@ public class SectionOneService {
                 current.map(SectionOneReport::getUpdatedAt).orElse(null),
                 current.map(SectionOneReport::getSubmittedAt).orElse(null),
                 rows,
-                history);
+                history,
+                quarter.isClosedAt(currentQuarter),
+                quarter.isFutureAt(currentQuarter));
     }
 
     /**
@@ -111,10 +141,15 @@ public class SectionOneService {
         Objects.requireNonNull(command.quarter(), "Il trimestre è obbligatorio");
         CurrentUser user = requireOpt();
         UUID organizationId = user.organizationId();
+        if (command.quarter().isFutureAt(currentQuarter())) {
+            throw new IllegalArgumentException(
+                    "Non è possibile salvare i dati di Sezione 1 per un trimestre futuro ("
+                            + command.quarter().label() + ").");
+        }
 
         Map<SectionOneReport.MeasureCategoryKey, Integer> flattened =
                 validateAndFlattenCounts(command.countsByMeasure());
-        Instant now = Instant.now();
+        Instant now = now();
 
         SectionOneReport report = reports.findByOrganizationIdAndQuarter(organizationId, command.quarter())
                 .map(existing -> {
@@ -128,8 +163,9 @@ public class SectionOneService {
     }
 
     /**
-     * Conferma e invia definitivamente i conteggi di Sezione 1 dell'OPT autenticata per il trimestre indicato.
-     * Un doppio invio non modifica data, autore o conteggi della prima consegna.
+     * Conferma e invia definitivamente i conteggi di Sezione 1 dell'OPT autenticata per il trimestre indicato
+     * (solo a trimestre chiuso, ipotesi ADR-011).
+     * Un doppio invio con gli stessi dati è idempotente; un tentativo con conteggi diversi è rifiutato.
      *
      * @param command trimestre e conteggi da confermare
      * @return esito dell'invio
@@ -140,10 +176,15 @@ public class SectionOneService {
         Objects.requireNonNull(command.quarter(), "Il trimestre è obbligatorio");
         CurrentUser user = requireOpt();
         UUID organizationId = user.organizationId();
+        if (!command.quarter().isClosedAt(currentQuarter())) {
+            throw new IllegalStateException(
+                    "L'invio definitivo è consentito solo al termine del trimestre: "
+                            + command.quarter().label() + " non è ancora chiuso.");
+        }
 
         Map<SectionOneReport.MeasureCategoryKey, Integer> flattened =
                 validateAndFlattenCounts(command.countsByMeasure());
-        Instant now = Instant.now();
+        Instant now = now();
 
         Optional<SectionOneReport> existingOpt =
                 reports.findByOrganizationIdAndQuarter(organizationId, command.quarter());
@@ -342,6 +383,14 @@ public class SectionOneService {
         return status == SubmissionStatus.SUBMITTED
                 ? SectionOneDisplayStatus.SUBMITTED
                 : SectionOneDisplayStatus.DRAFT;
+    }
+
+    private ReportingQuarter currentQuarter() {
+        return ReportingQuarter.of(LocalDate.now(clock));
+    }
+
+    private Instant now() {
+        return Instant.now(clock);
     }
 
     private CurrentUser requireOpt() {

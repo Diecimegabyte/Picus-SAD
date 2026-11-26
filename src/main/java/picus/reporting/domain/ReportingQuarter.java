@@ -131,6 +131,28 @@ public class ReportingQuarter implements Comparable<ReportingQuarter> {
     }
 
     /**
+     * Indica se questo trimestre è già concluso rispetto al trimestre corrente (ipotesi ADR-011).
+     *
+     * @param currentQuarter trimestre corrente di riferimento
+     * @return {@code true} se questo trimestre è strettamente precedente al trimestre corrente
+     */
+    public boolean isClosedAt(ReportingQuarter currentQuarter) {
+        Objects.requireNonNull(currentQuarter, "Il trimestre corrente è obbligatorio");
+        return this.compareTo(currentQuarter) < 0;
+    }
+
+    /**
+     * Indica se questo trimestre è futuro rispetto al trimestre corrente.
+     *
+     * @param currentQuarter trimestre corrente di riferimento
+     * @return {@code true} se questo trimestre è strettamente successivo al trimestre corrente
+     */
+    public boolean isFutureAt(ReportingQuarter currentQuarter) {
+        Objects.requireNonNull(currentQuarter, "Il trimestre corrente è obbligatorio");
+        return this.compareTo(currentQuarter) > 0;
+    }
+
+    /**
      * Restituisce il trimestre precedente.
      *
      * @return trimestre immediatamente precedente

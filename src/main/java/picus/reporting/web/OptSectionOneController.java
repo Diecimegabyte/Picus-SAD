@@ -2,6 +2,7 @@ package picus.reporting.web;
 
 import java.util.ArrayList;
 import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -139,14 +140,51 @@ public class OptSectionOneController {
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
             if (submitAction && report.status() == SectionOneDisplayStatus.SUBMITTED) {
-                redirectAttributes.addFlashAttribute(
-                        "success", "Dati di Sezione 1 per " + selectedQuarter.label() + " già inviati.");
-                return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
+                if (matchesSavedCounts(counts, report)) {
+                    redirectAttributes.addFlashAttribute(
+                            "success", "Dati di Sezione 1 per " + selectedQuarter.label() + " già inviati.");
+                    return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
+                }
+                populateModel(model, selectedQuarter, report, rawValues, List.of(
+                        "La consegna di Sezione 1 per " + selectedQuarter.label()
+                                + " è già stata inviata e non può essere modificata. "
+                                + "I nuovi conteggi non sono stati salvati."));
+                return VIEW;
             }
             populateModel(model, selectedQuarter, report, rawValues,
                     List.of("Aggiornamento simultaneo rilevato. Verifica i dati e riprova."));
             return VIEW;
         }
+    }
+
+    private static boolean matchesSavedCounts(
+            Map<UUID, Map<SectionOneCategory, Integer>> submitted,
+            SectionOneReportView report) {
+        Map<UUID, Map<SectionOneCategory, Long>> savedByMeasure = new HashMap<>();
+        for (var row : report.rows()) {
+            Map<SectionOneCategory, Long> positive = new EnumMap<>(SectionOneCategory.class);
+            row.countsByCategory().forEach((cat, val) -> {
+                if (val != null && val > 0L) {
+                    positive.put(cat, val);
+                }
+            });
+            if (!positive.isEmpty()) {
+                savedByMeasure.put(row.measureId(), positive);
+            }
+        }
+        Map<UUID, Map<SectionOneCategory, Long>> submittedPositive = new HashMap<>();
+        submitted.forEach((measureId, cats) -> {
+            Map<SectionOneCategory, Long> positive = new EnumMap<>(SectionOneCategory.class);
+            cats.forEach((cat, val) -> {
+                if (val != null && val > 0) {
+                    positive.put(cat, val.longValue());
+                }
+            });
+            if (!positive.isEmpty()) {
+                submittedPositive.put(measureId, positive);
+            }
+        });
+        return savedByMeasure.equals(submittedPositive);
     }
 
     private static Map<UUID, Map<SectionOneCategory, Integer>> parseCounts(

@@ -22,6 +22,10 @@ class ReportingQuarterTests {
         assertThat(q1).isLessThan(q4);
         assertThat(q1.previous()).isEqualTo(new ReportingQuarter(2025, 4));
         assertThat(q4.previous()).isEqualTo(new ReportingQuarter(2026, 3));
+        assertThat(q1.isClosedAt(q4)).isTrue();
+        assertThat(q4.isClosedAt(q4)).isFalse();
+        assertThat(q4.isFutureAt(q1)).isTrue();
+        assertThat(q4.isFutureAt(q4)).isFalse();
     }
 
     @Test

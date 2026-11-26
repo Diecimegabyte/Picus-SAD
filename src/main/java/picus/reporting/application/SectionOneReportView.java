@@ -14,6 +14,8 @@ import java.util.List;
  * @param submittedAt data invio definitivo, o {@code null} se non ancora inviata
  * @param rows righe misura × categorie
  * @param history storico dei trimestri salvati dall'OPT
+ * @param quarterClosed {@code true} se il trimestre è già chiuso e quindi inviabile definitivamente
+ * @param futureQuarter {@code true} se il trimestre è futuro rispetto al trimestre corrente
  */
 public record SectionOneReportView(
         String organizationName,
@@ -23,14 +25,25 @@ public record SectionOneReportView(
         Instant updatedAt,
         Instant submittedAt,
         List<SectionOneMeasureRowView> rows,
-        List<SectionOneHistoryItemView> history) {
+        List<SectionOneHistoryItemView> history,
+        boolean quarterClosed,
+        boolean futureQuarter) {
 
     /**
-     * Indica se i dati del trimestre possono ancora essere modificati dall'OPT.
+     * Indica se i dati del trimestre possono ancora essere modificati dall'OPT (bozza).
      *
-     * @return {@code true} finché la dichiarazione non è stata inviata
+     * @return {@code true} se il trimestre non è futuro e non è ancora stato inviato
      */
     public boolean editable() {
-        return status != SectionOneDisplayStatus.SUBMITTED;
+        return status != SectionOneDisplayStatus.SUBMITTED && !futureQuarter;
+    }
+
+    /**
+     * Indica se la dichiarazione può essere inviata definitivamente al Banco (solo a trimestre chiuso).
+     *
+     * @return {@code true} se modificabile e riferita a un trimestre già chiuso
+     */
+    public boolean submittable() {
+        return editable() && quarterClosed;
     }
 }

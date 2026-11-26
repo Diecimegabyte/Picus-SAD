@@ -62,18 +62,21 @@ stateDiagram-v2
     [*] --> Mancante: "Nessuna riga per (OPT, trimestre)"
     Mancante --> Bozza: "POST /draft (crea SectionOneReport DRAFT)"
     Bozza --> Bozza: "POST /draft (aggiorna conteggi)"
-    Mancante --> Inviata: "POST /submit (salvataggio atomico)"
-    Bozza --> Inviata: "POST /submit (conferma atomica: data, autore, stato)"
-    Inviata --> Inviata: "Retry / invio concorrente (idempotente, nessun sovrascritto)"
+    Mancante --> Inviata: "POST /submit (trimestre chiuso, salvataggio atomico)"
+    Bozza --> Inviata: "POST /submit (trimestre chiuso, conferma atomica)"
+    Inviata --> Inviata: "Retry identico (idempotente) — rettifica con dati diversi rifiutata"
 ```
 
 ---
 
-## Ipotesi di lavoro adottate (OQ-14)
+## Ipotesi di lavoro adottate (OQ-14 e ADR-011)
+
+Le scelte operative seguenti sono implementate come ipotesi di lavoro in attesa della validazione formale di [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) con committente, Banco e OPT (#143):
 
 - **Origine dei conteggi:** inserimento manuale da parte dell'Operatore OPT autenticato per trimestre (`YYYY-Q#`), su tutte le misure attive del catalogo (`CatalogQueryService.activeMeasures()`), così `reporting` non dipende da `providers` o `requests` e copre anche gli accessi diretti e le attività di volontari/personale.
 - **Categorie sovrapponibili (`SectionOneCategory`):** `Donne`, `Uomini`, `Minori (under 18)`, `Anziani (over 65)`, `Persone con disabilità`, `Cittadini stranieri / migranti`, `Persone senza dimora`, `Persone accompagnate ai servizi`. La stessa persona può essere contata in più colonne; i totali per categoria non vanno sommati come totale di persone distinte.
-- **Immutabilità dopo l'invio:** una volta confermato `Invia dati al Banco`, la dichiarazione passa in sola lettura (`SUBMITTED`); un doppio clic o due `POST` concorrenti conservano una sola consegna con data e account originali. Le eventuali riaperture/rettifiche restano fuori perimetro in attesa della chiusura di `ADR-011` con il committente.
+- **Finestra temporale del trimestre:** il salvataggio in bozza è consentito per i trimestri passati e per quello corrente (`Europe/Rome`) ed è vietato per i trimestri futuri; l'invio definitivo al Banco è consentito soltanto a trimestre chiuso (`quarter < currentQuarter`, decisione aperta in ADR-011 sulla scadenza di trimestre).
+- **Immutabilità e gestione rettifiche dopo l'invio:** una volta confermato `Invia dati al Banco`, la dichiarazione passa in sola lettura (`SUBMITTED`). Un nuovo invio identico (doppio clic o retry concorrente) è idempotente e conserva data e account originali; un tentativo con conteggi diversi viene **rifiutato esplicitamente** con messaggio di errore senza scartare silenziosamente i dati. Eventuali riaperture/rettifiche controllate restano fuori perimetro fino alla chiusura di `ADR-011`.
 
 ---
 

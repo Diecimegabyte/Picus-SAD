@@ -71,15 +71,22 @@
             </tbody>
         </table>
     </div>
+    <p class="optional" th:unless="${report.submittable()}">
+        Il trimestre è ancora in corso: puoi salvare la bozza, mentre l'invio definitivo al Banco sarà abilitato al termine del trimestre.
+    </p>
     <div class="form-actions" th:unless="${#lists.isEmpty(report.rows())}">
         <button type="submit">Salva bozza</button>
-        <button type="submit" th:formaction="@{/opt/reporting/section-one/submit}"
+        <button type="submit" th:if="${report.submittable()}" th:formaction="@{/opt/reporting/section-one/submit}"
                 data-submit-confirm="Dopo l'invio i dati di Sezione 1 del trimestre non potranno più essere modificati."
                 data-submit-confirm-ok="Invia dati al Banco">Invia dati al Banco</button>
     </div>
 </form>
 
-<div th:unless="${report.editable()}" class="table-scroll">
+<p class="optional" th:if="${report.futureQuarter()}">
+    Il trimestre selezionato è futuro: la compilazione non è ancora disponibile.
+</p>
+
+<div th:if="${report.status().name() == 'SUBMITTED'}" class="table-scroll">
     <table class="reporting-grid">
         <caption>Conteggi inviati per misura e categoria — <span th:text="${report.quarterLabel()}">Trimestre</span></caption>
         <thead>

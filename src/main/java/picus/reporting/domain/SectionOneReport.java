@@ -142,20 +142,27 @@ public class SectionOneReport {
 
     /**
      * Conferma definitivamente i conteggi passando da {@link SubmissionStatus#DRAFT} a {@link SubmissionStatus#SUBMITTED}.
-     * Se la dichiarazione è già inviata, resta immutabile (nessuna modifica ai conteggi, data o autore originali).
+     * Un nuovo invio con gli stessi conteggi è idempotente (conserva data, autore e dati originali);
+     * un tentativo con conteggi diversi viene rifiutato esplicitamente senza sovrascrivere nulla.
      *
      * @param counts conteggi da confermare
      * @param actorAccountId account dell'operatore OPT
      * @param now istante di invio
-     * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata
+     * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata con gli stessi dati
+     * @throws IllegalStateException se la dichiarazione è già stata inviata e i conteggi proposti differiscono
      */
     public boolean submit(Map<MeasureCategoryKey, Integer> counts, UUID actorAccountId, Instant now) {
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        if (isSubmitted()) {
-            return false;
-        }
         Set<SectionOneEntry> nextEntries = toEntries(counts);
+        if (isSubmitted()) {
+            if (this.entries.equals(nextEntries)) {
+                return false;
+            }
+            throw new IllegalStateException(
+                    "La consegna di Sezione 1 per questo trimestre è già stata inviata e non può essere modificata. "
+                            + "I nuovi conteggi non sono stati salvati.");
+        }
         this.entries.clear();
         this.entries.addAll(nextEntries);
         this.status = SubmissionStatus.SUBMITTED;

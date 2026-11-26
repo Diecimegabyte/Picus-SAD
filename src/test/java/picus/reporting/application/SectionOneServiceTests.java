@@ -8,7 +8,9 @@ import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
+import java.time.Clock;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -39,7 +41,11 @@ class SectionOneServiceTests {
     private static final UUID BANCO_USER = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000002");
     private static final UUID MEASURE_A = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
     private static final UUID MEASURE_B = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002");
+    private static final ReportingQuarter Q3 = new ReportingQuarter(2026, 3);
     private static final ReportingQuarter Q4 = new ReportingQuarter(2026, 4);
+    private static final ReportingQuarter FUTURE = new ReportingQuarter(2099, 4);
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneId.of("Europe/Rome"));
 
     private SectionOneReportRepository reports;
     private IdentityQueryService identity;
@@ -54,7 +60,7 @@ class SectionOneServiceTests {
         identity = mock(IdentityQueryService.class);
         organizations = mock(OrganizationQueryService.class);
         catalog = mock(CatalogQueryService.class);
-        service = new SectionOneService(reports, identity, organizations, catalog);
+        service = new SectionOneService(reports, identity, organizations, catalog, FIXED_CLOCK);
         queryService = new SectionOneQueryServiceImpl(service);
 
         when(catalog.activeMeasures()).thenReturn(List.of(
@@ -132,15 +138,67 @@ class SectionOneServiceTests {
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
         Instant firstInstant = Instant.parse("2026-11-25T09:00:00Z");
-        SectionOneReport submitted = SectionOneReport.draft(OPT_ALPHA, Q4, Map.of(), OPT_USER, firstInstant);
+        SectionOneReport submitted = SectionOneReport.draft(OPT_ALPHA, Q3, Map.of(), OPT_USER, firstInstant);
         submitted.submit(Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.UOMINI), 8), OPT_USER, firstInstant);
-        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q4)).thenReturn(Optional.of(submitted));
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.of(submitted));
 
-        SubmitSectionOneResult result = service.submitForCurrentOpt(new SaveSectionOneCommand(
-                Q4, Map.of(MEASURE_A, Map.of(SectionOneCategory.UOMINI, 25))));
+        // Retry identico -> idempotente
+        SubmitSectionOneResult identicalRetry = service.submitForCurrentOpt(new SaveSectionOneCommand(
+                Q3, Map.of(MEASURE_A, Map.of(SectionOneCategory.UOMINI, 8))));
+        assertThat(identicalRetry.newlySubmitted()).isFalse();
+        assertThat(submitted.countFor(MEASURE_A, SectionOneCategory.UOMINI)).isEqualTo(8);
 
-        assertThat(result.newlySubmitted()).isFalse();
+        // Tentativo con conteggi diversi -> rifiutato esplicitamente senza sovrascrivere
+        assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(
+                Q3, Map.of(MEASURE_A, Map.of(SectionOneCategory.UOMINI, 25)))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata e non può essere modificata");
         assertThat(submitted.countFor(MEASURE_A, SectionOneCategory.UOMINI)).isEqualTo(8);
         verify(reports, never()).save(any());
+    }
+
+    @Test
+    void rejectsSubmitOnOpenOrFutureQuarterAndDraftOnFutureQuarter() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        when(organizations.findById(OPT_ALPHA)).thenReturn(Optional.of(
+                new OrganizationView(OPT_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.empty());
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q4)).thenReturn(Optional.empty());
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, FUTURE)).thenReturn(Optional.empty());
+        when(reports.findByOrganizationIdOrderByQuarterDesc(OPT_ALPHA)).thenReturn(List.of());
+        when(reports.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        // Trimestre in corso: modificabile in bozza, non inviabile definitivamente
+        SectionOneReportView openView = service.loadForCurrentOpt(Q4);
+        assertThat(openView.editable()).isTrue();
+        assertThat(openView.submittable()).isFalse();
+        assertThat(openView.futureQuarter()).isFalse();
+
+        service.saveDraftForCurrentOpt(new SaveSectionOneCommand(
+                Q4, Map.of(MEASURE_A, Map.of(SectionOneCategory.DONNE, 3))));
+
+        assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(
+                Q4, Map.of(MEASURE_A, Map.of(SectionOneCategory.DONNE, 3)))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("non è ancora chiuso");
+
+        // Trimestre chiuso: modificabile e inviabile
+        SectionOneReportView closedView = service.loadForCurrentOpt(Q3);
+        assertThat(closedView.editable()).isTrue();
+        assertThat(closedView.submittable()).isTrue();
+
+        // Trimestre futuro: né bozza né invio
+        SectionOneReportView futureView = service.loadForCurrentOpt(FUTURE);
+        assertThat(futureView.editable()).isFalse();
+        assertThat(futureView.submittable()).isFalse();
+        assertThat(futureView.futureQuarter()).isTrue();
+
+        assertThatThrownBy(() -> service.saveDraftForCurrentOpt(new SaveSectionOneCommand(FUTURE, Map.of())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("trimestre futuro");
+        assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(FUTURE, Map.of())))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("non è ancora chiuso");
     }
 }

@@ -86,7 +86,7 @@ class SectionOneFlowTests {
     @Test
     void optSavesDraftSubmitsAndBancoAggregatesMultipleSubmittedOpts() throws Exception {
         UUID measureId = catalog.activeMeasures().get(0).id();
-        String quarter = "2026-Q3";
+        String quarter = ReportingQuarter.current().previous().code();
 
         // 1. OPT Alpha salva una bozza: visibile a sé, isolata per OPT Beta, esclusa dai totali del Banco.
         mvc.perform(post("/opt/reporting/section-one/draft")
@@ -129,6 +129,26 @@ class SectionOneFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Inviata")))
                 .andExpect(content().string(not(containsString("Salva bozza"))));
+
+        // Un tentativo successivo di invio identico è idempotente; conteggi diversi mostrano errore esplicito.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "15")
+                        .param("count_" + measureId + "_STRANIERI", "5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("già inviati")));
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "99"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("già stata inviata e non può essere modificata")));
 
         // Un tentativo successivo di salvare in bozza su un trimestre inviato è rifiutato con messaggio pulito.
         mvc.perform(post("/opt/reporting/section-one/draft")
@@ -198,6 +218,42 @@ class SectionOneFlowTests {
         // Trimestre non valido -> 400 controllato
         mvc.perform(get("/opt/reporting/section-one").param("quarter", "invalid").with(optAlpha()))
                 .andExpect(status().isBadRequest());
+
+        // Trimestre in corso: bozza abilitata, invio definitivo nascosto e bloccato lato server
+        String currentQuarter = ReportingQuarter.current().code();
+        mvc.perform(get("/opt/reporting/section-one").param("quarter", currentQuarter).with(optAlpha()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Salva bozza")))
+                .andExpect(content().string(containsString("ancora in corso")))
+                .andExpect(content().string(not(containsString("Invia dati al Banco"))));
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("count_" + measureId + "_DONNE", "4"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("non è ancora chiuso")));
+
+        // Trimestre futuro: bloccato sia su bozza che su invio (mai HTTP 500)
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", "2099-Q4")
+                        .param("count_" + measureId + "_DONNE", "4"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("trimestre futuro")));
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", "2099-Q4")
+                        .param("count_" + measureId + "_DONNE", "4"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("non è ancora chiuso")));
 
         // Valori negativi / non numerici -> form ri-renderizzato con errore (mai HTTP 500)
         mvc.perform(post("/opt/reporting/section-one/draft")

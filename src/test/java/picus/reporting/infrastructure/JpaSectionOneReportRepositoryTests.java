@@ -17,7 +17,6 @@ import picus.reporting.domain.SectionOneCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
-import picus.reporting.domain.SubmissionStatus;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:reporting-s1-jpa")
 @Transactional
@@ -47,8 +46,12 @@ class JpaSectionOneReportRepositoryTests {
         List<SectionOneReport> history = repository.findByOrganizationIdOrderByQuarterDesc(optId);
         assertThat(history).extracting(r -> r.getQuarter().code()).containsExactly("2026-Q4", "2026-Q3");
 
-        assertThat(repository.findByQuarterAndStatus(q3, SubmissionStatus.SUBMITTED)).hasSize(1);
-        assertThat(repository.findByQuarterAndStatus(q4, SubmissionStatus.SUBMITTED)).isEmpty();
+        assertThat(repository.findByQuarter(q3))
+                .singleElement()
+                .satisfies(found -> assertThat(found.isSubmitted()).isTrue());
+        assertThat(repository.findByQuarter(q4))
+                .singleElement()
+                .satisfies(found -> assertThat(found.isSubmitted()).isFalse());
 
         SectionOneReport duplicate = SectionOneReport.draft(optId, q4, Map.of(), actorId, now);
         assertThatThrownBy(() -> {

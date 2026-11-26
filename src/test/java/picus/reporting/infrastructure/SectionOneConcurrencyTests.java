@@ -55,7 +55,7 @@ class SectionOneConcurrencyTests {
     @Test
     void concurrentSubmissionsKeepSingleDeliveryAndOriginalCounts() throws Exception {
         UUID measureId = catalog.activeMeasures().get(0).id();
-        ReportingQuarter quarter = new ReportingQuarter(2026, 2);
+        ReportingQuarter quarter = ReportingQuarter.current().previous();
 
         SecurityContextHolder.getContext().setAuthentication(
                 new TestingAuthenticationToken("operatore-opt", null, "ROLE_OPERATORE_OPT"));
@@ -79,7 +79,7 @@ class SectionOneConcurrencyTests {
                                 new SaveSectionOneCommand(
                                         quarter, Map.of(measureId, Map.of(SectionOneCategory.DONNE, count))));
                         return result.newlySubmitted();
-                    } catch (OptimisticLockingFailureException conflict) {
+                    } catch (OptimisticLockingFailureException | IllegalStateException conflict) {
                         return false;
                     } finally {
                         SecurityContextHolder.clearContext();

@@ -18,7 +18,5 @@ public interface SectionOneReportRepository {
 
     List<SectionOneReport> findByQuarter(ReportingQuarter quarter);
 
-    List<SectionOneReport> findByQuarterAndStatus(ReportingQuarter quarter, SubmissionStatus status);
-
     SectionOneReport save(SectionOneReport report);
 }
