@@ -1,6 +1,6 @@
 # US-17 — Riepilogo trimestrale per il portale ministeriale (design)
 
-> **Versione 0.1 del 26/11/2026** · Stato: **design approvato in brainstorming, da implementare** · Issue: [#22](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/22) · Fonti: [04-product-backlog.md](../requirements/04-product-backlog.md) (US-17), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md), [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md), [22-us-21-sezione-1-opt.md](22-us-21-sezione-1-opt.md), [23-us-15-scheda-trimestrale.md](23-us-15-scheda-trimestrale.md), [OQ-15](../requirements/06-open-questions-log.md).
+> **Versione 0.1 del 26/11/2026** · Stato: **implementata su ipotesi (OQ-14, OQ-15), da validare con il committente** · Issue: [#22](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/22) · Fonti: [04-product-backlog.md](../requirements/04-product-backlog.md) (US-17), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md), [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md), [22-us-21-sezione-1-opt.md](22-us-21-sezione-1-opt.md), [23-us-15-scheda-trimestrale.md](23-us-15-scheda-trimestrale.md), [OQ-15](../requirements/06-open-questions-log.md).
 
 Il Banco sceglie un trimestre e ottiene un riepilogo consolidato con tre sezioni: schede degli operatori (US-15), attività per OPT e aggregati di Sezione 1 (US-21). Lo consulta a schermo e lo scarica in CSV per compilare a mano il portale del Ministero, che non accetta upload né API.
 
@@ -38,13 +38,13 @@ flowchart LR
 
 ### Model (`reporting/application`, record immutabili)
 
-* `QuarterlySummaryView`: trimestre, righe operatori, totali operatori, righe OPT, totali OPT, `SectionOneAggregateView`.
+* `QuarterlySummaryView`: trimestre, righe operatori, totali operatori, righe OPT, `optAssistedByCategoryTotals` (somma degli assistiti per categoria su tutte le righe OPT), `optAssistedTotal` (somma degli assistiti totali), totali richieste create e accettate, `SectionOneAggregateView`.
 * `OperatorSummaryRowView`: nome, cognome, tipo operatore, tipo e livello di contratto, costo orario lordo, ore lavorate, costo stimato (`estimatedTotalGrossCost()` di US-15), nuclei assistiti, beneficiari, accessi diretti.
 * `OptSummaryRowView`: nome OPT, Sezione 1 inviata sì/no, assistiti per categoria e totale, richieste fatte, richieste accettate.
 
 ### Logica (`reporting/application`)
 
-* `QuarterlySummaryService.summaryFor(ReportingQuarter)`: `@PreAuthorize("hasRole('OPERATORE_BANCO')")`, `@Transactional(readOnly = true)`.
+* `QuarterlySummaryService.summaryFor(ReportingQuarter)`: `@Transactional(readOnly = true)`. Il controllo del ruolo non è un `@PreAuthorize` sul service: il metodo privato `requireBanco()` legge l'utente corrente da `IdentityQueryService` e, se il ruolo non è `OPERATORE_BANCO`, lancia `AccessDeniedException`. `@PreAuthorize("hasRole('OPERATORE_BANCO')")` resta sul controller.
 * `QuarterlySummaryCsv`: da `QuarterlySummaryView` a byte CSV, una funzione per sezione. Sta in `application` perché è formattazione dei dati e non HTTP; si testa senza MockMvc.
 
 ### Controller (`reporting/web/BancoQuarterlySummaryController`, `/banco/reporting/summary`)
