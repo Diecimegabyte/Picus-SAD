@@ -37,4 +37,35 @@ class ProviderTests {
         assertThatThrownBy(() -> new Provider(UUID.randomUUID(), "Centro", ProviderKind.CENTRO_PICUS, "Comune", null))
             .isInstanceOf(NullPointerException.class);
     }
+
+    @Test void updateCoverageReplacesNameMunicipalityCodesAndMeasures() {
+        UUID oldMeasure = UUID.randomUUID();
+        UUID newMeasure = UUID.randomUUID();
+        var provider = new Provider(UUID.randomUUID(), "Operatore", ProviderKind.OPERATORE_OPT, "Salerno",
+            Set.of(oldMeasure), UUID.randomUUID(), null);
+
+        provider.updateCoverage("  Operatore nuovo ", " Napoli ", Set.of("063049", "063060"), Set.of(newMeasure));
+
+        assertThat(provider.getDisplayName()).isEqualTo("Operatore nuovo");
+        assertThat(provider.getMunicipality()).isEqualTo("Napoli");
+        assertThat(provider.getCoveredMunicipalityCodes()).containsExactlyInAnyOrder("063049", "063060");
+        assertThat(provider.getOfferedMeasureIds()).containsExactly(newMeasure);
+    }
+
+    @ParameterizedTest @ValueSource(strings = {"63049", "06304A", "0630490"})
+    void coveredMunicipalityCodesMustBeSixDigits(String code) {
+        var provider = new Provider(UUID.randomUUID(), "Centro", ProviderKind.CENTRO_PICUS, "Napoli", Set.of());
+
+        assertThatThrownBy(() -> provider.updateCoverage("Centro", "Napoli", Set.of(code), Set.of()))
+            .isInstanceOf(IllegalArgumentException.class).hasMessage("Codice ISTAT non valido: " + code);
+        assertThat(provider.getCoveredMunicipalityCodes()).isEmpty();
+    }
+
+    @Test void updateCoverageRejectsBlankName() {
+        var provider = new Provider(UUID.randomUUID(), "Centro", ProviderKind.CENTRO_PICUS, "Napoli", Set.of());
+
+        assertThatThrownBy(() -> provider.updateCoverage(" ", "Napoli", Set.of(), Set.of()))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThat(provider.getDisplayName()).isEqualTo("Centro");
+    }
 }

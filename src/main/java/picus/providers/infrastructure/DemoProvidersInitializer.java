@@ -12,10 +12,13 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.context.SecurityContext;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
+import picus.providers.domain.OperatorSheet;
+import picus.providers.domain.OperatorSheetRepository;
 import picus.providers.domain.Provider;
 import picus.providers.domain.ProviderKind;
 import picus.providers.domain.ProviderRepository;
@@ -29,6 +32,9 @@ import picus.providers.domain.ProviderRepository;
  * US-05 e la griglia resta vuota. L'Operatore pagato dal Banco è
  * l'utente {@code operatore-pagato-dal-banco}, il cui identificativo è generato all'avvio e si legge impersonando
  * l'account come fanno gli altri seed.
+ *
+ * <p>Seed US-06: le schede operatore (copertura per comune, due psicologi del Centro PICUS a distanza e un
+ * operatore di tipo 3 di «OPT Alpha»). Tutti i dati di contatto sono fittizi.
  */
 @Component
 @Order(2)
@@ -40,12 +46,18 @@ class DemoProvidersInitializer implements ApplicationRunner {
     private static final UUID OPT_ALPHA_ID = UUID.fromString("11111111-1111-1111-1111-111111111111");
     private static final UUID OPT_BETA_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
     private static final UUID OPT_ALPHA_PROVIDER_ID = UUID.fromString("66666666-6666-6666-6666-666666666666");
+    private static final UUID OPT_OPERATOR_ID = UUID.fromString("88888888-8888-8888-8888-888888888888");
+    private static final UUID CENTRO_PSICOLOGA_SHEET_ID = UUID.fromString("99999999-9999-9999-9999-999999999991");
+    private static final UUID CENTRO_PSICOLOGO_SHEET_ID = UUID.fromString("99999999-9999-9999-9999-999999999992");
     private static final String OPERATOR_USERNAME = "operatore-pagato-dal-banco";
     private final ProviderRepository providers;
+    private final OperatorSheetRepository sheets;
     private final CatalogQueryService catalog;
     private final IdentityQueryService identity;
 
+    // Transazionale: la copertura legge le misure dell'erogatore, una collezione caricata in pigro.
     @Override
+    @Transactional
     public void run(ApplicationArguments args) {
         // Comuni reali della Campania: Pozzuoli e Casoria confinano con Napoli, Salerno no (US-08a).
         createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Salerno",
@@ -55,10 +67,52 @@ class DemoProvidersInitializer implements ApplicationRunner {
             List.of(), OPT_ALPHA_ID, null);
         createIfMissing(OPT_ID, "OPT Beta", ProviderKind.OPT_EROGATRICE, "Pozzuoli",
             List.of(), OPT_BETA_ID, null);
+        UUID operatorAccountId = operatorAccountId();
         createIfMissing(OPERATOR_ID, "Operatore demo del Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
             "Casoria",
             List.of("Sostegno psicologico", "Orientamento alla ricerca di lavoro", "Altro da definire"),
-            null, operatorAccountId());
+            null, operatorAccountId);
+        if (operatorAccountId != null) {
+            coverOperatorAndAddSheet(operatorAccountId);
+        }
+        addCentroPsychologistSheets();
+        addOptOperator();
+    }
+
+    /** Copre Napoli e Afragola con l'operatore del Banco e ne crea la scheda, se manca. */
+    private void coverOperatorAndAddSheet(UUID accountId) {
+        providers.findById(OPERATOR_ID).ifPresent(provider -> {
+            provider.updateCoverage(provider.getDisplayName(), provider.getMunicipality(),
+                Set.of("063049", "063002"), provider.getOfferedMeasureIds());
+            providers.save(provider);
+        });
+        if (sheets.findByAccountUserId(accountId).isEmpty()) {
+            sheets.save(OperatorSheet.forBancoOperator(OPERATOR_ID, accountId, "Assistente sociale", true, false));
+        }
+    }
+
+    /** Due psicologi interni del Centro PICUS, disponibili per le visite a distanza (US-06, AC 3). */
+    private void addCentroPsychologistSheets() {
+        if (!sheets.existsById(CENTRO_PSICOLOGA_SHEET_ID)) {
+            sheets.save(OperatorSheet.forCentroStaff(CENTRO_PSICOLOGA_SHEET_ID, CENTRO_ID,
+                "Psicologa demo del Centro", "081 000 0001", "psicologa.centro@picus.example",
+                "Psicologo", false, true));
+        }
+        if (!sheets.existsById(CENTRO_PSICOLOGO_SHEET_ID)) {
+            sheets.save(OperatorSheet.forCentroStaff(CENTRO_PSICOLOGO_SHEET_ID, CENTRO_ID,
+                "Psicologo demo del Centro", "081 000 0002", "psicologo.centro@picus.example",
+                "Psicologo", false, true));
+        }
+    }
+
+    /** Operatore di tipo 3 di OPT Alpha: risponde OPT Alpha, che non lo riceve per le proprie richieste. */
+    private void addOptOperator() {
+        if (!providers.existsById(OPT_OPERATOR_ID)) {
+            createIfMissing(OPT_OPERATOR_ID, "Operatore demo di OPT Alpha", ProviderKind.OPERATORE_OPT, "Napoli",
+                List.of("Accoglienza e ascolto"), OPT_ALPHA_ID, null);
+            sheets.save(OperatorSheet.forOptOperator(OPT_OPERATOR_ID, "Operatore demo di OPT Alpha",
+                "081 000 0003", "operatore.alpha@picus.example", "Educatore"));
+        }
     }
 
     private void createIfMissing(UUID id, String name, ProviderKind kind, String municipality,

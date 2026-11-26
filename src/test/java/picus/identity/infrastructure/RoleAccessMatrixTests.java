@@ -35,6 +35,8 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT),
             Arguments.of(role, "/opt/history", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/banco/history", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/operators", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/operators/new", role == UserRole.OPERATORE_BANCO),
             // ADR-010 §4: ogni percorso del modulo communications con tutti i ruoli.
             Arguments.of(role, "/banco/communications", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/recipient-groups", role == UserRole.OPERATORE_BANCO),

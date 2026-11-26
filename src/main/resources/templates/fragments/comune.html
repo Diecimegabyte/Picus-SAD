@@ -1,9 +1,10 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Selezione del comune della Campania, raggruppata per provincia. Richiede comuniPerProvincia nel modello e un th:object con il campo municipalityCode. -->
-<th:block th:fragment="select">
-    <label for="municipalityCode">Comune</label>
+<!-- Selezione del comune della Campania, raggruppata per provincia. Richiede comuniPerProvincia nel modello e un th:object con il campo municipalityCode.
+     L'etichetta si passa come argomento: select('Comune'). -->
+<th:block th:fragment="select(etichetta)">
+    <label for="municipalityCode" th:text="${etichetta}">Comune</label>
     <select id="municipalityCode" th:field="*{municipalityCode}" required>
         <option value="">Scegli il comune</option>
         <optgroup th:each="entry : ${comuniPerProvincia}" th:label="${'Provincia di ' + entry.key.name}">

@@ -1,6 +1,6 @@
 # API dei moduli
 
-> **Versione 0.3 del 22/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
+> **Versione 0.4 del 24/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
@@ -30,11 +30,13 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | --- | --- | --- | --- |
 | `IdentityQueryService` | `CurrentUser currentUser()` | Utente corrente con ruolo e organizzazione. Non restituisce `null` | US-02, US-03 |
 | `IdentityQueryService` | `List<OperatorAccountView> findActiveOperators()` | Account attivi con ruolo Operatore pagato dal Banco, ordinati per username; lista vuota se nessuno | US-24 |
+| `IdentityQueryService` | `Optional<OperatorContactView> findOperatorContact(UUID accountId)` | Nome, tipologia, email e telefono di un Operatore pagato dal Banco; vuoto se l'identificativo è nullo, l'account non esiste o ha un altro ruolo. È l'unico metodo di `identity.api` che espone contatti: li usa solo la scheda operatore che vede il Banco (QS-04) | US-06 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `CurrentUser` | record | `userId`, `username`, `role`, `organizationId` (`null` per gli utenti del Banco) |
 | `OperatorAccountView` | record | `id`, `username`, `displayName` (nome del profilo o username), `operatorType` (etichetta della tipologia, «Interno» senza profilo), `active`. Nessun dato contrattuale o di contatto (QS-04) |
+| `OperatorContactView` | record | `id`, `fullName`, `typeLabel`, `email`, `phone` (assente senza profilo), `active`. Usata solo dalla scheda operatore del Banco (US-06) |
 | `UserRole` | enum | `OPERATORE_BANCO`, `OPERATORE_OPT`, `OPERATORE_PAGATO_DAL_BANCO`, `AMMINISTRATORE_ACCOUNT` |
 
 ### 3.2 `organizations`
@@ -87,7 +89,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde), `proximityRank` (0 = stesso comune, 1 = comune confinante, 2 = altro comune; US-08a/US-08b) |
-| `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
+| `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS`, `OPERATORE_OPT` (operatore di tipo 3: risponde l'OPT di appartenenza, US-06) |
 | `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (lista ordinata da lunedì a domenica e per orario di inizio; senza dati identificativi, QS-03) |
 | `WeeklySlotView` | record | `dayOfWeek`, `startTime`, `endTime` |
 
@@ -191,5 +193,7 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 - `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
 - `RecipientGroupQueryService` non ha ancora consumatori: le firme vanno confermate quando si progetta l'invio US-12, insieme a OQ-12 (gruppi persistenti e conservazione dei destinatari effettivi).
 - Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
+
+**Modifica registrata (US-06, 24/11/2026):** due aggiunte che non rompono i chiamanti. `IdentityQueryService.findOperatorContact(UUID)` con il record `OperatorContactView` (§3.1), usato dal livello `application` di `providers` per la scheda operatore del Banco. Nuovo valore `ProviderType.OPERATORE_OPT` (§3.4): in `requests` il suo rango di ordinamento è quello delle OPT erogatrici (US-08b). Il gruppo deve approvare la modifica prima del merge.
 
 Riferimenti: [03-module-view.md](03-module-view.md) (moduli e dependency rules), [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md) (struttura interna dei moduli), [07-architecture-backlog.md](07-architecture-backlog.md) (decisioni aperte).

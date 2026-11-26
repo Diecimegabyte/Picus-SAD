@@ -1,6 +1,8 @@
 package picus.identity.api;
 
 import java.util.List;
+import java.util.Optional;
+import java.util.UUID;
 
 /**
  * Contratto del modulo {@code identity}: consultazione dell'utente corrente e degli operatori.
@@ -26,9 +28,21 @@ public interface IdentityQueryService {
      *
      * <p>Gli account revocati sono esclusi. Il nome mostrato e la tipologia vengono dal profilo
      * dell'operatore; senza profilo valgono lo username e la tipologia «Interno». Nessun dato
-     * contrattuale o di contatto esce dal modulo (QS-04).
+     * contrattuale o di contatto esce da questo metodo: i contatti escono solo da
+     * {@link #findOperatorContact(UUID)}, per la scheda operatore del Banco (US-06, QS-04).
      *
      * @return elenco degli operatori attivi, lista vuota se nessuno presente
      */
     List<OperatorAccountView> findActiveOperators();
+
+    /**
+     * Restituisce nome, tipologia, email e telefono di un Operatore pagato dal Banco (US-06).
+     *
+     * <p>Vuoto se l'identificativo è nullo, se l'account non esiste o se ha un altro ruolo. Senza profilo
+     * valgono lo username come nome, la tipologia «Interno» e nessun telefono.
+     *
+     * @param accountId identificativo dell'account dell'operatore
+     * @return i contatti, o vuoto
+     */
+    Optional<OperatorContactView> findOperatorContact(UUID accountId);
 }
