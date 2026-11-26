@@ -103,7 +103,7 @@ I conteggi sono nel codice sorgente: in questa verifica il profilo non è stato 
 * Verifica completa con il wrapper: `python3 tools/spike/run_persistence_spike.py --psql <percorso-di-psql> --admin-user postgres`. Lo script crea un ruolo e un database temporanei, esegue `mvn -Ppersistence-spike clean verify` e cancella ciò che ha creato (vedi [11-spike-persistenza](../architecture/11-spike-persistenza.md)).
 * Solo Maven: `mvn -Ppersistence-spike verify`, con le variabili `SPIKE_DISPOSABLE_DATABASE=true`, `SPIKE_JDBC_URL` (deve essere `jdbc:postgresql://localhost:<porta>/picus_spike_<nome>`), `SPIKE_DB_USER` e `SPIKE_DB_PASSWORD`. Senza queste variabili `PostgresSpikeDatabase` rifiuta di avviare i test PostgreSQL.
 
-**In CI.** Il job `persistence-spike` del workflow [persistence-spike.yml](../../.github/workflows/persistence-spike.yml) avvia PostgreSQL 18.7 come servizio e lancia lo script. Il workflow parte su una PR che tocca `pom.xml`, `src/**`, `tools/spike/**` o il workflow stesso, e a mano con `workflow_dispatch`. Non parte su ogni PR e non parte su `push` verso `main`. Il riepilogo delle prove viene conservato come artifact.
+**In CI.** Il job `persistence-spike` del workflow [persistence-spike.yml](../../.github/workflows/persistence-spike.yml) avvia PostgreSQL 18.7 come servizio e lancia lo script con `--integration-only` (issue #155), eseguendo solo i test Failsafe `*IT` senza duplicare i test Surefire e JaCoCo già coperti in parallelo da [build.yml](../../.github/workflows/build.yml). Il workflow parte su una PR solo quando cambia un file legato alla persistenza (`pom.xml`, `src/main/java/picus/*/domain/**`, `src/main/java/picus/*/infrastructure/**`, `src/main/resources/application*`, `src/main/resources/db/**`, `src/test/java/picus/spike/**`, `src/test/java/**/*IT.java`, `AbstractFifoContract.java`, `tools/spike/**` o il workflow stesso), oltre che a mano con `workflow_dispatch`. Entrambi i workflow usano `concurrency` con cancellazione delle run obsolete sulle PR; il riepilogo delle prove viene conservato come artifact.
 
 ## 6. Copertura (JaCoCo)
 
@@ -134,5 +134,6 @@ Il flusso MVP (richiesta, proposta, esito, con login reale e due OPT) è descrit
 | Tutti i livelli 1–4, copertura e controllo JaCoCo | `mvn verify` |
 | Una classe di test | `mvn -Dtest=RequestFlowTests test` |
 | Più classi | `mvn -Dtest=ServiceRequestTests,RequestNoteTests test` |
-| Test `*IT` su H2 e PostgreSQL | `python3 tools/spike/run_persistence_spike.py --psql <percorso-di-psql> --admin-user postgres` |
+| Test `*IT` su H2 e PostgreSQL (suite completa + spike) | `python3 tools/spike/run_persistence_spike.py --psql <percorso-di-psql> --admin-user postgres` |
+| Solo test `*IT` su H2 e PostgreSQL (modalità CI) | `python3 tools/spike/run_persistence_spike.py --integration-only --psql <percorso-di-psql> --admin-user postgres` |
 | Flusso MVP a mano | [10-verifica-end-to-end-mvp](10-verifica-end-to-end-mvp.md) |

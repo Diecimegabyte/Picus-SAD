@@ -4,10 +4,20 @@ on:
   pull_request:
     paths:
       - 'pom.xml'
-      - 'src/**'
+      - 'src/main/java/picus/*/domain/**'
+      - 'src/main/java/picus/*/infrastructure/**'
+      - 'src/main/resources/application*'
+      - 'src/main/resources/db/**'
+      - 'src/test/java/picus/spike/**'
+      - 'src/test/java/**/*IT.java'
+      - 'src/test/java/picus/requests/infrastructure/AbstractFifoContract.java'
       - 'tools/spike/**'
       - '.github/workflows/persistence-spike.yml'
   workflow_dispatch:
+
+concurrency:
+  group: persistence-spike-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
 
 permissions:
   contents: read
@@ -40,7 +50,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Verifica schema, dati e transazioni su H2 e PostgreSQL
-        run: python3 tools/spike/run_persistence_spike.py
+        run: python3 tools/spike/run_persistence_spike.py --integration-only
       - name: Conserva il riepilogo delle prove
         if: always()
         uses: actions/upload-artifact@v4
