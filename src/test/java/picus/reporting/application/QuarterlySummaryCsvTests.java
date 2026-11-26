@@ -55,6 +55,15 @@ class QuarterlySummaryCsvTests {
     }
 
     @Test
+    void numericCellsAreNotNeutralizedButTextCellsAre() {
+        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", "-1", "Contratto", "Livello",
+                new BigDecimal("-12.50"), null, null, 0, 0, 0);
+        String csv = text(render(operatorView(List.of(row), 1), SummarySection.OPERATORI));
+
+        assertThat(csv).contains("Rossi;Maria;'-1;Contratto;Livello;-12,50;;;0;0;0\r\n");
+    }
+
+    @Test
     void quotesFieldsWithSemicolonQuotesOrNewlines() {
         OperatorSummaryRowView row = new OperatorSummaryRowView("a;b", "di\"x", "", "", "", null, null, null, 0, 0, 0);
         String csv = text(render(operatorView(List.of(row), 1), SummarySection.OPERATORI));

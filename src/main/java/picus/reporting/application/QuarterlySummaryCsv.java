@@ -13,7 +13,8 @@ import picus.reporting.domain.SectionOneCategory;
 /**
  * Traduce il riepilogo trimestrale in CSV per il Banco (US-17): UTF-8 con BOM, separatore {@code ;}, fine riga
  * {@code \r\n}, decimali con la virgola. Le celle di testo sono neutralizzate contro la formula injection
- * (prefisso {@code '}) e quotate secondo RFC 4180, perché contengono nomi digitati dagli utenti.
+ * (prefisso {@code '}) e quotate secondo RFC 4180, perché contengono nomi digitati dagli utenti. Le celle numeriche
+ * non passano dalla neutralizzazione, così un valore negativo resta un numero.
  */
 public final class QuarterlySummaryCsv {
 
@@ -40,33 +41,36 @@ public final class QuarterlySummaryCsv {
     }
 
     private static void renderOperators(QuarterlySummaryView view, StringBuilder out) {
-        line(out, List.of("Cognome", "Nome", "Tipo operatore", "Tipo contratto", "Livello", "Costo orario lordo",
-                "Ore lavorate", "Costo stimato", "Nuclei assistiti", "Beneficiari", "Accessi diretti"));
+        line(out, Arrays.asList(text("Cognome"), text("Nome"), text("Tipo operatore"), text("Tipo contratto"),
+                text("Livello"), text("Costo orario lordo"), text("Ore lavorate"), text("Costo stimato"),
+                text("Nuclei assistiti"), text("Beneficiari"), text("Accessi diretti")));
         for (OperatorSummaryRowView row : view.operators()) {
-            line(out, Arrays.asList(row.lastName(), row.firstName(), row.operatorTypeLabel(), row.contractType(),
-                    row.contractLevel(), decimal(row.hourlyGrossCost()), decimal(row.hoursWorked()),
-                    decimal(row.estimatedCost()), String.valueOf(row.assistedHouseholds()),
-                    String.valueOf(row.totalBeneficiaries()), String.valueOf(row.directAccesses())));
+            line(out, Arrays.asList(text(row.lastName()), text(row.firstName()), text(row.operatorTypeLabel()),
+                    text(row.contractType()), text(row.contractLevel()), decimal(row.hourlyGrossCost()),
+                    decimal(row.hoursWorked()), decimal(row.estimatedCost()),
+                    String.valueOf(row.assistedHouseholds()), String.valueOf(row.totalBeneficiaries()),
+                    String.valueOf(row.directAccesses())));
         }
         OperatorSummaryTotalsView totals = view.operatorTotals();
-        line(out, Arrays.asList("TOTALE", "", "", "", "", "", decimal(totals.hoursWorked()),
+        line(out, Arrays.asList(text("TOTALE"), "", "", "", "", "", decimal(totals.hoursWorked()),
                 decimal(totals.estimatedCost()), String.valueOf(totals.assistedHouseholds()),
                 String.valueOf(totals.totalBeneficiaries()), String.valueOf(totals.directAccesses())));
     }
 
     private static void renderOpts(QuarterlySummaryView view, StringBuilder out) {
-        List<String> header = new ArrayList<>(List.of("OPT", "Sezione 1 inviata"));
+        List<String> header = new ArrayList<>(List.of(text("OPT"), text("Sezione 1 inviata")));
         for (SectionOneCategory category : SectionOneCategory.values()) {
-            header.add(category.getLabel());
+            header.add(text(category.getLabel()));
         }
-        header.addAll(List.of("Assistiti totali", "Richieste fatte", "Richieste accettate dall'erogatore"));
+        header.addAll(List.of(text("Assistiti totali"), text("Richieste fatte"),
+                text("Richieste accettate dall'erogatore")));
         line(out, header);
 
         long[] categoryTotals = new long[SectionOneCategory.values().length];
         long assistedTotal = 0;
         for (OptSummaryRowView row : view.opts()) {
-            List<String> cells = new ArrayList<>(Arrays.asList(row.optName(),
-                    row.sectionOneSubmitted() ? "Sì" : "No"));
+            List<String> cells = new ArrayList<>(Arrays.asList(text(row.optName()),
+                    text(row.sectionOneSubmitted() ? "Sì" : "No")));
             int index = 0;
             for (SectionOneCategory category : SectionOneCategory.values()) {
                 long count = row.assistedByCategory().getOrDefault(category.name(), 0L);
@@ -80,7 +84,7 @@ public final class QuarterlySummaryCsv {
             line(out, cells);
         }
 
-        List<String> total = new ArrayList<>(Arrays.asList("TOTALE", ""));
+        List<String> total = new ArrayList<>(Arrays.asList(text("TOTALE"), ""));
         for (long count : categoryTotals) {
             total.add(String.valueOf(count));
         }
@@ -91,26 +95,21 @@ public final class QuarterlySummaryCsv {
     }
 
     private static void renderSectionOne(SectionOneAggregateView sectionOne, StringBuilder out) {
-        line(out, List.of("Misura", "Categoria", "Persone"));
+        line(out, Arrays.asList(text("Misura"), text("Categoria"), text("Persone")));
         for (SectionOneMeasureAggregateView measure : sectionOne.measures()) {
             for (SectionOneCategoryCountView category : measure.categoryTotals()) {
-                line(out, Arrays.asList(measure.measureName(), category.categoryLabel(),
+                line(out, Arrays.asList(text(measure.measureName()), text(category.categoryLabel()),
                         String.valueOf(category.peopleCount())));
             }
         }
     }
 
-    private static void line(StringBuilder out, List<String> cells) {
-        for (int i = 0; i < cells.size(); i++) {
-            if (i > 0) {
-                out.append(';');
-            }
-            out.append(cell(cells.get(i)));
-        }
-        out.append(EOL);
+    /** Scrive una riga con celle già codificate, separate da {@code ;}. */
+    private static void line(StringBuilder out, List<String> encodedCells) {
+        out.append(String.join(";", encodedCells)).append(EOL);
     }
 
-    private static String cell(String value) {
+    private static String text(String value) {
         if (value == null) {
             return "";
         }
