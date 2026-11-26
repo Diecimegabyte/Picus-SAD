@@ -19,7 +19,7 @@ Il round riprende [QS-04](../quality-scenarios/QS-04-protezione-dati-operatori.m
 | Proprietario | Dati e responsabilità |
 | --- | --- |
 | `reporting` | Schede trimestrali per operatore, conteggi di Sezione 1 per OPT, periodi, stati di consegna e regole di consolidamento. I dati personali e contrattuali richiesti nella scheda rientrano nei suoi controlli di accesso e conservazione. |
-| `identity`, `organizations`, `catalog` | Account, ruoli e appartenenze, anagrafiche OPT e definizioni delle misure, rispettivamente. `reporting` usa le sole API pubbliche necessarie (`identity.api`, `organizations.api`, `catalog.api` per US-21). |
+| `identity`, `organizations`, `catalog` | Account, ruoli e appartenenze, anagrafiche OPT e definizioni delle misure, rispettivamente. `reporting` usa le sole API pubbliche necessarie (`identity.api`, `organizations.api`, `catalog.api` per US-21, `requests.api` per US-17, vedi [09 §3.5](../architecture/09-api-dei-moduli.md#35-requests)). |
 | `requests`, `providers` | Richieste, relativi esiti e offerta delle misure. Come ipotesi iniziale, la dichiarazione dei conteggi è manuale. Un esito di richiesta da solo non attesta l'erogazione e la scheda comprende anche gli accessi diretti. Una futura derivazione richiede la validazione di OQ-14 e un contratto pubblico. |
 | `communications` | Avvisi, destinatari e conferme di lettura. `reporting` determina chi deve ancora consegnare una scheda. Il Banco può già inviare manualmente un avviso dal canale di US-12 con la categoria `QUARTERLY_REPORT_REMINDER`, descritta come promemoria della scheda in [ADR-010 §5](ADR-010-struttura-del-modulo-communications.md#5-notifiche-e-promemoria-us-12c). |
 
@@ -68,3 +68,5 @@ Fonte e stato delle ipotesi sono nel [registro delle questioni aperte](../requir
 | **QS-09, se si attiva US-18** | Verificare che il sollecito raggiunga il gruppo scelto tramite US-12 e che la conferma di lettura resti nel modulo `communications`. |
 
 Partire da US-15 e US-16 insieme. US-21 fornisce la seconda fonte necessaria a US-17. Per US-18 si aggiunge la dashboard al flusso manuale di US-12 già disponibile. Le prove eseguite e le decisioni accettate vanno collegate alle rispettive storie.
+
+**Modifica registrata (US-17/#22, 26/11/2026):** `reporting` può leggere `requests.api`, cioè il solo contratto `RequestStatisticsQueryService` (conteggi delle richieste per OPT, [09 §3.5](../architecture/09-api-dei-moduli.md#35-requests)), necessario a US-17 per il consolidamento trimestrale. Il confine resta invariato: `reporting` non accede alle classi interne di `requests` (`domain`, `application`, `infrastructure`, `web`), e la regola ArchUnit in `ProductionArchitectureTests` lo verifica. Nessun'altra dipendenza cambia. Il gruppo deve approvare la modifica prima del merge.

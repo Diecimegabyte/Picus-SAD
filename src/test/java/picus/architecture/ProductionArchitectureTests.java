@@ -81,11 +81,22 @@ class ProductionArchitectureTests {
                 ROOT + ".identity.api..",
                 ROOT + ".organizations.api..",
                 ROOT + ".catalog.api..",
+                ROOT + ".requests.api..",
                 "java..",
                 "jakarta..",
                 "org.springframework..",
                 "org.slf4j..",
                 "lombok..")
+            .allowEmptyShould(true)
+            .check(production());
+    }
+
+    @Test
+    void reportingDoesNotReachRequestsInternals() {
+        noClasses().that().resideInAPackage(ROOT + ".reporting..")
+            .should().dependOnClassesThat().resideInAnyPackage(
+                ROOT + ".requests.domain..", ROOT + ".requests.application..",
+                ROOT + ".requests.infrastructure..", ROOT + ".requests.web..")
             .allowEmptyShould(true)
             .check(production());
     }
