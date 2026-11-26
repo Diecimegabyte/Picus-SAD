@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Riepilogo trimestrale — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Riepilogo trimestrale')}"></header>
+<main id="contenuto">
+<h1>Riepilogo trimestrale per il portale</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<p>Totali calcolati esclusivamente sulle consegne <strong>Inviate</strong> dagli operatori del Banco, dalle OPT
+    e sulla Sezione 1. Le bozze non compaiono.
+    Le richieste fatte contano la data di creazione, le accettate la data di accettazione: una richiesta può comparire in due trimestri diversi.</p>
+
+<form method="get" th:action="@{/banco/reporting/summary}" class="reporting-quarter-form">
+    <label for="summary-quarter-select">Trimestre</label>
+    <select id="summary-quarter-select" name="quarter">
+        <option th:each="q : ${quarters}" th:value="${q.code()}" th:text="${q.label()}"
+                th:selected="${q.code() == selectedQuarter}">Trimestre</option>
+    </select>
+    <button type="submit">Mostra trimestre</button>
+</form>
+
+<section class="reporting-meta" aria-label="Download CSV">
+    <p>
+        <strong>Periodo:</strong> <span th:text="${summary.quarterLabel()}">Trimestre</span> ·
+        <span th:each="s, stat : ${sections}"><a
+           th:href="@{/banco/reporting/summary/export/{section}.csv(section=${s.slug()},quarter=${selectedQuarter})}"
+           th:text="${'Scarica ' + s.slug() + ' (CSV)'}">Scarica CSV</a><th:block th:unless="${stat.last}"> · </th:block></span>
+    </p>
+</section>
+
+<section aria-labelledby="riepilogo-operatori">
+    <h2 id="riepilogo-operatori">Schede degli operatori</h2>
+    <div class="table-scroll">
+        <table>
+            <caption>Schede inviate dagli operatori pagati dal Banco</caption>
+            <thead>
+            <tr>
+                <th scope="col">Cognome</th>
+                <th scope="col">Nome</th>
+                <th scope="col">Tipo operatore</th>
+                <th scope="col">Tipo contratto</th>
+                <th scope="col">Livello</th>
+                <th scope="col">Costo orario lordo</th>
+                <th scope="col">Ore lavorate</th>
+                <th scope="col">Costo stimato</th>
+                <th scope="col">Nuclei assistiti</th>
+                <th scope="col">Beneficiari</th>
+                <th scope="col">Accessi diretti</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(summary.operators())}">
+                <td colspan="11">Nessuna consegna inviata per il trimestre.</td>
+            </tr>
+            <tr th:each="row : ${summary.operators()}">
+                <td th:text="${row.lastName()}">Cognome</td>
+                <td th:text="${row.firstName()}">Nome</td>
+                <td th:text="${row.operatorTypeLabel()}">Tipo</td>
+                <td th:text="${row.contractType()}">Contratto</td>
+                <td th:text="${row.contractLevel()}">Livello</td>
+                <td class="num" th:text="${row.hourlyGrossCost()}">0.00</td>
+                <td class="num" th:text="${row.hoursWorked()}">0.00</td>
+                <td class="num" th:text="${row.estimatedCost()}">0.00</td>
+                <td class="num" th:text="${row.assistedHouseholds()}">0</td>
+                <td class="num" th:text="${row.totalBeneficiaries()}">0</td>
+                <td class="num" th:text="${row.directAccesses()}">0</td>
+            </tr>
+            </tbody>
+            <tfoot th:unless="${#lists.isEmpty(summary.operators())}">
+            <tr>
+                <th scope="row" colspan="6">Totale (<span th:text="${summary.operatorTotals().sheetCount()}">0</span> schede)</th>
+                <td class="num"><strong th:text="${summary.operatorTotals().hoursWorked()}">0.00</strong></td>
+                <td class="num"><strong th:text="${summary.operatorTotals().estimatedCost()}">0.00</strong></td>
+                <td class="num"><strong th:text="${summary.operatorTotals().assistedHouseholds()}">0</strong></td>
+                <td class="num"><strong th:text="${summary.operatorTotals().totalBeneficiaries()}">0</strong></td>
+                <td class="num"><strong th:text="${summary.operatorTotals().directAccesses()}">0</strong></td>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="riepilogo-opt">
+    <h2 id="riepilogo-opt">OPT: Sezione 1 e richieste</h2>
+    <div class="table-scroll">
+        <table>
+            <caption>Sezione 1 inviata e richieste per OPT</caption>
+            <thead>
+            <tr>
+                <th scope="col">OPT</th>
+                <th scope="col">Sezione 1 inviata</th>
+                <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>
+                <th scope="col">Assistiti totali</th>
+                <th scope="col">Richieste fatte</th>
+                <th scope="col">Richieste accettate</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(summary.opts())}">
+                <td th:attr="colspan=${4 + categories.length}">Nessuna consegna inviata per il trimestre.</td>
+            </tr>
+            <tr th:each="row : ${summary.opts()}">
+                <td th:text="${row.optName()}">OPT</td>
+                <td th:text="${row.sectionOneSubmitted() ? 'Sì' : 'No'}">No</td>
+                <td class="num" th:each="cat : ${categories}" th:text="${row.assistedByCategory()[cat.name()]}">0</td>
+                <td class="num" th:text="${row.assistedTotal()}">0</td>
+                <td class="num" th:text="${row.requestsCreated()}">0</td>
+                <td class="num" th:text="${row.requestsAccepted()}">0</td>
+            </tr>
+            </tbody>
+            <tfoot th:unless="${#lists.isEmpty(summary.opts())}">
+            <tr>
+                <th scope="row" th:attr="colspan=${2 + categories.length + 1}">Totale richieste</th>
+                <td class="num"><strong th:text="${summary.totalRequestsCreated()}">0</strong></td>
+                <td class="num"><strong th:text="${summary.totalRequestsAccepted()}">0</strong></td>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="riepilogo-sezione-1">
+    <h2 id="riepilogo-sezione-1">Sezione 1 per misura e categoria</h2>
+    <div class="table-scroll">
+        <table>
+            <caption>Persone dichiarate nelle consegne inviate dalle OPT</caption>
+            <thead>
+            <tr>
+                <th scope="col">Misura</th>
+                <th scope="col">Categoria</th>
+                <th scope="col">Persone</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(summary.sectionOne().measures())}">
+                <td colspan="3">Nessuna consegna inviata per il trimestre.</td>
+            </tr>
+            <th:block th:each="measure : ${summary.sectionOne().measures()}">
+                <tr th:each="cat : ${measure.categoryTotals()}">
+                    <th scope="row" th:text="${measure.measureName()}">Misura</th>
+                    <td th:text="${cat.categoryLabel()}">Categoria</td>
+                    <td class="num" th:text="${cat.peopleCount()}">0</td>
+                </tr>
+            </th:block>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
