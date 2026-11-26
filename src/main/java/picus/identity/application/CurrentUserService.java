@@ -79,6 +79,10 @@ class CurrentUserService implements IdentityQueryService {
         if (accountId == null) {
             return Optional.empty();
         }
+        // Telefono ed email degli operatori sono visibili solo al Banco (QS-04), qualunque modulo chiami.
+        if (currentUser().role() != UserRole.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Contatti degli operatori consentiti solo al Banco");
+        }
         return userAccounts.findById(accountId)
                 .filter(account -> account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO)
                 .map(account -> {

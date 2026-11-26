@@ -101,7 +101,7 @@ class ProviderQueryServiceImplTests {
         Provider provider = new Provider(providerId, "OPT erogatrice demo", ProviderKind.OPT_EROGATRICE,
             "Comune demo", Set.of(), ORG_BETA, null);
         when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(ORG_BETA)));
-        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(provider));
+        when(providerRepository.findByOrganizationIdIn(List.of(ORG_BETA))).thenReturn(List.of(provider));
 
         List<ProviderView> result = service.findProvidersOffering(MEASURE_1);
 
@@ -117,7 +117,7 @@ class ProviderQueryServiceImplTests {
     void optProfileIsCandidateOnlyWhileItsOrganizationDeclaresTheMeasure() {
         Provider beta = new Provider(UUID.randomUUID(), "OPT Beta", ProviderKind.OPT_EROGATRICE, "Comune demo",
             Set.of(), ORG_BETA, null);
-        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(beta));
+        when(providerRepository.findByOrganizationIdIn(List.of(ORG_BETA))).thenReturn(List.of(beta));
         when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(), List.of(declaredBy(ORG_BETA)));
 
         assertThat(service.findProvidersOffering(MEASURE_1)).isEmpty();
@@ -128,12 +128,11 @@ class ProviderQueryServiceImplTests {
     @Test
     void requestingOptIsNeverACandidateForItsOwnRequest() {
         UUID alphaProfileId = UUID.fromString("66666666-6666-6666-6666-666666666666");
-        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
             new OrganizationView(ORG_ALPHA, "OPT Alpha", "Comune demo", OrganizationType.OPT, "063049")));
         when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(ORG_ALPHA), declaredBy(ORG_BETA)));
-        when(providerRepository.findByOrganizationId(ORG_ALPHA)).thenReturn(List.of(
-            new Provider(alphaProfileId, "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(), ORG_ALPHA, null)));
-        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(
+        when(providerRepository.findByOrganizationIdIn(List.of(ORG_ALPHA, ORG_BETA))).thenReturn(List.of(
+            new Provider(alphaProfileId, "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(), ORG_ALPHA, null),
             new Provider(UUID.randomUUID(), "OPT Beta", ProviderKind.OPT_EROGATRICE, "Comune demo", Set.of(), ORG_BETA, null)));
 
         assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).extracting(ProviderView::organizationId)
@@ -163,9 +162,8 @@ class ProviderQueryServiceImplTests {
         UUID adjacentId = UUID.fromString("aaaaaaaa-2222-2222-2222-222222222222");
         UUID distantId = UUID.fromString("aaaaaaaa-3333-3333-3333-333333333333");
         UUID sameOrgId = UUID.fromString("11111111-2222-2222-2222-222222222222");
-        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
-            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
-        when(organizationQueryService.findById(sameOrgId)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049"),
             new OrganizationView(sameOrgId, "OPT Same", "Napoli", OrganizationType.OPT, "063049")));
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(
             new Provider(distantId, "Distant", ProviderKind.CENTRO_PICUS, "Salerno", Set.of(MEASURE_1)),
@@ -176,7 +174,7 @@ class ProviderQueryServiceImplTests {
         when(directory.areAdjacent("063049", "063060")).thenReturn(true);
         when(directory.areAdjacent("063049", "065116")).thenReturn(false);
         when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(sameOrgId)));
-        when(providerRepository.findByOrganizationId(sameOrgId)).thenReturn(List.of(
+        when(providerRepository.findByOrganizationIdIn(List.of(sameOrgId))).thenReturn(List.of(
             new Provider(sameId, "Same", ProviderKind.OPT_EROGATRICE, "Napoli", Set.of(), sameOrgId, null)));
 
         List<ProviderView> ordered = service.findProvidersOffering(MEASURE_1, ORG_ALPHA);
@@ -190,16 +188,15 @@ class ProviderQueryServiceImplTests {
         UUID optProfileId = UUID.fromString("77777777-1111-1111-1111-111111111111");
         UUID centroId = UUID.fromString("77777777-2222-2222-2222-222222222222");
         // Il profilo dice ancora Salerno, ma l'OPT ora è a Napoli: vale il comune dell'organizzazione.
-        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
-            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
-        when(organizationQueryService.findById(ORG_BETA)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049"),
             new OrganizationView(ORG_BETA, "OPT Beta", "Napoli", OrganizationType.OPT, "063049")));
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(
             new Provider(centroId, "Centro", ProviderKind.CENTRO_PICUS, "Casoria", Set.of(MEASURE_1))));
         when(directory.findByName("Casoria")).thenReturn(Optional.of(new Municipality("063023", "Casoria", "063", "NA")));
         when(directory.areAdjacent("063049", "063023")).thenReturn(true);
         when(offeredMeasureRepository.findByMeasureId(MEASURE_1)).thenReturn(List.of(declaredBy(ORG_BETA)));
-        when(providerRepository.findByOrganizationId(ORG_BETA)).thenReturn(List.of(
+        when(providerRepository.findByOrganizationIdIn(List.of(ORG_BETA))).thenReturn(List.of(
             new Provider(optProfileId, "OPT Beta", ProviderKind.OPT_EROGATRICE, "Salerno", Set.of(), ORG_BETA, null)));
 
         List<ProviderView> ordered = service.findProvidersOffering(MEASURE_1, ORG_ALPHA);
@@ -213,7 +210,7 @@ class ProviderQueryServiceImplTests {
         Provider operator = new Provider(UUID.randomUUID(), "Operatore Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
             "Salerno", Set.of(), null, UUID.randomUUID());
         operator.updateCoverage("Operatore Banco", "Salerno", Set.of("063049"), Set.of(MEASURE_1));
-        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
             new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
         when(directory.findByName("Salerno")).thenReturn(Optional.of(new Municipality("065116", "Salerno", "065", "SA")));
@@ -228,7 +225,7 @@ class ProviderQueryServiceImplTests {
         Provider operator = new Provider(UUID.randomUUID(), "Operatore Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
             "Salerno", Set.of(), null, UUID.randomUUID());
         operator.updateCoverage("Operatore Banco", "Salerno", Set.of("063060"), Set.of(MEASURE_1));
-        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
             new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
         when(directory.findByName("Salerno")).thenReturn(Optional.of(new Municipality("065116", "Salerno", "065", "SA")));
@@ -243,7 +240,7 @@ class ProviderQueryServiceImplTests {
     void operatorOfAnOptIsCandidateForOtherOptsAndRankedOnItsOwnMunicipality() {
         Provider operator = new Provider(UUID.randomUUID(), "Operatore Alpha", ProviderKind.OPERATORE_OPT,
             "Pozzuoli", Set.of(MEASURE_1), ORG_ALPHA, null);
-        when(organizationQueryService.findById(ORG_BETA)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
             new OrganizationView(ORG_BETA, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060")));
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
         when(directory.findByName("Pozzuoli")).thenReturn(Optional.of(new Municipality("063060", "Pozzuoli", "063", "NA")));
@@ -259,7 +256,7 @@ class ProviderQueryServiceImplTests {
     void operatorOfAnOptIsNotACandidateForItsOwnOpt() {
         Provider operator = new Provider(UUID.randomUUID(), "Operatore Alpha", ProviderKind.OPERATORE_OPT,
             "Pozzuoli", Set.of(MEASURE_1), ORG_ALPHA, null);
-        when(organizationQueryService.findById(ORG_ALPHA)).thenReturn(Optional.of(
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
             new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
 
