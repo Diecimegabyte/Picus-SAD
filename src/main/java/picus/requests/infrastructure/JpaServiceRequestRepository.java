@@ -1,6 +1,7 @@
 package picus.requests.infrastructure;
 
 import jakarta.persistence.LockModeType;
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -93,6 +94,29 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     default Map<UUID, Long> countAcceptedProposalsByProviderId(Collection<UUID> providerIds) {
         if (providerIds == null || providerIds.isEmpty()) { return Map.of(); }
         return countAcceptedByProviderIdRaw(providerIds).stream()
+            .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    /** Raw JPQL projection: returns List of Object[] {organizationId, count}. */
+    @Query("select r.organizationId, count(r) from ServiceRequest r "
+        + "where r.createdAt >= :from and r.createdAt < :to group by r.organizationId")
+    List<Object[]> countCreatedByOrganizationRaw(@Param("from") Instant from, @Param("to") Instant to);
+
+    /** Raw JPQL projection: returns List of Object[] {organizationId, count}. */
+    @Query("select r.organizationId, count(r) from ServiceRequest r "
+        + "where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
+        + "and r.resolvedAt >= :from and r.resolvedAt < :to group by r.organizationId")
+    List<Object[]> countAcceptedByOrganizationRaw(@Param("from") Instant from, @Param("to") Instant to);
+
+    @Override
+    default Map<UUID, Long> countCreatedByOrganization(Instant from, Instant to) {
+        return countCreatedByOrganizationRaw(from, to).stream()
+            .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    @Override
+    default Map<UUID, Long> countAcceptedByOrganization(Instant from, Instant to) {
+        return countAcceptedByOrganizationRaw(from, to).stream()
             .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
     }
 }

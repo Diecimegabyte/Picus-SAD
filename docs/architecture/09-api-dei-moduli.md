@@ -101,11 +101,13 @@ Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP ne
 | --- | --- | --- | --- |
 | `RequestQueryService` | `Optional<RequestView> findById(UUID requestId)` | La richiesta, o `Optional` vuoto se non esiste | US-11 |
 | `RequestQueryService` | `List<RequestView> findByRequestingOrganization(UUID organizationId)` | Le richieste dell'OPT richiedente, lista vuota se non ne ha | US-11 |
+| `RequestStatisticsQueryService` | `List<OrganizationRequestCountView> countByOrganization(Instant from, Instant to)` | Per ogni OPT, richieste create e accettate nell'intervallo `[from, to)`; le OPT senza richieste nel periodo non compaiono. Richiede ruolo `OPERATORE_BANCO` | US-17 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `RequestView` | record | `id`, `requestingOrganizationId`, `measureId`, `state`, `submittedAt` (nessun dato dell'assistito) |
 | `RequestState` | enum | `INVIATA`, `IN_LAVORAZIONE`, `ACCETTATA`, `RIFIUTATA` |
+| `OrganizationRequestCountView` | record | `organizationId`, `created`, `accepted` (solo conteggi) |
 
 `RequestState` esiste accanto all'enum di dominio `RequestStatus`, che resta interno a `requests`: l'API non può esporre classi di `domain` (regola 5). La conversione tra i due enum spetta al livello `application` di `requests` (**Proposta**).
 
@@ -203,6 +205,8 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 **Modifica registrata (US-12d/#147, 24/11/2026):** nuovo contratto `communications.api.CommunicationInboxQueryService` con il solo metodo `countUnreadForCurrentUser()` (§3.6), previsto da ADR-010 §3 e §5. Chi lo usa: `shell` (`ShellModelAdvice`), per il contatore della voce «Comunicazioni»; nessun modulo di dominio, come prima. Nessuna firma esistente cambia. Issue: #147. `ApiContractsTests` è aggiornato. Il gruppo deve approvare la modifica prima del merge.
 
 **Modifica registrata (US-21/#20, 26/11/2026):** nuovo contratto `reporting.api.SectionOneQueryService` con il metodo `aggregateForQuarter(int year, int quarter)` (§3.7), previsto da ADR-011 per la futura US-17. Nessun modulo lo invoca ancora e nessuna firma esistente cambia. `ApiContractsTests` e `ProductionArchitectureTests` sono aggiornati. Il gruppo deve approvare il nuovo contratto prima del merge.
+
+**Modifica registrata (US-17/#22, 26/11/2026):** nuovo contratto `requests.api.RequestStatisticsQueryService` con il metodo `countByOrganization(Instant from, Instant to)` (§3.5), che restituisce `OrganizationRequestCountView` (conteggi di richieste create e accettate per OPT, intervallo `[from, to)`). Chi lo usa: il futuro modulo `reporting` per il riepilogo trimestrale del portale; nessun modulo lo invoca ancora. Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Il gruppo deve approvare il nuovo contratto prima del merge.
 
 ## 7. Punti aperti
 
