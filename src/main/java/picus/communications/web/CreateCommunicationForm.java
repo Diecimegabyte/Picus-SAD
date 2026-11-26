@@ -46,6 +46,15 @@ public record CreateCommunicationForm(
     }
 
     /**
+     * Stessi dati con un nuovo identificativo, per inviare come nuova comunicazione ciò che il Banco ha riscritto.
+     *
+     * @return copia del form con un id appena generato
+     */
+    CreateCommunicationForm withNewCommunicationId() {
+        return new CreateCommunicationForm(title, content, category, audience, groupId, excludedIds, UUID.randomUUID());
+    }
+
+    /**
      * Con la scelta «un gruppo» il gruppo è obbligatorio.
      *
      * @param result esito della validazione a cui aggiungere l'errore

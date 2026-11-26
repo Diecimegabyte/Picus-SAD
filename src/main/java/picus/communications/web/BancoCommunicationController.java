@@ -12,6 +12,7 @@ import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BeanPropertyBindingResult;
 import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -26,6 +27,7 @@ import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.communications.api.RecipientGroupQueryService;
 import picus.communications.application.AttachmentUpload;
+import picus.communications.application.CommunicationIdConflictException;
 import picus.communications.application.CommunicationService;
 import picus.communications.application.CommunicationSummaryView;
 import picus.communications.application.CreateCommunicationCommand;
@@ -85,28 +87,40 @@ public class BancoCommunicationController {
         if (bindingResult.hasErrors()) {
             return render(model);
         }
+        CreateCommunicationCommand command = new CreateCommunicationCommand(
+                form.title(),
+                form.content(),
+                form.audience(),
+                form.audience() == AudienceType.GRUPPO ? form.groupId() : null,
+                form.excludedIds(),
+                form.category(),
+                identityQueryService.currentUser().userId(),
+                toUploads(attachments),
+                form.communicationId());
         try {
-            communicationService.createCommunication(new CreateCommunicationCommand(
-                    form.title(),
-                    form.content(),
-                    form.audience(),
-                    form.audience() == AudienceType.GRUPPO ? form.groupId() : null,
-                    form.excludedIds(),
-                    form.category(),
-                    identityQueryService.currentUser().userId(),
-                    toUploads(attachments),
-                    form.communicationId()));
+            try {
+                communicationService.createCommunication(command);
+            } catch (DataIntegrityViolationException ex) {
+                // Due richieste con lo stesso id arrivate insieme: la prima ha salvato, questa è la copia se i dati coincidono.
+                if (!communicationService.isAlreadySent(command)) {
+                    throw ex;
+                }
+            }
+        } catch (CommunicationIdConflictException ex) {
+            // L'id è già usato da un invio con altri dati: è una nuova composizione, si ripropone con un id nuovo.
+            CreateCommunicationForm retry = form.withNewCommunicationId();
+            BindingResult retryResult = new BeanPropertyBindingResult(retry, "form");
+            retryResult.reject("AlreadySent", "Una comunicazione con questo invio risulta già inviata con un testo diverso. "
+                    + "Controlla l'elenco qui sotto: se vuoi inviare anche questa, premi di nuovo «Invia».");
+            model.addAttribute("form", retry);
+            model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "form", retryResult);
+            return render(model);
         } catch (RecipientGroupNotFoundException ex) {
             bindingResult.rejectValue("groupId", "NotFound", "Il gruppo scelto non esiste più");
             return render(model);
         } catch (IllegalArgumentException ex) {
             bindingResult.reject("Invalid", ex.getMessage());
             return render(model);
-        } catch (DataIntegrityViolationException ex) {
-            // Due richieste con lo stesso id arrivate insieme: la prima ha salvato, questa è la copia.
-            if (form.communicationId() == null || communicationService.detailForBanco(form.communicationId()).isEmpty()) {
-                throw ex;
-            }
         }
         redirectAttributes.addFlashAttribute("success", "Comunicazione «" + form.title().trim() + "» inviata.");
         return "redirect:/banco/communications";

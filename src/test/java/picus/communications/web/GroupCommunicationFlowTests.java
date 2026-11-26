@@ -165,6 +165,30 @@ class GroupCommunicationFlowTests {
         assertThat(titles(communications.listForOrganization(OPT_ALPHA))).containsOnlyOnce("Inviata una volta sola");
     }
 
+    @Test
+    void aDifferentTextWithAnIdAlreadyUsedIsNotConfirmedAndGetsANewId() throws Exception {
+        UUID sendId = UUID.randomUUID();
+        mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Prima stesura").param("content", "Testo.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
+            .andExpect(redirectedUrl("/banco/communications"));
+
+        // Risposta persa: il Banco riscrive il modulo e lo reinvia con lo stesso id.
+        var retry = mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Seconda stesura").param("content", "Testo corretto.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
+            .andExpect(status().isOk())
+            .andExpect(flash().attributeCount(0))
+            .andExpect(content().string(containsString("risulta già inviata con un testo diverso")))
+            .andExpect(content().string(containsString("Seconda stesura")))
+            .andReturn();
+
+        UUID newId = ((CreateCommunicationForm) retry.getModelAndView().getModel().get("form")).communicationId();
+        assertThat(newId).isNotNull().isNotEqualTo(sendId);
+        assertThat(retry.getResponse().getContentAsString()).contains(newId.toString());
+        assertThat(titles(communications.listAllForBanco())).contains("Prima stesura").doesNotContain("Seconda stesura");
+    }
+
     private static java.util.List<String> titles(java.util.List<CommunicationSummaryView> list) {
         return list.stream().map(CommunicationSummaryView::title).toList();
     }

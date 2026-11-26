@@ -20,6 +20,7 @@ import picus.communications.domain.AudienceType;
 import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationAttachment;
 import picus.communications.domain.CommunicationAttachmentRepository;
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.CommunicationRecipient;
 import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
@@ -81,12 +82,13 @@ public class CommunicationService {
      * @param command dati dell'invio
      * @return identificativo della comunicazione
      * @throws IllegalArgumentException se manca il gruppo, non resta nessun destinatario o un allegato non è valido
+     * @throws CommunicationIdConflictException se l'id è già salvato con dati diversi
      */
     @Transactional
     public UUID createCommunication(CreateCommunicationCommand command) {
         UUID communicationId = command.communicationId() != null ? command.communicationId() : UUID.randomUUID();
-        // Stesso id = stesso invio (doppio clic, reinvio dopo un timeout): non si crea una seconda comunicazione.
-        if (communicationRepository.findById(communicationId).isPresent()) {
+        // Stesso id e stessi dati = stesso invio (doppio clic, reinvio dopo un timeout): non si crea una seconda comunicazione.
+        if (isAlreadySent(command)) {
             return communicationId;
         }
         RecipientResolver.ResolvedAudience audience =
@@ -120,6 +122,35 @@ public class CommunicationService {
             attachmentRepository.save(attachment);
         }
         return communication.getId();
+    }
+
+    /**
+     * Dice se l'invio è la ripetizione di uno già salvato: stesso id e stessi oggetto, testo, tipologia e autore.
+     *
+     * @param command dati dell'invio
+     * @return {@code true} se è già salvato, {@code false} se l'id è nuovo o assente
+     * @throws CommunicationIdConflictException se l'id è già salvato con dati diversi
+     */
+    @Transactional(readOnly = true)
+    public boolean isAlreadySent(CreateCommunicationCommand command) {
+        if (command.communicationId() == null) {
+            return false;
+        }
+        return communicationRepository.findById(command.communicationId()).map(saved -> {
+            // shortcut: destinatari e allegati non si confrontano, bastano i campi scritti dal Banco a distinguere una nuova composizione.
+            boolean same = saved.getTitle().equals(trimmed(command.title()))
+                    && saved.getContent().equals(trimmed(command.content()))
+                    && saved.getCategory() == (command.category() != null ? command.category() : CommunicationCategory.INSTITUTIONAL)
+                    && saved.getAuthorAccountId().equals(command.authorAccountId());
+            if (!same) {
+                throw new CommunicationIdConflictException(command.communicationId());
+            }
+            return true;
+        }).orElse(false);
+    }
+
+    private static String trimmed(String value) {
+        return value == null ? null : value.trim();
     }
 
     /**

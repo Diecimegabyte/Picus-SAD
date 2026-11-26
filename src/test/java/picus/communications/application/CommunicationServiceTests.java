@@ -71,15 +71,35 @@ class CommunicationServiceTests {
     @Test
     void anIdAlreadySavedIsNotSentAgain() {
         UUID sendId = UUID.randomUUID();
-        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(mock(Communication.class)));
+        UUID author = UUID.randomUUID();
+        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(savedCommunication(sendId, "Testo", author)));
 
         UUID id = service.createCommunication(new CreateCommunicationCommand(
                 "Avviso", "Testo", AudienceType.TUTTE_LE_OPT, null, Set.of(), CommunicationCategory.INSTITUTIONAL,
-                UUID.randomUUID(), List.of(), sendId));
+                author, List.of(), sendId));
 
         assertThat(id).isEqualTo(sendId);
         verify(repository, never()).save(any());
         verifyNoInteractions(resolver, recipients);
+    }
+
+    @Test
+    void anIdAlreadySavedWithDifferentTextIsAConflict() {
+        UUID sendId = UUID.randomUUID();
+        UUID author = UUID.randomUUID();
+        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(savedCommunication(sendId, "Testo", author)));
+
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createCommunication(new CreateCommunicationCommand(
+                "Avviso", "Testo corretto", AudienceType.TUTTE_LE_OPT, null, Set.of(), CommunicationCategory.INSTITUTIONAL,
+                author, List.of(), sendId)))
+            .isInstanceOf(CommunicationIdConflictException.class);
+        verify(repository, never()).save(any());
+        verifyNoInteractions(resolver, recipients);
+    }
+
+    private static Communication savedCommunication(UUID id, String content, UUID author) {
+        return new Communication(id, "Avviso", content, RecipientGroupType.ALL_OPTS, Set.of(),
+                CommunicationCategory.INSTITUTIONAL, author, java.time.Instant.now());
     }
 
     @Test
