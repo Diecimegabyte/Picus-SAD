@@ -117,6 +117,7 @@ class CurrentUserServiceTests {
 
     @Test
     void operatorContactUsesProfileNameTypeEmailAndPhone() {
+        actAsBanco();
         UUID id = UUID.randomUUID();
         UserAccount op = new UserAccount("op-contatto", "contatto@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
         org.springframework.test.util.ReflectionTestUtils.setField(op, "id", id);
@@ -136,6 +137,7 @@ class CurrentUserServiceTests {
 
     @Test
     void operatorContactWithoutProfileFallsBackToUsernameAndInterno() {
+        actAsBanco();
         UUID id = UUID.randomUUID();
         UserAccount op = new UserAccount("op-senza-profilo", "senza@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
         org.springframework.test.util.ReflectionTestUtils.setField(op, "id", id);
@@ -152,6 +154,7 @@ class CurrentUserServiceTests {
 
     @Test
     void operatorContactIsEmptyForAnotherRole() {
+        actAsBanco();
         UUID id = UUID.randomUUID();
         UserAccount opt = new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}h", Role.OPERATORE_OPT, ORGANIZATION, false);
         when(userAccounts.findById(id)).thenReturn(Optional.of(opt));
@@ -162,6 +165,22 @@ class CurrentUserServiceTests {
     @Test
     void operatorContactIsEmptyForNullId() {
         assertThat(service.findOperatorContact(null)).isEmpty();
+    }
+
+    @Test
+    void operatorContactIsDeniedToRolesOtherThanBanco() {
+        authenticateAs("operatore-opt");
+        when(userAccounts.findByUsernameOrEmail("operatore-opt")).thenReturn(Optional.of(
+            new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION, false)));
+
+        assertThatThrownBy(() -> service.findOperatorContact(UUID.randomUUID()))
+            .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+    }
+
+    private void actAsBanco() {
+        authenticateAs("operatore-banco");
+        when(userAccounts.findByUsernameOrEmail("operatore-banco")).thenReturn(Optional.of(
+            new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
     }
 
     private void authenticateAs(String username) {
