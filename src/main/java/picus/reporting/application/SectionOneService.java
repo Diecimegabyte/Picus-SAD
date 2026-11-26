@@ -1,0 +1,363 @@
+package picus.reporting.application;
+
+import java.time.Instant;
+import java.util.ArrayList;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
+import java.util.LinkedHashMap;
+import java.util.LinkedHashSet;
+import java.util.List;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import java.util.stream.Collectors;
+import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.security.access.AccessDeniedException;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.UserRole;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
+import picus.reporting.api.SectionOneAggregateView;
+import picus.reporting.api.SectionOneCategoryCountView;
+import picus.reporting.api.SectionOneMeasureAggregateView;
+import picus.reporting.domain.ReportingQuarter;
+import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.SectionOneEntry;
+import picus.reporting.domain.SectionOneReport;
+import picus.reporting.domain.SectionOneReportRepository;
+import picus.reporting.domain.SubmissionStatus;
+
+/**
+ * Casi d'uso per i dati quantitativi di Sezione 1 delle OPT (US-21, ADR-011):
+ * compilazione in bozza, invio definitivo per trimestre lato OPT e consultazione aggregata lato Banco.
+ */
+@Slf4j
+@Service
+@RequiredArgsConstructor
+public class SectionOneService {
+
+    private final SectionOneReportRepository reports;
+    private final IdentityQueryService identity;
+    private final OrganizationQueryService organizations;
+    private final CatalogQueryService catalog;
+
+    /**
+     * Carica la matrice di Sezione 1 e lo storico per l'OPT autenticata sul trimestre indicato.
+     *
+     * @param quarter trimestre selezionato
+     * @return vista per il form OPT
+     */
+    @Transactional(readOnly = true)
+    public SectionOneReportView loadForCurrentOpt(ReportingQuarter quarter) {
+        Objects.requireNonNull(quarter, "Il trimestre è obbligatorio");
+        CurrentUser user = requireOpt();
+        UUID organizationId = user.organizationId();
+
+        Optional<SectionOneReport> current = reports.findByOrganizationIdAndQuarter(organizationId, quarter);
+        Map<UUID, Map<SectionOneCategory, Long>> counts = new HashMap<>();
+        current.ifPresent(report -> {
+            for (SectionOneEntry entry : report.getEntries()) {
+                counts.computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(SectionOneCategory.class))
+                        .put(entry.getCategory(), (long) entry.getPeopleCount());
+            }
+        });
+
+        List<SectionOneMeasureRowView> rows = buildMeasureRows(counts);
+        List<SectionOneHistoryItemView> history = reports.findByOrganizationIdOrderByQuarterDesc(organizationId).stream()
+                .map(r -> new SectionOneHistoryItemView(
+                        r.getQuarter().code(),
+                        r.getQuarter().label(),
+                        toDisplayStatus(r.getStatus()),
+                        r.getUpdatedAt(),
+                        r.getSubmittedAt()))
+                .toList();
+
+        String organizationName = organizations.findById(organizationId)
+                .map(OrganizationView::name)
+                .orElse("OPT");
+        SectionOneDisplayStatus status = current
+                .map(r -> toDisplayStatus(r.getStatus()))
+                .orElse(SectionOneDisplayStatus.MISSING);
+
+        return new SectionOneReportView(
+                organizationName,
+                quarter.code(),
+                quarter.label(),
+                status,
+                current.map(SectionOneReport::getUpdatedAt).orElse(null),
+                current.map(SectionOneReport::getSubmittedAt).orElse(null),
+                rows,
+                history);
+    }
+
+    /**
+     * Salva o aggiorna la bozza di Sezione 1 dell'OPT autenticata per il trimestre indicato.
+     *
+     * @param command trimestre e conteggi per misura/categoria
+     * @return identificativo della dichiarazione salvata
+     */
+    @Transactional
+    public UUID saveDraftForCurrentOpt(SaveSectionOneCommand command) {
+        Objects.requireNonNull(command, "Il comando è obbligatorio");
+        Objects.requireNonNull(command.quarter(), "Il trimestre è obbligatorio");
+        CurrentUser user = requireOpt();
+        UUID organizationId = user.organizationId();
+
+        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened =
+                validateAndFlattenCounts(command.countsByMeasure());
+        Instant now = Instant.now();
+
+        SectionOneReport report = reports.findByOrganizationIdAndQuarter(organizationId, command.quarter())
+                .map(existing -> {
+                    existing.updateDraft(flattened, user.userId(), now);
+                    return existing;
+                })
+                .orElseGet(() -> SectionOneReport.draft(
+                        organizationId, command.quarter(), flattened, user.userId(), now));
+
+        return reports.save(report).getId();
+    }
+
+    /**
+     * Conferma e invia definitivamente i conteggi di Sezione 1 dell'OPT autenticata per il trimestre indicato.
+     * Un doppio invio non modifica data, autore o conteggi della prima consegna.
+     *
+     * @param command trimestre e conteggi da confermare
+     * @return esito dell'invio
+     */
+    @Transactional
+    public SubmitSectionOneResult submitForCurrentOpt(SaveSectionOneCommand command) {
+        Objects.requireNonNull(command, "Il comando è obbligatorio");
+        Objects.requireNonNull(command.quarter(), "Il trimestre è obbligatorio");
+        CurrentUser user = requireOpt();
+        UUID organizationId = user.organizationId();
+
+        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened =
+                validateAndFlattenCounts(command.countsByMeasure());
+        Instant now = Instant.now();
+
+        Optional<SectionOneReport> existingOpt =
+                reports.findByOrganizationIdAndQuarter(organizationId, command.quarter());
+        if (existingOpt.isPresent()) {
+            SectionOneReport existing = existingOpt.get();
+            if (!existing.submit(flattened, user.userId(), now)) {
+                return new SubmitSectionOneResult(existing.getId(), false);
+            }
+            SectionOneReport saved = reports.save(existing);
+            log.info("Sezione 1 inviata: organizationId={}, quarter={}, accountId={}",
+                    organizationId, command.quarter().code(), user.userId());
+            return new SubmitSectionOneResult(saved.getId(), true);
+        }
+
+        SectionOneReport created = SectionOneReport.draft(
+                organizationId, command.quarter(), flattened, user.userId(), now);
+        created.submit(flattened, user.userId(), now);
+        SectionOneReport saved = reports.save(created);
+        log.info("Sezione 1 inviata: organizationId={}, quarter={}, accountId={}",
+                organizationId, command.quarter().code(), user.userId());
+        return new SubmitSectionOneResult(saved.getId(), true);
+    }
+
+    /**
+     * Restituisce al Banco gli aggregati trimestrali (solo consegne {@code Inviata}) e lo stato per ogni OPT.
+     *
+     * @param quarter trimestre selezionato
+     * @return riepilogo per il Banco
+     */
+    @Transactional(readOnly = true)
+    public SectionOneBancoOverview overviewForBanco(ReportingQuarter quarter) {
+        Objects.requireNonNull(quarter, "Il trimestre è obbligatorio");
+        requireBanco();
+
+        Map<UUID, SectionOneReport> reportsByOrg = reports.findByQuarter(quarter).stream()
+                .collect(Collectors.toMap(SectionOneReport::getOrganizationId, r -> r, (a, b) -> a));
+
+        Map<UUID, Map<SectionOneCategory, Long>> sumsByMeasure = new HashMap<>();
+        Map<SectionOneCategory, Long> totalsByCategory = zeroCategoryMap();
+        for (SectionOneReport report : reportsByOrg.values()) {
+            if (!report.isSubmitted()) {
+                continue;
+            }
+            for (SectionOneEntry entry : report.getEntries()) {
+                long count = entry.getPeopleCount();
+                sumsByMeasure
+                        .computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(SectionOneCategory.class))
+                        .merge(entry.getCategory(), count, Long::sum);
+                totalsByCategory.merge(entry.getCategory(), count, Long::sum);
+            }
+        }
+
+        List<SectionOneMeasureRowView> aggregatedRows = buildMeasureRows(sumsByMeasure);
+
+        List<OrganizationView> allOpts = organizations.findAllOpts().stream()
+                .sorted(Comparator.comparing(OrganizationView::name, String.CASE_INSENSITIVE_ORDER))
+                .toList();
+
+        int submitted = 0;
+        int draft = 0;
+        int missing = 0;
+        List<SectionOneOptStatusView> optStatuses = new ArrayList<>(allOpts.size());
+        for (OrganizationView org : allOpts) {
+            SectionOneReport report = reportsByOrg.get(org.id());
+            SectionOneDisplayStatus status = report == null
+                    ? SectionOneDisplayStatus.MISSING
+                    : toDisplayStatus(report.getStatus());
+            if (status == SectionOneDisplayStatus.SUBMITTED) {
+                submitted++;
+            } else if (status == SectionOneDisplayStatus.DRAFT) {
+                draft++;
+            } else {
+                missing++;
+            }
+            optStatuses.add(new SectionOneOptStatusView(
+                    org.id(),
+                    org.name(),
+                    org.municipality(),
+                    status,
+                    report == null ? null : report.getUpdatedAt(),
+                    report == null ? null : report.getSubmittedAt()));
+        }
+
+        return new SectionOneBancoOverview(
+                quarter.code(),
+                quarter.label(),
+                allOpts.size(),
+                submitted,
+                draft,
+                missing,
+                aggregatedRows,
+                Map.copyOf(totalsByCategory),
+                List.copyOf(optStatuses));
+    }
+
+    /**
+     * Espone i dati aggregati di Sezione 1 nel formato del contratto pubblico {@code reporting.api}.
+     *
+     * @param quarter trimestre selezionato
+     * @return riepilogo aggregato immutabile
+     */
+    @Transactional(readOnly = true)
+    public SectionOneAggregateView aggregateForApi(ReportingQuarter quarter) {
+        SectionOneBancoOverview overview = overviewForBanco(quarter);
+        List<SectionOneMeasureAggregateView> measures = overview.aggregatedRows().stream()
+                .map(row -> new SectionOneMeasureAggregateView(
+                        row.measureId(),
+                        row.measureName(),
+                        java.util.Arrays.stream(SectionOneCategory.values())
+                                .map(cat -> new SectionOneCategoryCountView(
+                                        cat.name(),
+                                        cat.getLabel(),
+                                        row.countsByCategory().getOrDefault(cat, 0L)))
+                                .toList()))
+                .toList();
+        return new SectionOneAggregateView(
+                overview.quarterCode(),
+                overview.quarterLabel(),
+                overview.submittedCount(),
+                measures);
+    }
+
+    private List<SectionOneMeasureRowView> buildMeasureRows(Map<UUID, Map<SectionOneCategory, Long>> countsByMeasure) {
+        List<MeasureView> activeMeasures = catalog.activeMeasures();
+        Map<UUID, String> measureNames = new LinkedHashMap<>();
+        for (MeasureView measure : activeMeasures) {
+            measureNames.put(measure.id(), measure.name());
+        }
+        // Eventuali misure disattivate dopo l'inserimento restano visibili per non perdere i dati già registrati.
+        Set<UUID> extraIds = new LinkedHashSet<>(countsByMeasure.keySet());
+        extraIds.removeAll(measureNames.keySet());
+        extraIds.stream()
+                .sorted(Comparator.comparing(id -> resolveMeasureName(id), String.CASE_INSENSITIVE_ORDER))
+                .forEach(id -> measureNames.put(id, resolveMeasureName(id)));
+
+        List<SectionOneMeasureRowView> rows = new ArrayList<>(measureNames.size());
+        for (Map.Entry<UUID, String> entry : measureNames.entrySet()) {
+            Map<SectionOneCategory, Long> source = countsByMeasure.getOrDefault(entry.getKey(), Map.of());
+            Map<SectionOneCategory, Long> fullCounts = new EnumMap<>(SectionOneCategory.class);
+            for (SectionOneCategory category : SectionOneCategory.values()) {
+                fullCounts.put(category, source.getOrDefault(category, 0L));
+            }
+            rows.add(new SectionOneMeasureRowView(entry.getKey(), entry.getValue(), Map.copyOf(fullCounts)));
+        }
+        return List.copyOf(rows);
+    }
+
+    private String resolveMeasureName(UUID measureId) {
+        return catalog.findById(measureId)
+                .map(MeasureView::name)
+                .orElse("Misura non presente nel catalogo");
+    }
+
+    private Map<SectionOneReport.MeasureCategoryKey, Integer> validateAndFlattenCounts(
+            Map<UUID, Map<SectionOneCategory, Integer>> countsByMeasure) {
+        if (countsByMeasure == null || countsByMeasure.isEmpty()) {
+            return Map.of();
+        }
+        Set<UUID> activeIds = catalog.activeMeasures().stream()
+                .map(MeasureView::id)
+                .collect(Collectors.toSet());
+        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = new HashMap<>();
+        for (Map.Entry<UUID, Map<SectionOneCategory, Integer>> measureEntry : countsByMeasure.entrySet()) {
+            UUID measureId = Objects.requireNonNull(measureEntry.getKey(), "Misura obbligatoria");
+            Map<SectionOneCategory, Integer> byCategory = measureEntry.getValue();
+            if (byCategory == null) {
+                continue;
+            }
+            for (Map.Entry<SectionOneCategory, Integer> catEntry : byCategory.entrySet()) {
+                SectionOneCategory category = Objects.requireNonNull(catEntry.getKey(), "Categoria obbligatoria");
+                int count = catEntry.getValue() == null ? 0 : catEntry.getValue();
+                if (count < 0 || count > SectionOneEntry.MAX_COUNT) {
+                    throw new IllegalArgumentException(
+                            "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
+                }
+                if (count > 0) {
+                    if (!activeIds.contains(measureId)) {
+                        throw new IllegalArgumentException("Misura non attiva o inesistente nel catalogo.");
+                    }
+                    flattened.put(new SectionOneReport.MeasureCategoryKey(measureId, category), count);
+                }
+            }
+        }
+        return Map.copyOf(flattened);
+    }
+
+    private static Map<SectionOneCategory, Long> zeroCategoryMap() {
+        Map<SectionOneCategory, Long> map = new EnumMap<>(SectionOneCategory.class);
+        for (SectionOneCategory category : SectionOneCategory.values()) {
+            map.put(category, 0L);
+        }
+        return map;
+    }
+
+    private static SectionOneDisplayStatus toDisplayStatus(SubmissionStatus status) {
+        return status == SubmissionStatus.SUBMITTED
+                ? SectionOneDisplayStatus.SUBMITTED
+                : SectionOneDisplayStatus.DRAFT;
+    }
+
+    private CurrentUser requireOpt() {
+        CurrentUser user = identity.currentUser();
+        if (user.role() != UserRole.OPERATORE_OPT || user.organizationId() == null) {
+            log.warn("Accesso Sezione 1 OPT negato: userId={}, ruolo={}", user.userId(), user.role());
+            throw new AccessDeniedException("Operazione consentita solo a un Operatore OPT.");
+        }
+        return user;
+    }
+
+    private void requireBanco() {
+        CurrentUser user = identity.currentUser();
+        if (user.role() != UserRole.OPERATORE_BANCO) {
+            log.warn("Accesso consultazione Sezione 1 Banco negato: userId={}, ruolo={}", user.userId(), user.role());
+            throw new AccessDeniedException("Operazione consentita solo all'Operatore del Banco.");
+        }
+    }
+}

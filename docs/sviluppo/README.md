@@ -31,6 +31,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [18-us-13-allegati-comunicazioni.md](18-us-13-allegati-comunicazioni.md) | Caricamento allegati (PDF, DOCX, XLSX; max 10 MB) e download sicuro per i destinatari | Mentre sviluppi e verifichi US-13 (#17) |
 | [19-us-12d-area-comunicazioni.md](19-us-12d-area-comunicazioni.md) | Persistenza dei messaggi e snapshot dei destinatari, area comunicazioni di OPT e operatori, apertura, badge | Mentre sviluppi US-14 o tocchi la visibilità delle comunicazioni (#147) |
 | [20-us-14-conferma-lettura.md](20-us-14-conferma-lettura.md) | Conferma di lettura dei destinatari, percentuale e non lettori lato Banco, registro di lettura | Mentre sviluppi e verifichi US-14 (#18) |
+| [22-us-21-sezione-1-opt.md](22-us-21-sezione-1-opt.md) | Modulo `reporting`: dati quantitativi di Sezione 1 delle OPT, ciclo bozza/invio, aggregati Banco e diagrammi Mermaid | Mentre sviluppi e verifichi US-21 (#20) o integri US-17 |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 

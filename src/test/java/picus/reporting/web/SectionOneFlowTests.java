@@ -1,0 +1,221 @@
+package picus.reporting.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.authentication.TestingAuthenticationToken;
+import org.springframework.security.core.context.SecurityContextHolder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+import picus.catalog.api.CatalogQueryService;
+import picus.identity.api.UserRole;
+import picus.reporting.api.SectionOneAggregateView;
+import picus.reporting.api.SectionOneQueryService;
+import picus.reporting.domain.ReportingQuarter;
+import picus.reporting.domain.SectionOneReport;
+import picus.reporting.domain.SectionOneReportRepository;
+import picus.reporting.domain.SubmissionStatus;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:reporting-s1-flow")
+@AutoConfigureMockMvc
+@Transactional
+class SectionOneFlowTests {
+
+    private static final UUID OPT_ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID OPT_BETA = UUID.fromString("22222222-2222-2222-2222-222222222222");
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private CatalogQueryService catalog;
+
+    @Autowired
+    private SectionOneReportRepository repository;
+
+    @Autowired
+    private SectionOneQueryService sectionOneQueryService;
+
+    private RequestPostProcessor optAlpha() {
+        return user("operatore-opt").roles(UserRole.OPERATORE_OPT.name());
+    }
+
+    private RequestPostProcessor optBeta() {
+        return user("operatore-opt-2").roles(UserRole.OPERATORE_OPT.name());
+    }
+
+    private RequestPostProcessor banco() {
+        return user("operatore-banco").roles(UserRole.OPERATORE_BANCO.name());
+    }
+
+    private RequestPostProcessor operator() {
+        return user("operatore-pagato-dal-banco").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name());
+    }
+
+    private RequestPostProcessor admin() {
+        return user("amministratore-account").roles(UserRole.AMMINISTRATORE_ACCOUNT.name());
+    }
+
+    @Test
+    void anonymousUserIsRedirectedToLogin() throws Exception {
+        mvc.perform(get("/opt/reporting/section-one"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/banco/reporting/section-one"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void optSavesDraftSubmitsAndBancoAggregatesMultipleSubmittedOpts() throws Exception {
+        UUID measureId = catalog.activeMeasures().get(0).id();
+        String quarter = "2026-Q3";
+
+        // 1. OPT Alpha salva una bozza: visibile a sé, isolata per OPT Beta, esclusa dai totali del Banco.
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "12")
+                        .param("count_" + measureId + "_MINORI", "4"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("Bozza")));
+
+        SectionOneReport alphaDraft = repository
+                .findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter))
+                .orElseThrow();
+        assertThat(alphaDraft.getStatus()).isEqualTo(SubmissionStatus.DRAFT);
+
+        mvc.perform(get("/opt/reporting/section-one").param("quarter", quarter).with(optBeta()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mancante")))
+                .andExpect(content().string(not(containsString("value=\"12\""))));
+
+        mvc.perform(get("/banco/reporting/section-one").param("quarter", quarter).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("0 / ")))
+                .andExpect(content().string(containsString("Bozza")));
+
+        // 2. OPT Alpha conferma e invia i dati definitivi: passano in sola lettura e compaiono al Banco.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "15")
+                        .param("count_" + measureId + "_STRANIERI", "5"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("inviati al Banco")));
+
+        mvc.perform(get("/opt/reporting/section-one").param("quarter", quarter).with(optAlpha()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Inviata")))
+                .andExpect(content().string(not(containsString("Salva bozza"))));
+
+        // Un tentativo successivo di salvare in bozza su un trimestre inviato è rifiutato con messaggio pulito.
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "99"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("già stati inviati")));
+
+        // 3. OPT Beta invia i propri conteggi sullo stesso trimestre: il Banco vede la somma 15 + 7 = 22.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optBeta())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "7"))
+                .andExpect(status().is3xxRedirection());
+
+        mvc.perform(get("/banco/reporting/section-one").param("quarter", quarter).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("22")));
+
+        SectionOneReport betaReport = repository
+                .findByOrganizationIdAndQuarter(OPT_BETA, ReportingQuarter.parse(quarter))
+                .orElseThrow();
+        assertThat(betaReport.isSubmitted()).isTrue();
+    }
+
+    @Test
+    void publicReportingApiExposesAggregatesWithoutPii() throws Exception {
+        UUID measureId = catalog.activeMeasures().get(0).id();
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", "2026-Q1")
+                        .param("count_" + measureId + "_ANZIANI", "9"))
+                .andExpect(status().is3xxRedirection());
+
+        SecurityContextHolder.getContext().setAuthentication(
+                new TestingAuthenticationToken("operatore-banco", null, "ROLE_OPERATORE_BANCO"));
+        try {
+            SectionOneAggregateView view = sectionOneQueryService.aggregateForQuarter(2026, 1);
+            assertThat(view.quarterCode()).isEqualTo("2026-Q1");
+            assertThat(view.submittedOptCount()).isEqualTo(1);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void enforcesRolesCsrfAndInputValidationWithoutServerError() throws Exception {
+        UUID measureId = catalog.activeMeasures().get(0).id();
+
+        // Ruoli non autorizzati
+        mvc.perform(get("/opt/reporting/section-one").with(banco())).andExpect(status().isForbidden());
+        mvc.perform(get("/opt/reporting/section-one").with(operator())).andExpect(status().isForbidden());
+        mvc.perform(get("/opt/reporting/section-one").with(admin())).andExpect(status().isForbidden());
+        mvc.perform(get("/banco/reporting/section-one").with(optAlpha())).andExpect(status().isForbidden());
+        mvc.perform(get("/banco/reporting/section-one").with(operator())).andExpect(status().isForbidden());
+        mvc.perform(get("/banco/reporting/section-one").with(admin())).andExpect(status().isForbidden());
+
+        // CSRF obbligatorio
+        mvc.perform(post("/opt/reporting/section-one/draft").with(optAlpha()).param("quarter", "2026-Q4"))
+                .andExpect(status().isForbidden());
+
+        // Trimestre non valido -> 400 controllato
+        mvc.perform(get("/opt/reporting/section-one").param("quarter", "invalid").with(optAlpha()))
+                .andExpect(status().isBadRequest());
+
+        // Valori negativi / non numerici -> form ri-renderizzato con errore (mai HTTP 500)
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", "2026-Q4")
+                        .param("count_" + measureId + "_DONNE", "-3"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("compreso tra 0 e")));
+
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", "2026-Q4")
+                        .param("count_" + measureId + "_DONNE", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("numeri interi validi")));
+    }
+}

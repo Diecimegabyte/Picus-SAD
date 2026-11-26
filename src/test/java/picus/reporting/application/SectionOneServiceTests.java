@@ -1,0 +1,146 @@
+package picus.reporting.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.time.Instant;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.UserRole;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationType;
+import picus.organizations.api.OrganizationView;
+import picus.reporting.api.SectionOneAggregateView;
+import picus.reporting.domain.ReportingQuarter;
+import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.SectionOneReport;
+import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
+import picus.reporting.domain.SectionOneReportRepository;
+
+class SectionOneServiceTests {
+
+    private static final UUID OPT_ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final UUID OPT_BETA = UUID.fromString("22222222-2222-2222-2222-222222222222");
+    private static final UUID OPT_USER = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
+    private static final UUID BANCO_USER = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000002");
+    private static final UUID MEASURE_A = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
+    private static final UUID MEASURE_B = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002");
+    private static final ReportingQuarter Q4 = new ReportingQuarter(2026, 4);
+
+    private SectionOneReportRepository reports;
+    private IdentityQueryService identity;
+    private OrganizationQueryService organizations;
+    private CatalogQueryService catalog;
+    private SectionOneService service;
+    private SectionOneQueryServiceImpl queryService;
+
+    @BeforeEach
+    void setUp() {
+        reports = mock(SectionOneReportRepository.class);
+        identity = mock(IdentityQueryService.class);
+        organizations = mock(OrganizationQueryService.class);
+        catalog = mock(CatalogQueryService.class);
+        service = new SectionOneService(reports, identity, organizations, catalog);
+        queryService = new SectionOneQueryServiceImpl(service);
+
+        when(catalog.activeMeasures()).thenReturn(List.of(
+                new MeasureView(MEASURE_A, "Accoglienza e ascolto", "Descrizione A"),
+                new MeasureView(MEASURE_B, "Sostegno alimentare", "Descrizione B")));
+    }
+
+    @Test
+    void enforcesRoleAndOrganizationOnOptAndBancoOperations() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        assertThatThrownBy(() -> service.loadForCurrentOpt(Q4)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.saveDraftForCurrentOpt(new SaveSectionOneCommand(Q4, Map.of())))
+                .isInstanceOf(AccessDeniedException.class);
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, null));
+        assertThatThrownBy(() -> service.loadForCurrentOpt(Q4)).isInstanceOf(AccessDeniedException.class);
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        assertThatThrownBy(() -> service.overviewForBanco(Q4)).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void rejectsUnknownOrInactiveMeasureWhenCountIsPositive() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        UUID unknownMeasure = UUID.randomUUID();
+
+        assertThatThrownBy(() -> service.saveDraftForCurrentOpt(new SaveSectionOneCommand(
+                Q4, Map.of(unknownMeasure, Map.of(SectionOneCategory.DONNE, 4)))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Misura non attiva");
+        verify(reports, never()).save(any());
+    }
+
+    @Test
+    void bancoAggregatesOnlySubmittedReportsAcrossOpts() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        when(organizations.findAllOpts()).thenReturn(List.of(
+                new OrganizationView(OPT_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049"),
+                new OrganizationView(OPT_BETA, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060")));
+
+        Instant now = Instant.parse("2026-11-25T10:00:00Z");
+        SectionOneReport alphaSubmitted = SectionOneReport.draft(
+                OPT_ALPHA, Q4, Map.of(), OPT_USER, now);
+        alphaSubmitted.submit(Map.of(
+                new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 10,
+                new MeasureCategoryKey(MEASURE_A, SectionOneCategory.STRANIERI), 4), OPT_USER, now);
+
+        SectionOneReport betaDraft = SectionOneReport.draft(
+                OPT_BETA, Q4,
+                Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 99),
+                OPT_USER, now);
+
+        when(reports.findByQuarter(Q4)).thenReturn(List.of(alphaSubmitted, betaDraft));
+
+        SectionOneBancoOverview overview = service.overviewForBanco(Q4);
+
+        assertThat(overview.submittedCount()).isEqualTo(1);
+        assertThat(overview.draftCount()).isEqualTo(1);
+        assertThat(overview.missingCount()).isZero();
+        assertThat(overview.totalsByCategory().get(SectionOneCategory.DONNE)).isEqualTo(10L);
+        assertThat(overview.totalsByCategory().get(SectionOneCategory.STRANIERI)).isEqualTo(4L);
+
+        SectionOneAggregateView apiView = queryService.aggregateForQuarter(2026, 4);
+        assertThat(apiView.submittedOptCount()).isEqualTo(1);
+        assertThat(apiView.measures()).hasSize(2);
+    }
+
+    @Test
+    void optCannotSubmitTwiceAndOriginalReceiptRemainsIntact() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        Instant firstInstant = Instant.parse("2026-11-25T09:00:00Z");
+        SectionOneReport submitted = SectionOneReport.draft(OPT_ALPHA, Q4, Map.of(), OPT_USER, firstInstant);
+        submitted.submit(Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.UOMINI), 8), OPT_USER, firstInstant);
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q4)).thenReturn(Optional.of(submitted));
+
+        SubmitSectionOneResult result = service.submitForCurrentOpt(new SaveSectionOneCommand(
+                Q4, Map.of(MEASURE_A, Map.of(SectionOneCategory.UOMINI, 25))));
+
+        assertThat(result.newlySubmitted()).isFalse();
+        assertThat(submitted.countFor(MEASURE_A, SectionOneCategory.UOMINI)).isEqualTo(8);
+        verify(reports, never()).save(any());
+    }
+}

@@ -102,3 +102,15 @@ Ogni riga è verificata con i ruoli del sistema da `CommunicationAttachmentServi
 | Download allegato lato destinatario (`GET /communications/{id}/attachments/{attachmentId}`) | Solo comunicazioni destinate alla propria OPT (altrimenti 404) | No (403) | Solo comunicazioni destinate al proprio account (altrimenti 404) | No (403) |
 
 Allegato inesistente o associato a una comunicazione diversa: risposta **404** uniforme. Richieste anonime: redirect al `/login`. [Guida US-13](18-us-13-allegati-comunicazioni.md).
+
+## Sezione 1 OPT — Rendicontazione trimestrale (US-21, #20)
+
+Ogni riga è verificata da `RoleAccessMatrixTests` e `SectionOneFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione prospetto `GET /opt/reporting/section-one` | Sì, solo dati della propria organizzazione (`QS-01`) | No (403) | No (403) | No (403) |
+| Salvataggio bozza e invio definitivo `POST /opt/reporting/section-one/draft`, `/submit` | Sì, con CSRF, solo propria organizzazione finché non `Inviata` | No (403) | No (403) | No (403) |
+| Consultazione aggregati trimestrali e stato OPT `GET /banco/reporting/section-one` | No (403) | Sì (solo consegne `Inviata` negli aggregati) | No (403) | No (403) |
+
+Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-21](22-us-21-sezione-1-opt.md).

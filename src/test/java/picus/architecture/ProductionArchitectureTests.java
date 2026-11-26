@@ -40,7 +40,8 @@ class ProductionArchitectureTests {
     void modulesDoNotDependOnShell() {
         noClasses().that().resideInAnyPackage(
                 ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..")
+                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..",
+                ROOT + ".reporting..")
             .should().dependOnClassesThat().resideInAPackage(ROOT + ".shell..")
             .allowEmptyShould(true)
             .check(production());
@@ -66,8 +67,35 @@ class ProductionArchitectureTests {
     void noDomainModuleDependsOnCommunications() {
         noClasses().that().resideInAnyPackage(
                 ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                ROOT + ".requests..", ROOT + ".providers..")
+                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".reporting..")
             .should().dependOnClassesThat().resideInAPackage(ROOT + ".communications..")
+            .allowEmptyShould(true)
+            .check(production());
+    }
+
+    @Test
+    void reportingDependsOnlyOnAllowedModuleApis() {
+        classes().that().resideInAPackage(ROOT + ".reporting..")
+            .should().onlyDependOnClassesThat().resideInAnyPackage(
+                ROOT + ".reporting..",
+                ROOT + ".identity.api..",
+                ROOT + ".organizations.api..",
+                ROOT + ".catalog.api..",
+                "java..",
+                "jakarta..",
+                "org.springframework..",
+                "org.slf4j..",
+                "lombok..")
+            .allowEmptyShould(true)
+            .check(production());
+    }
+
+    @Test
+    void noDomainModuleDependsOnReporting() {
+        noClasses().that().resideInAnyPackage(
+                ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
+                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..")
+            .should().dependOnClassesThat().resideInAPackage(ROOT + ".reporting..")
             .allowEmptyShould(true)
             .check(production());
     }

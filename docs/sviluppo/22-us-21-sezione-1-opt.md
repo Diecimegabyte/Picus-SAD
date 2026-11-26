@@ -1,0 +1,96 @@
+# US-21 — Dati quantitativi di Sezione 1 (OPT e Banco)
+
+> **Versione 0.1 del 26/11/2026** · Stato: **implementata su dati e categorie di ipotesi (OQ-14), da validare con il committente** · Fonti: [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md), [03-module-view.md](../architecture/03-module-view.md), [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md), [04-product-backlog.md](../requirements/04-product-backlog.md) (US-21, #20), [05-matrice-ruolo-funzione.md](05-matrice-ruolo-funzione.md).
+
+US-21 attiva il modulo `reporting` per raccogliere i conteggi aggregati trimestrali di Sezione 1 da parte delle OPT (inclusi accessi diretti e attività di volontari e personale) e consentirne la consultazione aggregata al Banco, senza registrare alcun dato personale degli assistiti (`QS-03`).
+
+---
+
+## Diagrammi del modulo `reporting` (US-21)
+
+### 1. Architettura interna e dipendenze consentite (`ADR-003`, `ADR-011`)
+
+```mermaid
+flowchart LR
+    OPT["Operatore OPT<br/>/opt/reporting/section-one"] -->|"GET, POST draft / submit"| WOpt["web<br/>OptSectionOneController"]
+    Banco["Operatore Banco<br/>/banco/reporting/section-one"] -->|"GET trimestre"| WBanco["web<br/>BancoSectionOneController"]
+
+    subgraph M["Modulo reporting"]
+        WOpt --> App["application<br/>SectionOneService"]
+        WBanco --> App
+        App --> Dom["domain<br/>SectionOneReport, ReportingQuarter,<br/>SectionOneReportRepository"]
+        Infra["infrastructure<br/>JpaSectionOneReportRepository"] -->|"implements"| Dom
+        AppImpl["application<br/>SectionOneQueryServiceImpl"] -->|"implements"| Api["api<br/>SectionOneQueryService"]
+        AppImpl --> App
+    end
+
+    App -->|"uses"| IdApi["identity.api<br/>IdentityQueryService"]
+    App -->|"uses"| OrgApi["organizations.api<br/>OrganizationQueryService"]
+    App -->|"uses"| CatApi["catalog.api<br/>CatalogQueryService"]
+    US17["Futura US-17 (Export)"] -.->|"usa"| Api
+```
+
+### 2. Modello dati di Sezione 1 (`QS-01`, `QS-03`)
+
+```mermaid
+erDiagram
+    SECTION_ONE_REPORTS ||--o{ SECTION_ONE_ENTRIES : "contiene conteggi > 0"
+    SECTION_ONE_REPORTS {
+        uuid id PK
+        uuid organization_id "vincolo univoco con trimestre"
+        int report_year "2020..2100"
+        int quarter_number "1..4"
+        string status "DRAFT | SUBMITTED"
+        instant updated_at
+        uuid updated_by_account_id
+        instant submitted_at "null in bozza"
+        uuid submitted_by_account_id "null in bozza"
+        long version "locking ottimistico"
+    }
+    SECTION_ONE_ENTRIES {
+        uuid report_id FK
+        uuid measure_id "misura da catalog.api"
+        string category "SectionOneCategory"
+        int people_count "1..1_000_000 (nessun dato PII)"
+    }
+```
+
+### 3. Ciclo di vita della dichiarazione trimestrale (`ADR-011`)
+
+```mermaid
+stateDiagram-v2
+    [*] --> Mancante: "Nessuna riga per (OPT, trimestre)"
+    Mancante --> Bozza: "POST /draft (crea SectionOneReport DRAFT)"
+    Bozza --> Bozza: "POST /draft (aggiorna conteggi)"
+    Mancante --> Inviata: "POST /submit (salvataggio atomico)"
+    Bozza --> Inviata: "POST /submit (conferma atomica: data, autore, stato)"
+    Inviata --> Inviata: "Retry / invio concorrente (idempotente, nessun sovrascritto)"
+```
+
+---
+
+## Ipotesi di lavoro adottate (OQ-14)
+
+- **Origine dei conteggi:** inserimento manuale da parte dell'Operatore OPT autenticato per trimestre (`YYYY-Q#`), su tutte le misure attive del catalogo (`CatalogQueryService.activeMeasures()`), così `reporting` non dipende da `providers` o `requests` e copre anche gli accessi diretti e le attività di volontari/personale.
+- **Categorie sovrapponibili (`SectionOneCategory`):** `Donne`, `Uomini`, `Minori (under 18)`, `Anziani (over 65)`, `Persone con disabilità`, `Cittadini stranieri / migranti`, `Persone senza dimora`, `Persone accompagnate ai servizi`. La stessa persona può essere contata in più colonne; i totali per categoria non vanno sommati come totale di persone distinte.
+- **Immutabilità dopo l'invio:** una volta confermato `Invia dati al Banco`, la dichiarazione passa in sola lettura (`SUBMITTED`); un doppio clic o due `POST` concorrenti conservano una sola consegna con data e account originali. Le eventuali riaperture/rettifiche restano fuori perimetro in attesa della chiusura di `ADR-011` con il committente.
+
+---
+
+## Rotte, sicurezza e isolamento
+
+| Percorso | Ruolo consentito | Azione | Protezioni |
+| --- | --- | --- | --- |
+| `GET /opt/reporting/section-one` | `OPERATORE_OPT` | Carica prospetto del trimestre (propria OPT) e storico | `/opt/**`, `@PreAuthorize`, `organizationId` da `IdentityQueryService.currentUser()` |
+| `POST /opt/reporting/section-one/draft` | `OPERATORE_OPT` | Salva/aggiorna bozza | CSRF, validazione numerica lato server, rifiuto se già `SUBMITTED` |
+| `POST /opt/reporting/section-one/submit` | `OPERATORE_OPT` | Conferma definitiva (`Bozza -> Inviata`) | CSRF, conferma modale (`section-one-form.js` + `confirm.js`), transazione atomica |
+| `GET /banco/reporting/section-one` | `OPERATORE_BANCO` | Consulta aggregati delle sole consegne `Inviata` e stato per OPT | `/banco/**`, `@PreAuthorize`, `requireBanco()` nel service |
+
+---
+
+## Verifiche automatiche
+
+- `ReportingQuarterTests` e `SectionOneReportTests`: parsing/ordinamento trimestri, invarianti sui conteggi (`0..1_000_000`), transizione `DRAFT -> SUBMITTED`, immutabilità post-invio.
+- `SectionOneServiceTests`: controllo ruoli, rifiuto misure non attive, aggregazione Banco sulle sole consegne `Inviata`, contratto `SectionOneQueryService`.
+- `JpaSectionOneReportRepositoryTests` e `SectionOneConcurrencyTests`: persistenza reale su H2, vincolo univoco `uk_section_one_org_quarter`, invii concorrenti con esito atomico.
+- `SectionOneFlowTests`, `RoleAccessMatrixTests`, `ProductionArchitectureTests`, `ApiContractsTests`, `H2PersistenceSpikeIT`: flusso end-to-end MockMvc con isolamento OPT (`QS-01`), matrice ruoli, CSRF, input non validi senza HTTP 500, regole ArchUnit di `ADR-011` e verifica tabelle `section_one_reports` / `section_one_entries`.

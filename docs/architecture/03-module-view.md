@@ -1,7 +1,9 @@
 # Module view
 
-> **Versione 0.7 del 24/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 0.8 del 26/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
 
+> **Revisione del 26 novembre 2026 (v0.8):** attivato il settimo modulo `reporting` per **US-21 (#20)** secondo [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md): tabelle `section_one_reports` e `section_one_entries`, compilazione in bozza e invio definitivo delle OPT, consultazione aggregata trimestrale lato Banco e contratto pubblico `reporting.api.SectionOneQueryService` ([guida US-21](../sviluppo/22-us-21-sezione-1-opt.md)).
+>
 > **Revisione del 24 novembre 2026 (v0.7):** implementata US-14 (#18, passo 7 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) in `communications`: conferma di lettura sulla riga destinatario (`confirmed_at`, `confirmed_by_account_id`) e stato di lettura per il Banco. Nessuna tabella e nessun contratto nuovi ([guida US-14](../sviluppo/20-us-14-conferma-lettura.md)).
 >
 > **Revisione del 23 novembre 2026 (v0.6):** implementata US-13 (#17, passo 5 di [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) in `communications` con tabella `communication_attachments`, validazione formati PDF/DOCX/XLSX (max 10 MB) e download per Banco e destinatari. Resta rimandata US-14.
@@ -28,6 +30,7 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-08b, US-09, US-11 | `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen` | US-07, US-23, US-09, US-11 |
 | `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori) |
 | `communications` | Comunicazioni istituzionali del Banco, gruppi di destinatari e allegati | US-24, US-12, US-13, US-14 | `recipient_groups`, `recipient_group_members`, `communications`, `communication_recipients`, `communication_target_organizations`, `communication_target_operators`, `communication_attachments` | Dopo l'MVP: gruppi di OPT e di operatori (US-24), invio con esclusioni puntuali e promemoria (US-12), destinatari fissati all'invio, area comunicazioni con apertura e badge (US-12d), allegati PDF/DOCX/XLSX max 10 MB e download destinatari (US-13), conferma di lettura e stato di lettura per il Banco (US-14) ([guida US-14](../sviluppo/20-us-14-conferma-lettura.md), [guida US-12d](../sviluppo/19-us-12d-area-comunicazioni.md), [guida US-13](../sviluppo/18-us-13-allegati-comunicazioni.md), [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) |
+| `reporting` | Rendicontazione trimestrale: schede operatori e dati quantitativi di Sezione 1 delle OPT | US-21 (implementata); US-15, US-16, US-17, US-18 (aperte) | `section_one_reports`, `section_one_entries` | Dopo l'MVP: US-21 implementata su dati/categorie di ipotesi (OQ-14) con ciclo bozza/invio per OPT e consultazione aggregata Banco ([guida US-21](../sviluppo/22-us-21-sezione-1-opt.md), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)) |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
 
@@ -41,7 +44,7 @@ Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirement
 * Erogatori, misure offerte e capacità → `providers` (US-05, US-06).
 * Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
 * Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24), invio delle comunicazioni (US-12) e gestione allegati (US-13) stanno in `communications`, insieme alla conferma di lettura (US-14) secondo ADR-010. Canali esterni e solleciti automatici restano rimandati (OQ-04, OQ-13).
-* Monitoraggio trimestrale → modulo `reporting`, da introdurre con le storie US-15, US-16, US-17, US-18 e US-21. [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) propone proprietà dei dati e dipendenze per il round di rendicontazione. L'implementazione e la validazione restano aperte ([#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143)).
+* Monitoraggio trimestrale → modulo `reporting` ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Implementata **US-21** (#20, Sezione 1 OPT); restano da sviluppare US-15, US-16, US-17, US-18 e la chiusura delle decisioni aperte ([#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143)).
 
 ### Mappa storie MVP → modulo
 
@@ -62,9 +65,10 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | US-12 | `communications` | `identity`, `organizations` | Invio del Banco e area comunicazioni dei destinatari; struttura e passi in ADR-010 |
 | US-13 | `communications` | `identity`, `organizations` | Caricamento allegati (PDF, DOCX, XLSX; max 10 MB) in composizione e download per Banco e destinatari autorizzati |
 | US-14 | `communications` | `identity`, `organizations` | Conferma di lettura sulla riga destinatario; percentuale, non lettori e registro di lettura per il Banco |
+| US-21 | `reporting` | `identity`, `organizations`, `catalog` | Dati quantitativi di Sezione 1 delle OPT (bozza e invio definitivo), aggregati trimestrali Banco ([guida US-21](../sviluppo/22-us-21-sezione-1-opt.md)) |
 
 
-**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): canali esterni delle comunicazioni (OQ-04; il modulo `communications` è entrato con US-24, US-12, US-13 e US-14), reporting (US-15, US-16, US-17, US-18, US-21) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
+**Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): canali esterni delle comunicazioni (OQ-04; il modulo `communications` è entrato con US-24, US-12, US-13 e US-14; il modulo `reporting` è entrato con US-21 per la Sezione 1) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.
 
 ### Dati di dominio principali
 
@@ -80,7 +84,8 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | `catalog` | `picus.catalog.api` | `CatalogQueryService` | Elenco delle misure attive, verifica di una misura |
 | `providers` | `picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
 | `requests` | `picus.requests.api` | `RequestQueryService`, `RequestView` | Consultare le richieste da altri moduli (esempio nelle slide) |
-| `communications` | `picus.communications.api` | `RecipientGroupQueryService` | Gruppi di destinatari e risoluzione con esclusioni; oggi nessun altro modulo lo usa, l'invio di US-12 sta nello stesso modulo |
+| `communications` | `picus.communications.api` | `RecipientGroupQueryService`, `CommunicationInboxQueryService` | Gruppi di destinatari e badge delle comunicazioni non lette (`shell`) |
+| `reporting` | `picus.reporting.api` | `SectionOneQueryService` | Aggregati trimestrali di Sezione 1 per la futura esportazione US-17 (solo consegne `Inviata`, senza dati PII) |
 
 Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti e delle implementazioni: [09-api-dei-moduli.md](09-api-dei-moduli.md).
 

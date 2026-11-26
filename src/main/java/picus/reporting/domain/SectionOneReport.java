@@ -1,0 +1,232 @@
+package picus.reporting.domain;
+
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.Column;
+import jakarta.persistence.ElementCollection;
+import jakarta.persistence.Embedded;
+import jakarta.persistence.Entity;
+import jakarta.persistence.EnumType;
+import jakarta.persistence.Enumerated;
+import jakarta.persistence.Id;
+import jakarta.persistence.JoinColumn;
+import jakarta.persistence.Table;
+import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
+import java.time.Instant;
+import java.util.HashSet;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.UUID;
+import lombok.AccessLevel;
+import lombok.Getter;
+import lombok.NoArgsConstructor;
+
+/**
+ * Dichiarazione trimestrale dei dati quantitativi di Sezione 1 per una singola OPT (US-21, ADR-011).
+ *
+ * <p>Ciclo di vita: {@code DRAFT} (bozza modificabile) → {@code SUBMITTED} (consegna definitiva e immutabile).
+ * Un vincolo univoco garantisce al più una dichiarazione per coppia {@code (organizationId, quarter)}.
+ * Nessun dato identificativo degli assistiti è registrato (QS-03).
+ */
+@Entity
+@Table(
+        name = "section_one_reports",
+        uniqueConstraints = @UniqueConstraint(
+                name = "uk_section_one_org_quarter",
+                columnNames = {"organization_id", "report_year", "quarter_number"}))
+@Getter
+@NoArgsConstructor(access = AccessLevel.PROTECTED)
+public class SectionOneReport {
+
+    @Id
+    private UUID id;
+
+    @Column(name = "organization_id", nullable = false, updatable = false)
+    private UUID organizationId;
+
+    @Embedded
+    private ReportingQuarter quarter;
+
+    @Enumerated(EnumType.STRING)
+    @Column(name = "status", nullable = false, length = 20)
+    private SubmissionStatus status;
+
+    @ElementCollection
+    @CollectionTable(
+            name = "section_one_entries",
+            joinColumns = @JoinColumn(name = "report_id"),
+            uniqueConstraints = @UniqueConstraint(
+                    name = "uk_section_one_entry",
+                    columnNames = {"report_id", "measure_id", "category"}))
+    private Set<SectionOneEntry> entries = new HashSet<>();
+
+    @Column(name = "updated_at", nullable = false)
+    private Instant updatedAt;
+
+    @Column(name = "updated_by_account_id", nullable = false)
+    private UUID updatedByAccountId;
+
+    @Column(name = "submitted_at")
+    private Instant submittedAt;
+
+    @Column(name = "submitted_by_account_id")
+    private UUID submittedByAccountId;
+
+    @Version
+    private long version;
+
+    private SectionOneReport(
+            UUID id,
+            UUID organizationId,
+            ReportingQuarter quarter,
+            SubmissionStatus status,
+            Set<SectionOneEntry> entries,
+            UUID actorAccountId,
+            Instant now) {
+        this.id = Objects.requireNonNull(id, "L'identificativo è obbligatorio");
+        this.organizationId = Objects.requireNonNull(organizationId, "L'organizzazione è obbligatoria");
+        this.quarter = Objects.requireNonNull(quarter, "Il trimestre è obbligatorio");
+        this.status = Objects.requireNonNull(status, "Lo stato è obbligatorio");
+        this.entries = new HashSet<>(entries);
+        this.updatedByAccountId = Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
+        this.updatedAt = Objects.requireNonNull(now, "L'istante è obbligatorio");
+    }
+
+    /**
+     * Crea una nuova dichiarazione in stato {@link SubmissionStatus#DRAFT}.
+     *
+     * @param organizationId identificativo dell'OPT proprietaria
+     * @param quarter trimestre di riferimento
+     * @param counts mappa dei conteggi per coppia (misura, categoria); i valori pari a 0 non vengono salvati
+     * @param actorAccountId account dell'operatore OPT
+     * @param now istante corrente
+     * @return nuova bozza
+     */
+    public static SectionOneReport draft(
+            UUID organizationId,
+            ReportingQuarter quarter,
+            Map<MeasureCategoryKey, Integer> counts,
+            UUID actorAccountId,
+            Instant now) {
+        return new SectionOneReport(
+                UUID.randomUUID(),
+                organizationId,
+                quarter,
+                SubmissionStatus.DRAFT,
+                toEntries(counts),
+                actorAccountId,
+                now);
+    }
+
+    /**
+     * Aggiorna i conteggi di una dichiarazione ancora in stato {@link SubmissionStatus#DRAFT}.
+     *
+     * @param counts nuovi conteggi per (misura, categoria)
+     * @param actorAccountId account dell'operatore OPT
+     * @param now istante corrente
+     * @throws IllegalStateException se la dichiarazione è già stata inviata
+     */
+    public void updateDraft(Map<MeasureCategoryKey, Integer> counts, UUID actorAccountId, Instant now) {
+        if (isSubmitted()) {
+            throw new IllegalStateException("I dati di Sezione 1 per questo trimestre sono già stati inviati.");
+        }
+        Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
+        Objects.requireNonNull(now, "L'istante è obbligatorio");
+        Set<SectionOneEntry> nextEntries = toEntries(counts);
+        this.entries.clear();
+        this.entries.addAll(nextEntries);
+        this.updatedByAccountId = actorAccountId;
+        this.updatedAt = now;
+    }
+
+    /**
+     * Conferma definitivamente i conteggi passando da {@link SubmissionStatus#DRAFT} a {@link SubmissionStatus#SUBMITTED}.
+     * Se la dichiarazione è già inviata, resta immutabile (nessuna modifica ai conteggi, data o autore originali).
+     *
+     * @param counts conteggi da confermare
+     * @param actorAccountId account dell'operatore OPT
+     * @param now istante di invio
+     * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata
+     */
+    public boolean submit(Map<MeasureCategoryKey, Integer> counts, UUID actorAccountId, Instant now) {
+        Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
+        Objects.requireNonNull(now, "L'istante è obbligatorio");
+        if (isSubmitted()) {
+            return false;
+        }
+        Set<SectionOneEntry> nextEntries = toEntries(counts);
+        this.entries.clear();
+        this.entries.addAll(nextEntries);
+        this.status = SubmissionStatus.SUBMITTED;
+        this.updatedByAccountId = actorAccountId;
+        this.updatedAt = now;
+        this.submittedByAccountId = actorAccountId;
+        this.submittedAt = now;
+        return true;
+    }
+
+    /**
+     * Dice se la dichiarazione è già stata inviata definitivamente.
+     *
+     * @return {@code true} se in stato {@link SubmissionStatus#SUBMITTED}
+     */
+    public boolean isSubmitted() {
+        return status == SubmissionStatus.SUBMITTED;
+    }
+
+    /**
+     * Restituisce una copia non modificabile delle voci salvate.
+     *
+     * @return insieme immutabile delle voci
+     */
+    public Set<SectionOneEntry> getEntries() {
+        return Set.copyOf(entries);
+    }
+
+    /**
+     * Restituisce il conteggio salvato per una coppia (misura, categoria), oppure {@code 0} se assente.
+     *
+     * @param measureId identificativo della misura
+     * @param category categoria della Sezione 1
+     * @return conteggio salvato o {@code 0}
+     */
+    public int countFor(UUID measureId, SectionOneCategory category) {
+        if (measureId == null || category == null) {
+            return 0;
+        }
+        for (SectionOneEntry entry : entries) {
+            if (entry.getMeasureId().equals(measureId) && entry.getCategory() == category) {
+                return entry.getPeopleCount();
+            }
+        }
+        return 0;
+    }
+
+    private static Set<SectionOneEntry> toEntries(Map<MeasureCategoryKey, Integer> counts) {
+        Objects.requireNonNull(counts, "I conteggi sono obbligatori");
+        Set<SectionOneEntry> result = new HashSet<>();
+        for (Map.Entry<MeasureCategoryKey, Integer> item : counts.entrySet()) {
+            MeasureCategoryKey key = Objects.requireNonNull(item.getKey(), "Chiave misura/categoria obbligatoria");
+            Integer rawValue = item.getValue();
+            int value = rawValue == null ? 0 : rawValue;
+            if (value < 0 || value > SectionOneEntry.MAX_COUNT) {
+                throw new IllegalArgumentException(
+                        "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
+            }
+            if (value > 0) {
+                result.add(new SectionOneEntry(key.measureId(), key.category(), value));
+            }
+        }
+        return result;
+    }
+
+    /** Chiave composita (misura, categoria) per l'aggiornamento dei conteggi. */
+    public record MeasureCategoryKey(UUID measureId, SectionOneCategory category) {
+
+        public MeasureCategoryKey {
+            Objects.requireNonNull(measureId, "La misura è obbligatoria");
+            Objects.requireNonNull(category, "La categoria è obbligatoria");
+        }
+    }
+}

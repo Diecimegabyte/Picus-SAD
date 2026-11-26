@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sezione 1 — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Sezione 1')}"></header>
+<main id="contenuto">
+<h1>Dati quantitativi di Sezione 1</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<p>Inserisci i conteggi aggregati delle persone che hanno ricevuto ciascuna misura della tua OPT nel trimestre,
+    includendo gli accessi diretti e le attività svolte da volontari e personale.
+    <strong>Non inserire alcun dato personale degli assistiti.</strong> Le categorie sono sovrapponibili:
+    la stessa persona può essere contata in più colonne.</p>
+
+<form method="get" th:action="@{/opt/reporting/section-one}" class="reporting-quarter-form">
+    <label for="quarter-select">Trimestre</label>
+    <select id="quarter-select" name="quarter">
+        <option th:each="q : ${quarters}" th:value="${q.code()}" th:text="${q.label()}"
+                th:selected="${q.code() == selectedQuarter}">Trimestre</option>
+    </select>
+    <button type="submit">Mostra trimestre</button>
+</form>
+
+<section class="reporting-meta" aria-label="Stato dichiarazione">
+    <p>
+        <strong>Organizzazione:</strong> <span th:text="${report.organizationName()}">OPT</span> ·
+        <strong>Periodo:</strong> <span th:text="${report.quarterLabel()}">Trimestre</span> ·
+        <strong>Stato:</strong>
+        <span class="status-badge"
+              th:classappend="${report.status().name() == 'SUBMITTED' ? ' status-badge--submitted' : (report.status().name() == 'DRAFT' ? ' status-badge--draft' : ' status-badge--missing')}"
+              th:text="${report.status().label}">Stato</span>
+    </p>
+    <p class="optional" th:if="${report.updatedAt() != null}">
+        Ultimo salvataggio: <time th:text="${@dates.format(report.updatedAt())}"></time>
+        <th:block th:if="${report.submittedAt() != null}">
+            · Inviata al Banco il <time th:text="${@dates.format(report.submittedAt())}"></time>
+        </th:block>
+    </p>
+</section>
+
+<div th:if="${!#lists.isEmpty(errors)}" role="alert">
+    <ul class="error">
+        <li th:each="err : ${errors}" th:text="${err}">Errore</li>
+    </ul>
+</div>
+
+<form th:if="${report.editable()}" method="post" th:action="@{/opt/reporting/section-one/draft}" class="section-one-form">
+    <input type="hidden" name="quarter" th:value="${selectedQuarter}">
+    <div class="table-scroll">
+        <table class="reporting-grid">
+            <caption>Conteggi per misura e categoria — <span th:text="${report.quarterLabel()}">Trimestre</span></caption>
+            <thead>
+            <tr>
+                <th scope="col">Misura</th>
+                <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(report.rows())}">
+                <td th:attr="colspan=${1 + categories.length}">Nessuna misura attiva a catalogo.</td>
+            </tr>
+            <tr th:each="row : ${report.rows()}">
+                <th scope="row" th:text="${row.measureName()}">Misura</th>
+                <td th:each="cat : ${categories}"
+                    th:with="fieldName=${'count_' + row.measureId() + '_' + cat.name()}, currentVal=${rawValues.containsKey(fieldName) ? rawValues.get(fieldName) : row.countsByCategory().get(cat)}">
+                    <input type="number" min="0" max="1000000" step="1"
+                           th:name="${fieldName}" th:value="${currentVal}"
+                           th:aria-label="${row.measureName() + ' — ' + cat.label}">
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+    <div class="form-actions" th:unless="${#lists.isEmpty(report.rows())}">
+        <button type="submit">Salva bozza</button>
+        <button type="submit" th:formaction="@{/opt/reporting/section-one/submit}"
+                data-submit-confirm="Dopo l'invio i dati di Sezione 1 del trimestre non potranno più essere modificati."
+                data-submit-confirm-ok="Invia dati al Banco">Invia dati al Banco</button>
+    </div>
+</form>
+
+<div th:unless="${report.editable()}" class="table-scroll">
+    <table class="reporting-grid">
+        <caption>Conteggi inviati per misura e categoria — <span th:text="${report.quarterLabel()}">Trimestre</span></caption>
+        <thead>
+        <tr>
+            <th scope="col">Misura</th>
+            <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="row : ${report.rows()}">
+            <th scope="row" th:text="${row.measureName()}">Misura</th>
+            <td class="num" th:each="cat : ${categories}" th:text="${row.countsByCategory().get(cat)}">0</td>
+        </tr>
+        </tbody>
+    </table>
+</div>
+
+<section aria-labelledby="storico-sezione-1" th:unless="${#lists.isEmpty(report.history())}">
+    <h2 id="storico-sezione-1">Storico trimestri compilati</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Trimestre</th>
+                <th scope="col">Stato</th>
+                <th scope="col">Ultimo salvataggio</th>
+                <th scope="col">Data invio</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${report.history()}">
+                <td><a th:href="@{/opt/reporting/section-one(quarter=${h.quarterCode()})}" th:text="${h.quarterLabel()}">Trimestre</a></td>
+                <td th:text="${h.status().label}">Stato</td>
+                <td><time th:text="${@dates.format(h.updatedAt())}"></time></td>
+                <td><time th:text="${@dates.format(h.submittedAt())}"></time></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<p><a th:href="@{/opt}">Torna alla mia area</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script defer th:src="@{/js/section-one-form.js}"></script>
+</body>
+</html>
