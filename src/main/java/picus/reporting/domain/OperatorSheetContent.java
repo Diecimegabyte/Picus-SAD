@@ -1,0 +1,261 @@
+package picus.reporting.domain;
+
+import java.math.BigDecimal;
+import java.math.RoundingMode;
+import java.time.LocalDate;
+import java.util.Collections;
+import java.util.EnumMap;
+import java.util.EnumSet;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Objects;
+import java.util.Set;
+import java.util.regex.Pattern;
+
+/**
+ * Contenuto normalizzato della scheda trimestrale dell'operatore pagato dal Banco (US-15, OQ-06).
+ *
+ * <p>Valida formati, limiti numerici e assenza di incongruenze in bozza e verifica la completezza
+ * di tutte le sezioni al momento dell'invio definitivo, impedendo l'inserimento di dati identificativi
+ * degli assistiti nelle note (QS-03).
+ */
+public record OperatorSheetContent(
+        String firstName,
+        String lastName,
+        String birthPlace,
+        LocalDate birthDate,
+        String taxCode,
+        OperatorEmploymentType operatorType,
+        String contractType,
+        String contractLevel,
+        BigDecimal hourlyGrossCost,
+        BigDecimal hoursWorked,
+        Integer assistedHouseholdsCount,
+        Integer totalBeneficiariesCount,
+        Integer directAccessCount,
+        Map<SectionOneCategory, Integer> categoryCounts,
+        Set<ServiceNetworkNode> networkNodes,
+        String serviceNetworkNotes,
+        boolean signatureAccepted,
+        String signatureName) {
+
+    public static final int MAX_NAME_LENGTH = 100;
+    public static final int MAX_PLACE_LENGTH = 120;
+    public static final int MAX_CONTRACT_LENGTH = 120;
+    public static final int MAX_NOTES_LENGTH = 2000;
+    public static final int MAX_SIGNATURE_LENGTH = 150;
+    public static final BigDecimal MAX_HOURLY_COST = new BigDecimal("10000.00");
+    public static final BigDecimal MAX_HOURS_WORKED = new BigDecimal("2500.00");
+    private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
+
+    /**
+     * Formato del codice fiscale italiano (16 caratteri), incluse le varianti di omocodia
+     * (cifre 0-9 sostituibili con L, M, N, P, Q, R, S, T, U, V) e le lettere valide per il mese.
+     */
+    private static final Pattern TAX_CODE_PATTERN = Pattern.compile(
+            "^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$");
+
+    private static final Pattern EMBEDDED_TAX_CODE_PATTERN = Pattern.compile(
+            "(?<![A-Z0-9])[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z](?![A-Z0-9])",
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
+            "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
+            Pattern.CASE_INSENSITIVE);
+
+    public OperatorSheetContent {
+        firstName = trimToNull(firstName);
+        lastName = trimToNull(lastName);
+        birthPlace = trimToNull(birthPlace);
+        taxCode = normalizeTaxCode(taxCode);
+        contractType = trimToNull(contractType);
+        contractLevel = trimToNull(contractLevel);
+        hourlyGrossCost = normalizeDecimal(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
+        hoursWorked = normalizeDecimal(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
+        categoryCounts = normalizeCategoryCounts(categoryCounts);
+        networkNodes = networkNodes == null || networkNodes.isEmpty()
+                ? Set.of()
+                : Collections.unmodifiableSet(EnumSet.copyOf(networkNodes));
+        serviceNetworkNotes = trimToNull(serviceNetworkNotes);
+        signatureName = trimToNull(signatureName);
+    }
+
+    /**
+     * Valida i formati e i limiti dei campi eventualmente presenti per il salvataggio in bozza.
+     *
+     * @param today data corrente per il controllo della data di nascita
+     */
+    public void validateForDraft(LocalDate today) {
+        Objects.requireNonNull(today, "La data corrente è obbligatoria");
+        checkLength(firstName, MAX_NAME_LENGTH, "Il nome");
+        checkLength(lastName, MAX_NAME_LENGTH, "Il cognome");
+        checkLength(birthPlace, MAX_PLACE_LENGTH, "Il luogo di nascita");
+        if (birthDate != null && (birthDate.isBefore(MIN_BIRTH_DATE) || !birthDate.isBefore(today))) {
+            throw new IllegalArgumentException(
+                    "La data di nascita deve essere compresa tra il 01/01/1900 e una data precedente a oggi.");
+        }
+        if (taxCode != null && !TAX_CODE_PATTERN.matcher(taxCode).matches()) {
+            throw new IllegalArgumentException(
+                    "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
+        }
+        checkLength(contractType, MAX_CONTRACT_LENGTH, "La tipologia contrattuale");
+        checkLength(contractLevel, MAX_CONTRACT_LENGTH, "L'area o livello");
+        checkRange(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
+        checkRange(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
+        checkNonNegativeCount(assistedHouseholdsCount, "Il numero di nuclei familiari");
+        checkNonNegativeCount(totalBeneficiariesCount, "Il totale dei destinatari finali");
+        checkNonNegativeCount(directAccessCount, "Il numero di accessi diretti");
+        if (directAccessCount != null && totalBeneficiariesCount != null
+                && directAccessCount > totalBeneficiariesCount) {
+            throw new IllegalArgumentException(
+                    "Gli accessi diretti senza richiesta PICUS non possono superare il totale dei destinatari finali.");
+        }
+        if (assistedHouseholdsCount != null && totalBeneficiariesCount != null
+                && assistedHouseholdsCount > totalBeneficiariesCount) {
+            throw new IllegalArgumentException(
+                    "Il numero di nuclei familiari assistiti non può superare il totale dei destinatari finali.");
+        }
+        for (Map.Entry<SectionOneCategory, Integer> entry : categoryCounts.entrySet()) {
+            checkNonNegativeCount(entry.getValue(), "Il conteggio per " + entry.getKey().getLabel());
+        }
+        if (networkNodes.contains(ServiceNetworkNode.NESSUN_RACCORDO) && networkNodes.size() > 1) {
+            throw new IllegalArgumentException(
+                    "Non è possibile selezionare «Nessun raccordo esterno attivato nel trimestre» insieme ad altri nodi della rete.");
+        }
+        checkLength(serviceNetworkNotes, MAX_NOTES_LENGTH, "Le note sulla rete dei servizi");
+        checkNoPersonalDataInNotes(serviceNetworkNotes);
+        checkLength(signatureName, MAX_SIGNATURE_LENGTH, "La firma dell'operatore");
+    }
+
+    /**
+     * Valida tutte le sezioni obbligatorie e la firma per l'invio definitivo al Banco (US-15 AC 1, AC 4).
+     *
+     * @param today data corrente per il controllo della data di nascita
+     */
+    public void validateForSubmit(LocalDate today) {
+        validateForDraft(today);
+        requireNonBlank(firstName, "Il nome è obbligatorio per inviare la scheda.");
+        requireNonBlank(lastName, "Il cognome è obbligatorio per inviare la scheda.");
+        requireNonBlank(birthPlace, "Il luogo di nascita è obbligatorio per inviare la scheda.");
+        if (birthDate == null) {
+            throw new IllegalArgumentException("La data di nascita è obbligatoria per inviare la scheda.");
+        }
+        requireNonBlank(taxCode, "Il codice fiscale è obbligatorio per inviare la scheda.");
+        if (operatorType == null) {
+            throw new IllegalArgumentException("La tipologia di operatore è obbligatoria per inviare la scheda.");
+        }
+        requireNonBlank(contractType, "La tipologia contrattuale è obbligatoria per inviare la scheda.");
+        requireNonBlank(contractLevel, "L'area o livello è obbligatoria per inviare la scheda.");
+        if (hourlyGrossCost == null) {
+            throw new IllegalArgumentException("Il costo orario lordo è obbligatorio per inviare la scheda.");
+        }
+        if (hoursWorked == null) {
+            throw new IllegalArgumentException("Le ore prestate nel trimestre sono obbligatorie per inviare la scheda.");
+        }
+        if (assistedHouseholdsCount == null) {
+            throw new IllegalArgumentException("Il numero di nuclei familiari è obbligatorio per inviare la scheda.");
+        }
+        if (totalBeneficiariesCount == null) {
+            throw new IllegalArgumentException("Il totale dei destinatari finali è obbligatorio per inviare la scheda.");
+        }
+        if (directAccessCount == null) {
+            throw new IllegalArgumentException(
+                    "Indica il numero di persone con accesso diretto senza richiesta PICUS (anche 0).");
+        }
+        for (Map.Entry<SectionOneCategory, Integer> entry : categoryCounts.entrySet()) {
+            if (entry.getValue() > totalBeneficiariesCount) {
+                throw new IllegalArgumentException(
+                        "Il conteggio della categoria «" + entry.getKey().getLabel()
+                                + "» non può superare il totale dei destinatari finali.");
+            }
+        }
+        if (networkNodes.isEmpty() && serviceNetworkNotes == null) {
+            throw new IllegalArgumentException(
+                    "Indica almeno un nodo della rete dei servizi o descrivi i raccordi territoriali attivati.");
+        }
+        if (!signatureAccepted || signatureName == null) {
+            throw new IllegalArgumentException(
+                    "Per inviare la scheda è necessario accettare la dichiarazione e inserire la firma dell'operatore.");
+        }
+    }
+
+    private static void checkNoPersonalDataInNotes(String notes) {
+        if (notes == null) {
+            return;
+        }
+        if (EMBEDDED_TAX_CODE_PATTERN.matcher(notes).find() || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
+            throw new IllegalArgumentException(
+                    "Le note sulla rete dei servizi non possono contenere codici fiscali, email o altri dati identificativi degli assistiti (QS-03).");
+        }
+    }
+
+    private static String trimToNull(String value) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
+    }
+
+    private static String normalizeTaxCode(String value) {
+        String trimmed = trimToNull(value);
+        return trimmed == null ? null : trimmed.toUpperCase(Locale.ROOT);
+    }
+
+    private static BigDecimal normalizeDecimal(BigDecimal value, BigDecimal max, String label) {
+        if (value == null) {
+            return null;
+        }
+        checkRange(value, max, label);
+        BigDecimal stripped = value.stripTrailingZeros();
+        if (stripped.scale() > 2) {
+            throw new IllegalArgumentException(label + " può avere al massimo due cifre decimali.");
+        }
+        return value.setScale(2, RoundingMode.HALF_UP);
+    }
+
+    private static Map<SectionOneCategory, Integer> normalizeCategoryCounts(Map<SectionOneCategory, Integer> raw) {
+        if (raw == null || raw.isEmpty()) {
+            return Map.of();
+        }
+        EnumMap<SectionOneCategory, Integer> normalized = new EnumMap<>(SectionOneCategory.class);
+        for (Map.Entry<SectionOneCategory, Integer> entry : raw.entrySet()) {
+            SectionOneCategory category = Objects.requireNonNull(entry.getKey(), "La categoria è obbligatoria");
+            int count = entry.getValue() == null ? 0 : entry.getValue();
+            if (count < 0 || count > SectionOneEntry.MAX_COUNT) {
+                throw new IllegalArgumentException(
+                        "Il conteggio per " + category.getLabel() + " deve essere compreso tra 0 e "
+                                + SectionOneEntry.MAX_COUNT + ".");
+            }
+            if (count > 0) {
+                normalized.put(category, count);
+            }
+        }
+        return Collections.unmodifiableMap(normalized);
+    }
+
+    private static void checkLength(String value, int max, String label) {
+        if (value != null && value.length() > max) {
+            throw new IllegalArgumentException(label + " non può superare " + max + " caratteri.");
+        }
+    }
+
+    private static void checkRange(BigDecimal value, BigDecimal max, String label) {
+        if (value != null && (value.compareTo(BigDecimal.ZERO) < 0 || value.compareTo(max) > 0)) {
+            throw new IllegalArgumentException(label + " deve essere compreso tra 0 e " + max.toPlainString() + ".");
+        }
+    }
+
+    private static void checkNonNegativeCount(Integer value, String label) {
+        if (value != null && (value < 0 || value > SectionOneEntry.MAX_COUNT)) {
+            throw new IllegalArgumentException(
+                    label + " deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
+        }
+    }
+
+    private static void requireNonBlank(String value, String message) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(message);
+        }
+    }
+}

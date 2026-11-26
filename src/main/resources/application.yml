@@ -1,3 +1,5 @@
+server:
+  port: 8081
 spring:
   application:
     name: picus
@@ -16,7 +18,7 @@ spring:
       enabled: false
 picus:
   # Indirizzo pubblico dell'app, usato nei link di reset (mai l'header Host della richiesta).
-  base-url: http://localhost:8080
+  base-url: http://localhost:8081
   mail:
     # Mittente delle email di reset password.
     from: noreply@picus.example

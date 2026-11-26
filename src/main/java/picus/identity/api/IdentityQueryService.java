@@ -8,8 +8,9 @@ import java.util.UUID;
  * Contratto del modulo {@code identity}: consultazione dell'utente corrente e degli operatori.
  *
  * <p>Implementato dal livello {@code application} di {@code identity}. Lo usano {@code requests},
- * {@code providers} e {@code catalog} per l'utente corrente, e {@code communications} (US-24) per
- * l'elenco degli operatori pagati dal Banco ({@code docs/architecture/09-api-dei-moduli.md} §3.1).
+ * {@code providers} e {@code catalog} per l'utente corrente, {@code communications} (US-24) per
+ * l'elenco degli operatori pagati dal Banco e {@code reporting} (US-15, US-16)
+ * ({@code docs/architecture/09-api-dei-moduli.md} §3.1).
  */
 public interface IdentityQueryService {
 

@@ -1,0 +1,349 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Scheda trimestrale — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Scheda trimestrale')}"></header>
+<main id="contenuto">
+<h1>Scheda di monitoraggio trimestrale</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<p>Compila e invia al Banco la tua scheda di monitoraggio trimestrale sull'attività svolta.
+    I tuoi dati anagrafici e contrattuali sono visibili esclusivamente a te e al Banco.
+    <strong>Non inserire alcun dato identificativo delle persone assistite.</strong></p>
+
+<form method="get" th:action="@{/operatore/reporting/sheet}" class="reporting-quarter-form">
+    <label for="quarter-select">Trimestre</label>
+    <select id="quarter-select" name="quarter">
+        <option th:each="q : ${quarters}" th:value="${q.code()}" th:text="${q.label()}"
+                th:selected="${q.code() == selectedQuarter}">Trimestre</option>
+    </select>
+    <button type="submit">Mostra trimestre</button>
+</form>
+
+<section class="reporting-meta" aria-label="Stato della scheda">
+    <p>
+        <strong>Operatore:</strong> <span th:text="${sheet.operatorDisplayName()}">Operatore</span>
+        (<span th:text="${sheet.operatorRoleTypeLabel()}">Interno</span>) ·
+        <strong>Periodo:</strong> <span th:text="${sheet.quarterLabel()}">Trimestre</span> ·
+        <strong>Scadenza indicativa:</strong> <time th:text="${@dates.formatDate(sheet.submissionDeadline())}">07/10/2026</time> ·
+        <strong>Stato:</strong>
+        <span class="status-badge"
+              th:classappend="${sheet.status().name() == 'SUBMITTED' ? ' status-badge--submitted' : (sheet.status().name() == 'DRAFT' ? ' status-badge--draft' : ' status-badge--missing')}"
+              th:text="${sheet.status().label}">Stato</span>
+        <span class="status-badge status-badge--late" th:if="${sheet.submittedLate()}">Oltre scadenza</span>
+    </p>
+    <p class="optional" th:if="${sheet.updatedAt() != null}">
+        Ultimo salvataggio: <time th:text="${@dates.format(sheet.updatedAt())}"></time>
+        <th:block th:if="${sheet.submittedAt() != null}">
+            · Firmata e inviata al Banco il <time th:text="${@dates.format(sheet.submittedAt())}"></time>
+        </th:block>
+    </p>
+</section>
+
+<div th:if="${!#lists.isEmpty(errors)}" role="alert">
+    <ul class="error">
+        <li th:each="err : ${errors}" th:text="${err}">Errore</li>
+    </ul>
+</div>
+
+<form th:if="${sheet.editable()}" method="post" th:action="@{/operatore/reporting/sheet/draft}" class="quarterly-sheet-form">
+    <input type="hidden" name="quarter" th:value="${selectedQuarter}">
+
+    <fieldset>
+        <legend>1. Dati anagrafici dell'operatore</legend>
+        <div class="sheet-field-grid">
+            <div>
+                <label for="firstName">Nome</label>
+                <input id="firstName" name="firstName" type="text" maxlength="100"
+                       th:value="${form.firstName()}" autocomplete="given-name">
+            </div>
+            <div>
+                <label for="lastName">Cognome</label>
+                <input id="lastName" name="lastName" type="text" maxlength="100"
+                       th:value="${form.lastName()}" autocomplete="family-name">
+            </div>
+            <div>
+                <label for="birthPlace">Luogo di nascita</label>
+                <input id="birthPlace" name="birthPlace" type="text" maxlength="120"
+                       th:value="${form.birthPlace()}">
+            </div>
+            <div>
+                <label for="birthDate">Data di nascita</label>
+                <input id="birthDate" name="birthDate" type="date"
+                       th:value="${form.birthDate()}">
+            </div>
+            <div>
+                <label for="taxCode">Codice fiscale <span class="optional">(16 caratteri, es. RSSMRA85M01F839K)</span></label>
+                <input id="taxCode" name="taxCode" type="text" maxlength="16"
+                       th:value="${form.taxCode()}" placeholder="RSSMRA85M01F839K">
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>2. Tipologia di operatore e inquadramento contrattuale</legend>
+        <p><strong>Tipologia di operatore</strong></p>
+        <div>
+            <label th:each="t : ${employmentTypes}">
+                <input type="radio" name="operatorType" th:value="${t.name()}"
+                       th:checked="${form.operatorType() == t.name()}">
+                <span th:text="${t.label}">Tipologia</span>
+            </label>
+        </div>
+        <div class="sheet-field-grid">
+            <div>
+                <label for="contractType">Tipologia contrattuale</label>
+                <input id="contractType" name="contractType" type="text" maxlength="120"
+                       list="contract-type-suggestions" th:value="${form.contractType()}"
+                       placeholder="Es. Tempo indeterminato, Co.co.co., Partita IVA">
+                <datalist id="contract-type-suggestions">
+                    <option value="Tempo indeterminato"></option>
+                    <option value="Tempo determinato"></option>
+                    <option value="Collaborazione coordinata e continuativa (Co.co.co.)"></option>
+                    <option value="Partita IVA / Libero professionista"></option>
+                    <option value="Prestazione occasionale"></option>
+                </datalist>
+            </div>
+            <div>
+                <label for="contractLevel">Area o livello</label>
+                <input id="contractLevel" name="contractLevel" type="text" maxlength="120"
+                       list="contract-level-suggestions" th:value="${form.contractLevel()}"
+                       placeholder="Es. Area D / Livello 2">
+                <datalist id="contract-level-suggestions">
+                    <option value="Area sociale / Livello C1"></option>
+                    <option value="Area sociale / Livello D1"></option>
+                    <option value="Area psicologica / Livello D2"></option>
+                    <option value="Area sanitaria / Livello D3"></option>
+                    <option value="Inquadramento professionale autonomo"></option>
+                </datalist>
+            </div>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>3. Impegno e costo (<span th:text="${sheet.quarterLabel()}">Trimestre</span>)</legend>
+        <div class="sheet-field-grid">
+            <div>
+                <label for="hourlyGrossCost">Costo orario lordo (€)</label>
+                <input id="hourlyGrossCost" name="hourlyGrossCost" type="number" step="0.01" min="0" max="10000"
+                       th:value="${form.hourlyGrossCost()}" placeholder="Es. 28.50">
+            </div>
+            <div>
+                <label for="hoursWorked">Ore prestate nel trimestre</label>
+                <input id="hoursWorked" name="hoursWorked" type="number" step="0.01" min="0" max="2500"
+                       th:value="${form.hoursWorked()}" placeholder="Es. 120">
+            </div>
+        </div>
+        <p class="optional" th:if="${sheet.estimatedTotalGrossCost() != null}">
+            Costo lordo complessivo stimato dall'ultimo salvataggio:
+            <strong>€ <span th:text="${sheet.estimatedTotalGrossCost()}">0.00</span></strong>
+        </p>
+    </fieldset>
+
+    <fieldset>
+        <legend>4. Destinatari aggregati (inclusi accessi diretti senza richiesta PICUS)</legend>
+        <p class="optional">Indica i conteggi complessivi e per categoria, includendo sia le prese in carico da richieste PICUS
+            sia le persone che hanno avuto accesso diretto al servizio.</p>
+        <div class="sheet-field-grid">
+            <div>
+                <label for="assistedHouseholdsCount">Nuclei familiari raggiunti</label>
+                <input id="assistedHouseholdsCount" name="assistedHouseholdsCount" type="number" min="0" max="1000000" step="1"
+                       th:value="${form.assistedHouseholdsCount()}">
+            </div>
+            <div>
+                <label for="totalBeneficiariesCount">Totale destinatari finali (persone distinte)</label>
+                <input id="totalBeneficiariesCount" name="totalBeneficiariesCount" type="number" min="0" max="1000000" step="1"
+                       th:value="${form.totalBeneficiariesCount()}">
+            </div>
+            <div>
+                <label for="directAccessCount">Di cui accessi diretti senza richiesta PICUS</label>
+                <input id="directAccessCount" name="directAccessCount" type="number" min="0" max="1000000" step="1"
+                       th:value="${form.directAccessCount()}">
+            </div>
+        </div>
+
+        <p class="optional"><strong>Categorie sovrapponibili:</strong> la stessa persona può essere contata in più categorie
+            (es. una persona con disabilità e straniera). Non sommare le colonne come totale di persone distinte.</p>
+        <div class="table-scroll">
+            <table class="reporting-grid">
+                <caption>Ripartizione aggregata per genere, età e condizione</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Ambito</th>
+                    <th scope="col">Categoria</th>
+                    <th scope="col">Persone</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr th:each="cat : ${categories}" th:with="fieldName=${'count_' + cat.name()}">
+                    <td th:text="${cat.groupLabel}">Ambito</td>
+                    <th scope="row" th:text="${cat.label}">Categoria</th>
+                    <td>
+                        <input type="number" min="0" max="1000000" step="1"
+                               th:name="${fieldName}" th:value="${form.categoryValue(cat)}"
+                               th:aria-label="${cat.label}">
+                    </td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </fieldset>
+
+    <fieldset>
+        <legend>5. Rete dei servizi</legend>
+        <p class="optional">Seleziona i nodi della rete territoriale con cui hai collaborato nel trimestre o descrivi
+            i raccordi attivati (senza nomi o dati identificativi delle persone assistite).</p>
+        <ul class="sheet-network-list">
+            <li th:each="node : ${networkNodes}">
+                <label>
+                    <input type="checkbox" name="networkNodes" th:value="${node.name()}"
+                           th:checked="${form.hasNetworkNode(node)}">
+                    <span th:text="${node.label}">Nodo</span>
+                </label>
+            </li>
+        </ul>
+        <label for="serviceNetworkNotes">Dettagli sui raccordi e sulla rete dei servizi <span class="optional">(facoltativo se hai selezionato almeno un nodo)</span></label>
+        <textarea id="serviceNetworkNotes" name="serviceNetworkNotes" maxlength="2000"
+                  placeholder="Es. Raccordo con Servizi Sociali comunali e Distretto sanitario ASL per attivazione sostegni."
+                  th:text="${form.serviceNetworkNotes()}"></textarea>
+    </fieldset>
+
+    <fieldset class="signature-box">
+        <legend>6. Dichiarazione e firma dell'operatore</legend>
+        <p>
+            <label>
+                <input type="checkbox" name="signatureAccepted" value="true"
+                       th:checked="${form.signatureAccepted()}">
+                <span>Dichiaro sotto la mia responsabilità che i dati riportati nella presente scheda trimestrale sono veritieri e conformi all'attività svolta.</span>
+            </label>
+        </p>
+        <label for="signatureName">Firma dell'operatore (nome e cognome per esteso)</label>
+        <input id="signatureName" name="signatureName" type="text" maxlength="150"
+               th:value="${form.signatureName()}" placeholder="Nome e cognome">
+        <p class="optional">La firma e l'invio definitivo registrano il tuo account e data/ora di invio sul server.</p>
+    </fieldset>
+
+    <p class="optional" th:unless="${sheet.submittable()}">
+        Il trimestre è ancora in corso: puoi salvare la bozza, mentre firma e invio definitivo al Banco saranno abilitati al termine del trimestre.
+    </p>
+    <div class="form-actions">
+        <button type="submit">Salva bozza</button>
+        <button type="submit" th:if="${sheet.submittable()}" th:formaction="@{/operatore/reporting/sheet/submit}"
+                data-submit-confirm="Dopo la firma e l'invio la scheda trimestrale non potrà più essere modificata."
+                data-submit-confirm-ok="Firma e invia al Banco">Firma e invia al Banco</button>
+    </div>
+</form>
+
+<p class="optional" th:if="${sheet.futureQuarter()}">
+    Il trimestre selezionato è futuro: la compilazione non è ancora disponibile.
+</p>
+
+<section th:if="${sheet.status().name() == 'SUBMITTED'}" aria-label="Scheda inviata in sola lettura">
+    <h2>1. Dati anagrafici dell'operatore</h2>
+    <dl>
+        <dt>Nome e cognome</dt>
+        <dd th:text="${sheet.content().firstName() + ' ' + sheet.content().lastName()}">Nome Cognome</dd>
+        <dt>Luogo e data di nascita</dt>
+        <dd><span th:text="${sheet.content().birthPlace()}">Luogo</span>, <time th:text="${@dates.formatDate(sheet.content().birthDate())}">01/01/1980</time></dd>
+        <dt>Codice fiscale</dt>
+        <dd th:text="${sheet.content().taxCode()}">CF</dd>
+    </dl>
+
+    <h2>2. Tipologia e inquadramento</h2>
+    <dl>
+        <dt>Tipologia operatore</dt>
+        <dd th:text="${sheet.content().operatorType() != null ? sheet.content().operatorType().label : '—'}">Tipologia</dd>
+        <dt>Tipologia contrattuale</dt>
+        <dd th:text="${sheet.content().contractType()}">Contratto</dd>
+        <dt>Area o livello</dt>
+        <dd th:text="${sheet.content().contractLevel()}">Livello</dd>
+    </dl>
+
+    <h2>3. Impegno e costo</h2>
+    <dl>
+        <dt>Costo orario lordo</dt>
+        <dd>€ <span th:text="${sheet.content().hourlyGrossCost()}">0.00</span></dd>
+        <dt>Ore prestate</dt>
+        <dd th:text="${sheet.content().hoursWorked()}">0.00</dd>
+        <dt>Costo lordo complessivo stimato</dt>
+        <dd>€ <span th:text="${sheet.estimatedTotalGrossCost()}">0.00</span></dd>
+    </dl>
+
+    <h2>4. Destinatari aggregati</h2>
+    <dl>
+        <dt>Nuclei familiari raggiunti</dt>
+        <dd th:text="${sheet.content().assistedHouseholdsCount()}">0</dd>
+        <dt>Totale destinatari finali</dt>
+        <dd th:text="${sheet.content().totalBeneficiariesCount()}">0</dd>
+        <dt>Di cui accessi diretti senza richiesta PICUS</dt>
+        <dd th:text="${sheet.content().directAccessCount()}">0</dd>
+    </dl>
+    <div class="table-scroll">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Ambito</th>
+                <th scope="col">Categoria</th>
+                <th scope="col" class="num">Persone</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="cat : ${categories}">
+                <td th:text="${cat.groupLabel}">Ambito</td>
+                <th scope="row" th:text="${cat.label}">Categoria</th>
+                <td class="num" th:text="${sheet.content().categoryCounts().getOrDefault(cat, 0)}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>5. Rete dei servizi</h2>
+    <ul class="sheet-summary-list" th:unless="${#sets.isEmpty(sheet.content().networkNodes())}">
+        <li th:each="node : ${sheet.content().networkNodes()}" th:text="${node.label}">Nodo</li>
+    </ul>
+    <p th:if="${sheet.content().serviceNetworkNotes() != null}" th:text="${sheet.content().serviceNetworkNotes()}">Note</p>
+
+    <h2>6. Firma e ricevuta di invio</h2>
+    <dl>
+        <dt>Firmato da</dt>
+        <dd th:text="${sheet.content().signatureName()}">Firma</dd>
+        <dt>Account mittente</dt>
+        <dd th:text="${sheet.operatorUsername()}">username</dd>
+        <dt>Data e ora invio</dt>
+        <dd><time th:text="${@dates.format(sheet.signedAt())}"></time></dd>
+    </dl>
+</section>
+
+<section aria-labelledby="storico-schede" th:unless="${#lists.isEmpty(sheet.history())}">
+    <h2 id="storico-schede">Storico schede trimestrali</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Trimestre</th>
+                <th scope="col">Stato</th>
+                <th scope="col">Ultimo salvataggio</th>
+                <th scope="col">Data invio</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="h : ${sheet.history()}">
+                <td><a th:href="@{/operatore/reporting/sheet(quarter=${h.quarterCode()})}" th:text="${h.quarterLabel()}">Trimestre</a></td>
+                <td>
+                    <span th:text="${h.status().label}">Stato</span>
+                    <span class="status-badge status-badge--late" th:if="${h.submittedLate()}">Oltre scadenza</span>
+                </td>
+                <td><time th:text="${@dates.format(h.updatedAt())}"></time></td>
+                <td><time th:text="${@dates.format(h.submittedAt())}"></time></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<p><a th:href="@{/operatore}">Torna alla mia area</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script defer th:src="@{/js/section-one-form.js}"></script>
+</body>
+</html>

@@ -41,9 +41,11 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/banco/communications", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/recipient-groups", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/communications", role == UserRole.OPERATORE_OPT || role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
-            // ADR-011 / US-21: dati quantitativi di Sezione 1 per OPT e riepilogo Banco.
+            // ADR-011 / US-21 & US-15: Sezione 1 OPT e schede trimestrali operatori.
             Arguments.of(role, "/opt/reporting/section-one", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/banco/reporting/section-one", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/operatore/reporting/sheet", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
+            Arguments.of(role, "/banco/reporting/sheets", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/operatore/history", role == UserRole.OPERATORE_PAGATO_DAL_BANCO)));
     }
 

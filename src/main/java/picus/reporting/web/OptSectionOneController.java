@@ -1,6 +1,5 @@
 package picus.reporting.web;
 
-import java.util.ArrayList;
 import java.util.EnumMap;
 import java.util.HashMap;
 import java.util.LinkedHashMap;
@@ -12,7 +11,6 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.dao.OptimisticLockingFailureException;
-import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +18,6 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.server.ResponseStatusException;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.reporting.application.SaveSectionOneCommand;
 import picus.reporting.application.SectionOneDisplayStatus;
@@ -45,7 +42,6 @@ public class OptSectionOneController {
 
     private static final String VIEW = "reporting/opt-section-one";
     private static final String COUNT_PREFIX = "count_";
-    private static final int RECENT_QUARTER_COUNT = 6;
 
     private final SectionOneService sectionOneService;
 
@@ -60,9 +56,10 @@ public class OptSectionOneController {
     public String view(
             @RequestParam(required = false) String quarter,
             Model model) {
-        ReportingQuarter selectedQuarter = parseQuarterOr400(quarter);
+        ReportingQuarter currentQuarter = sectionOneService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
         SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-        populateModel(model, selectedQuarter, report, Map.of(), List.of());
+        populateModel(model, currentQuarter, selectedQuarter, report, Map.of(), List.of());
         return VIEW;
     }
 
@@ -108,14 +105,15 @@ public class OptSectionOneController {
             boolean submitAction,
             Model model,
             RedirectAttributes redirectAttributes) {
-        ReportingQuarter selectedQuarter = parseQuarterOr400(quarterCode);
+        ReportingQuarter currentQuarter = sectionOneService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarterCode, currentQuarter);
         Map<String, String> rawValues = new LinkedHashMap<>();
         Set<String> errors = new LinkedHashSet<>();
         Map<UUID, Map<SectionOneCategory, Integer>> counts = parseCounts(allParams, rawValues, errors);
 
         if (!errors.isEmpty()) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-            populateModel(model, selectedQuarter, report, rawValues, List.copyOf(errors));
+            populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.copyOf(errors));
             return VIEW;
         }
 
@@ -135,7 +133,7 @@ public class OptSectionOneController {
             return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
         } catch (IllegalArgumentException | IllegalStateException ex) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-            populateModel(model, selectedQuarter, report, rawValues, List.of(ex.getMessage()));
+            populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(ex.getMessage()));
             return VIEW;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
@@ -145,13 +143,13 @@ public class OptSectionOneController {
                             "success", "Dati di Sezione 1 per " + selectedQuarter.label() + " già inviati.");
                     return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
                 }
-                populateModel(model, selectedQuarter, report, rawValues, List.of(
+                populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(
                         "La consegna di Sezione 1 per " + selectedQuarter.label()
                                 + " è già stata inviata e non può essere modificata. "
                                 + "I nuovi conteggi non sono stati salvati."));
                 return VIEW;
             }
-            populateModel(model, selectedQuarter, report, rawValues,
+            populateModel(model, currentQuarter, selectedQuarter, report, rawValues,
                     List.of("Aggiornamento simultaneo rilevato. Verifica i dati e riprova."));
             return VIEW;
         }
@@ -235,32 +233,16 @@ public class OptSectionOneController {
 
     private static void populateModel(
             Model model,
+            ReportingQuarter currentQuarter,
             ReportingQuarter selectedQuarter,
             SectionOneReportView report,
             Map<String, String> rawValues,
             List<String> errors) {
-        List<ReportingQuarter> quarters = new ArrayList<>(
-                ReportingQuarter.recentQuarters(ReportingQuarter.current(), RECENT_QUARTER_COUNT));
-        if (!quarters.contains(selectedQuarter)) {
-            quarters.add(selectedQuarter);
-            quarters.sort((a, b) -> b.compareTo(a));
-        }
         model.addAttribute("report", report);
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", List.copyOf(quarters));
+        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
         model.addAttribute("rawValues", rawValues);
         model.addAttribute("errors", errors);
-    }
-
-    static ReportingQuarter parseQuarterOr400(String quarter) {
-        if (quarter == null || quarter.isBlank()) {
-            return ReportingQuarter.current();
-        }
-        try {
-            return ReportingQuarter.parse(quarter);
-        } catch (IllegalArgumentException ex) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Trimestre non valido.");
-        }
     }
 }

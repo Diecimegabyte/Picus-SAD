@@ -491,3 +491,13 @@ progress.reading { display: block; width: 100%; max-width: 32rem; height: .75rem
 .status-badge--submitted { background: var(--beige-soft); color: var(--olive); border-color: var(--olive); }
 .status-badge--draft { background: var(--beige-soft); color: var(--ink); }
 .status-badge--missing { color: var(--muted); }
+.status-badge--late { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+
+/* Scheda trimestrale operatore (reporting/operatore-quarterly-sheet.html, banco-operator-sheets.html; US-15). */
+.sheet-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .25rem 1.5rem; }
+.sheet-field-grid label { margin-top: .75rem; }
+.sheet-field-grid input, .sheet-field-grid select { max-width: 100%; }
+.sheet-network-list { list-style: none; padding: 0; margin: .5rem 0 1rem; columns: 18rem; column-gap: 1.5rem; }
+.sheet-network-list li { break-inside: avoid; margin-bottom: .25rem; }
+.signature-box { background: var(--beige-soft); border-color: var(--line-strong); }
+.sheet-summary-list { margin: 0; padding-left: 1.25rem; }

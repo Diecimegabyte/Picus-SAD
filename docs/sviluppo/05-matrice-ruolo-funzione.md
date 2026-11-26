@@ -128,3 +128,16 @@ Ogni riga è verificata da `RoleAccessMatrixTests` e `SectionOneFlowTests` (Mock
 | Consultazione aggregati trimestrali e stato OPT `GET /banco/reporting/section-one` | No (403) | Sì (solo consegne `Inviata` negli aggregati) | No (403) | No (403) |
 
 Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-21](22-us-21-sezione-1-opt.md).
+
+## Scheda trimestrale operatori (US-15)
+
+Ogni riga è verificata da `RoleAccessMatrixTests` e `OperatorQuarterlySheetFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione scheda personale `GET /operatore/reporting/sheet` | No (403) | No (403) | Sì, solo la propria scheda (`QS-04`, `US-16`) | No (403) |
+| Salvataggio bozza e firma/invio `POST /operatore/reporting/sheet/draft`, `/submit` | No (403) | No (403) | Sì, con CSRF, solo propria scheda finché non `Inviata` | No (403) |
+| Elenco consegne e aggregati `GET /banco/reporting/sheets` | No (403) | Sì (totali e dettagli solo su schede `Inviata`) | No (403) | No (403) |
+| Dettaglio scheda inviata `GET /banco/reporting/sheets/{id}` | No (403) | Sì (`404` su bozza o assente) | No (403) | No (403) |
+
+Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-15](23-us-15-scheda-trimestrale.md).

@@ -1,0 +1,224 @@
+package picus.reporting.application;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
+import static org.mockito.Mockito.verify;
+import static org.mockito.Mockito.when;
+
+import java.math.BigDecimal;
+import java.time.Clock;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
+import java.util.List;
+import java.util.Map;
+import java.util.Optional;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.BeforeEach;
+import org.junit.jupiter.api.Test;
+import org.springframework.security.access.AccessDeniedException;
+import picus.identity.api.CurrentUser;
+import picus.identity.api.IdentityQueryService;
+import picus.identity.api.OperatorAccountView;
+import picus.identity.api.OperatorContactView;
+import picus.identity.api.OperatorType;
+import picus.identity.api.UserRole;
+import picus.reporting.domain.OperatorEmploymentType;
+import picus.reporting.domain.OperatorQuarterlySheet;
+import picus.reporting.domain.OperatorQuarterlySheetRepository;
+import picus.reporting.domain.OperatorSheetContent;
+import picus.reporting.domain.ReportingQuarter;
+import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.ServiceNetworkNode;
+
+class OperatorQuarterlySheetServiceTests {
+
+    private static final UUID OP_1 = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
+    private static final UUID OP_2 = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000002");
+    private static final UUID REVOKED_OP = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000003");
+    private static final UUID BANCO_USER = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000001");
+    private static final UUID OPT_USER = UUID.fromString("cccccccc-0000-0000-0000-000000000001");
+    private static final UUID OPT_ORG = UUID.fromString("11111111-1111-1111-1111-111111111111");
+    private static final ReportingQuarter Q3 = new ReportingQuarter(2026, 3);
+    private static final ReportingQuarter Q4 = new ReportingQuarter(2026, 4);
+    private static final ReportingQuarter FUTURE = new ReportingQuarter(2099, 1);
+    private static final Clock FIXED_CLOCK =
+            Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneId.of("Europe/Rome"));
+
+    private OperatorQuarterlySheetRepository sheets;
+    private IdentityQueryService identity;
+    private OperatorQuarterlySheetService service;
+
+    @BeforeEach
+    void setUp() {
+        sheets = mock(OperatorQuarterlySheetRepository.class);
+        identity = mock(IdentityQueryService.class);
+        service = new OperatorQuarterlySheetService(sheets, identity, FIXED_CLOCK, 7);
+    }
+
+    private static OperatorSheetContent completeContent(String firstName, BigDecimal hours, int women) {
+        return new OperatorSheetContent(
+                firstName,
+                "Rossi",
+                "Napoli",
+                LocalDate.of(1985, 8, 1),
+                "RSSMRA85M01F839K",
+                OperatorEmploymentType.INTERNO,
+                "Tempo indeterminato",
+                "Area D / Livello 1",
+                new BigDecimal("25.00"),
+                hours,
+                10,
+                15,
+                4,
+                Map.of(SectionOneCategory.DONNE, women),
+                Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
+                "Collaborazione con ambito comunale.",
+                true,
+                firstName + " Rossi");
+    }
+
+    @Test
+    void enforcesRoleChecksOnOperatorAndBancoOperations() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "operatore-opt", UserRole.OPERATORE_OPT, OPT_ORG));
+        assertThatThrownBy(() -> service.loadForCurrentOperator(Q4)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.saveDraftForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(Q4, completeContent("A", BigDecimal.TEN, 1))))
+                .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.overviewForBanco(Q4)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.detailForBanco(UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        assertThatThrownBy(() -> service.loadForCurrentOperator(Q4)).isInstanceOf(AccessDeniedException.class);
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+        assertThatThrownBy(() -> service.overviewForBanco(Q4)).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.detailForBanco(UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
+    void enforcesTemporalWindowForDraftAndSubmit() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+        when(identity.findActiveOperators()).thenReturn(List.of(
+                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Esterno sul territorio", true)));
+        when(sheets.findByOperatorAccountIdAndQuarter(any(), any())).thenReturn(Optional.empty());
+        when(sheets.findByOperatorAccountIdOrderByQuarterDesc(OP_1)).thenReturn(List.of());
+        when(sheets.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        OperatorQuarterlySheetView openView = service.loadForCurrentOperator(Q4);
+        assertThat(openView.editable()).isTrue();
+        assertThat(openView.submittable()).isFalse();
+        assertThat(openView.futureQuarter()).isFalse();
+        assertThat(openView.content().operatorType()).isEqualTo(OperatorEmploymentType.ESTERNO_TERRITORIO);
+
+        service.saveDraftForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(Q4, completeContent("Mario", new BigDecimal("10.00"), 2)));
+
+        assertThatThrownBy(() -> service.submitForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(Q4, completeContent("Mario", new BigDecimal("10.00"), 2))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("non è ancora chiuso");
+
+        OperatorQuarterlySheetView futureView = service.loadForCurrentOperator(FUTURE);
+        assertThat(futureView.editable()).isFalse();
+        assertThat(futureView.submittable()).isFalse();
+        assertThat(futureView.futureQuarter()).isTrue();
+        assertThatThrownBy(() -> service.saveDraftForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(FUTURE, completeContent("Mario", new BigDecimal("10.00"), 2))))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("trimestre futuro");
+        verify(sheets, times(1)).save(any());
+    }
+
+    @Test
+    void bancoOverviewAggregatesOnlySubmittedSheetsAndHidesDraftContent() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        when(identity.findActiveOperators()).thenReturn(List.of(
+                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Interno", true),
+                new OperatorAccountView(OP_2, "op2", "Anna Bianchi", "Esterno sul territorio", true)));
+
+        Instant tDraft = Instant.parse("2026-10-03T10:00:00Z");
+        Instant tOnTime = Instant.parse("2026-10-06T12:00:00Z");
+        Instant tLate = Instant.parse("2026-10-12T12:00:00Z");
+        LocalDate today = LocalDate.of(2026, 11, 26);
+
+        OperatorQuarterlySheet op1Submitted = OperatorQuarterlySheet.draft(
+                OP_1, Q3, completeContent("Mario", new BigDecimal("40.00"), 5), OP_1, tDraft, today);
+        op1Submitted.submit(completeContent("Mario", new BigDecimal("40.00"), 5), OP_1, tOnTime, today);
+
+        OperatorQuarterlySheet op2Draft = OperatorQuarterlySheet.draft(
+                OP_2, Q3, completeContent("Anna", new BigDecimal("99.00"), 12), OP_2, tDraft, today);
+
+        OperatorQuarterlySheet revokedSubmitted = OperatorQuarterlySheet.draft(
+                REVOKED_OP, Q3, completeContent("Luca", new BigDecimal("10.00"), 3), REVOKED_OP, tDraft, today);
+        revokedSubmitted.submit(completeContent("Luca", new BigDecimal("10.00"), 3), REVOKED_OP, tLate, today);
+
+        when(sheets.findByQuarter(Q3)).thenReturn(List.of(op1Submitted, op2Draft, revokedSubmitted));
+        when(sheets.findById(op2Draft.getId())).thenReturn(Optional.of(op2Draft));
+        when(sheets.findById(op1Submitted.getId())).thenReturn(Optional.of(op1Submitted));
+        when(sheets.findById(revokedSubmitted.getId())).thenReturn(Optional.of(revokedSubmitted));
+        when(identity.findOperatorContact(OP_1)).thenReturn(Optional.of(
+                new OperatorContactView(
+                        OP_1, "Mario Rossi", "Interno", "op1@picus.example", "081 111",
+                        true, "op1", OperatorType.INTERNO)));
+        when(identity.findOperatorContact(REVOKED_OP)).thenReturn(Optional.of(
+                new OperatorContactView(
+                        REVOKED_OP, "Luca Verdi", "Interno", "revoked@picus.example", "081 222",
+                        false, "luca.verdi", OperatorType.INTERNO)));
+
+        BancoOperatorSheetsOverview overview = service.overviewForBanco(Q3);
+
+        assertThat(overview.expectedOperatorCount()).isEqualTo(2);
+        assertThat(overview.submittedCount()).isEqualTo(1);
+        assertThat(overview.submittedCount()).isLessThanOrEqualTo(overview.expectedOperatorCount());
+        assertThat(overview.lateSubmittedCount()).isZero();
+        assertThat(overview.draftCount()).isEqualTo(1);
+        assertThat(overview.missingCount()).isZero();
+        assertThat(overview.totalHoursWorked()).isEqualByComparingTo("50.00");
+        assertThat(overview.totalEstimatedGrossCost()).isEqualByComparingTo("1250.00");
+        assertThat(overview.totalBeneficiariesCount()).isEqualTo(30L);
+        assertThat(overview.totalsByCategory().get(SectionOneCategory.DONNE)).isEqualTo(8L);
+        assertThat(overview.operatorStatuses())
+                .anySatisfy(row -> {
+                    assertThat(row.operatorUsername()).isEqualTo("account-disattivato");
+                    assertThat(row.activeAccount()).isFalse();
+                    assertThat(row.status()).isEqualTo(SectionOneDisplayStatus.SUBMITTED);
+                    assertThat(row.submittedLate()).isTrue();
+                });
+
+        // La bozza di op2 non espone sheetId né ore né destinatari al Banco
+        OperatorQuarterlySheetStatusRowView op2Row = overview.operatorStatuses().stream()
+                .filter(r -> r.operatorAccountId().equals(OP_2))
+                .findFirst().orElseThrow();
+        assertThat(op2Row.status()).isEqualTo(SectionOneDisplayStatus.DRAFT);
+        assertThat(op2Row.sheetId()).isNull();
+        assertThat(op2Row.hoursWorked()).isNull();
+        assertThat(op2Row.totalBeneficiariesCount()).isNull();
+
+        assertThat(service.detailForBanco(op2Draft.getId())).isEmpty();
+        assertThat(service.detailForBanco(op1Submitted.getId())).isPresent()
+                .get()
+                .satisfies(detail -> {
+                    assertThat(detail.operatorUsername()).isEqualTo("op1");
+                    assertThat(detail.operatorEmail()).isEqualTo("op1@picus.example");
+                    assertThat(detail.content().taxCode()).isEqualTo("RSSMRA85M01F839K");
+                });
+        assertThat(service.detailForBanco(revokedSubmitted.getId())).isPresent()
+                .get()
+                .satisfies(detail -> {
+                    assertThat(detail.operatorUsername()).isEqualTo("account-disattivato");
+                    assertThat(detail.operatorDisplayName()).isEqualTo("Luca Verdi");
+                });
+        // detailForBanco deve risolvere lo username tramite findOperatorContact senza caricare tutti gli operatori attivi
+        verify(identity, times(1)).findActiveOperators();
+    }
+}

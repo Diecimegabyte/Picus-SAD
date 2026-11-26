@@ -26,6 +26,11 @@ class ReportingQuarterTests {
         assertThat(q4.isClosedAt(q4)).isFalse();
         assertThat(q4.isFutureAt(q1)).isTrue();
         assertThat(q4.isFutureAt(q4)).isFalse();
+        assertThat(q1.endDate()).isEqualTo(LocalDate.of(2026, 3, 31));
+        assertThat(ReportingQuarter.parse("2026-Q2").endDate()).isEqualTo(LocalDate.of(2026, 6, 30));
+        assertThat(ReportingQuarter.parse("2026-Q3").endDate()).isEqualTo(LocalDate.of(2026, 9, 30));
+        assertThat(q4.endDate()).isEqualTo(LocalDate.of(2026, 12, 31));
+        assertThat(ReportingQuarter.parse("2026-Q3").submissionDeadline(7)).isEqualTo(LocalDate.of(2026, 10, 7));
     }
 
     @Test
@@ -51,6 +56,8 @@ class ReportingQuarterTests {
         assertThatThrownBy(() -> ReportingQuarter.parse("   ")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ReportingQuarter.parse("2026-Q9")).isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> ReportingQuarter.recentQuarters(new ReportingQuarter(2026, 1), 0))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new ReportingQuarter(2026, 1).submissionDeadline(-1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

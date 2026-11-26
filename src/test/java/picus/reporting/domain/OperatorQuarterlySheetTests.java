@@ -1,0 +1,255 @@
+package picus.reporting.domain;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
+
+import java.math.BigDecimal;
+import java.time.Instant;
+import java.time.LocalDate;
+import java.util.Map;
+import java.util.Set;
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+
+class OperatorQuarterlySheetTests {
+
+    private static final UUID OPERATOR = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000001");
+    private static final UUID OTHER = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000002");
+    private static final ReportingQuarter Q3 = new ReportingQuarter(2026, 3);
+    private static final LocalDate TODAY = LocalDate.of(2026, 10, 5);
+
+    private static OperatorSheetContent validCompleteContent() {
+        return new OperatorSheetContent(
+                "Mario",
+                "Rossi",
+                "Napoli",
+                LocalDate.of(1985, 8, 1),
+                "rssmra85m01f839k",
+                OperatorEmploymentType.ESTERNO_TERRITORIO,
+                "Collaborazione coordinata e continuativa (Co.co.co.)",
+                "Area sociale / Livello D1",
+                new BigDecimal("25.50"),
+                new BigDecimal("120.00"),
+                14,
+                22,
+                6,
+                Map.of(
+                        SectionOneCategory.DONNE, 12,
+                        SectionOneCategory.STRANIERI, 14,
+                        SectionOneCategory.SENZA_DIMORA, 0),
+                Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI, ServiceNetworkNode.ASL_SERVIZI_SANITARI),
+                "Raccordo settimanale con l'ambito sociale territoriale.",
+                true,
+                "Mario Rossi");
+    }
+
+    @Test
+    void partialDraftSavesAndUpdatesWithoutRequiringAllSections() {
+        Instant t1 = Instant.parse("2026-10-02T09:00:00Z");
+        Instant t2 = Instant.parse("2026-10-03T11:30:00Z");
+
+        OperatorSheetContent partial = new OperatorSheetContent(
+                "Mario", "Rossi", null, null, null,
+                OperatorEmploymentType.INTERNO, null, null,
+                new BigDecimal("22.5"), null,
+                null, null, null,
+                Map.of(SectionOneCategory.DONNE, 4, SectionOneCategory.UOMINI, 0),
+                Set.of(), null, false, null);
+
+        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OPERATOR, Q3, partial, OPERATOR, t1, TODAY);
+        assertThat(sheet.getStatus()).isEqualTo(SubmissionStatus.DRAFT);
+        assertThat(sheet.isSubmitted()).isFalse();
+        assertThat(sheet.getTaxCode()).isNull();
+        assertThat(sheet.getCategoryEntries()).hasSize(1);
+        assertThat(sheet.countFor(SectionOneCategory.DONNE)).isEqualTo(4);
+        assertThat(sheet.estimatedTotalGrossCost()).isNull();
+
+        OperatorSheetContent complete = validCompleteContent();
+        sheet.updateDraft(complete, OTHER, t2, TODAY);
+        assertThat(sheet.getTaxCode()).isEqualTo("RSSMRA85M01F839K");
+        assertThat(sheet.estimatedTotalGrossCost()).isEqualByComparingTo("3060.00");
+        assertThat(sheet.getUpdatedAt()).isEqualTo(t2);
+        assertThat(sheet.getUpdatedByAccountId()).isEqualTo(OTHER);
+    }
+
+    @Test
+    void submitLocksSheetTracksDeadlineAndKeepsIdenticalRetryIdempotent() {
+        Instant t1 = Instant.parse("2026-10-02T09:00:00Z");
+        Instant onTimeSubmit = Instant.parse("2026-10-07T16:00:00Z"); // 2026-Q3 deadline (+7d) = 2026-10-07
+        Instant retryTime = Instant.parse("2026-10-10T10:00:00Z");
+
+        OperatorSheetContent content = validCompleteContent();
+        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OPERATOR, Q3, content, OPERATOR, t1, TODAY);
+
+        assertThat(sheet.submit(content, OPERATOR, onTimeSubmit, TODAY)).isTrue();
+        assertThat(sheet.isSubmitted()).isTrue();
+        assertThat(sheet.getSignedAt()).isEqualTo(onTimeSubmit);
+        assertThat(sheet.getSubmittedAt()).isEqualTo(onTimeSubmit);
+        assertThat(sheet.isSubmittedLate(7)).isFalse();
+
+        // Stessi valori con scala diversa su BigDecimal (25.5 vs 25.50): idempotente
+        OperatorSheetContent sameValuesDifferentScale = new OperatorSheetContent(
+                content.firstName(), content.lastName(), content.birthPlace(), content.birthDate(),
+                content.taxCode(), content.operatorType(), content.contractType(), content.contractLevel(),
+                new BigDecimal("25.5"), new BigDecimal("120"),
+                content.assistedHouseholdsCount(), content.totalBeneficiariesCount(), content.directAccessCount(),
+                content.categoryCounts(), content.networkNodes(), content.serviceNetworkNotes(),
+                true, "Mario Rossi");
+        assertThat(sheet.submit(sameValuesDifferentScale, OTHER, retryTime, TODAY)).isFalse();
+        assertThat(sheet.getSubmittedAt()).isEqualTo(onTimeSubmit);
+
+        // Modifica dopo l'invio -> rifiuto esplicito
+        OperatorSheetContent modified = new OperatorSheetContent(
+                content.firstName(), content.lastName(), content.birthPlace(), content.birthDate(),
+                content.taxCode(), content.operatorType(), content.contractType(), content.contractLevel(),
+                content.hourlyGrossCost(), new BigDecimal("130.00"),
+                content.assistedHouseholdsCount(), content.totalBeneficiariesCount(), content.directAccessCount(),
+                content.categoryCounts(), content.networkNodes(), content.serviceNetworkNotes(),
+                true, "Mario Rossi");
+        assertThatThrownBy(() -> sheet.submit(modified, OTHER, retryTime, TODAY))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata");
+        assertThatThrownBy(() -> sheet.updateDraft(modified, OTHER, retryTime, TODAY))
+                .isInstanceOf(IllegalStateException.class);
+        assertThat(sheet.getHoursWorked()).isEqualByComparingTo("120.00");
+
+        // Verifica invio oltre scadenza
+        Instant lateInstant = Instant.parse("2026-10-08T08:00:00Z");
+        OperatorQuarterlySheet lateSheet = OperatorQuarterlySheet.draft(OTHER, Q3, content, OTHER, t1, TODAY);
+        lateSheet.submit(content, OTHER, lateInstant, TODAY);
+        assertThat(lateSheet.isSubmittedLate(7)).isTrue();
+    }
+
+    @Test
+    void validatesFormatsInconsistenciesAndMandatoryFieldsOnSubmit() {
+        Instant now = Instant.parse("2026-10-05T10:00:00Z");
+        OperatorSheetContent base = validCompleteContent();
+
+        // Codice fiscale non valido
+        OperatorSheetContent badTaxCode = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "123",
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, badTaxCode, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("codice fiscale");
+
+        // Data di nascita futura
+        OperatorSheetContent futureBirth = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), TODAY.plusDays(1), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, futureBirth, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("data di nascita");
+
+        // Accessi diretti > totale destinatari
+        OperatorSheetContent badDirectAccess = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                10, 5, 6,
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, badDirectAccess, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("accessi diretti");
+
+        // Esponente estremo su BigDecimal -> rifiutato prima di allocare cifre in setScale
+        assertThatThrownBy(() -> new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                new BigDecimal("1E999999999"), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("costo orario lordo");
+
+        // Nuclei familiari > totale destinatari
+        OperatorSheetContent badHouseholds = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                50, 10, 2,
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, badHouseholds, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nuclei familiari");
+
+        // NESSUN_RACCORDO combinato con altri nodi
+        OperatorSheetContent contradictoryNodes = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(),
+                Set.of(ServiceNetworkNode.NESSUN_RACCORDO, ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
+                base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, contradictoryNodes, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Nessun raccordo");
+
+        // Categoria > totale destinatari finali su submit
+        OperatorSheetContent badCategory = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                3, 5, 2,
+                Map.of(SectionOneCategory.DONNE, 6), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        OperatorQuarterlySheet draft = OperatorQuarterlySheet.draft(OPERATOR, Q3, base, OPERATOR, now, TODAY);
+        assertThatThrownBy(() -> draft.submit(badCategory, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("superare il totale dei destinatari finali");
+
+        // Firma mancante su submit
+        OperatorSheetContent unsigned = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), false, "Mario Rossi");
+        assertThatThrownBy(() -> draft.submit(unsigned, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("firma dell'operatore");
+
+        // Codice fiscale con omocodia valido (es. sostituzione cifre con lettere L-V)
+        OperatorSheetContent omocodiaContent = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "RSSMRA85M0LF83VK",
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        OperatorQuarterlySheet omocodiaSheet = OperatorQuarterlySheet.draft(OPERATOR, Q3, omocodiaContent, OPERATOR, now, TODAY);
+        assertThat(omocodiaSheet.getTaxCode()).isEqualTo("RSSMRA85M0LF83VK");
+        assertThat(omocodiaSheet.submit(omocodiaContent, OPERATOR, now, TODAY)).isTrue();
+
+        // Codice fiscale con lettera non ammessa in omocodia ('O') -> rifiutato
+        OperatorSheetContent invalidOmocodia = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "RSSMRA85M0OF839K",
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, invalidOmocodia, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("codice fiscale");
+
+        // QS-03: codice fiscale o email nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
+        OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(),
+                "Raccordo per assistito RSSMRA80A01H501U presso i servizi comunali.", true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, notesWithTaxCode, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("QS-03");
+        assertThatThrownBy(() -> draft.submit(notesWithTaxCode, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("QS-03");
+    }
+}

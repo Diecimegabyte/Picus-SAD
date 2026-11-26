@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
@@ -57,6 +58,15 @@ public class SectionOneService {
 
     @Autowired
     public SectionOneService(
+            SectionOneReportRepository reports,
+            IdentityQueryService identity,
+            OrganizationQueryService organizations,
+            CatalogQueryService catalog,
+            ObjectProvider<Clock> clockProvider) {
+        this(reports, identity, organizations, catalog, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)));
+    }
+
+    SectionOneService(
             SectionOneReportRepository reports,
             IdentityQueryService identity,
             OrganizationQueryService organizations,
@@ -385,7 +395,12 @@ public class SectionOneService {
                 : SectionOneDisplayStatus.DRAFT;
     }
 
-    private ReportingQuarter currentQuarter() {
+    /**
+     * Restituisce il trimestre corrente calcolato sul {@link Clock} configurato nel servizio.
+     *
+     * @return trimestre corrente
+     */
+    public ReportingQuarter currentQuarter() {
         return ReportingQuarter.of(LocalDate.now(clock));
     }
 

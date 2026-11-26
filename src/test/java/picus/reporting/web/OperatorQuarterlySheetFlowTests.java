@@ -1,0 +1,337 @@
+package picus.reporting.web;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrlPattern;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
+
+import java.util.UUID;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Transactional;
+import picus.identity.api.UserRole;
+import picus.identity.domain.Role;
+import picus.identity.domain.UserAccount;
+import picus.identity.domain.UserAccountRepository;
+import picus.reporting.domain.OperatorQuarterlySheet;
+import picus.reporting.domain.OperatorQuarterlySheetRepository;
+import picus.reporting.domain.ReportingQuarter;
+import picus.reporting.domain.SubmissionStatus;
+
+@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:reporting-op-sheet-flow")
+@AutoConfigureMockMvc
+@Transactional
+class OperatorQuarterlySheetFlowTests {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private OperatorQuarterlySheetRepository repository;
+
+    @Autowired
+    private UserAccountRepository userAccounts;
+
+    @Autowired
+    private PasswordEncoder passwordEncoder;
+
+    private RequestPostProcessor paidOperator() {
+        return user("operatore-pagato-dal-banco").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name());
+    }
+
+    private RequestPostProcessor secondPaidOperator() {
+        if (!userAccounts.existsByUsername("operatore-pagato-2")) {
+            userAccounts.save(new UserAccount(
+                    "operatore-pagato-2",
+                    "operatore-pagato-2@picus.example",
+                    passwordEncoder.encode("picus-demo"),
+                    Role.OPERATORE_PAGATO_DAL_BANCO,
+                    null,
+                    false));
+        }
+        return user("operatore-pagato-2").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name());
+    }
+
+    private RequestPostProcessor optAlpha() {
+        return user("operatore-opt").roles(UserRole.OPERATORE_OPT.name());
+    }
+
+    private RequestPostProcessor banco() {
+        return user("operatore-banco").roles(UserRole.OPERATORE_BANCO.name());
+    }
+
+    private RequestPostProcessor admin() {
+        return user("amministratore-account").roles(UserRole.AMMINISTRATORE_ACCOUNT.name());
+    }
+
+    private static MockHttpServletRequestBuilder withCompleteSheetParams(
+            MockHttpServletRequestBuilder builder,
+            String quarter,
+            String firstName,
+            String hoursWorked) {
+        return withCompleteSheetParams(
+                builder, quarter, firstName, hoursWorked, "Raccordo con servizi sociali e consultorio.");
+    }
+
+    private static MockHttpServletRequestBuilder withCompleteSheetParams(
+            MockHttpServletRequestBuilder builder,
+            String quarter,
+            String firstName,
+            String hoursWorked,
+            String serviceNetworkNotes) {
+        return builder
+                .param("quarter", quarter)
+                .param("firstName", firstName)
+                .param("lastName", "Rossi")
+                .param("birthPlace", "Napoli")
+                .param("birthDate", "1985-08-01")
+                .param("taxCode", "RSSMRA85M01F839K")
+                .param("operatorType", "ESTERNO_TERRITORIO")
+                .param("contractType", "Collaborazione coordinata e continuativa (Co.co.co.)")
+                .param("contractLevel", "Area sociale / Livello D1")
+                .param("hourlyGrossCost", "25.00")
+                .param("hoursWorked", hoursWorked)
+                .param("assistedHouseholdsCount", "8")
+                .param("totalBeneficiariesCount", "12")
+                .param("directAccessCount", "5")
+                .param("count_DONNE", "7")
+                .param("count_UOMINI", "5")
+                .param("count_STRANIERI", "4")
+                .param("count_SENZA_DIMORA", "2")
+                .param("count_ACCOMPAGNATI_AI_SERVIZI", "6")
+                .param("networkNodes", "SERVIZI_SOCIALI_COMUNALI")
+                .param("networkNodes", "ASL_SERVIZI_SANITARI")
+                .param("serviceNetworkNotes", serviceNetworkNotes)
+                .param("signatureAccepted", "true")
+                .param("signatureName", firstName + " Rossi");
+    }
+
+    @Test
+    void anonymousUserIsRedirectedToLogin() throws Exception {
+        mvc.perform(get("/operatore/reporting/sheet"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/banco/reporting/sheets"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+        mvc.perform(get("/banco/reporting/sheets/" + UUID.randomUUID()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void fullDraftSubmitIsolationAndBancoConsultationFlow() throws Exception {
+        String quarter = ReportingQuarter.current().previous().code();
+        RequestPostProcessor secondOp = secondPaidOperator();
+        UUID op1Id = userAccounts.findByUsernameOrEmail("operatore-pagato-dal-banco").orElseThrow().getId();
+
+        // 1. L'operatore salva una bozza parziale: visibile a sé, isolata per altro operatore, privata per il Banco.
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("firstName", "Mario")
+                        .param("lastName", "Rossi")
+                        .param("hoursWorked", "33.50"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/operatore/reporting/sheet?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("Bozza")));
+
+        OperatorQuarterlySheet draftSheet = repository
+                .findByOperatorAccountIdAndQuarter(op1Id, ReportingQuarter.parse(quarter))
+                .orElseThrow();
+        assertThat(draftSheet.getStatus()).isEqualTo(SubmissionStatus.DRAFT);
+
+        // Isolamento tra due operatori pagati dal Banco (QS-04 / US-16)
+        mvc.perform(get("/operatore/reporting/sheet").param("quarter", quarter).with(secondOp))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Mancante")))
+                .andExpect(content().string(not(containsString("33.50"))));
+
+        // Il Banco vede "Bozza" nell'elenco ma non vede ore né il dettaglio (404 uniforme sulla bozza)
+        mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Bozza")))
+                .andExpect(content().string(not(containsString("33.50"))));
+        mvc.perform(get("/banco/reporting/sheets/{id}", draftSheet.getId()).with(banco()))
+                .andExpect(status().isNotFound());
+
+        // 2. L'operatore firma e invia la scheda completa: diventa Inviata (sola lettura) e consultabile dal Banco.
+        mvc.perform(withCompleteSheetParams(post("/operatore/reporting/sheet/submit"), quarter, "Mario", "40.00")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/operatore/reporting/sheet?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("firmata e inviata al Banco")));
+
+        mvc.perform(get("/operatore/reporting/sheet").param("quarter", quarter).with(paidOperator()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Inviata")))
+                .andExpect(content().string(containsString("RSSMRA85M01F839K")))
+                .andExpect(content().string(not(containsString("Salva bozza"))));
+
+        // Retry identico -> idempotente; retry modificato o bozza post-invio -> errore esplicito
+        mvc.perform(withCompleteSheetParams(post("/operatore/reporting/sheet/submit"), quarter, "Mario", "40.00")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("success", containsString("già inviata")));
+
+        mvc.perform(withCompleteSheetParams(post("/operatore/reporting/sheet/submit"), quarter, "Mario", "99.00")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("già stata inviata e non può essere modificata")));
+
+        mvc.perform(withCompleteSheetParams(post("/operatore/reporting/sheet/draft"), quarter, "Mario", "99.00")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("già stata inviata")));
+
+        // 3. Anche il secondo operatore invia: il Banco vede entrambi gli invii, i totali aggregati e apre il dettaglio.
+        mvc.perform(withCompleteSheetParams(post("/operatore/reporting/sheet/submit"), quarter, "Anna", "20.00")
+                        .with(secondOp)
+                        .with(csrf()))
+                .andExpect(status().is3xxRedirection());
+
+        mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("60.00")))
+                .andExpect(content().string(containsString("1500.00")))
+                .andExpect(content().string(containsString("Apri scheda")));
+
+        mvc.perform(get("/banco/reporting/sheets/{id}", draftSheet.getId()).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("RSSMRA85M01F839K")))
+                .andExpect(content().string(containsString("Servizi Sociali comunali")))
+                .andExpect(content().string(containsString("Mario Rossi")));
+    }
+
+    @Test
+    void enforcesRolesCsrfAndInputValidationWithoutServerError() throws Exception {
+        // Solo OPERATORE_PAGATO_DAL_BANCO compila; OPT (inclusi volontari/personale), Banco e Admin ricevono 403
+        mvc.perform(get("/operatore/reporting/sheet").with(optAlpha())).andExpect(status().isForbidden());
+        mvc.perform(get("/operatore/reporting/sheet").with(banco())).andExpect(status().isForbidden());
+        mvc.perform(get("/operatore/reporting/sheet").with(admin())).andExpect(status().isForbidden());
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(optAlpha()).with(csrf()).param("quarter", "2026-Q3"))
+                .andExpect(status().isForbidden());
+
+        // Solo OPERATORE_BANCO consulta il riepilogo e il dettaglio delle schede
+        mvc.perform(get("/banco/reporting/sheets").with(paidOperator())).andExpect(status().isForbidden());
+        mvc.perform(get("/banco/reporting/sheets").with(optAlpha())).andExpect(status().isForbidden());
+        mvc.perform(get("/banco/reporting/sheets").with(admin())).andExpect(status().isForbidden());
+        mvc.perform(get("/banco/reporting/sheets/" + UUID.randomUUID()).with(paidOperator()))
+                .andExpect(status().isForbidden());
+
+        // CSRF obbligatorio
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).param("quarter", "2026-Q4"))
+                .andExpect(status().isForbidden());
+
+        // Trimestre non valido -> 400 controllato
+        mvc.perform(get("/operatore/reporting/sheet").param("quarter", "invalid").with(paidOperator()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/banco/reporting/sheets").param("quarter", "invalid").with(banco()))
+                .andExpect(status().isBadRequest());
+
+        // Trimestre in corso: bozza abilitata, invio definitivo nascosto e bloccato lato server
+        String currentQuarter = ReportingQuarter.current().code();
+        mvc.perform(get("/operatore/reporting/sheet").param("quarter", currentQuarter).with(paidOperator()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Salva bozza")))
+                .andExpect(content().string(containsString("ancora in corso")))
+                .andExpect(content().string(not(containsString("Firma e invia al Banco"))));
+
+        mvc.perform(withCompleteSheetParams(post("/operatore/reporting/sheet/submit"), currentQuarter, "Mario", "10.00")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("non è ancora chiuso")));
+
+        // Trimestre futuro: né bozza né invio
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", "2099-Q4")
+                        .param("firstName", "Mario"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("trimestre futuro")));
+
+        // Errori di formato / campi mancanti su submit -> ri-rendering pulito con valori preservati (mai HTTP 500)
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("firstName", "Mario")
+                        .param("birthDate", "non-una-data")
+                        .param("hourlyGrossCost", "abc")
+                        .param("count_DONNE", "-2"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("data di nascita valida")))
+                .andExpect(content().string(containsString("numero valido")))
+                .andExpect(content().string(containsString("compreso tra 0 e")))
+                .andExpect(content().string(containsString("value=\"Mario\"")));
+
+        // Notazione esponenziale / overflow su decimali -> rifiutato dal parser senza OOM (mai HTTP 500)
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("hourlyGrossCost", "1E999999999"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("numero valido")));
+
+        // QS-03: codice fiscale fittizio nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("serviceNetworkNotes", "Raccordo per assistito RSSMRA80A01H501U."))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("QS-03")));
+
+        String closedQuarter = ReportingQuarter.current().previous().code();
+        mvc.perform(withCompleteSheetParams(
+                        post("/operatore/reporting/sheet/submit"),
+                        closedQuarter,
+                        "Mario",
+                        "10.00",
+                        "Raccordo per assistito RSSMRA80A01H501U.")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("QS-03")));
+
+        // Codice fiscale con omocodia valido -> salvataggio bozza accettato
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("taxCode", "RSSMRA85M0LF83VK"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("success", containsString("Bozza")));
+    }
+}
