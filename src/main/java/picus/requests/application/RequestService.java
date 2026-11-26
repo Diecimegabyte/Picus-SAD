@@ -428,7 +428,7 @@ public class RequestService {
                 && providerIds.contains(proposal.getProviderId()))
             .findFirst().orElseThrow();
         return new AssignedRequestView(measureNameOf(request), request.getRecipientType().getLabel(),
-            request.getNote().getValue(), accepted.getResolvedAt());
+            request.getNote().getValue(), providerNameOf(accepted.getProviderId()), accepted.getResolvedAt());
     }
 
     private CurrentUser currentCandidate() {

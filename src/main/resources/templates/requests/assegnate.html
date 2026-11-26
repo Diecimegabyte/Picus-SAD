@@ -7,11 +7,12 @@
 <div th:unless="${#lists.isEmpty(assigned)}" tabindex="0" role="region" aria-label="Richieste assegnate a me">
     <table>
         <caption>Richieste accettate</caption>
-        <thead><tr><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Nota</th><th scope="col">Accettata il</th></tr></thead>
+        <thead><tr><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Erogatore</th><th scope="col">Nota</th><th scope="col">Accettata il</th></tr></thead>
         <tbody>
             <tr th:each="r : ${assigned}">
                 <td th:text="${r.measureName}"></td>
                 <td th:text="${r.recipientLabel}"></td>
+                <td th:text="${r.providerName}"></td>
                 <td th:text="${r.note}"></td>
                 <td><time th:text="${@dates.format(r.acceptedAt)}"></time></td>
             </tr>

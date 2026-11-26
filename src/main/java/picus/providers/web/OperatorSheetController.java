@@ -8,6 +8,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -78,6 +79,9 @@ public class OperatorSheetController {
                 return "redirect:/banco/operators";
             } catch (IllegalArgumentException e) {
                 result.reject("Invalid", e.getMessage());
+            } catch (DataIntegrityViolationException e) {
+                // Due invii contemporanei per lo stesso account: il vincolo uk_operator_sheet_account ferma il secondo.
+                result.reject("Duplicate", "Questo operatore ha già una scheda.");
             }
         }
         return showForm(form, model, null);

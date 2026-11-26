@@ -1,11 +1,15 @@
 package picus.providers.application;
 
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
+import java.util.Map;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
 import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.AccessDeniedException;
@@ -51,8 +55,13 @@ public class OperatorSheetService {
     @Transactional(readOnly = true)
     public List<OperatorSheetView> listSheets() {
         requireBanco();
-        return sheets.findAll().stream()
-            .map(this::toView)
+        List<OperatorSheet> all = sheets.findAll();
+        Map<UUID, Provider> providerById = providers.findAllById(all.stream().map(OperatorSheet::getProviderId).toList())
+            .stream().collect(Collectors.toMap(Provider::getId, Function.identity()));
+        Map<UUID, Optional<MeasureView>> measures = new HashMap<>();
+        return all.stream()
+            .map(sheet -> toView(sheet, providerById.get(sheet.getProviderId()),
+                id -> measures.computeIfAbsent(id, catalog::findById)))
             .sorted(Comparator.comparing(OperatorSheetView::typologyLabel)
                 .thenComparing(OperatorSheetView::fullName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
             .toList();
@@ -68,6 +77,10 @@ public class OperatorSheetService {
     public Optional<OperatorSheetView> findSheet(UUID id) {
         requireBanco();
         return sheets.findById(id).map(this::toView);
+    }
+
+    private OperatorSheetView toView(OperatorSheet sheet) {
+        return toView(sheet, findProvider(sheet.getProviderId()), catalog::findById);
     }
 
     /**
@@ -95,8 +108,10 @@ public class OperatorSheetService {
     @Transactional(readOnly = true)
     public List<OperatorAccountView> operatorsWithoutSheet() {
         requireBanco();
+        Set<UUID> withSheet = sheets.findAll().stream().map(OperatorSheet::getAccountUserId)
+            .filter(Objects::nonNull).collect(Collectors.toSet());
         return identity.findActiveOperators().stream()
-            .filter(operator -> sheets.findByAccountUserId(operator.id()).isEmpty())
+            .filter(operator -> !withSheet.contains(operator.id()))
             .toList();
     }
 
@@ -195,8 +210,11 @@ public class OperatorSheetService {
         sheets.save(sheet);
     }
 
-    private OperatorSheetView toView(OperatorSheet sheet) {
-        Provider provider = findProvider(sheet.getProviderId());
+    private OperatorSheetView toView(OperatorSheet sheet, Provider provider,
+                                     Function<UUID, Optional<MeasureView>> measureById) {
+        if (provider == null) {
+            throw new IllegalStateException("Erogatore non trovato: " + sheet.getProviderId());
+        }
         boolean banco = sheet.getCategory() == OperatorSheetCategory.OPERATORE_DEL_BANCO;
         Optional<OperatorContactView> contact = sheet.hasAccount()
             ? identity.findOperatorContact(sheet.getAccountUserId())
@@ -225,7 +243,7 @@ public class OperatorSheetService {
             .sorted()
             .toList();
         List<String> measureNames = provider.getOfferedMeasureIds().stream()
-            .map(catalog::findById)
+            .map(measureById)
             .flatMap(Optional::stream)
             .map(MeasureView::name)
             .sorted()

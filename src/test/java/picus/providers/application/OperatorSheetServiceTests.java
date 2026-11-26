@@ -2,6 +2,7 @@ package picus.providers.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -306,10 +307,7 @@ class OperatorSheetServiceTests {
         Provider centroP = new Provider(centroProvider, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Napoli",
             Set.of(MEASURE));
         centroP.updateCoverage("Centro PICUS", "Napoli", Set.of(OTHER), Set.of(MEASURE));
-        when(providers.findById(bancoProvider)).thenReturn(Optional.of(bancoP));
-        when(providers.findById(outside.getProviderId())).thenReturn(Optional.of(outsideP));
-        when(providers.findById(optProvider)).thenReturn(Optional.of(optP));
-        when(providers.findById(centroProvider)).thenReturn(Optional.of(centroP));
+        when(providers.findAllById(any())).thenReturn(List.of(bancoP, outsideP, optP, centroP));
         when(organizations.findById(ORG)).thenReturn(Optional.of(
             new OrganizationView(ORG, "OPT Alpha", "Napoli", OrganizationType.OPT, MAIN)));
         when(catalog.findById(MEASURE)).thenReturn(Optional.of(new MeasureView(MEASURE, "Ascolto", "Descrizione")));
