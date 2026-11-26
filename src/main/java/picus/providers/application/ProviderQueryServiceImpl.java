@@ -4,9 +4,12 @@ import java.util.ArrayList;
 import java.util.Comparator;
 import java.util.HashSet;
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,24 +59,33 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     @Override
     public List<ProviderView> findProvidersOffering(UUID measureId) {
         if (measureId == null) { return List.of(); }
-        return offeringProviders(measureId).stream().map(this::view).toList();
+        Map<UUID, OrganizationView> opts = optsById();
+        return offeringProviders(measureId).stream().map(provider -> view(provider, opts::get)).toList();
     }
 
     /**
      * Candidati alla misura: Centro PICUS e Operatori dalla griglia US-09; le OPT erogatrici solo se dichiarano
-     * la misura (US-05), così il profilo non va tenuto allineato a mano.
+     * la misura (US-05), così il profilo non va tenuto allineato a mano. Profili e OPT letti in blocco: con centinaia
+     * di OPT, una query per OPT renderebbe lenta la pratica.
      */
     private List<Provider> offeringProviders(UUID measureId) {
         List<Provider> offering = new ArrayList<>(providers.findOffering(measureId).stream()
             .filter(provider -> provider.getKind() != ProviderKind.OPT_EROGATRICE).toList());
-        offeredMeasures.findByMeasureId(measureId).stream()
-            .map(OfferedMeasure::getOrganizationId).distinct()
-            .forEach(organizationId -> providers.findByOrganizationId(organizationId).stream()
+        List<UUID> declaring = offeredMeasures.findByMeasureId(measureId).stream()
+            .map(OfferedMeasure::getOrganizationId).distinct().toList();
+        if (!declaring.isEmpty()) {
+            providers.findByOrganizationIdIn(declaring).stream()
                 .filter(provider -> provider.getKind() == ProviderKind.OPT_EROGATRICE)
-                .forEach(offering::add));
+                .forEach(offering::add);
+        }
         return offering.stream()
             .sorted(Comparator.comparing(Provider::getDisplayName).thenComparing(Provider::getId))
             .toList();
+    }
+
+    private Map<UUID, OrganizationView> optsById() {
+        return organizations.findAllOpts().stream()
+            .collect(Collectors.toMap(OrganizationView::id, Function.identity()));
     }
 
     /**
@@ -84,18 +96,23 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     @Override
     public List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId) {
         if (measureId == null) { return List.of(); }
+        Map<UUID, OrganizationView> opts = optsById();
         List<Provider> candidates = offeringProviders(measureId).stream()
             .filter(provider -> requestingOrganizationId == null
                 || !requestingOrganizationId.equals(provider.getOrganizationId()))
             .toList();
-        if (requestingOrganizationId == null) { return candidates.stream().map(this::view).toList(); }
-        Optional<String> requestingCode = organizations.findById(requestingOrganizationId)
+        if (requestingOrganizationId == null) {
+            return candidates.stream().map(provider -> view(provider, opts::get)).toList();
+        }
+        Optional<String> requestingCode = Optional.ofNullable(opts.get(requestingOrganizationId))
             .map(OrganizationView::municipalityCode);
-        if (requestingCode.isEmpty()) { return candidates.stream().map(this::view).toList(); }
+        if (requestingCode.isEmpty()) {
+            return candidates.stream().map(provider -> view(provider, opts::get)).toList();
+        }
 
         return candidates.stream()
-            .map(provider -> withProximityRank(view(provider),
-                proximityRank(requestingCode.get(), municipalityCodes(provider))))
+            .map(provider -> withProximityRank(view(provider, opts::get),
+                proximityRank(requestingCode.get(), municipalityCodes(provider, opts))))
             .sorted(Comparator
                 .comparingInt(ProviderView::proximityRank)
                 .thenComparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
@@ -119,10 +136,10 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
      * Codici ISTAT coperti dal candidato: per un'OPT erogatrice quello attuale dell'organizzazione; per gli altri il
      * comune principale, se noto, più i comuni coperti dichiarati.
      */
-    private Set<String> municipalityCodes(Provider p) {
+    private Set<String> municipalityCodes(Provider p, Map<UUID, OrganizationView> opts) {
         if (p.getKind() == ProviderKind.OPT_EROGATRICE && p.getOrganizationId() != null) {
-            return organizations.findById(p.getOrganizationId()).map(OrganizationView::municipalityCode)
-                .map(code -> Set.of(code)).orElse(Set.of());
+            return Optional.ofNullable(opts.get(p.getOrganizationId())).map(OrganizationView::municipalityCode)
+                .map(Set::of).orElse(Set.of());
         }
         Set<String> codes = new HashSet<>(p.getCoveredMunicipalityCodes());
         directory.findByName(p.getMunicipality()).map(Municipality::code).ifPresent(codes::add);
@@ -132,7 +149,8 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     @Override
     public Optional<ProviderView> findById(UUID providerId) {
         if (providerId == null) { return Optional.empty(); }
-        return providers.findById(providerId).map(this::view);
+        return providers.findById(providerId)
+            .map(provider -> view(provider, id -> organizations.findById(id).orElse(null)));
     }
 
     @Override
@@ -166,11 +184,11 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
      * Per un'OPT il comune mostrato è quello attuale dell'organizzazione: la copia in {@code Provider} non si
      * aggiorna quando l'OPT cambia comune.
      */
-    private ProviderView view(Provider p) {
+    private ProviderView view(Provider p, Function<UUID, OrganizationView> organizationById) {
         String municipality = p.getMunicipality();
         if (p.getKind() == ProviderKind.OPT_EROGATRICE && p.getOrganizationId() != null) {
-            municipality = organizations.findById(p.getOrganizationId()).map(OrganizationView::municipality)
-                .orElse(municipality);
+            municipality = Optional.ofNullable(organizationById.apply(p.getOrganizationId()))
+                .map(OrganizationView::municipality).orElse(municipality);
         }
         return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), municipality,
             p.getOrganizationId(), p.getAccountUserId(), 2);
