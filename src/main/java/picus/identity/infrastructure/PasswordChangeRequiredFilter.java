@@ -35,7 +35,7 @@ class PasswordChangeRequiredFilter extends OncePerRequestFilter {
             throws ServletException, IOException {
         boolean changeRequired = hasPasswordChangeRequired(SecurityContextHolder.getContext().getAuthentication());
         // Con MockMvc getServletPath() è vuoto: il percorso si ricava dall'URI, senza il context path.
-        String path = request.getRequestURI().substring(request.getContextPath().length());
+        String path = pathOf(request);
         if (changeRequired && !CHANGE_PASSWORD_PATH.equals(path) && !"/logout".equals(path) && !isStaticAsset(path)) {
             response.sendRedirect(request.getContextPath() + CHANGE_PASSWORD_PATH);
             return;
@@ -43,9 +43,15 @@ class PasswordChangeRequiredFilter extends OncePerRequestFilter {
         chain.doFilter(request, response);
     }
 
-    /** Stile e font della pagina di cambio password, che altrimenti verrebbero reindirizzati. */
-    private static boolean isStaticAsset(String path) {
-        return path.startsWith("/css/") || path.startsWith("/fonts/");
+    /** Percorso della richiesta senza context path. */
+    static String pathOf(HttpServletRequest request) {
+        return request.getRequestURI().substring(request.getContextPath().length());
+    }
+
+    /** Risorse statiche, le stesse aperte a tutti in {@link SecurityConfiguration}: non vanno reindirizzate. */
+    static boolean isStaticAsset(String path) {
+        return path.startsWith("/css/") || path.startsWith("/js/") || path.startsWith("/fonts/")
+            || path.startsWith("/img/");
     }
 
     private static boolean hasPasswordChangeRequired(Authentication authentication) {

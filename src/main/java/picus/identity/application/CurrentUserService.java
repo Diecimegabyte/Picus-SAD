@@ -4,7 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -75,6 +75,10 @@ class CurrentUserService implements IdentityQueryService {
     public Optional<OperatorContactView> findOperatorContact(UUID accountId) {
         if (accountId == null) {
             return Optional.empty();
+        }
+        // Telefono ed email degli operatori sono visibili solo al Banco (QS-04), qualunque modulo chiami.
+        if (currentUser().role() != UserRole.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Contatti degli operatori consentiti solo al Banco");
         }
         return userAccounts.findById(accountId)
             .filter(account -> account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO)

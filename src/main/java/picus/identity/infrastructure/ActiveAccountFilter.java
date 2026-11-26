@@ -25,6 +25,12 @@ class ActiveAccountFilter extends OncePerRequestFilter {
         this.userAccounts = userAccounts;
     }
 
+    /** Le risorse statiche non servono un account attivo: niente query per ognuna. */
+    @Override
+    protected boolean shouldNotFilter(HttpServletRequest request) {
+        return PasswordChangeRequiredFilter.isStaticAsset(PasswordChangeRequiredFilter.pathOf(request));
+    }
+
     @Override
     protected void doFilterInternal(
             HttpServletRequest request,

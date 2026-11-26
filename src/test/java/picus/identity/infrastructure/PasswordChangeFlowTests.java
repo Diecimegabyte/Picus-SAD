@@ -60,6 +60,14 @@ class PasswordChangeFlowTests {
     }
 
     @Test
+    void scriptsAndImagesAreNotRedirectedToChangePassword() throws Exception {
+        MockHttpSession session = login("nuovo-utente", "password-iniziale");
+
+        mockMvc.perform(get("/js/confirm.js").session(session)).andExpect(status().isOk());
+        mockMvc.perform(get("/img/campania-solidale.webp").session(session)).andExpect(status().isOk());
+    }
+
+    @Test
     void changePasswordPageIsShown() throws Exception {
         MockHttpSession session = login("nuovo-utente", "password-iniziale");
 
