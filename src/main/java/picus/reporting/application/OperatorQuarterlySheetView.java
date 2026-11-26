@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.UUID;
+import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorSheetContent;
 
 /**
@@ -30,4 +31,14 @@ public record OperatorQuarterlySheetView(
         boolean editable,
         boolean submittable,
         boolean futureQuarter) {
+
+    /**
+     * Verifica se il contenuto della scheda caricata coincide con quello proposto secondo le regole del dominio.
+     *
+     * @param candidate contenuto da confrontare
+     * @return {@code true} se tutti i campi coincidono
+     */
+    public boolean matchesContent(OperatorSheetContent candidate) {
+        return OperatorQuarterlySheet.contentMatches(content, candidate);
+    }
 }

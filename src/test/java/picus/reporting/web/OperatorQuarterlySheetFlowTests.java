@@ -281,5 +281,15 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(content().string(containsString("numero valido")))
                 .andExpect(content().string(containsString("compreso tra 0 e")))
                 .andExpect(content().string(containsString("value=\"Mario\"")));
+
+        // Notazione esponenziale / overflow su decimali -> rifiutato dal parser senza OOM (mai HTTP 500)
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("hourlyGrossCost", "1E999999999"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("numero valido")));
     }
 }

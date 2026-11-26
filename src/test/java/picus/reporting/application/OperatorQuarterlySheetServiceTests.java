@@ -170,7 +170,7 @@ class OperatorQuarterlySheetServiceTests {
 
         BancoOperatorSheetsOverview overview = service.overviewForBanco(Q3);
 
-        assertThat(overview.expectedOperatorCount()).isEqualTo(3);
+        assertThat(overview.expectedOperatorCount()).isEqualTo(2);
         assertThat(overview.submittedCount()).isEqualTo(2);
         assertThat(overview.lateSubmittedCount()).isEqualTo(1);
         assertThat(overview.draftCount()).isEqualTo(1);

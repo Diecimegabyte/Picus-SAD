@@ -56,8 +56,8 @@ public record OperatorSheetContent(
         taxCode = normalizeTaxCode(taxCode);
         contractType = trimToNull(contractType);
         contractLevel = trimToNull(contractLevel);
-        hourlyGrossCost = normalizeDecimal(hourlyGrossCost, "Il costo orario lordo");
-        hoursWorked = normalizeDecimal(hoursWorked, "Le ore prestate");
+        hourlyGrossCost = normalizeDecimal(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
+        hoursWorked = normalizeDecimal(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
         categoryCounts = normalizeCategoryCounts(categoryCounts);
         networkNodes = networkNodes == null || networkNodes.isEmpty()
                 ? Set.of()
@@ -96,8 +96,17 @@ public record OperatorSheetContent(
             throw new IllegalArgumentException(
                     "Gli accessi diretti senza richiesta PICUS non possono superare il totale dei destinatari finali.");
         }
+        if (assistedHouseholdsCount != null && totalBeneficiariesCount != null
+                && assistedHouseholdsCount > totalBeneficiariesCount) {
+            throw new IllegalArgumentException(
+                    "Il numero di nuclei familiari assistiti non può superare il totale dei destinatari finali.");
+        }
         for (Map.Entry<SectionOneCategory, Integer> entry : categoryCounts.entrySet()) {
             checkNonNegativeCount(entry.getValue(), "Il conteggio per " + entry.getKey().getLabel());
+        }
+        if (networkNodes.contains(ServiceNetworkNode.NESSUN_RACCORDO) && networkNodes.size() > 1) {
+            throw new IllegalArgumentException(
+                    "Non è possibile selezionare «Nessun raccordo esterno attivato nel trimestre» insieme ad altri nodi della rete.");
         }
         checkLength(serviceNetworkNotes, MAX_NOTES_LENGTH, "Le note sulla rete dei servizi");
         checkLength(signatureName, MAX_SIGNATURE_LENGTH, "La firma dell'operatore");
@@ -168,10 +177,11 @@ public record OperatorSheetContent(
         return trimmed == null ? null : trimmed.toUpperCase(Locale.ROOT);
     }
 
-    private static BigDecimal normalizeDecimal(BigDecimal value, String label) {
+    private static BigDecimal normalizeDecimal(BigDecimal value, BigDecimal max, String label) {
         if (value == null) {
             return null;
         }
+        checkRange(value, max, label);
         BigDecimal stripped = value.stripTrailingZeros();
         if (stripped.scale() > 2) {
             throw new IllegalArgumentException(label + " può avere al massimo due cifre decimali.");

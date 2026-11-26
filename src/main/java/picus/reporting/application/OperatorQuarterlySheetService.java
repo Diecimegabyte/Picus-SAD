@@ -320,7 +320,7 @@ public class OperatorQuarterlySheetService {
                 quarter.code(),
                 quarter.label(),
                 quarter.submissionDeadline(submissionGraceDays),
-                rows.size(),
+                activeOperators.size(),
                 submitted,
                 lateSubmitted,
                 draft,

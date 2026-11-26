@@ -10,6 +10,7 @@ import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
 import java.util.Set;
+import java.util.regex.Pattern;
 import org.springframework.util.MultiValueMap;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorSheetContent;
@@ -42,6 +43,7 @@ public record OperatorQuarterlySheetFormState(
         String signatureName) {
 
     static final String COUNT_PREFIX = "count_";
+    private static final Pattern DECIMAL_PATTERN = Pattern.compile("^\\d{1,6}(\\.\\d{1,2})?$");
 
     static OperatorQuarterlySheetFormState fromContent(OperatorSheetContent content) {
         Map<String, String> counts = new LinkedHashMap<>();
@@ -231,6 +233,10 @@ public record OperatorQuarterlySheetFormState(
             return null;
         }
         String normalized = raw.replace(',', '.');
+        if (!DECIMAL_PATTERN.matcher(normalized).matches()) {
+            errors.add(label + " deve essere un numero valido con al massimo due cifre decimali (es. 25.50).");
+            return null;
+        }
         try {
             return new BigDecimal(normalized);
         } catch (NumberFormatException ex) {

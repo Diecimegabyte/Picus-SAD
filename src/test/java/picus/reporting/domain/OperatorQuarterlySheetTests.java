@@ -158,12 +158,46 @@ class OperatorQuarterlySheetTests {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("accessi diretti");
 
+        // Esponente estremo su BigDecimal -> rifiutato prima di allocare cifre in setScale
+        assertThatThrownBy(() -> new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                new BigDecimal("1E999999999"), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("costo orario lordo");
+
+        // Nuclei familiari > totale destinatari
+        OperatorSheetContent badHouseholds = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                50, 10, 2,
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, badHouseholds, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nuclei familiari");
+
+        // NESSUN_RACCORDO combinato con altri nodi
+        OperatorSheetContent contradictoryNodes = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(),
+                Set.of(ServiceNetworkNode.NESSUN_RACCORDO, ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
+                base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, contradictoryNodes, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Nessun raccordo");
+
         // Categoria > totale destinatari finali su submit
         OperatorSheetContent badCategory = new OperatorSheetContent(
                 base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
-                10, 5, 2,
+                3, 5, 2,
                 Map.of(SectionOneCategory.DONNE, 6), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
         OperatorQuarterlySheet draft = OperatorQuarterlySheet.draft(OPERATOR, Q3, base, OPERATOR, now, TODAY);
         assertThatThrownBy(() -> draft.submit(badCategory, OPERATOR, now, TODAY))

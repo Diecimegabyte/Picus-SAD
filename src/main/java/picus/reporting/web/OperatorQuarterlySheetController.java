@@ -130,7 +130,7 @@ public class OperatorQuarterlySheetController {
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             OperatorQuarterlySheetView sheet = sheetService.loadForCurrentOperator(selectedQuarter);
             if (submitAction && sheet.status() == SectionOneDisplayStatus.SUBMITTED) {
-                if (sheet.content().equals(parsed.content())) {
+                if (sheet.matchesContent(parsed.content())) {
                     redirectAttributes.addFlashAttribute(
                             "success", "Scheda trimestrale per " + selectedQuarter.label() + " già inviata.");
                     return "redirect:/operatore/reporting/sheet?quarter=" + selectedQuarter.code();

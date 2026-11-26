@@ -362,28 +362,39 @@ public class OperatorQuarterlySheet {
      * @return {@code true} se tutti i campi coincidono
      */
     public boolean matchesContent(OperatorSheetContent candidate) {
-        if (candidate == null) {
+        return contentMatches(toContent(), candidate);
+    }
+
+    /**
+     * Confronta due contenuti della scheda secondo le regole di equivalenza del dominio
+     * (indipendenti dalla scala dei campi decimali).
+     *
+     * @param left primo contenuto
+     * @param right secondo contenuto
+     * @return {@code true} se tutti i campi coincidono
+     */
+    public static boolean contentMatches(OperatorSheetContent left, OperatorSheetContent right) {
+        if (left == null || right == null) {
             return false;
         }
-        OperatorSheetContent current = toContent();
-        return Objects.equals(current.firstName(), candidate.firstName())
-                && Objects.equals(current.lastName(), candidate.lastName())
-                && Objects.equals(current.birthPlace(), candidate.birthPlace())
-                && Objects.equals(current.birthDate(), candidate.birthDate())
-                && Objects.equals(current.taxCode(), candidate.taxCode())
-                && current.operatorType() == candidate.operatorType()
-                && Objects.equals(current.contractType(), candidate.contractType())
-                && Objects.equals(current.contractLevel(), candidate.contractLevel())
-                && decimalsEqual(current.hourlyGrossCost(), candidate.hourlyGrossCost())
-                && decimalsEqual(current.hoursWorked(), candidate.hoursWorked())
-                && Objects.equals(current.assistedHouseholdsCount(), candidate.assistedHouseholdsCount())
-                && Objects.equals(current.totalBeneficiariesCount(), candidate.totalBeneficiariesCount())
-                && Objects.equals(current.directAccessCount(), candidate.directAccessCount())
-                && Objects.equals(current.categoryCounts(), candidate.categoryCounts())
-                && Objects.equals(current.networkNodes(), candidate.networkNodes())
-                && Objects.equals(current.serviceNetworkNotes(), candidate.serviceNetworkNotes())
-                && current.signatureAccepted() == candidate.signatureAccepted()
-                && Objects.equals(current.signatureName(), candidate.signatureName());
+        return Objects.equals(left.firstName(), right.firstName())
+                && Objects.equals(left.lastName(), right.lastName())
+                && Objects.equals(left.birthPlace(), right.birthPlace())
+                && Objects.equals(left.birthDate(), right.birthDate())
+                && Objects.equals(left.taxCode(), right.taxCode())
+                && left.operatorType() == right.operatorType()
+                && Objects.equals(left.contractType(), right.contractType())
+                && Objects.equals(left.contractLevel(), right.contractLevel())
+                && decimalsEqual(left.hourlyGrossCost(), right.hourlyGrossCost())
+                && decimalsEqual(left.hoursWorked(), right.hoursWorked())
+                && Objects.equals(left.assistedHouseholdsCount(), right.assistedHouseholdsCount())
+                && Objects.equals(left.totalBeneficiariesCount(), right.totalBeneficiariesCount())
+                && Objects.equals(left.directAccessCount(), right.directAccessCount())
+                && Objects.equals(left.categoryCounts(), right.categoryCounts())
+                && Objects.equals(left.networkNodes(), right.networkNodes())
+                && Objects.equals(left.serviceNetworkNotes(), right.serviceNetworkNotes())
+                && left.signatureAccepted() == right.signatureAccepted()
+                && Objects.equals(left.signatureName(), right.signatureName());
     }
 
     private void applyContent(OperatorSheetContent content) {
