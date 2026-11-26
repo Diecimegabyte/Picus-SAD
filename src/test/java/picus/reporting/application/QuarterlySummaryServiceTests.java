@@ -53,6 +53,7 @@ class QuarterlySummaryServiceTests {
     private static final UUID OP_2 = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000002");
     private static final UUID OP_3 = UUID.fromString("aaaaaaaa-0000-0000-0000-000000000003");
     private static final UUID MEASURE_A = UUID.fromString("dddddddd-0000-0000-0000-000000000001");
+    private static final UUID MEASURE_B = UUID.fromString("dddddddd-0000-0000-0000-000000000002");
     private static final ReportingQuarter Q4 = new ReportingQuarter(2026, 4);
     private static final Instant NOW = Instant.parse("2026-11-26T10:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
@@ -196,7 +197,7 @@ class QuarterlySummaryServiceTests {
                 .containsExactly("OPT Alpha", "OPT beta");
         OptSummaryRowView alpha = view.opts().get(0);
         assertThat(alpha.sectionOneSubmitted()).isTrue();
-        assertThat(alpha.assistedTotal()).isEqualTo(8L);
+        assertThat(alpha.assistedTotal()).isEqualTo(5L);
         assertThat(alpha.assistedByCategory().get(SectionOneCategory.DONNE.name())).isEqualTo(5L);
         assertThat(alpha.assistedByCategory().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
         assertThat(alpha.assistedByCategory().get(SectionOneCategory.UOMINI.name())).isEqualTo(0L);
@@ -212,12 +213,30 @@ class QuarterlySummaryServiceTests {
         assertThat(view.totalRequestsCreated()).isEqualTo(5L);
         assertThat(view.totalRequestsAccepted()).isEqualTo(1L);
 
-        assertThat(view.optAssistedTotal()).isEqualTo(8L);
+        assertThat(view.optAssistedTotal()).isEqualTo(5L);
         assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.DONNE.name())).isEqualTo(5L);
         assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
         assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.UOMINI.name())).isZero();
         assertThat(view.optAssistedByCategoryTotals().keySet()).containsExactly(
                 Arrays.stream(SectionOneCategory.values()).map(Enum::name).toArray(String[]::new));
+    }
+
+    @Test
+    void assistedTotalSumsOnlyDonneAndUomeniAcrossMeasures() {
+        when(reports.findByQuarter(Q4)).thenReturn(List.of(
+                submittedSectionOne(OPT_A, Map.of(
+                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 5,
+                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.UOMINI), 2,
+                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.MINORI), 3,
+                        new MeasureCategoryKey(MEASURE_B, SectionOneCategory.UOMINI), 1,
+                        new MeasureCategoryKey(MEASURE_B, SectionOneCategory.ANZIANI), 4))));
+
+        QuarterlySummaryView view = service.summaryFor(Q4);
+
+        OptSummaryRowView alpha = view.opts().get(0);
+        assertThat(alpha.assistedTotal()).isEqualTo(8L);
+        assertThat(alpha.assistedByCategory().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
+        assertThat(view.optAssistedTotal()).isEqualTo(8L);
     }
 
     @Test

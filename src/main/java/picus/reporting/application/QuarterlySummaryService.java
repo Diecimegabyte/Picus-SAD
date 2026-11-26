@@ -168,11 +168,14 @@ public class QuarterlySummaryService {
                 assistedByCategory.merge(entry.getCategory().name(), (long) entry.getPeopleCount(), Long::sum);
             }
         }
+        // Le categorie si sovrappongono (Età, Condizione); Genere è l'unica partizione, quindi solo Donne + Uomini.
+        long assistedPerMeasure = assistedByCategory.get(SectionOneCategory.DONNE.name())
+                + assistedByCategory.get(SectionOneCategory.UOMINI.name());
         return new OptSummaryRowView(
                 optName,
                 report != null,
                 Collections.unmodifiableMap(assistedByCategory),
-                assistedByCategory.values().stream().mapToLong(Long::longValue).sum(),
+                assistedPerMeasure,
                 requests == null ? 0L : requests.created(),
                 requests == null ? 0L : requests.accepted());
     }

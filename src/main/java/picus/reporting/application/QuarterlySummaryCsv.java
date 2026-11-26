@@ -62,7 +62,7 @@ public final class QuarterlySummaryCsv {
         for (SectionOneCategory category : SectionOneCategory.values()) {
             header.add(text(category.getLabel()));
         }
-        header.addAll(List.of(text("Assistiti totali"), text("Richieste fatte"),
+        header.addAll(List.of(text("Assistiti per misura (Donne + Uomini)"), text("Richieste fatte"),
                 text("Richieste accettate dall'erogatore")));
         line(out, header);
 

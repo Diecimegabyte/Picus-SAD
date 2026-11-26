@@ -169,6 +169,29 @@ class QuarterlySummaryFlowTests {
         assertThat(csv("sezione-1")).contains("Donne;4711\r\n").doesNotContain("9137");
     }
 
+    @Test
+    void operatorPersonalDataNeverAppearInPageOrCsv() throws Exception {
+        UUID actor = UUID.randomUUID();
+        OperatorSheetContent content = operatorContent("Rossi");
+        OperatorQuarterlySheet submitted = OperatorQuarterlySheet.draft(
+                UUID.randomUUID(), Q4, content, actor, NOW, TODAY);
+        submitted.submit(content, actor, NOW, TODAY);
+        sheets.save(submitted);
+
+        String page = mvc.perform(get("/banco/reporting/summary").param("quarter", QUARTER).with(banco()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        // Controllo positivo: il cognome compare, altrimenti i negativi sarebbero vuoti.
+        assertThat(page).contains("Rossi");
+        for (String personal : List.of("RSSMRA85M01F839K", "Napoli", "1985-08-01", "01/08/1985")) {
+            assertThat(page).doesNotContain(personal);
+            for (String slug : List.of("operatori", "opt", "sezione-1")) {
+                assertThat(csv(slug)).doesNotContain(personal);
+            }
+        }
+        assertThat(csv("operatori")).contains("Rossi");
+    }
+
     private String csv(String slug) throws Exception {
         return mvc.perform(get("/banco/reporting/summary/export/" + slug + ".csv")
                         .param("quarter", QUARTER)

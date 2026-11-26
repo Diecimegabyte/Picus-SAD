@@ -14,7 +14,7 @@ import picus.reporting.api.SectionOneAggregateView;
  * @param operatorTotals totali sulle sole schede inviate
  * @param opts righe per OPT, ordinate per nome
  * @param optAssistedByCategoryTotals somma per {@code SectionOneCategory.name()} su tutte le righe OPT, in ordine di enum
- * @param optAssistedTotal somma degli assistiti totali di tutte le righe OPT
+ * @param optAssistedTotal somma degli assistiti per misura (Donne + Uomini) di tutte le righe OPT
  * @param totalRequestsCreated richieste create nel trimestre da tutte le OPT
  * @param totalRequestsAccepted richieste accettate nel trimestre da tutte le OPT
  * @param sectionOne aggregato trimestrale di Sezione 1 delle sole consegne inviate
