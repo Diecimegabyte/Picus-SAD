@@ -9,6 +9,7 @@ import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.CommunicationRecipient;
 import picus.communications.domain.CommunicationRecipientRepository;
+import picus.communications.domain.CommunicationAttachmentRepository;
 import picus.communications.domain.CommunicationRepository;
 import picus.communications.domain.RecipientGroupType;
 import picus.communications.domain.RecipientKind;
@@ -25,6 +26,7 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
+import picus.identity.api.IdentityQueryService;
 
 class CommunicationServiceTests {
 
@@ -42,7 +44,9 @@ class CommunicationServiceTests {
         recipientGroupService = mock(RecipientGroupService.class);
         recipients = mock(CommunicationRecipientRepository.class);
         clock = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneId.of("UTC"));
-        service = new CommunicationService(repository, resolver, recipientGroupService, null, null, recipients, null, clock);
+        service = new CommunicationService(repository, resolver, recipientGroupService,
+                mock(CommunicationAttachmentRepository.class), mock(IdentityQueryService.class), recipients,
+                mock(CommunicationAccessPolicy.class), clock);
     }
 
     @Test
