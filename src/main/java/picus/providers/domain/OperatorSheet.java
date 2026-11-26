@@ -27,6 +27,10 @@ import lombok.NoArgsConstructor;
 public class OperatorSheet {
 
     private static final int MAX_QUALIFICATION = 120;
+    /** Lunghezze massime dei contatti, uguali a quelle del form. */
+    public static final int MAX_NAME = 150;
+    public static final int MAX_PHONE = 40;
+    public static final int MAX_EMAIL = 150;
 
     @Id
     private UUID id;
@@ -47,11 +51,13 @@ public class OperatorSheet {
 
     private boolean remote;
 
+    @Column(length = MAX_NAME)
     private String fullName;
 
-    @Column(length = 40)
+    @Column(length = MAX_PHONE)
     private String phone;
 
+    @Column(length = MAX_EMAIL)
     private String email;
 
     private OperatorSheet(UUID id, UUID providerId, OperatorSheetCategory category, UUID accountUserId,
@@ -218,6 +224,11 @@ public class OperatorSheet {
         if (fullName == null || fullName.isBlank() || phone == null || phone.isBlank()
                 || email == null || email.isBlank()) {
             throw new IllegalArgumentException("Nome, telefono ed email sono obbligatori per questo operatore.");
+        }
+        if (fullName.trim().length() > MAX_NAME || phone.trim().length() > MAX_PHONE
+                || email.trim().length() > MAX_EMAIL) {
+            throw new IllegalArgumentException("Nome ed email non possono superare " + MAX_NAME
+                + " caratteri, il telefono " + MAX_PHONE + ".");
         }
         if (!email.trim().contains("@")) {
             throw new IllegalArgumentException("L'email non è valida.");

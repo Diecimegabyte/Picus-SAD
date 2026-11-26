@@ -105,12 +105,15 @@ public class OperatorSheetController {
                   Model model, RedirectAttributes redirect) {
         OperatorSheetEditData current = findOr404(id);
         form.setTipo(tipoOf(current.view()));
+        if (current.view().contactsEditable()) {
+            checkContacts(form, result);
+        }
         if (!result.hasErrors()) {
             try {
                 sheets.updateSheet(id, new UpdateOperatorSheetCommand(form.getQualification(), form.isInPerson(),
                     form.isRemote(), form.getFullName(), form.getPhone(), form.getEmail(), form.getMunicipalityCode(),
                     form.getCoveredMunicipalityCodes(), form.getMeasureIds()));
-                redirect.addFlashAttribute("success", "Scheda di «" + current.view().fullName() + "» salvata.");
+                redirect.addFlashAttribute("success", "Scheda di «" + nameOf(id) + "» salvata.");
                 return "redirect:/banco/operators";
             } catch (IllegalArgumentException e) {
                 result.reject("Invalid", e.getMessage());
@@ -130,6 +133,11 @@ public class OperatorSheetController {
         if (form.getOrganizationId() == null) {
             result.rejectValue("organizationId", "required", "Scegli l'OPT di appartenenza.");
         }
+        checkContacts(form, result);
+    }
+
+    /** Contatti obbligatori, con un errore per campo (OPT e Centro PICUS). */
+    private static void checkContacts(OperatorSheetForm form, BindingResult result) {
         if (isBlank(form.getFullName())) {
             result.rejectValue("fullName", "required", "Inserisci nome e cognome.");
         }

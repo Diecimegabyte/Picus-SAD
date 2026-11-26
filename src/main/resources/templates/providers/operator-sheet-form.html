@@ -22,6 +22,7 @@
         <legend>Operatore</legend>
         <th:block th:if="${#lists.isEmpty(operatorsWithoutSheet)}">
             <p>Ogni operatore del Banco ha già una scheda. I nuovi account operatore si creano dall'Amministratore Account.</p>
+            <p class="error" role="alert" th:if="${#fields.hasErrors('accountUserId')}" th:errors="*{accountUserId}"></p>
         </th:block>
         <th:block th:unless="${#lists.isEmpty(operatorsWithoutSheet)}">
             <label for="accountUserId">Operatore</label>
@@ -116,7 +117,7 @@
         <details class="provincia" th:attr="data-provincia=${entry.key.code}"
                  th:with="n=${selezionatiPerProvincia.getOrDefault(entry.key.code, 0L)}" th:open="${n > 0}">
             <summary><span th:text="${'Provincia di ' + entry.key.name}">Provincia</span>
-                <span class="conteggio" data-conteggio th:text="${n == 0 ? 'nessuno selezionato' : n + ' selezionati'}">nessuno selezionato</span></summary>
+                <span class="conteggio" data-conteggio th:text="${n == 0 ? 'nessuno selezionato' : n + (n == 1 ? ' selezionato' : ' selezionati')}">nessuno selezionato</span></summary>
             <ul class="comuni-scelta">
                 <li th:each="c : ${entry.value}" th:attr="data-nome=${#strings.toLowerCase(c.name)}">
                     <label><input type="checkbox" name="coveredMunicipalityCodes" th:value="${c.code}"
@@ -138,7 +139,7 @@
     </fieldset>
 
     <div class="form-actions">
-        <button type="submit">Salva la scheda</button>
+        <button type="submit" th:disabled="${sheet == null and !form.opt and #lists.isEmpty(operatorsWithoutSheet)}">Salva la scheda</button>
         <a th:href="@{/banco/operators}">Annulla</a>
     </div>
 </form>

@@ -7,6 +7,7 @@ import java.util.Set;
 import java.util.UUID;
 import lombok.Getter;
 import lombok.Setter;
+import picus.providers.domain.OperatorSheet;
 
 /**
  * Form della scheda operatore (US-06). Il campo {@code tipo} è {@code BANCO} o {@code OPT}; in modifica segue la
@@ -23,10 +24,13 @@ public class OperatorSheetForm {
 
     private UUID organizationId;
 
+    @Size(max = OperatorSheet.MAX_NAME, message = "Nome e cognome non possono superare 150 caratteri")
     private String fullName;
 
+    @Size(max = OperatorSheet.MAX_PHONE, message = "Il telefono non può superare 40 caratteri")
     private String phone;
 
+    @Size(max = OperatorSheet.MAX_EMAIL, message = "L’email non può superare 150 caratteri")
     private String email;
 
     @NotBlank(message = "La qualifica è obbligatoria")

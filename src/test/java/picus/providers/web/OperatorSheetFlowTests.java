@@ -144,6 +144,46 @@ class OperatorSheetFlowTests {
     }
 
     @Test
+    void tooLongContactsAreAFormErrorNotAServerError() throws Exception {
+        var banco = login("operatore-banco");
+        mvc.perform(post("/banco/operators/new").session(banco).with(csrf())
+                .param("tipo", "OPT").param("organizationId", BETA.toString())
+                .param("fullName", "Telefono lungo").param("phone", "0".repeat(41)).param("email", "x".repeat(151))
+                .param("qualification", "Educatore")
+                .param("municipalityCode", POZZUOLI).param("measureIds", measure(MISURA).toString()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Il telefono non può superare 40 caratteri")))
+            .andExpect(content().string(containsString("L’email non può superare 150 caratteri")));
+    }
+
+    @Test
+    void withEveryBancoOperatorAlreadyProfiledTheFormCannotBeSentAndTheErrorShows() throws Exception {
+        var banco = login("operatore-banco");
+        mvc.perform(get("/banco/operators/new").param("tipo", "BANCO").session(banco))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Ogni operatore del Banco ha già una scheda")))
+            .andExpect(content().string(containsString("disabled")));
+        mvc.perform(post("/banco/operators/new").session(banco).with(csrf())
+                .param("tipo", "BANCO").param("qualification", "Educatore").param("inPerson", "true")
+                .param("municipalityCode", POZZUOLI).param("measureIds", measure(MISURA).toString()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Scegli l&#39;operatore del Banco.")));
+    }
+
+    @Test
+    void editingWithABlankPhoneShowsTheErrorOnThatField() throws Exception {
+        var banco = login("operatore-banco");
+        OperatorSheet centro = sheets.findAll().stream()
+            .filter(s -> s.getCategory() == OperatorSheetCategory.CENTRO_PICUS).findFirst().orElseThrow();
+        mvc.perform(post("/banco/operators/" + centro.getId() + "/edit").session(banco).with(csrf())
+                .param("qualification", "Psicologa").param("remote", "true")
+                .param("fullName", centro.getFullName()).param("phone", " ").param("email", centro.getEmail()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"err-phone\"")))
+            .andExpect(content().string(containsString("Inserisci il telefono.")));
+    }
+
+    @Test
     void proposalToAnOptOperatorShowsTheOperatorToTheOptThatAnswers() throws Exception {
         var banco = login("operatore-banco");
         var alpha = login("operatore-opt");

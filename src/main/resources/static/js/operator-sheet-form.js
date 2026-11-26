@@ -12,7 +12,7 @@
     var province = form.querySelectorAll('details[data-provincia]');
 
     function conteggio(n) {
-        return n === 0 ? 'nessuno selezionato' : n + ' selezionati';
+        return n === 0 ? 'nessuno selezionato' : n + (n === 1 ? ' selezionato' : ' selezionati');
     }
 
     function aggiornaConteggio(provincia) {
