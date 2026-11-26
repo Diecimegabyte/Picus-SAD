@@ -13,6 +13,8 @@ import java.util.UUID;
  * @param email email dell'account
  * @param phone telefono, assente senza profilo
  * @param active stato di attivazione dell'account
+ * @param username nome utente dell'account
+ * @param operatorType tipologia strutturata dell'operatore
  */
 public record OperatorContactView(
         UUID id,
@@ -20,5 +22,20 @@ public record OperatorContactView(
         String typeLabel,
         String email,
         String phone,
-        boolean active) {
+        boolean active,
+        String username,
+        OperatorType operatorType) {
+
+    /**
+     * Costruttore compatibile per chiamanti che non necessitano di username e tipologia strutturata.
+     */
+    public OperatorContactView(
+            UUID id,
+            String fullName,
+            String typeLabel,
+            String email,
+            String phone,
+            boolean active) {
+        this(id, fullName, typeLabel, email, phone, active, null, null);
+    }
 }

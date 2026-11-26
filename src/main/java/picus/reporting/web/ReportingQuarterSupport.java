@@ -16,9 +16,9 @@ final class ReportingQuarterSupport {
     private ReportingQuarterSupport() {
     }
 
-    static ReportingQuarter parseQuarterOr400(String quarter) {
+    static ReportingQuarter parseQuarterOr400(String quarter, ReportingQuarter currentQuarter) {
         if (quarter == null || quarter.isBlank()) {
-            return ReportingQuarter.current();
+            return currentQuarter;
         }
         try {
             return ReportingQuarter.parse(quarter);
@@ -27,9 +27,10 @@ final class ReportingQuarterSupport {
         }
     }
 
-    static List<ReportingQuarter> selectableQuarters(ReportingQuarter selectedQuarter) {
+    static List<ReportingQuarter> selectableQuarters(
+            ReportingQuarter selectedQuarter, ReportingQuarter currentQuarter) {
         List<ReportingQuarter> quarters = new ArrayList<>(
-                ReportingQuarter.recentQuarters(ReportingQuarter.current(), RECENT_QUARTER_COUNT));
+                ReportingQuarter.recentQuarters(currentQuarter, RECENT_QUARTER_COUNT));
         if (!quarters.contains(selectedQuarter)) {
             quarters.add(selectedQuarter);
             quarters.sort((a, b) -> b.compareTo(a));

@@ -34,12 +34,13 @@ public class BancoSectionOneController {
     public String overview(
             @RequestParam(required = false) String quarter,
             Model model) {
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter);
+        ReportingQuarter currentQuarter = sectionOneService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
         SectionOneBancoOverview overview = sectionOneService.overviewForBanco(selectedQuarter);
 
         model.addAttribute("overview", overview);
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter));
+        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
         return "reporting/banco-section-one";
     }

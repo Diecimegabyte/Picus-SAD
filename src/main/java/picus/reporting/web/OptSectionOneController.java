@@ -56,9 +56,10 @@ public class OptSectionOneController {
     public String view(
             @RequestParam(required = false) String quarter,
             Model model) {
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter);
+        ReportingQuarter currentQuarter = sectionOneService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
         SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-        populateModel(model, selectedQuarter, report, Map.of(), List.of());
+        populateModel(model, currentQuarter, selectedQuarter, report, Map.of(), List.of());
         return VIEW;
     }
 
@@ -104,14 +105,15 @@ public class OptSectionOneController {
             boolean submitAction,
             Model model,
             RedirectAttributes redirectAttributes) {
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarterCode);
+        ReportingQuarter currentQuarter = sectionOneService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarterCode, currentQuarter);
         Map<String, String> rawValues = new LinkedHashMap<>();
         Set<String> errors = new LinkedHashSet<>();
         Map<UUID, Map<SectionOneCategory, Integer>> counts = parseCounts(allParams, rawValues, errors);
 
         if (!errors.isEmpty()) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-            populateModel(model, selectedQuarter, report, rawValues, List.copyOf(errors));
+            populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.copyOf(errors));
             return VIEW;
         }
 
@@ -131,7 +133,7 @@ public class OptSectionOneController {
             return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
         } catch (IllegalArgumentException | IllegalStateException ex) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-            populateModel(model, selectedQuarter, report, rawValues, List.of(ex.getMessage()));
+            populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(ex.getMessage()));
             return VIEW;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
@@ -141,13 +143,13 @@ public class OptSectionOneController {
                             "success", "Dati di Sezione 1 per " + selectedQuarter.label() + " già inviati.");
                     return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
                 }
-                populateModel(model, selectedQuarter, report, rawValues, List.of(
+                populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(
                         "La consegna di Sezione 1 per " + selectedQuarter.label()
                                 + " è già stata inviata e non può essere modificata. "
                                 + "I nuovi conteggi non sono stati salvati."));
                 return VIEW;
             }
-            populateModel(model, selectedQuarter, report, rawValues,
+            populateModel(model, currentQuarter, selectedQuarter, report, rawValues,
                     List.of("Aggiornamento simultaneo rilevato. Verifica i dati e riprova."));
             return VIEW;
         }
@@ -231,13 +233,14 @@ public class OptSectionOneController {
 
     private static void populateModel(
             Model model,
+            ReportingQuarter currentQuarter,
             ReportingQuarter selectedQuarter,
             SectionOneReportView report,
             Map<String, String> rawValues,
             List<String> errors) {
         model.addAttribute("report", report);
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter));
+        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
         model.addAttribute("rawValues", rawValues);
         model.addAttribute("errors", errors);

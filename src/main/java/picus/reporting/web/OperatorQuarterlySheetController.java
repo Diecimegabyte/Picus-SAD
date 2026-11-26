@@ -46,10 +46,11 @@ public class OperatorQuarterlySheetController {
      */
     @GetMapping
     public String view(@RequestParam(required = false) String quarter, Model model) {
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter);
+        ReportingQuarter currentQuarter = sheetService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
         OperatorQuarterlySheetView sheet = sheetService.loadForCurrentOperator(selectedQuarter);
-        populateModel(model, selectedQuarter, sheet, OperatorQuarterlySheetFormState.fromContent(sheet.content()),
-                List.of());
+        populateModel(model, currentQuarter, selectedQuarter, sheet,
+                OperatorQuarterlySheetFormState.fromContent(sheet.content()), List.of());
         return VIEW;
     }
 
@@ -95,12 +96,13 @@ public class OperatorQuarterlySheetController {
             boolean submitAction,
             Model model,
             RedirectAttributes redirectAttributes) {
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarterCode);
+        ReportingQuarter currentQuarter = sheetService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarterCode, currentQuarter);
         OperatorQuarterlySheetFormState.ParseResult parsed = OperatorQuarterlySheetFormState.parse(allParams);
 
         if (!parsed.errors().isEmpty()) {
             OperatorQuarterlySheetView sheet = sheetService.loadForCurrentOperator(selectedQuarter);
-            populateModel(model, selectedQuarter, sheet, parsed.form(), parsed.errors());
+            populateModel(model, currentQuarter, selectedQuarter, sheet, parsed.form(), parsed.errors());
             return VIEW;
         }
 
@@ -125,7 +127,7 @@ public class OperatorQuarterlySheetController {
             return "redirect:/operatore/reporting/sheet?quarter=" + selectedQuarter.code();
         } catch (IllegalArgumentException | IllegalStateException ex) {
             OperatorQuarterlySheetView sheet = sheetService.loadForCurrentOperator(selectedQuarter);
-            populateModel(model, selectedQuarter, sheet, parsed.form(), List.of(ex.getMessage()));
+            populateModel(model, currentQuarter, selectedQuarter, sheet, parsed.form(), List.of(ex.getMessage()));
             return VIEW;
         } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
             OperatorQuarterlySheetView sheet = sheetService.loadForCurrentOperator(selectedQuarter);
@@ -135,13 +137,13 @@ public class OperatorQuarterlySheetController {
                             "success", "Scheda trimestrale per " + selectedQuarter.label() + " già inviata.");
                     return "redirect:/operatore/reporting/sheet?quarter=" + selectedQuarter.code();
                 }
-                populateModel(model, selectedQuarter, sheet, parsed.form(), List.of(
+                populateModel(model, currentQuarter, selectedQuarter, sheet, parsed.form(), List.of(
                         "La scheda trimestrale per " + selectedQuarter.label()
                                 + " è già stata inviata e non può essere modificata. "
                                 + "I nuovi dati non sono stati salvati."));
                 return VIEW;
             }
-            populateModel(model, selectedQuarter, sheet, parsed.form(),
+            populateModel(model, currentQuarter, selectedQuarter, sheet, parsed.form(),
                     List.of("Aggiornamento simultaneo rilevato. Verifica i dati e riprova."));
             return VIEW;
         }
@@ -149,6 +151,7 @@ public class OperatorQuarterlySheetController {
 
     private static void populateModel(
             Model model,
+            ReportingQuarter currentQuarter,
             ReportingQuarter selectedQuarter,
             OperatorQuarterlySheetView sheet,
             OperatorQuarterlySheetFormState form,
@@ -158,7 +161,7 @@ public class OperatorQuarterlySheetController {
         model.addAttribute("employmentTypes", OperatorEmploymentType.values());
         model.addAttribute("categories", SectionOneCategory.values());
         model.addAttribute("networkNodes", ServiceNetworkNode.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter));
+        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
         model.addAttribute("errors", errors);
     }

@@ -25,6 +25,7 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
 import picus.identity.api.OperatorContactView;
+import picus.identity.api.OperatorType;
 import picus.identity.api.UserRole;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
@@ -107,7 +108,9 @@ class OperatorQuarterlySheetServiceTests {
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
         when(identity.findOperatorContact(OP_1)).thenReturn(Optional.of(
-                new OperatorContactView(OP_1, "Mario Rossi", "Esterno sul territorio", "m@picus.example", "081", true)));
+                new OperatorContactView(
+                        OP_1, "Mario Rossi", "Esterno sul territorio", "m@picus.example", "081",
+                        true, "op1", OperatorType.ESTERNO)));
         when(sheets.findByOperatorAccountIdAndQuarter(any(), any())).thenReturn(Optional.empty());
         when(sheets.findByOperatorAccountIdOrderByQuarterDesc(OP_1)).thenReturn(List.of());
         when(sheets.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -164,9 +167,15 @@ class OperatorQuarterlySheetServiceTests {
         when(sheets.findByQuarter(Q3)).thenReturn(List.of(op1Submitted, op2Draft, revokedSubmitted));
         when(sheets.findById(op2Draft.getId())).thenReturn(Optional.of(op2Draft));
         when(sheets.findById(op1Submitted.getId())).thenReturn(Optional.of(op1Submitted));
+        when(sheets.findById(revokedSubmitted.getId())).thenReturn(Optional.of(revokedSubmitted));
         when(identity.findOperatorContact(OP_1)).thenReturn(Optional.of(
-                new OperatorContactView(OP_1, "Mario Rossi", "Interno", "op1@picus.example", "081 111", true)));
-        when(identity.findOperatorContact(REVOKED_OP)).thenReturn(Optional.empty());
+                new OperatorContactView(
+                        OP_1, "Mario Rossi", "Interno", "op1@picus.example", "081 111",
+                        true, "op1", OperatorType.INTERNO)));
+        when(identity.findOperatorContact(REVOKED_OP)).thenReturn(Optional.of(
+                new OperatorContactView(
+                        REVOKED_OP, "Luca Verdi", "Interno", "revoked@picus.example", "081 222",
+                        false, "luca.verdi", OperatorType.INTERNO)));
 
         BancoOperatorSheetsOverview overview = service.overviewForBanco(Q3);
 
@@ -193,8 +202,17 @@ class OperatorQuarterlySheetServiceTests {
         assertThat(service.detailForBanco(op1Submitted.getId())).isPresent()
                 .get()
                 .satisfies(detail -> {
+                    assertThat(detail.operatorUsername()).isEqualTo("op1");
                     assertThat(detail.operatorEmail()).isEqualTo("op1@picus.example");
                     assertThat(detail.content().taxCode()).isEqualTo("RSSMRA85M01F839K");
                 });
+        assertThat(service.detailForBanco(revokedSubmitted.getId())).isPresent()
+                .get()
+                .satisfies(detail -> {
+                    assertThat(detail.operatorUsername()).isEqualTo("account-disattivato");
+                    assertThat(detail.operatorDisplayName()).isEqualTo("Luca Verdi");
+                });
+        // detailForBanco deve risolvere lo username tramite findOperatorContact senza caricare tutti gli operatori attivi
+        verify(identity, times(1)).findActiveOperators();
     }
 }

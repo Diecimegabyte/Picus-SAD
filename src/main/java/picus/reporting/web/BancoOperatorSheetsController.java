@@ -40,12 +40,13 @@ public class BancoOperatorSheetsController {
      */
     @GetMapping
     public String overview(@RequestParam(required = false) String quarter, Model model) {
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter);
+        ReportingQuarter currentQuarter = sheetService.currentQuarter();
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
         BancoOperatorSheetsOverview overview = sheetService.overviewForBanco(selectedQuarter);
 
         model.addAttribute("overview", overview);
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter));
+        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
         return "reporting/banco-operator-sheets";
     }

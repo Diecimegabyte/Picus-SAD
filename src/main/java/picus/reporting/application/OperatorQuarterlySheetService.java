@@ -18,6 +18,7 @@ import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
@@ -27,6 +28,7 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
 import picus.identity.api.OperatorContactView;
+import picus.identity.api.OperatorType;
 import picus.identity.api.UserRole;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
@@ -57,7 +59,15 @@ public class OperatorQuarterlySheetService {
     public OperatorQuarterlySheetService(
             OperatorQuarterlySheetRepository sheets,
             IdentityQueryService identity,
+            ObjectProvider<Clock> clockProvider,
             @Value("${picus.reporting.submission-grace-days:7}") int submissionGraceDays) {
+        this(sheets, identity, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)), submissionGraceDays);
+    }
+
+    OperatorQuarterlySheetService(
+            OperatorQuarterlySheetRepository sheets,
+            IdentityQueryService identity,
+            int submissionGraceDays) {
         this(sheets, identity, Clock.system(ROME_ZONE), submissionGraceDays);
     }
 
@@ -90,11 +100,12 @@ public class OperatorQuarterlySheetService {
         Optional<OperatorContactView> contactOpt = identity.findOperatorContact(accountId);
         String displayName = contactOpt.map(OperatorContactView::fullName).orElse(user.username());
         String roleTypeLabel = contactOpt.map(OperatorContactView::typeLabel).orElse("Interno");
+        OperatorType operatorType = contactOpt.map(OperatorContactView::operatorType).orElse(OperatorType.INTERNO);
 
         Optional<OperatorQuarterlySheet> current = sheets.findByOperatorAccountIdAndQuarter(accountId, quarter);
         OperatorSheetContent content = current
                 .map(OperatorQuarterlySheet::toContent)
-                .orElseGet(() -> emptyContent(defaultEmploymentType(roleTypeLabel)));
+                .orElseGet(() -> emptyContent(defaultEmploymentType(operatorType)));
 
         List<OperatorQuarterlySheetHistoryItemView> history =
                 sheets.findByOperatorAccountIdOrderByQuarterDesc(accountId).stream()
@@ -355,11 +366,11 @@ public class OperatorQuarterlySheetService {
                             .orElseGet(() -> fallbackFullName(sheet));
                     String email = contact.map(OperatorContactView::email).orElse(null);
                     String phone = contact.map(OperatorContactView::phone).orElse(null);
-                    String username = identity.findActiveOperators().stream()
-                            .filter(op -> op.id().equals(sheet.getOperatorAccountId()))
-                            .map(OperatorAccountView::username)
-                            .findFirst()
-                            .orElse(null);
+                    String username = contact
+                            .filter(OperatorContactView::active)
+                            .map(OperatorContactView::username)
+                            .filter(u -> !u.isBlank())
+                            .orElse("account-disattivato");
 
                     return new BancoOperatorSheetDetailView(
                             sheet.getId(),
@@ -438,11 +449,14 @@ public class OperatorQuarterlySheetService {
                 null);
     }
 
-    private static OperatorEmploymentType defaultEmploymentType(String roleTypeLabel) {
-        if (roleTypeLabel != null && roleTypeLabel.toLowerCase().contains("esterno")) {
-            return OperatorEmploymentType.ESTERNO_TERRITORIO;
+    private static OperatorEmploymentType defaultEmploymentType(OperatorType operatorType) {
+        if (operatorType == null) {
+            return OperatorEmploymentType.INTERNO;
         }
-        return OperatorEmploymentType.INTERNO;
+        return switch (operatorType) {
+            case INTERNO -> OperatorEmploymentType.INTERNO;
+            case ESTERNO -> OperatorEmploymentType.ESTERNO_TERRITORIO;
+        };
     }
 
     private static Map<SectionOneCategory, Long> zeroCategoryMap() {
@@ -459,7 +473,12 @@ public class OperatorQuarterlySheetService {
                 : SectionOneDisplayStatus.DRAFT;
     }
 
-    private ReportingQuarter currentQuarter() {
+    /**
+     * Restituisce il trimestre corrente calcolato sul {@link Clock} configurato nel servizio.
+     *
+     * @return trimestre corrente
+     */
+    public ReportingQuarter currentQuarter() {
         return ReportingQuarter.of(today());
     }
 

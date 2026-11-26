@@ -90,8 +90,18 @@ class CurrentUserService implements IdentityQueryService {
                     profile.map(p -> p.getType().getLabel()).orElse("Interno"),
                     account.getEmail(),
                     profile.map(OperatorProfile::getPhone).orElse(null),
-                    account.isActive());
+                    account.isActive(),
+                    account.getUsername(),
+                    profile.map(p -> publicOperatorType(p.getType())).orElse(picus.identity.api.OperatorType.INTERNO));
             });
+    }
+
+    /** Switch senza default: una nuova tipologia di dominio non compila finché non ha una tipologia pubblica. */
+    private static picus.identity.api.OperatorType publicOperatorType(picus.identity.domain.OperatorType type) {
+        return switch (type) {
+            case INTERNO -> picus.identity.api.OperatorType.INTERNO;
+            case ESTERNO -> picus.identity.api.OperatorType.ESTERNO;
+        };
     }
 
     /** Switch senza default: un nuovo ruolo di dominio non compila finché non ha un ruolo pubblico. */
