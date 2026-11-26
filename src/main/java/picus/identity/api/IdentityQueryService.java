@@ -39,10 +39,12 @@ public interface IdentityQueryService {
      * Restituisce nome, tipologia, email e telefono di un Operatore pagato dal Banco (US-06).
      *
      * <p>Vuoto se l'identificativo è nullo, se l'account non esiste o se ha un altro ruolo. Senza profilo
-     * valgono lo username come nome, la tipologia «Interno» e nessun telefono.
+     * valgono lo username come nome, la tipologia «Interno» e nessun telefono. Solo l'Operatore del Banco
+     * può leggere i contatti (QS-04).
      *
      * @param accountId identificativo dell'account dell'operatore
      * @return i contatti, o vuoto
+     * @throws org.springframework.security.access.AccessDeniedException se l'utente corrente non è del Banco
      */
     Optional<OperatorContactView> findOperatorContact(UUID accountId);
 }

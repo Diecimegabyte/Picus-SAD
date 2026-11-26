@@ -3,7 +3,8 @@ package picus.providers.api;
 import java.util.UUID;
 
 /**
- * Vista di sola lettura di un erogatore. Non contiene dati identificativi di persone fisiche.
+ * Vista di sola lettura di un erogatore. Nessun contatto (telefono, email): per gli operatori, però,
+ * {@code displayName} è il nome e cognome di una persona, quindi la vista va mostrata solo a chi può vederlo.
  *
  * @param id identificativo dell'erogatore
  * @param displayName nome con cui l'erogatore compare nell'elenco
