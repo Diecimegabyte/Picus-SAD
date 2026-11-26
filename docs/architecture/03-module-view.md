@@ -43,7 +43,7 @@ Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirement
 * Erogatori, misure offerte e capacità → `providers` (US-05 implementata; US-06 implementata: schede operatore, operatori di tipo 3 e comuni coperti).
 * Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
 * Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24), invio delle comunicazioni (US-12) e gestione allegati (US-13) stanno in `communications`, insieme alla conferma di lettura (US-14) secondo ADR-010. Canali esterni e solleciti automatici restano rimandati (OQ-04, OQ-13).
-* Monitoraggio trimestrale → modulo `reporting`, rimandato (US-15, US-16, US-17, US-18, US-21).
+* Monitoraggio trimestrale → modulo `reporting`, da introdurre con le storie US-15, US-16, US-17, US-18 e US-21. [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) propone proprietà dei dati e dipendenze per il round di rendicontazione. L'implementazione e la validazione restano aperte ([#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143)).
 
 ### Mappa storie MVP → modulo
 

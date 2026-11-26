@@ -1,5 +1,6 @@
 package picus.communications.domain;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
@@ -15,7 +16,26 @@ public interface CommunicationAttachmentRepository {
 
     Optional<CommunicationAttachment> findByIdAndCommunicationId(UUID id, UUID communicationId);
 
-    List<CommunicationAttachment> findByCommunicationIdOrderByUploadedAtAscIdAsc(UUID communicationId);
+    List<Summary> findByCommunicationIdOrderByUploadedAtAscIdAsc(UUID communicationId);
 
-    List<CommunicationAttachment> findByCommunicationIdInOrderByUploadedAtAscIdAsc(Collection<UUID> communicationIds);
+    List<Summary> findByCommunicationIdInOrderByUploadedAtAscIdAsc(Collection<UUID> communicationIds);
+
+    /**
+     * Metadati di un allegato senza i byte: la query seleziona solo queste colonne. Serve perché
+     * {@code @Basic(fetch = LAZY)} sul contenuto non ha effetto senza bytecode enhancement, quindi
+     * caricare l'entità per un elenco leggerebbe anche tutti i file.
+     */
+    interface Summary {
+        UUID getId();
+
+        UUID getCommunicationId();
+
+        String getFileName();
+
+        String getContentType();
+
+        long getSizeBytes();
+
+        Instant getUploadedAt();
+    }
 }

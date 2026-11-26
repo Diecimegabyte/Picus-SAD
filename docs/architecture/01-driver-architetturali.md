@@ -257,3 +257,7 @@ I valori di probabilità e impatto (H, M, L) sono una **Proposta** da validare c
 | R-05 | Dati personali degli operatori nella scheda | M | H | Controllo degli accessi per scheda, conservazione da definire (OQ-16); fuori dall'MVP (K8) | V-14, OQ-06, OQ-16, [QS-04](../quality-scenarios/QS-04-protezione-dati-operatori.md) |
 | R-06 | Notifica non vista entro la scadenza | M | H | Notifica persistente fino alla lettura, evidenza al login, elenco dei non lettori (OQ-13) | K9, [QS-09](../quality-scenarios/QS-09-prova-di-lettura.md), OQ-04 |
 | R-07 | Erosione del monolite modulare | M | M | Dependency rules, verifica automatica e revisione del codice | Vedi [07-architecture-backlog.md](07-architecture-backlog.md) §3 |
+
+## 10. Driver proposti per l'iterazione Rendicontazione
+
+Per EPIC-06 si riprendono QS-04 per la riservatezza delle schede, QS-06 per la concorrenza alla scadenza e QS-07 per disponibilità e ripristino. QS-01 e QS-03 vincolano l'isolamento tra OPT e l'uso dei soli conteggi per gli assistiti. QS-09 riguarda i solleciti se l'iterazione include US-18. [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) collega questi scenari al confine del modulo, alle verifiche e alle decisioni ancora da confermare in [#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143).
