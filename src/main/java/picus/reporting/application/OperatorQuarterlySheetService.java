@@ -97,10 +97,14 @@ public class OperatorQuarterlySheetService {
         CurrentUser user = requirePaidOperator();
         UUID accountId = user.userId();
 
-        Optional<OperatorContactView> contactOpt = identity.findOperatorContact(accountId);
-        String displayName = contactOpt.map(OperatorContactView::fullName).orElse(user.username());
-        String roleTypeLabel = contactOpt.map(OperatorContactView::typeLabel).orElse("Interno");
-        OperatorType operatorType = contactOpt.map(OperatorContactView::operatorType).orElse(OperatorType.INTERNO);
+        Optional<OperatorAccountView> operatorOpt = identity.findActiveOperators().stream()
+                .filter(op -> op.id().equals(accountId))
+                .findFirst();
+        String displayName = operatorOpt.map(OperatorAccountView::displayName).orElse(user.username());
+        String roleTypeLabel = operatorOpt.map(OperatorAccountView::operatorType).orElse("Interno");
+        OperatorType operatorType = "Esterno sul territorio".equalsIgnoreCase(roleTypeLabel)
+                ? OperatorType.ESTERNO
+                : OperatorType.INTERNO;
 
         Optional<OperatorQuarterlySheet> current = sheets.findByOperatorAccountIdAndQuarter(accountId, quarter);
         OperatorSheetContent content = current
@@ -283,6 +287,7 @@ public class OperatorQuarterlySheetService {
         }
 
         // Conserva la visibilità delle schede già inviate anche se l'account è stato revocato dopo l'invio (ADR-007).
+        // I contatori di consegna (expected, submitted, lateSubmitted, draft, missing) riguardano i soli operatori attivi.
         for (OperatorQuarterlySheet sheet : sheetsByOperator.values()) {
             if (!sheet.isSubmitted()) {
                 continue;
@@ -300,10 +305,6 @@ public class OperatorQuarterlySheetService {
                         typeLabel,
                         false,
                         sheet));
-                submitted++;
-                if (sheet.isSubmittedLate(submissionGraceDays)) {
-                    lateSubmitted++;
-                }
             }
 
             if (sheet.getHoursWorked() != null) {

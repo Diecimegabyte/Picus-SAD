@@ -65,15 +65,6 @@ public class CommunicationService {
         this.clock = clock;
     }
 
-    /** Costruttore di compatibilità per i test unitari che guardano solo la comunicazione salvata. */
-    CommunicationService(
-            CommunicationRepository communicationRepository,
-            RecipientResolver recipientResolver,
-            RecipientGroupService recipientGroupService,
-            Clock clock) {
-        this(communicationRepository, recipientResolver, recipientGroupService, null, null, null, null, clock);
-    }
-
     /**
      * Invia una comunicazione: risolve i destinatari, valida gli eventuali allegati (US-13) e salva
      * comunicazione, righe dei destinatari (snapshot, ADR-010 §1) e allegati nella stessa transazione.
@@ -104,13 +95,11 @@ public class CommunicationService {
                 Instant.now(clock)
         );
         communicationRepository.save(communication);
-        if (recipientRepository != null) {
-            // Snapshot: chi deve ricevere la comunicazione si fissa adesso, con il nome di oggi.
-            for (ResolvedRecipientView r : audience.recipients()) {
-                recipientRepository.save(new CommunicationRecipient(communicationId,
-                        r.recipientType() == picus.communications.api.RecipientGroupType.OPT ? RecipientKind.OPT : RecipientKind.OPERATORE,
-                        r.recipientId(), r.displayName()));
-            }
+        // Snapshot: chi deve ricevere la comunicazione si fissa adesso, con il nome di oggi.
+        for (ResolvedRecipientView r : audience.recipients()) {
+            recipientRepository.save(new CommunicationRecipient(communicationId,
+                    r.recipientType() == picus.communications.api.RecipientGroupType.OPT ? RecipientKind.OPT : RecipientKind.OPERATORE,
+                    r.recipientId(), r.displayName()));
         }
         for (CommunicationAttachment attachment : validatedAttachments) {
             attachmentRepository.save(attachment);
@@ -123,7 +112,7 @@ public class CommunicationService {
      */
     @Transactional(readOnly = true)
     public Optional<AttachmentDownload> downloadAttachmentForBanco(UUID communicationId, UUID attachmentId) {
-        if (communicationId == null || attachmentId == null || attachmentRepository == null || identityQueryService == null) {
+        if (communicationId == null || attachmentId == null) {
             return Optional.empty();
         }
         CurrentUser user = identityQueryService.currentUser();
@@ -143,7 +132,7 @@ public class CommunicationService {
      */
     @Transactional(readOnly = true)
     public Optional<AttachmentDownload> downloadAttachmentForRecipient(UUID communicationId, UUID attachmentId) {
-        if (communicationId == null || attachmentId == null || attachmentRepository == null || accessPolicy == null) {
+        if (communicationId == null || attachmentId == null) {
             return Optional.empty();
         }
         // Stessa regola dell'area comunicazioni (ADR-010 §4): serve la riga destinatario dell'utente.
@@ -193,7 +182,7 @@ public class CommunicationService {
     }
 
     private List<Communication> receivedBy(RecipientKind kind, UUID recipientId) {
-        if (recipientRepository == null || recipientId == null) {
+        if (recipientId == null) {
             return List.of();
         }
         List<UUID> ids = recipientRepository.findByRecipientKindAndRecipientId(kind, recipientId).stream()
@@ -219,15 +208,15 @@ public class CommunicationService {
             return Optional.empty();
         }
         return communicationRepository.findById(communicationId).map(c -> {
-            List<ReadReceiptView> receipts = recipientRepository == null ? List.of()
-                    : recipientRepository.findByCommunicationIdOrderByDisplayNameAsc(communicationId).stream()
-                        .map(r -> new ReadReceiptView(r.getRecipientKind(), r.getDisplayName(), r.getOpenedAt(),
-                                r.getConfirmedAt()))
-                        .toList();
-            List<AttachmentMetadata> files = attachmentRepository == null ? List.of()
-                    : attachmentRepository.findByCommunicationIdOrderByUploadedAtAscIdAsc(communicationId).stream()
-                        .map(CommunicationService::toAttachmentMetadata)
-                        .toList();
+            List<ReadReceiptView> receipts = recipientRepository
+                    .findByCommunicationIdOrderByDisplayNameAsc(communicationId).stream()
+                    .map(r -> new ReadReceiptView(r.getRecipientKind(), r.getDisplayName(), r.getOpenedAt(),
+                            r.getConfirmedAt()))
+                    .toList();
+            List<AttachmentMetadata> files = attachmentRepository
+                    .findByCommunicationIdOrderByUploadedAtAscIdAsc(communicationId).stream()
+                    .map(CommunicationService::toAttachmentMetadata)
+                    .toList();
             return new BancoCommunicationDetailView(c.getId(), c.getTitle(), c.getContent(), c.getAudienceLabel(),
                     c.getCategory(), c.getCreatedAt(), files, stats(receipts),
                     receipts.stream().filter(r -> !r.confirmed()).toList(), receipts);
@@ -242,7 +231,7 @@ public class CommunicationService {
      */
     @Transactional(readOnly = true)
     public Map<UUID, ReadingStats> readingStats(List<UUID> communicationIds) {
-        if (recipientRepository == null || communicationIds == null || communicationIds.isEmpty()) {
+        if (communicationIds == null || communicationIds.isEmpty()) {
             return Map.of();
         }
         return recipientRepository.findByCommunicationIdIn(communicationIds).stream()
@@ -268,9 +257,6 @@ public class CommunicationService {
         if (uploads == null || uploads.isEmpty()) {
             return List.of();
         }
-        if (attachmentRepository == null) {
-            throw new IllegalStateException("Repository allegati non configurato.");
-        }
         List<CommunicationAttachment> entities = new ArrayList<>(uploads.size());
         for (AttachmentUpload upload : uploads) {
             if (upload == null) {
@@ -290,14 +276,11 @@ public class CommunicationService {
         if (communications.isEmpty()) {
             return List.of();
         }
-        Map<UUID, List<AttachmentMetadata>> attachmentsByComm = Map.of();
-        if (attachmentRepository != null) {
-            List<UUID> commIds = communications.stream().map(Communication::getId).toList();
-            attachmentsByComm = attachmentRepository.findByCommunicationIdInOrderByUploadedAtAscIdAsc(commIds).stream()
-                    .map(CommunicationService::toAttachmentMetadata)
-                    .collect(Collectors.groupingBy(AttachmentMetadata::communicationId));
-        }
-        Map<UUID, List<AttachmentMetadata>> grouped = attachmentsByComm;
+        List<UUID> commIds = communications.stream().map(Communication::getId).toList();
+        Map<UUID, List<AttachmentMetadata>> grouped = attachmentRepository
+                .findByCommunicationIdInOrderByUploadedAtAscIdAsc(commIds).stream()
+                .map(CommunicationService::toAttachmentMetadata)
+                .collect(Collectors.groupingBy(AttachmentMetadata::communicationId));
         return communications.stream()
                 .map(c -> new CommunicationSummaryView(
                         c.getId(),

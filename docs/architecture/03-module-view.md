@@ -72,7 +72,7 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | US-13 | `communications` | `identity`, `organizations` | Caricamento allegati (PDF, DOCX, XLSX; max 10 MB) in composizione e download per Banco e destinatari autorizzati |
 | US-14 | `communications` | `identity`, `organizations` | Conferma di lettura sulla riga destinatario; percentuale, non lettori e registro di lettura per il Banco |
 | US-21 | `reporting` | `identity`, `organizations`, `catalog` | Dati quantitativi di Sezione 1 delle OPT (bozza e invio definitivo), aggregati trimestrali Banco ([guida US-21](../sviluppo/22-us-21-sezione-1-opt.md)) |
-| US-15 | `reporting` | `identity`, `organizations`, `catalog` | Scheda trimestrale degli Operatori pagati dal Banco (bozza, firma, invio e consultazione Banco sulle sole schede inviate, [guida US-15](../sviluppo/23-us-15-scheda-trimestrale.md)) |
+| US-15 | `reporting` | `identity` | Scheda trimestrale degli Operatori pagati dal Banco (bozza, firma, invio e consultazione Banco sulle sole schede inviate, [guida US-15](../sviluppo/23-us-15-scheda-trimestrale.md)) |
 
 
 **Moduli rimandati** (**Fonte**, slide: entrano quando le loro storie diventano obiettivo di un'iterazione): canali esterni delle comunicazioni (OQ-04; il modulo `communications` è entrato con US-24, US-12, US-13 e US-14; il modulo `reporting` è entrato con US-21 per la Sezione 1) e appuntamenti. Gli appuntamenti sono fuori dal sistema per decisione del team del 4/11, riaperta da C7 (OQ-17): non è previsto un modulo.

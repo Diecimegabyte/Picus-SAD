@@ -16,7 +16,8 @@ import java.util.regex.Pattern;
  * Contenuto normalizzato della scheda trimestrale dell'operatore pagato dal Banco (US-15, OQ-06).
  *
  * <p>Valida formati, limiti numerici e assenza di incongruenze in bozza e verifica la completezza
- * di tutte le sezioni al momento dell'invio definitivo.
+ * di tutte le sezioni al momento dell'invio definitivo, impedendo l'inserimento di dati identificativi
+ * degli assistiti nelle note (QS-03).
  */
 public record OperatorSheetContent(
         String firstName,
@@ -46,8 +47,21 @@ public record OperatorSheetContent(
     public static final BigDecimal MAX_HOURLY_COST = new BigDecimal("10000.00");
     public static final BigDecimal MAX_HOURS_WORKED = new BigDecimal("2500.00");
     private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
-    private static final Pattern TAX_CODE_PATTERN =
-            Pattern.compile("^[A-Z]{6}[0-9]{2}[A-Z][0-9]{2}[A-Z][0-9]{3}[A-Z]$");
+
+    /**
+     * Formato del codice fiscale italiano (16 caratteri), incluse le varianti di omocodia
+     * (cifre 0-9 sostituibili con L, M, N, P, Q, R, S, T, U, V) e le lettere valide per il mese.
+     */
+    private static final Pattern TAX_CODE_PATTERN = Pattern.compile(
+            "^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$");
+
+    private static final Pattern EMBEDDED_TAX_CODE_PATTERN = Pattern.compile(
+            "(?<![A-Z0-9])[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z](?![A-Z0-9])",
+            Pattern.CASE_INSENSITIVE);
+
+    private static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
+            "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
+            Pattern.CASE_INSENSITIVE);
 
     public OperatorSheetContent {
         firstName = trimToNull(firstName);
@@ -109,6 +123,7 @@ public record OperatorSheetContent(
                     "Non è possibile selezionare «Nessun raccordo esterno attivato nel trimestre» insieme ad altri nodi della rete.");
         }
         checkLength(serviceNetworkNotes, MAX_NOTES_LENGTH, "Le note sulla rete dei servizi");
+        checkNoPersonalDataInNotes(serviceNetworkNotes);
         checkLength(signatureName, MAX_SIGNATURE_LENGTH, "La firma dell'operatore");
     }
 
@@ -161,6 +176,16 @@ public record OperatorSheetContent(
         if (!signatureAccepted || signatureName == null) {
             throw new IllegalArgumentException(
                     "Per inviare la scheda è necessario accettare la dichiarazione e inserire la firma dell'operatore.");
+        }
+    }
+
+    private static void checkNoPersonalDataInNotes(String notes) {
+        if (notes == null) {
+            return;
+        }
+        if (EMBEDDED_TAX_CODE_PATTERN.matcher(notes).find() || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
+            throw new IllegalArgumentException(
+                    "Le note sulla rete dei servizi non possono contenere codici fiscali, email o altri dati identificativi degli assistiti (QS-03).");
         }
     }
 

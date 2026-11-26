@@ -214,5 +214,42 @@ class OperatorQuarterlySheetTests {
         assertThatThrownBy(() -> draft.submit(unsigned, OPERATOR, now, TODAY))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("firma dell'operatore");
+
+        // Codice fiscale con omocodia valido (es. sostituzione cifre con lettere L-V)
+        OperatorSheetContent omocodiaContent = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "RSSMRA85M0LF83VK",
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        OperatorQuarterlySheet omocodiaSheet = OperatorQuarterlySheet.draft(OPERATOR, Q3, omocodiaContent, OPERATOR, now, TODAY);
+        assertThat(omocodiaSheet.getTaxCode()).isEqualTo("RSSMRA85M0LF83VK");
+        assertThat(omocodiaSheet.submit(omocodiaContent, OPERATOR, now, TODAY)).isTrue();
+
+        // Codice fiscale con lettera non ammessa in omocodia ('O') -> rifiutato
+        OperatorSheetContent invalidOmocodia = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "RSSMRA85M0OF839K",
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, invalidOmocodia, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("codice fiscale");
+
+        // QS-03: codice fiscale o email nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
+        OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(),
+                "Raccordo per assistito RSSMRA80A01H501U presso i servizi comunali.", true, "Mario Rossi");
+        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, notesWithTaxCode, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("QS-03");
+        assertThatThrownBy(() -> draft.submit(notesWithTaxCode, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("QS-03");
     }
 }

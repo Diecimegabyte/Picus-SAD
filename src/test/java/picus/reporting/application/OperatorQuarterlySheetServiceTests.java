@@ -107,10 +107,8 @@ class OperatorQuarterlySheetServiceTests {
     void enforcesTemporalWindowForDraftAndSubmit() {
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
-        when(identity.findOperatorContact(OP_1)).thenReturn(Optional.of(
-                new OperatorContactView(
-                        OP_1, "Mario Rossi", "Esterno sul territorio", "m@picus.example", "081",
-                        true, "op1", OperatorType.ESTERNO)));
+        when(identity.findActiveOperators()).thenReturn(List.of(
+                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Esterno sul territorio", true)));
         when(sheets.findByOperatorAccountIdAndQuarter(any(), any())).thenReturn(Optional.empty());
         when(sheets.findByOperatorAccountIdOrderByQuarterDesc(OP_1)).thenReturn(List.of());
         when(sheets.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -180,14 +178,22 @@ class OperatorQuarterlySheetServiceTests {
         BancoOperatorSheetsOverview overview = service.overviewForBanco(Q3);
 
         assertThat(overview.expectedOperatorCount()).isEqualTo(2);
-        assertThat(overview.submittedCount()).isEqualTo(2);
-        assertThat(overview.lateSubmittedCount()).isEqualTo(1);
+        assertThat(overview.submittedCount()).isEqualTo(1);
+        assertThat(overview.submittedCount()).isLessThanOrEqualTo(overview.expectedOperatorCount());
+        assertThat(overview.lateSubmittedCount()).isZero();
         assertThat(overview.draftCount()).isEqualTo(1);
         assertThat(overview.missingCount()).isZero();
         assertThat(overview.totalHoursWorked()).isEqualByComparingTo("50.00");
         assertThat(overview.totalEstimatedGrossCost()).isEqualByComparingTo("1250.00");
         assertThat(overview.totalBeneficiariesCount()).isEqualTo(30L);
         assertThat(overview.totalsByCategory().get(SectionOneCategory.DONNE)).isEqualTo(8L);
+        assertThat(overview.operatorStatuses())
+                .anySatisfy(row -> {
+                    assertThat(row.operatorUsername()).isEqualTo("account-disattivato");
+                    assertThat(row.activeAccount()).isFalse();
+                    assertThat(row.status()).isEqualTo(SectionOneDisplayStatus.SUBMITTED);
+                    assertThat(row.submittedLate()).isTrue();
+                });
 
         // La bozza di op2 non espone sheetId né ore né destinatari al Banco
         OperatorQuarterlySheetStatusRowView op2Row = overview.operatorStatuses().stream()

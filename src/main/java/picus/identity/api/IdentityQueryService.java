@@ -8,8 +8,9 @@ import java.util.UUID;
  * Contratto del modulo {@code identity}: consultazione dell'utente corrente e degli operatori.
  *
  * <p>Implementato dal livello {@code application} di {@code identity}. Lo usano {@code requests},
- * {@code providers} e {@code catalog} per l'utente corrente, e {@code communications} (US-24) per
- * l'elenco degli operatori pagati dal Banco ({@code docs/architecture/09-api-dei-moduli.md} §3.1).
+ * {@code providers} e {@code catalog} per l'utente corrente, {@code communications} (US-24) per
+ * l'elenco degli operatori pagati dal Banco e {@code reporting} (US-15, US-16)
+ * ({@code docs/architecture/09-api-dei-moduli.md} §3.1).
  */
 public interface IdentityQueryService {
 
@@ -39,10 +40,12 @@ public interface IdentityQueryService {
      * Restituisce nome, tipologia, email e telefono di un Operatore pagato dal Banco (US-06).
      *
      * <p>Vuoto se l'identificativo è nullo, se l'account non esiste o se ha un altro ruolo. Senza profilo
-     * valgono lo username come nome, la tipologia «Interno» e nessun telefono.
+     * valgono lo username come nome, la tipologia «Interno» e nessun telefono. Solo l'Operatore del Banco
+     * può leggere i contatti (QS-04).
      *
      * @param accountId identificativo dell'account dell'operatore
      * @return i contatti, o vuoto
+     * @throws org.springframework.security.access.AccessDeniedException se l'utente corrente non è del Banco
      */
     Optional<OperatorContactView> findOperatorContact(UUID accountId);
 }

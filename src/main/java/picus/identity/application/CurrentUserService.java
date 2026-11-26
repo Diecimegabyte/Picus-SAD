@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -41,37 +42,31 @@ class CurrentUserService implements IdentityQueryService {
     @Override
     @Transactional(readOnly = true)
     public CurrentUser currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken) {
-            throw new AuthenticationCredentialsNotFoundException("Nessun utente autenticato");
-        }
-        UserAccount account = userAccounts.findByUsernameOrEmail(authentication.getName())
-            .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utente autenticato non trovato"));
+        UserAccount account = authenticatedAccount();
         return new CurrentUser(
-            account.getId(),
-            account.getUsername(),
-            userRole(account.getRole()),
-            account.getOrganizationId());
+                account.getId(),
+                account.getUsername(),
+                userRole(account.getRole()),
+                account.getOrganizationId());
     }
 
     @Override
     @Transactional(readOnly = true)
     public List<OperatorAccountView> findActiveOperators() {
         return userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.OPERATORE_PAGATO_DAL_BANCO)).stream()
-            .filter(UserAccount::isActive)
-            .map(account -> {
-                Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
-                String displayName = profile.map(OperatorProfile::getFullName).orElse(account.getUsername());
-                String operatorType = profile.map(p -> p.getType().getLabel()).orElse("Interno");
-                return new OperatorAccountView(
-                    account.getId(),
-                    account.getUsername(),
-                    displayName,
-                    operatorType,
-                    account.isActive());
-            })
-            .toList();
+                .filter(UserAccount::isActive)
+                .map(account -> {
+                    Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
+                    String displayName = profile.map(OperatorProfile::getFullName).orElse(account.getUsername());
+                    String operatorType = profile.map(p -> p.getType().getLabel()).orElse("Interno");
+                    return new OperatorAccountView(
+                            account.getId(),
+                            account.getUsername(),
+                            displayName,
+                            operatorType,
+                            account.isActive());
+                })
+                .toList();
     }
 
     @Override
@@ -80,20 +75,34 @@ class CurrentUserService implements IdentityQueryService {
         if (accountId == null) {
             return Optional.empty();
         }
+        UserAccount current = authenticatedAccount();
+        if (current.getRole() != Role.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Solo l'Operatore del Banco può consultare i contatti.");
+        }
         return userAccounts.findById(accountId)
-            .filter(account -> account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO)
-            .map(account -> {
-                Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
-                return new OperatorContactView(
-                    account.getId(),
-                    profile.map(OperatorProfile::getFullName).orElse(account.getUsername()),
-                    profile.map(p -> p.getType().getLabel()).orElse("Interno"),
-                    account.getEmail(),
-                    profile.map(OperatorProfile::getPhone).orElse(null),
-                    account.isActive(),
-                    account.getUsername(),
-                    profile.map(p -> publicOperatorType(p.getType())).orElse(picus.identity.api.OperatorType.INTERNO));
-            });
+                .filter(account -> account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO)
+                .map(account -> {
+                    Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
+                    return new OperatorContactView(
+                            account.getId(),
+                            profile.map(OperatorProfile::getFullName).orElse(account.getUsername()),
+                            profile.map(p -> p.getType().getLabel()).orElse("Interno"),
+                            account.getEmail(),
+                            profile.map(OperatorProfile::getPhone).orElse(null),
+                            account.isActive(),
+                            account.getUsername(),
+                            profile.map(p -> publicOperatorType(p.getType())).orElse(picus.identity.api.OperatorType.INTERNO));
+                });
+    }
+
+    private UserAccount authenticatedAccount() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new AuthenticationCredentialsNotFoundException("Nessun utente autenticato");
+        }
+        return userAccounts.findByUsernameOrEmail(authentication.getName())
+                .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utente autenticato non trovato"));
     }
 
     /** Switch senza default: una nuova tipologia di dominio non compila finché non ha una tipologia pubblica. */
@@ -104,7 +113,7 @@ class CurrentUserService implements IdentityQueryService {
         };
     }
 
-    /** Switch senza default: un nuovo ruolo di dominio non compila finché non ha un ruolo pubblico. */
+    /** Switch senza default: una nuova ruolo di dominio non compila finché non ha un ruolo pubblico. */
     private static UserRole userRole(Role role) {
         return switch (role) {
             case OPERATORE_BANCO -> UserRole.OPERATORE_BANCO;

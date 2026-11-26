@@ -84,6 +84,16 @@ class OperatorQuarterlySheetFlowTests {
             String quarter,
             String firstName,
             String hoursWorked) {
+        return withCompleteSheetParams(
+                builder, quarter, firstName, hoursWorked, "Raccordo con servizi sociali e consultorio.");
+    }
+
+    private static MockHttpServletRequestBuilder withCompleteSheetParams(
+            MockHttpServletRequestBuilder builder,
+            String quarter,
+            String firstName,
+            String hoursWorked,
+            String serviceNetworkNotes) {
         return builder
                 .param("quarter", quarter)
                 .param("firstName", firstName)
@@ -106,7 +116,7 @@ class OperatorQuarterlySheetFlowTests {
                 .param("count_ACCOMPAGNATI_AI_SERVIZI", "6")
                 .param("networkNodes", "SERVIZI_SOCIALI_COMUNALI")
                 .param("networkNodes", "ASL_SERVIZI_SANITARI")
-                .param("serviceNetworkNotes", "Raccordo con servizi sociali e consultorio.")
+                .param("serviceNetworkNotes", serviceNetworkNotes)
                 .param("signatureAccepted", "true")
                 .param("signatureName", firstName + " Rossi");
     }
@@ -291,5 +301,37 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
                 .andExpect(content().string(containsString("numero valido")));
+
+        // QS-03: codice fiscale fittizio nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("serviceNetworkNotes", "Raccordo per assistito RSSMRA80A01H501U."))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("QS-03")));
+
+        String closedQuarter = ReportingQuarter.current().previous().code();
+        mvc.perform(withCompleteSheetParams(
+                        post("/operatore/reporting/sheet/submit"),
+                        closedQuarter,
+                        "Mario",
+                        "10.00",
+                        "Raccordo per assistito RSSMRA80A01H501U.")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("QS-03")));
+
+        // Codice fiscale con omocodia valido -> salvataggio bozza accettato
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", currentQuarter)
+                        .param("taxCode", "RSSMRA85M0LF83VK"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(flash().attribute("success", containsString("Bozza")));
     }
 }
