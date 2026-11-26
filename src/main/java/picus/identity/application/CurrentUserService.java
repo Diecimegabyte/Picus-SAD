@@ -4,6 +4,7 @@ import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -41,13 +42,7 @@ class CurrentUserService implements IdentityQueryService {
     @Override
     @Transactional(readOnly = true)
     public CurrentUser currentUser() {
-        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || authentication instanceof AnonymousAuthenticationToken) {
-            throw new AuthenticationCredentialsNotFoundException("Nessun utente autenticato");
-        }
-        UserAccount account = userAccounts.findByUsernameOrEmail(authentication.getName())
-            .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utente autenticato non trovato"));
+        UserAccount account = authenticatedAccount();
         return new CurrentUser(
             account.getId(),
             account.getUsername(),
@@ -76,6 +71,7 @@ class CurrentUserService implements IdentityQueryService {
 
     @Override
     @Transactional(readOnly = true)
+    @PreAuthorize("hasRole('OPERATORE_BANCO')")
     public Optional<OperatorContactView> findOperatorContact(UUID accountId) {
         if (accountId == null) {
             return Optional.empty();
@@ -94,6 +90,16 @@ class CurrentUserService implements IdentityQueryService {
                     account.getUsername(),
                     profile.map(p -> publicOperatorType(p.getType())).orElse(picus.identity.api.OperatorType.INTERNO));
             });
+    }
+
+    private UserAccount authenticatedAccount() {
+        Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
+        if (authentication == null || !authentication.isAuthenticated()
+                || authentication instanceof AnonymousAuthenticationToken) {
+            throw new AuthenticationCredentialsNotFoundException("Nessun utente autenticato");
+        }
+        return userAccounts.findByUsernameOrEmail(authentication.getName())
+            .orElseThrow(() -> new AuthenticationCredentialsNotFoundException("Utente autenticato non trovato"));
     }
 
     /** Switch senza default: una nuova tipologia di dominio non compila finché non ha una tipologia pubblica. */
