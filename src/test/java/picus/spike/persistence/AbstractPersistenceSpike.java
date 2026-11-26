@@ -33,7 +33,8 @@ abstract class AbstractPersistenceSpike {
                 }
             }
             assertThat(tables).contains("user_accounts", "password_reset_tokens", "providers", "provider_measures",
-                "service_requests", "request_proposals", "request_outcome_notifications", "request_outcome_seen");
+                "service_requests", "request_proposals", "request_outcome_notifications", "request_outcome_seen",
+                "section_one_reports", "section_one_entries");
             System.out.printf("SPIKE_DATABASE product=%s version=%s tables=%s%n",
                 connection.getMetaData().getDatabaseProductName(), connection.getMetaData().getDatabaseProductVersion(), tables);
         }

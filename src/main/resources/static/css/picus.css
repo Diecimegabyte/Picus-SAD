@@ -478,3 +478,16 @@ progress.reading { display: block; width: 100%; max-width: 32rem; height: .75rem
 .missing-readers li { margin-bottom: .25rem; }
 .confirm-reading { margin: 1.5rem 0; padding: 1.25rem 1.5rem; border: 1px solid var(--line-strong); border-radius: var(--radius); background: var(--beige-soft); }
 .confirm-reading h2 { margin-top: 0; }
+
+/* Rendicontazione Sezione 1 (reporting/opt-section-one.html, reporting/banco-section-one.html; US-21). */
+.reporting-quarter-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin: 1rem 0; }
+.reporting-quarter-form select { width: auto; min-width: 14rem; }
+.reporting-meta { margin: 1rem 0 1.25rem; padding: .875rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--beige-soft); }
+.reporting-meta p { margin: 0 0 .25rem; }
+.reporting-meta p:last-child { margin-bottom: 0; }
+.reporting-grid th[scope="row"] { text-align: left; font-weight: 600; min-width: 12rem; }
+.reporting-grid input[type="number"] { width: 5.5rem; text-align: right; font-variant-numeric: tabular-nums; }
+.status-badge { display: inline-block; padding: .125rem .5rem; border-radius: var(--radius); font-weight: 600; font-size: .875rem; border: 1px solid var(--line); }
+.status-badge--submitted { background: var(--beige-soft); color: var(--olive); border-color: var(--olive); }
+.status-badge--draft { background: var(--beige-soft); color: var(--ink); }
+.status-badge--missing { color: var(--muted); }

@@ -130,9 +130,23 @@ Implementazione: `RecipientGroupQueryServiceImpl` nel livello `application` di `
 
 La risoluzione legge ogni volta OPT e operatori da `organizations.api` e `identity.api`: un gruppo per tipologia comprende anche le OPT o gli operatori aggiunti dopo, e un account revocato esce dal gruppo. Le esclusioni non si salvano nel gruppo: le passa chi invia, e il futuro invio US-12 conserverà l'insieme risolto al momento della pubblicazione ([ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md) §2, OQ-12).
 
+### 3.7 `reporting`
+
+Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `reporting` (**Proposta**, US-21/#20, [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Predisposta per il consolidamento trimestrale della futura US-17; nessun altro modulo di dominio la invoca ancora (`ProductionArchitectureTests`).
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `SectionOneQueryService` | `SectionOneAggregateView aggregateForQuarter(int year, int quarter)` | Aggregati per misura e categoria calcolati sulle sole consegne `Inviata` dalle OPT nel trimestre; nessun dato personale degli assistiti (`QS-03`). Richiede ruolo `OPERATORE_BANCO` | US-21, US-17 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `SectionOneAggregateView` | record | `quarterCode`, `quarterLabel`, `submittedOptCount`, `measures` |
+| `SectionOneMeasureAggregateView` | record | `measureId`, `measureName`, `categoryTotals` |
+| `SectionOneCategoryCountView` | record | `categoryCode`, `categoryLabel`, `peopleCount` |
+
 ## 4. Chi usa cosa nell'MVP
 
-Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 17/11, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
 
 ```mermaid
 flowchart TD
@@ -146,9 +160,12 @@ flowchart TD
   Idm["identity"] -->|"uses"| O
   Com["communications"] -->|"uses"| Id
   Com -->|"uses"| O
+  Rep["reporting"] -->|"uses"| Id
+  Rep -->|"uses"| O
+  Rep -->|"uses"| C
 ```
 
-Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia).
+Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia); con US-21, `reporting` usa `identity.api`, `organizations.api` e `catalog.api` (`ADR-011`).
 
 I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
 
@@ -184,6 +201,8 @@ Un contratto è usato da altri moduli, quindi una modifica va discussa prima di 
 Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è aggiornato con i metodi nuovi. Manca ancora l'issue dedicata al cambio dei contratti (punto 1): la PR di US-24 la sostituisce solo se il gruppo è d'accordo. Il gruppo deve approvare la modifica prima del merge.
 
 **Modifica registrata (US-12d/#147, 24/11/2026):** nuovo contratto `communications.api.CommunicationInboxQueryService` con il solo metodo `countUnreadForCurrentUser()` (§3.6), previsto da ADR-010 §3 e §5. Chi lo usa: `shell` (`ShellModelAdvice`), per il contatore della voce «Comunicazioni»; nessun modulo di dominio, come prima. Nessuna firma esistente cambia. Issue: #147. `ApiContractsTests` è aggiornato. Il gruppo deve approvare la modifica prima del merge.
+
+**Modifica registrata (US-21/#20, 26/11/2026):** nuovo contratto `reporting.api.SectionOneQueryService` con il metodo `aggregateForQuarter(int year, int quarter)` (§3.7), previsto da ADR-011 per la futura US-17. Nessun modulo lo invoca ancora e nessuna firma esistente cambia. `ApiContractsTests` e `ProductionArchitectureTests` sono aggiornati. Il gruppo deve approvare il nuovo contratto prima del merge.
 
 ## 7. Punti aperti
 

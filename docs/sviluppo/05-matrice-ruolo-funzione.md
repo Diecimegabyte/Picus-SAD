@@ -116,3 +116,15 @@ Le schede sono nel modulo `providers`; le rotte stanno sotto `/banco/**`, quindi
 | Proposte ricevute dell'OPT per i propri operatori di tipo 3 (`GET /opt/proposals`, colonna «Erogatore») | Solo proposte verso la propria organizzazione | No | No | No |
 
 [Guida US-06](21-us-06-profilazione-operatori.md).
+
+## Sezione 1 OPT — Rendicontazione trimestrale (US-21, #20)
+
+Ogni riga è verificata da `RoleAccessMatrixTests` e `SectionOneFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione prospetto `GET /opt/reporting/section-one` | Sì, solo dati della propria organizzazione (`QS-01`) | No (403) | No (403) | No (403) |
+| Salvataggio bozza e invio definitivo `POST /opt/reporting/section-one/draft`, `/submit` | Sì, con CSRF, solo propria organizzazione finché non `Inviata` | No (403) | No (403) | No (403) |
+| Consultazione aggregati trimestrali e stato OPT `GET /banco/reporting/section-one` | No (403) | Sì (solo consegne `Inviata` negli aggregati) | No (403) | No (403) |
+
+Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-21](22-us-21-sezione-1-opt.md).

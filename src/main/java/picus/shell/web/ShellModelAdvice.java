@@ -86,6 +86,7 @@ public class ShellModelAdvice {
             new Link("/opt/proposals", "Proposte ricevute"),
             new Link("/opt/history", "Storico"),
             new Link("/opt/measures", "Misure e capacità"),
+            new Link("/opt/reporting/section-one", "Sezione 1"),
             new Link("/opt/notifications", "Notifiche"),
             new Link("/communications", "Comunicazioni")), null),
         "ROLE_OPERATORE_BANCO", new Area("/banco", "La mia area", List.of(
@@ -94,6 +95,7 @@ public class ShellModelAdvice {
             new Link("/banco/history", "Storico"),
             new Link("/banco/offered-measures", "Offerta delle OPT"),
             new Link("/banco/operators", "Operatori"),
+            new Link("/banco/reporting/section-one", "Sezione 1 OPT"),
             new Link("/banco/catalog", "Catalogo misure"),
             new Link("/banco/communications", "Comunicazioni"),
             new Link("/banco/recipient-groups", "Gruppi destinatari")), null),
