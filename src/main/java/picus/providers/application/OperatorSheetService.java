@@ -1,7 +1,6 @@
 package picus.providers.application;
 
 import java.util.Comparator;
-import java.util.HashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
@@ -58,10 +57,9 @@ public class OperatorSheetService {
         List<OperatorSheet> all = sheets.findAll();
         Map<UUID, Provider> providerById = providers.findAllById(all.stream().map(OperatorSheet::getProviderId).toList())
             .stream().collect(Collectors.toMap(Provider::getId, Function.identity()));
-        Map<UUID, Optional<MeasureView>> measures = new HashMap<>();
+        // Le misure no: catalog.findById riusa la cache JPA della transazione, una lettura per misura.
         return all.stream()
-            .map(sheet -> toView(sheet, providerById.get(sheet.getProviderId()),
-                id -> measures.computeIfAbsent(id, catalog::findById)))
+            .map(sheet -> toView(sheet, providerById.get(sheet.getProviderId())))
             .sorted(Comparator.comparing(OperatorSheetView::typologyLabel)
                 .thenComparing(OperatorSheetView::fullName, Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
             .toList();
@@ -80,7 +78,7 @@ public class OperatorSheetService {
     }
 
     private OperatorSheetView toView(OperatorSheet sheet) {
-        return toView(sheet, findProvider(sheet.getProviderId()), catalog::findById);
+        return toView(sheet, findProvider(sheet.getProviderId()));
     }
 
     /**
@@ -210,8 +208,7 @@ public class OperatorSheetService {
         sheets.save(sheet);
     }
 
-    private OperatorSheetView toView(OperatorSheet sheet, Provider provider,
-                                     Function<UUID, Optional<MeasureView>> measureById) {
+    private OperatorSheetView toView(OperatorSheet sheet, Provider provider) {
         if (provider == null) {
             throw new IllegalStateException("Erogatore non trovato: " + sheet.getProviderId());
         }
@@ -243,7 +240,7 @@ public class OperatorSheetService {
             .sorted()
             .toList();
         List<String> measureNames = provider.getOfferedMeasureIds().stream()
-            .map(measureById)
+            .map(catalog::findById)
             .flatMap(Optional::stream)
             .map(MeasureView::name)
             .sorted()
