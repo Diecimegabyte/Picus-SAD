@@ -51,7 +51,7 @@ flowchart LR
 
 * `GET ?quarter=YYYY-Q#` → vista `reporting/banco-quarterly-summary`: selettore del trimestre (riuso di `parseQuarterOr400` e `ReportingQuarter.recentQuarters`), tre tabelle, tre pulsanti di download.
 * `GET /export/{sezione}.csv?quarter=` con `{sezione}` ∈ `operatori`, `opt`, `sezione-1` → `ResponseEntity<Resource>`, `text/csv; charset=UTF-8`, `Content-Disposition: attachment; filename="picus-<sezione>-<YYYY-Q#>.csv"`, come in `CommunicationAttachmentController`. Valore diverso → 404.
-* `@PreAuthorize("hasRole('OPERATORE_BANCO')")` sulla classe. Link nella home Banco accanto a US-21 e US-15.
+* `@PreAuthorize("hasRole('OPERATORE_BANCO')")` sulla classe. Link nella home Banco (`requests/banco.html`), dopo «Schede operatori».
 
 ### Nuovo contratto in `requests`
 

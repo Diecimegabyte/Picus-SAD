@@ -1,6 +1,8 @@
 # Module view
 
-> **Versione 1.0 del 26/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 1.1 del 26/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+
+> **Revisione del 26 novembre 2026 (v1.1):** implementata **US-17** nel modulo `reporting`: riepilogo trimestrale per il Banco, a schermo e in CSV, su ipotesi OQ-14 e OQ-15 ([guida US-17](../sviluppo/24-us-17-export-portale.md), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)).
 
 > **Revisione del 26 novembre 2026 (v1.0):** implementata **US-15** nel modulo `reporting` ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)): tabelle `operator_quarterly_sheets`, `operator_quarterly_sheet_categories` e `operator_quarterly_sheet_network_nodes`; compilazione in bozza, firma e invio trimestrale dell'Operatore pagato dal Banco e consultazione Banco delle sole schede inviate ([guida US-15](../sviluppo/23-us-15-scheda-trimestrale.md)).
 >
