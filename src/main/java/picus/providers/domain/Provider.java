@@ -39,7 +39,13 @@ public class Provider {
         uniqueConstraints = @UniqueConstraint(columnNames = {"provider_id", "measure_id"}))
     @Column(name = "measure_id", nullable = false)
     private Set<UUID> offeredMeasureIds = new HashSet<>();
-    /** OPT che risponde per l'erogatore; solo per le OPT erogatrici. */
+    /** Altri comuni coperti oltre al comune principale, come codici ISTAT (US-06). */
+    @ElementCollection
+    @CollectionTable(name = "provider_municipalities", joinColumns = @JoinColumn(name = "provider_id"),
+        uniqueConstraints = @UniqueConstraint(columnNames = {"provider_id", "municipality_code"}))
+    @Column(name = "municipality_code", nullable = false, length = 6)
+    private Set<String> coveredMunicipalityCodes = new HashSet<>();
+    /** OPT che risponde per l'erogatore: l'OPT erogatrice stessa o l'OPT di appartenenza del tipo 3. */
     private UUID organizationId;
     /** Utente che risponde per l'erogatore; solo per gli Operatori pagati dal Banco. */
     private UUID accountUserId;
@@ -55,8 +61,11 @@ public class Provider {
         this.kind = Objects.requireNonNull(kind, "Tipologia obbligatoria");
         this.municipality = requiredText(municipality);
         this.offeredMeasureIds = new HashSet<>(Set.copyOf(measureIds));
-        if (organizationId != null && kind != ProviderKind.OPT_EROGATRICE) {
-            throw new IllegalArgumentException("Solo un'OPT erogatrice ha un'organizzazione che risponde.");
+        if (kind == ProviderKind.OPERATORE_OPT && organizationId == null) {
+            throw new IllegalArgumentException("Un operatore messo a disposizione da un'OPT richiede l'OPT di appartenenza.");
+        }
+        if (organizationId != null && kind != ProviderKind.OPT_EROGATRICE && kind != ProviderKind.OPERATORE_OPT) {
+            throw new IllegalArgumentException("Solo un'OPT erogatrice o un operatore di un'OPT ha un'organizzazione che risponde.");
         }
         if (accountUserId != null && kind != ProviderKind.OPERATORE_PAGATO_DAL_BANCO) {
             throw new IllegalArgumentException("Solo un Operatore pagato dal Banco ha un account che risponde.");
@@ -65,7 +74,27 @@ public class Provider {
         this.accountUserId = accountUserId;
     }
 
+    /** Aggiorna i dati modificabili dal profilo (US-06): nome, comune, comuni coperti e misure. */
+    public void updateCoverage(String displayName, String municipality, Set<String> coveredMunicipalityCodes,
+                               Set<UUID> measureIds) {
+        String name = requiredText(displayName);
+        String operativeMunicipality = requiredText(municipality);
+        Objects.requireNonNull(coveredMunicipalityCodes, "Comuni coperti obbligatori");
+        Objects.requireNonNull(measureIds, "Misure obbligatorie");
+        for (String code : coveredMunicipalityCodes) {
+            if (code == null || !code.matches("\\d{6}")) {
+                throw new IllegalArgumentException("Codice ISTAT non valido: " + code);
+            }
+        }
+        this.displayName = name;
+        this.municipality = operativeMunicipality;
+        this.coveredMunicipalityCodes = new HashSet<>(Set.copyOf(coveredMunicipalityCodes));
+        this.offeredMeasureIds = new HashSet<>(Set.copyOf(measureIds));
+    }
+
     public Set<UUID> getOfferedMeasureIds() { return Set.copyOf(offeredMeasureIds); }
+
+    public Set<String> getCoveredMunicipalityCodes() { return Set.copyOf(coveredMunicipalityCodes); }
 
     private static String requiredText(String value) {
         if (value == null || value.isBlank()) {

@@ -2,7 +2,9 @@ package picus.identity.application;
 
 import java.util.List;
 import java.util.Optional;
+import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.AnonymousAuthenticationToken;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -12,6 +14,7 @@ import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
+import picus.identity.api.OperatorContactView;
 import picus.identity.api.UserRole;
 import picus.identity.domain.OperatorProfile;
 import picus.identity.domain.OperatorProfileRepository;
@@ -70,6 +73,30 @@ class CurrentUserService implements IdentityQueryService {
                     account.isActive());
             })
             .toList();
+    }
+
+    @Override
+    @Transactional(readOnly = true)
+    public Optional<OperatorContactView> findOperatorContact(UUID accountId) {
+        if (accountId == null) {
+            return Optional.empty();
+        }
+        // Telefono ed email degli operatori sono visibili solo al Banco (QS-04), qualunque modulo chiami.
+        if (currentUser().role() != UserRole.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Contatti degli operatori consentiti solo al Banco");
+        }
+        return userAccounts.findById(accountId)
+            .filter(account -> account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO)
+            .map(account -> {
+                Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
+                return new OperatorContactView(
+                    account.getId(),
+                    profile.map(OperatorProfile::getFullName).orElse(account.getUsername()),
+                    profile.map(p -> p.getType().getLabel()).orElse("Interno"),
+                    account.getEmail(),
+                    profile.map(OperatorProfile::getPhone).orElse(null),
+                    account.isActive());
+            });
     }
 
     /** Switch senza default: un nuovo ruolo di dominio non compila finché non ha un ruolo pubblico. */

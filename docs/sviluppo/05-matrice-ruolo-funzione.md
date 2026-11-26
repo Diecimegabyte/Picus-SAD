@@ -102,3 +102,29 @@ Ogni riga è verificata con i ruoli del sistema da `CommunicationAttachmentServi
 | Download allegato lato destinatario (`GET /communications/{id}/attachments/{attachmentId}`) | Solo comunicazioni destinate alla propria OPT (altrimenti 404) | No (403) | Solo comunicazioni destinate al proprio account (altrimenti 404) | No (403) |
 
 Allegato inesistente o associato a una comunicazione diversa: risposta **404** uniforme. Richieste anonime: redirect al `/login`. [Guida US-13](18-us-13-allegati-comunicazioni.md).
+
+## Schede operatore (US-06, #8)
+
+Le schede sono nel modulo `providers`; le rotte stanno sotto `/banco/**`, quindi la regola di accesso è quella dell'area Banco. `RoleAccessMatrixTests` verifica `/banco/operators` e `/banco/operators/new` con tutti e quattro i ruoli; `OperatorSheetFlowTests` verifica elenco, creazione, modifica, CSRF e 404 per una scheda inesistente. Il controllo del ruolo `OPERATORE_BANCO` è anche in `OperatorSheetService` (`OperatorSheetServiceTests`).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco delle schede `GET /banco/operators` | No | Sì | No | No |
+| Nuova scheda `GET` e `POST /banco/operators/new` (`tipo=BANCO` o `tipo=OPT`) | No | Sì, con CSRF | No | No |
+| Modifica `GET` e `POST /banco/operators/{id}/edit` | No | Sì, con CSRF; 404 se la scheda non esiste | No | No |
+| Contatti degli operatori pagati dal Banco (`IdentityQueryService.findOperatorContact`) | No | Sì, solo nella scheda | No | No |
+| Proposte ricevute dell'OPT per i propri operatori di tipo 3 (`GET /opt/proposals`, colonna «Erogatore») | Solo proposte verso la propria organizzazione | No | No | No |
+
+[Guida US-06](21-us-06-profilazione-operatori.md).
+
+## Sezione 1 OPT — Rendicontazione trimestrale (US-21, #20)
+
+Ogni riga è verificata da `RoleAccessMatrixTests` e `SectionOneFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione prospetto `GET /opt/reporting/section-one` | Sì, solo dati della propria organizzazione (`QS-01`) | No (403) | No (403) | No (403) |
+| Salvataggio bozza e invio definitivo `POST /opt/reporting/section-one/draft`, `/submit` | Sì, con CSRF, solo propria organizzazione finché non `Inviata` | No (403) | No (403) | No (403) |
+| Consultazione aggregati trimestrali e stato OPT `GET /banco/reporting/section-one` | No (403) | Sì (solo consegne `Inviata` negli aggregati) | No (403) | No (403) |
+
+Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-21](22-us-21-sezione-1-opt.md).

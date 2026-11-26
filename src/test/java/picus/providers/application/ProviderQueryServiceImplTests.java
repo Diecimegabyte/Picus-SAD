@@ -204,4 +204,62 @@ class ProviderQueryServiceImplTests {
         assertThat(ordered).extracting(ProviderView::displayName).containsExactly("OPT Beta", "Centro");
         assertThat(ordered.get(0).municipality()).isEqualTo("Napoli");
     }
+
+    @Test
+    void operatorIsRankedBySameMunicipalityWhenOneCoveredCodeIsTheRequestingOne() {
+        Provider operator = new Provider(UUID.randomUUID(), "Operatore Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+            "Salerno", Set.of(), null, UUID.randomUUID());
+        operator.updateCoverage("Operatore Banco", "Salerno", Set.of("063049"), Set.of(MEASURE_1));
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
+        when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
+        when(directory.findByName("Salerno")).thenReturn(Optional.of(new Municipality("065116", "Salerno", "065", "SA")));
+        when(directory.areAdjacent("063049", "065116")).thenReturn(false);
+
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).singleElement()
+            .satisfies(view -> assertThat(view.proximityRank()).isZero());
+    }
+
+    @Test
+    void operatorIsRankedAsAdjacentWhenOneCoveredCodeIsAdjacentToTheRequestingOne() {
+        Provider operator = new Provider(UUID.randomUUID(), "Operatore Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+            "Salerno", Set.of(), null, UUID.randomUUID());
+        operator.updateCoverage("Operatore Banco", "Salerno", Set.of("063060"), Set.of(MEASURE_1));
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
+        when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
+        when(directory.findByName("Salerno")).thenReturn(Optional.of(new Municipality("065116", "Salerno", "065", "SA")));
+        when(directory.areAdjacent("063049", "065116")).thenReturn(false);
+        when(directory.areAdjacent("063049", "063060")).thenReturn(true);
+
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).singleElement()
+            .satisfies(view -> assertThat(view.proximityRank()).isEqualTo(1));
+    }
+
+    @Test
+    void operatorOfAnOptIsCandidateForOtherOptsAndRankedOnItsOwnMunicipality() {
+        Provider operator = new Provider(UUID.randomUUID(), "Operatore Alpha", ProviderKind.OPERATORE_OPT,
+            "Pozzuoli", Set.of(MEASURE_1), ORG_ALPHA, null);
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(ORG_BETA, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060")));
+        when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
+        when(directory.findByName("Pozzuoli")).thenReturn(Optional.of(new Municipality("063060", "Pozzuoli", "063", "NA")));
+
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_BETA)).singleElement().satisfies(view -> {
+            assertThat(view.type()).isEqualTo(ProviderType.OPERATORE_OPT);
+            assertThat(view.organizationId()).isEqualTo(ORG_ALPHA);
+            assertThat(view.proximityRank()).isZero();
+        });
+    }
+
+    @Test
+    void operatorOfAnOptIsNotACandidateForItsOwnOpt() {
+        Provider operator = new Provider(UUID.randomUUID(), "Operatore Alpha", ProviderKind.OPERATORE_OPT,
+            "Pozzuoli", Set.of(MEASURE_1), ORG_ALPHA, null);
+        when(organizationQueryService.findAllOpts()).thenReturn(List.of(
+            new OrganizationView(ORG_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
+        when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
+
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).isEmpty();
+    }
 }

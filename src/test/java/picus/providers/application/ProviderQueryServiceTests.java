@@ -32,7 +32,8 @@ class ProviderQueryServiceTests {
 
     @ParameterizedTest @EnumSource(ProviderKind.class)
     void mapsEveryDomainKindWithoutExposingTheEntity(ProviderKind kind) {
-        var provider = new Provider(UUID.randomUUID(), "Demo", kind, "Comune demo", Set.of(measure));
+        UUID organization = kind == ProviderKind.OPERATORE_OPT ? UUID.randomUUID() : null;
+        var provider = new Provider(UUID.randomUUID(), "Demo", kind, "Comune demo", Set.of(measure), organization, null);
         when(repository.findById(provider.getId())).thenReturn(Optional.of(provider));
         var view = service.findById(provider.getId()).orElseThrow();
         assertThat(view.id()).isEqualTo(provider.getId());

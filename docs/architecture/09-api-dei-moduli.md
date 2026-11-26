@@ -1,6 +1,6 @@
 # API dei moduli
 
-> **Versione 0.3 del 22/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
+> **Versione 0.4 del 24/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
@@ -30,11 +30,13 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | --- | --- | --- | --- |
 | `IdentityQueryService` | `CurrentUser currentUser()` | Utente corrente con ruolo e organizzazione. Non restituisce `null` | US-02, US-03 |
 | `IdentityQueryService` | `List<OperatorAccountView> findActiveOperators()` | Account attivi con ruolo Operatore pagato dal Banco, ordinati per username; lista vuota se nessuno | US-24 |
+| `IdentityQueryService` | `Optional<OperatorContactView> findOperatorContact(UUID accountId)` | Nome, tipologia, email e telefono di un Operatore pagato dal Banco; vuoto se l'identificativo è nullo, l'account non esiste o ha un altro ruolo. È l'unico metodo di `identity.api` che espone contatti: li usa solo la scheda operatore che vede il Banco (QS-04) | US-06 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `CurrentUser` | record | `userId`, `username`, `role`, `organizationId` (`null` per gli utenti del Banco) |
 | `OperatorAccountView` | record | `id`, `username`, `displayName` (nome del profilo o username), `operatorType` (etichetta della tipologia, «Interno» senza profilo), `active`. Nessun dato contrattuale o di contatto (QS-04) |
+| `OperatorContactView` | record | `id`, `fullName`, `typeLabel`, `email`, `phone` (assente senza profilo), `active`. Usata solo dalla scheda operatore del Banco (US-06) |
 | `UserRole` | enum | `OPERATORE_BANCO`, `OPERATORE_OPT`, `OPERATORE_PAGATO_DAL_BANCO`, `AMMINISTRATORE_ACCOUNT` |
 
 ### 3.2 `organizations`
@@ -87,7 +89,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `ProviderView` | record | `id`, `displayName`, `type`, `municipality`, `organizationId`, `accountUserId` (`null` se il profilo non ha un account che risponde), `proximityRank` (0 = stesso comune, 1 = comune confinante, 2 = altro comune; US-08a/US-08b) |
-| `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS` |
+| `ProviderType` | enum | `OPT_EROGATRICE`, `OPERATORE_PAGATO_DAL_BANCO`, `CENTRO_PICUS`, `OPERATORE_OPT` (operatore di tipo 3: risponde l'OPT di appartenenza, US-06) |
 | `OfferedMeasureView` | record | `id`, `organizationId`, `measureId`, `measureName`, `slots` (lista ordinata da lunedì a domenica e per orario di inizio; senza dati identificativi, QS-03) |
 | `WeeklySlotView` | record | `dayOfWeek`, `startTime`, `endTime` |
 
@@ -128,9 +130,23 @@ Implementazione: `RecipientGroupQueryServiceImpl` nel livello `application` di `
 
 La risoluzione legge ogni volta OPT e operatori da `organizations.api` e `identity.api`: un gruppo per tipologia comprende anche le OPT o gli operatori aggiunti dopo, e un account revocato esce dal gruppo. Le esclusioni non si salvano nel gruppo: le passa chi invia, e il futuro invio US-12 conserverà l'insieme risolto al momento della pubblicazione ([ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md) §2, OQ-12).
 
+### 3.7 `reporting`
+
+Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `reporting` (**Proposta**, US-21/#20, [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Predisposta per il consolidamento trimestrale della futura US-17; nessun altro modulo di dominio la invoca ancora (`ProductionArchitectureTests`).
+
+| Interfaccia | Firma | Cosa restituisce | Storia |
+| --- | --- | --- | --- |
+| `SectionOneQueryService` | `SectionOneAggregateView aggregateForQuarter(int year, int quarter)` | Aggregati per misura e categoria calcolati sulle sole consegne `Inviata` dalle OPT nel trimestre; nessun dato personale degli assistiti (`QS-03`). Richiede ruolo `OPERATORE_BANCO` | US-21, US-17 |
+
+| Tipo | Forma | Contenuto |
+| --- | --- | --- |
+| `SectionOneAggregateView` | record | `quarterCode`, `quarterLabel`, `submittedOptCount`, `measures` |
+| `SectionOneMeasureAggregateView` | record | `measureId`, `measureName`, `categoryTotals` |
+| `SectionOneCategoryCountView` | record | `categoryCode`, `categoryLabel`, `peopleCount` |
+
 ## 4. Chi usa cosa nell'MVP
 
-Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 17/11, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
 
 ```mermaid
 flowchart TD
@@ -144,9 +160,12 @@ flowchart TD
   Idm["identity"] -->|"uses"| O
   Com["communications"] -->|"uses"| Id
   Com -->|"uses"| O
+  Rep["reporting"] -->|"uses"| Id
+  Rep -->|"uses"| O
+  Rep -->|"uses"| C
 ```
 
-Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia).
+Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia); con US-21, `reporting` usa `identity.api`, `organizations.api` e `catalog.api` (`ADR-011`).
 
 I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
 
@@ -183,6 +202,8 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 
 **Modifica registrata (US-12d/#147, 24/11/2026):** nuovo contratto `communications.api.CommunicationInboxQueryService` con il solo metodo `countUnreadForCurrentUser()` (§3.6), previsto da ADR-010 §3 e §5. Chi lo usa: `shell` (`ShellModelAdvice`), per il contatore della voce «Comunicazioni»; nessun modulo di dominio, come prima. Nessuna firma esistente cambia. Issue: #147. `ApiContractsTests` è aggiornato. Il gruppo deve approvare la modifica prima del merge.
 
+**Modifica registrata (US-21/#20, 26/11/2026):** nuovo contratto `reporting.api.SectionOneQueryService` con il metodo `aggregateForQuarter(int year, int quarter)` (§3.7), previsto da ADR-011 per la futura US-17. Nessun modulo lo invoca ancora e nessuna firma esistente cambia. `ApiContractsTests` e `ProductionArchitectureTests` sono aggiornati. Il gruppo deve approvare il nuovo contratto prima del merge.
+
 ## 7. Punti aperti
 
 - `IdentityQueryService.currentUser()` non restituisce `null`. Senza utente autenticato lancia `AuthenticationCredentialsNotFoundException` di Spring Security (**Proposta**, US-02 del 14/11). Nella pratica non succede, perché ogni pagina richiede il login.
@@ -191,5 +212,7 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 - `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
 - `RecipientGroupQueryService` non ha ancora consumatori: le firme vanno confermate quando si progetta l'invio US-12, insieme a OQ-12 (gruppi persistenti e conservazione dei destinatari effettivi).
 - Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
+
+**Modifica registrata (US-06, 24/11/2026):** due aggiunte che non rompono i chiamanti. `IdentityQueryService.findOperatorContact(UUID)` con il record `OperatorContactView` (§3.1), usato dal livello `application` di `providers` per la scheda operatore del Banco. Nuovo valore `ProviderType.OPERATORE_OPT` (§3.4): in `requests` il suo rango di ordinamento è quello delle OPT erogatrici (US-08b). Il gruppo deve approvare la modifica prima del merge.
 
 Riferimenti: [03-module-view.md](03-module-view.md) (moduli e dependency rules), [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md) (struttura interna dei moduli), [07-architecture-backlog.md](07-architecture-backlog.md) (decisioni aperte).

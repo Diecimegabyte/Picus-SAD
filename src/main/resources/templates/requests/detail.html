@@ -21,6 +21,7 @@
             <span th:case="'OPT_EROGATRICE'">OPT erogatrice</span>
             <span th:case="'OPERATORE_PAGATO_DAL_BANCO'">Operatore pagato dal Banco</span>
             <span th:case="'CENTRO_PICUS'">Centro PICUS</span>
+            <span th:case="'OPERATORE_OPT'">Operatore di un'OPT</span>
         </dd>
         <dt>Comune</dt><dd th:text="${request.acceptedProvider.municipality}"></dd>
     </dl>
@@ -45,6 +46,7 @@
                     <option value="OPT_EROGATRICE" th:selected="${tipo == 'OPT_EROGATRICE'}">OPT erogatrice</option>
                     <option value="OPERATORE_PAGATO_DAL_BANCO" th:selected="${tipo == 'OPERATORE_PAGATO_DAL_BANCO'}">Operatore pagato dal Banco</option>
                     <option value="CENTRO_PICUS" th:selected="${tipo == 'CENTRO_PICUS'}">Centro PICUS</option>
+                    <option value="OPERATORE_OPT" th:selected="${tipo == 'OPERATORE_OPT'}">Operatore di un'OPT</option>
                 </select>
                 <button>Filtra</button>
                 <a th:href="@{/banco/requests/{id}(id=${request.id})}">Azzera</a>
@@ -67,6 +69,7 @@
                                     <span th:case="'OPT_EROGATRICE'">OPT erogatrice</span>
                                     <span th:case="'OPERATORE_PAGATO_DAL_BANCO'">Operatore pagato dal Banco</span>
                                     <span th:case="'CENTRO_PICUS'">Centro PICUS</span>
+                                    <span th:case="'OPERATORE_OPT'">Operatore di un'OPT</span>
                                 </td>
                                 <td th:text="${p.municipality}"></td>
                             </tr>

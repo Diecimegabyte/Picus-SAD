@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Sezione 1 OPT — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Sezione 1 OPT')}"></header>
+<main id="contenuto">
+<h1>Dati aggregati di Sezione 1 (OPT)</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<p>Totali trimestrali calcolati esclusivamente sulle consegne <strong>Inviate</strong> dalle OPT
+    (le bozze restano private finché l'OPT non conferma l'invio).
+    Le categorie sono sovrapponibili: la somma tra colonne non rappresenta un totale di persone distinte.</p>
+
+<form method="get" th:action="@{/banco/reporting/section-one}" class="reporting-quarter-form">
+    <label for="banco-quarter-select">Trimestre</label>
+    <select id="banco-quarter-select" name="quarter">
+        <option th:each="q : ${quarters}" th:value="${q.code()}" th:text="${q.label()}"
+                th:selected="${q.code() == selectedQuarter}">Trimestre</option>
+    </select>
+    <button type="submit">Mostra trimestre</button>
+</form>
+
+<section class="reporting-meta" aria-label="Riepilogo consegne OPT">
+    <p>
+        <strong>Periodo:</strong> <span th:text="${overview.quarterLabel()}">Trimestre</span> ·
+        <strong>OPT che hanno inviato:</strong> <span th:text="${overview.submittedCount() + ' / ' + overview.totalOptCount()}">0 / 0</span> ·
+        <strong>In bozza:</strong> <span th:text="${overview.draftCount()}">0</span> ·
+        <strong>Mancanti:</strong> <span th:text="${overview.missingCount()}">0</span>
+    </p>
+</section>
+
+<section aria-labelledby="tabella-aggregata">
+    <h2 id="tabella-aggregata">Totali aggregati per misura e categoria</h2>
+    <div class="table-scroll">
+        <table class="reporting-grid">
+            <caption>Somma dei conteggi inviati dalle OPT — <span th:text="${overview.quarterLabel()}">Trimestre</span></caption>
+            <thead>
+            <tr>
+                <th scope="col">Misura</th>
+                <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(overview.aggregatedRows())}">
+                <td th:attr="colspan=${1 + categories.length}">Nessuna misura disponibile.</td>
+            </tr>
+            <tr th:each="row : ${overview.aggregatedRows()}">
+                <th scope="row" th:text="${row.measureName()}">Misura</th>
+                <td class="num" th:each="cat : ${categories}" th:text="${row.countsByCategory().get(cat)}">0</td>
+            </tr>
+            </tbody>
+            <tfoot th:unless="${#lists.isEmpty(overview.aggregatedRows())}">
+            <tr>
+                <th scope="row">Totale per categoria</th>
+                <td class="num" th:each="cat : ${categories}"><strong th:text="${overview.totalsByCategory().get(cat)}">0</strong></td>
+            </tr>
+            </tfoot>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="stato-consegne-opt">
+    <h2 id="stato-consegne-opt">Stato consegne delle OPT</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">OPT</th>
+                <th scope="col">Comune</th>
+                <th scope="col">Stato</th>
+                <th scope="col">Ultimo salvataggio</th>
+                <th scope="col">Data invio</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(overview.optStatuses())}">
+                <td colspan="5">Nessuna OPT registrata.</td>
+            </tr>
+            <tr th:each="opt : ${overview.optStatuses()}">
+                <td th:text="${opt.organizationName()}">OPT</td>
+                <td th:text="${opt.municipality()}">Comune</td>
+                <td>
+                    <span class="status-badge"
+                          th:classappend="${opt.status().name() == 'SUBMITTED' ? ' status-badge--submitted' : (opt.status().name() == 'DRAFT' ? ' status-badge--draft' : ' status-badge--missing')}"
+                          th:text="${opt.status().label}">Stato</span>
+                </td>
+                <td><time th:text="${@dates.format(opt.updatedAt())}"></time></td>
+                <td><time th:text="${@dates.format(opt.submittedAt())}"></time></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -32,7 +32,7 @@ class ProximityOrderingIntegrationTests {
             .map(MeasureView::id)
             .findFirst()
             .orElseThrow();
-        // Demo: nessun candidato è a Napoli oltre all'OPT Alpha. Un Centro a Napoli rende visibile il primo livello.
+        // Un Centro a Napoli rende visibile il primo livello. L'Operatore demo, a Casoria, copre anche Napoli (US-06).
         providerRepository.save(new Provider(UUID.randomUUID(), "Centro di prova a Napoli", ProviderKind.CENTRO_PICUS,
             "Napoli", Set.of(measureId)));
 
@@ -40,10 +40,10 @@ class ProximityOrderingIntegrationTests {
             .map(p -> p.municipality())
             .toList();
 
-        // Stesso comune (Napoli), confinanti (Casoria, Pozzuoli), altri (Salerno).
-        assertThat(municipalities).containsExactly("Napoli", "Casoria", "Pozzuoli", "Salerno");
-        // L'OPT Alpha è la richiedente e non compare; OPT Beta e Operatore sono confinanti, Centro PICUS è lontano.
+        // Stesso comune o comune coperto (Napoli, Casoria), confinante (Pozzuoli), altro (Salerno).
+        assertThat(municipalities).containsExactly("Casoria", "Napoli", "Pozzuoli", "Salerno");
+        // L'OPT Alpha è la richiedente e non compare; OPT Beta è confinante, Centro PICUS è lontano.
         assertThat(providers.findProvidersOffering(measureId, OPT_ALPHA_ID)).extracting(p -> p.displayName())
-            .containsExactly("Centro di prova a Napoli", "Operatore demo del Banco", "OPT Beta", "Centro PICUS");
+            .containsExactly("Operatore demo del Banco", "Centro di prova a Napoli", "OPT Beta", "Centro PICUS");
     }
 }

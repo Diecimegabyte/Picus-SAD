@@ -29,7 +29,7 @@ class ApiContractsTests {
 
     static Stream<Arguments> contracts() {
         return Stream.of(
-            Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "findActiveOperators")),
+            Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "findActiveOperators", "findOperatorContact")),
             Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists", "findAllOpts")),
             Arguments.of("organizations", "OrganizationAdministrationService", List.of("registerOpt")),
             Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),
@@ -37,7 +37,8 @@ class ApiContractsTests {
             Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")),
             Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")),
             Arguments.of("communications", "RecipientGroupQueryService", List.of("findAllGroups", "findGroupById", "findGroupsByTargetType", "resolveRecipients")),
-            Arguments.of("communications", "CommunicationInboxQueryService", List.of("countUnreadForCurrentUser")));
+            Arguments.of("communications", "CommunicationInboxQueryService", List.of("countUnreadForCurrentUser")),
+            Arguments.of("reporting", "SectionOneQueryService", List.of("aggregateForQuarter")));
     }
 
     @ParameterizedTest(name = "{0}.api.{1}")

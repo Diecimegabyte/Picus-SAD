@@ -144,6 +144,7 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("Richieste inviate al Banco")))
             .andExpect(content().string(containsString("Richieste assegnate a me")))
             .andExpect(content().string(containsString("Altro da definire")))
+            .andExpect(content().string(containsString("<td>OPT Beta</td>")))
             .andExpect(content().string(not(containsString("Nessuna richiesta assegnata."))))
             .andExpect(content().string(not(containsString(requestId.toString()))));
         mvc.perform(get("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")))

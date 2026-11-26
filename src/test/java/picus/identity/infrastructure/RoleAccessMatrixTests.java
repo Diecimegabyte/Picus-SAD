@@ -35,10 +35,15 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT),
             Arguments.of(role, "/opt/history", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/banco/history", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/operators", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/operators/new", role == UserRole.OPERATORE_BANCO),
             // ADR-010 §4: ogni percorso del modulo communications con tutti i ruoli.
             Arguments.of(role, "/banco/communications", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/recipient-groups", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/communications", role == UserRole.OPERATORE_OPT || role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
+            // ADR-011 / US-21: dati quantitativi di Sezione 1 per OPT e riepilogo Banco.
+            Arguments.of(role, "/opt/reporting/section-one", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/banco/reporting/section-one", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/operatore/history", role == UserRole.OPERATORE_PAGATO_DAL_BANCO)));
     }
 
