@@ -15,13 +15,33 @@ import tempfile
 import xml.etree.ElementTree as ET
 
 
-def main():
+def parse_args(argv=None):
+    """Analizza gli argomenti CLI mantenendo il default completo per l'uso locale."""
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--psql", default="psql")
     parser.add_argument("--host", choices=["127.0.0.1", "localhost"], default="127.0.0.1")
     parser.add_argument("--port", type=int, default=5432)
     parser.add_argument("--admin-user", default="postgres")
-    args = parser.parse_args()
+    parser.add_argument(
+        "--integration-only",
+        action="store_true",
+        help="Esegue solo i test di integrazione Failsafe (*IT), saltando Surefire e JaCoCo.",
+    )
+    return parser.parse_args(argv)
+
+
+def build_maven_command(maven: str, integration_only: bool = False) -> list[str]:
+    """Compone il comando Maven per la verifica completa o per i soli test *IT."""
+    cmd = [maven, "--batch-mode", "--no-transfer-progress", "-Ppersistence-spike"]
+    if integration_only:
+        # Build and test (build.yml) copre già Surefire e JaCoCo in parallelo sulle PR.
+        cmd.extend(["-Dtest=none", "-Dsurefire.failIfNoSpecifiedTests=false", "-Djacoco.skip=true"])
+    cmd.extend(["clean", "verify"])
+    return cmd
+
+
+def main():
+    args = parse_args()
     # Risolto prima di creare ruolo e database, così un errore non lascia risorse temporanee.
     maven = shutil.which("mvn")
     if maven is None:
@@ -60,10 +80,11 @@ def main():
         created_database = True
         with tempfile.TemporaryDirectory(prefix="picus-persistence-spike-") as tmp:
             logfile = Path(tmp) / "maven.log"
-            print("Verifica completa con Java/Maven correnti e profilo Maven persistence-spike...", flush=True)
+            mode = "integration-only" if args.integration_only else "full"
+            maven_cmd = build_maven_command(maven, integration_only=args.integration_only)
+            print(f"Verifica ({mode}) con Java/Maven correnti e profilo Maven persistence-spike...", flush=True)
             with logfile.open("w") as log:
-                result = subprocess.run([maven, "--batch-mode", "--no-transfer-progress", "-Ppersistence-spike",
-                                         "clean", "verify"], cwd=root, env=test_env, stdout=log, stderr=subprocess.STDOUT)
+                result = subprocess.run(maven_cmd, cwd=root, env=test_env, stdout=log, stderr=subprocess.STDOUT)
             exit_code = result.returncode
             target = root / "target"
             target.mkdir(exist_ok=True)
@@ -78,11 +99,12 @@ def main():
             evidence = {"recorded_at_utc": datetime.now(timezone.utc).isoformat(), "base_commit": commit,
                         "working_tree": subprocess.run(["git", "status", "--porcelain"], cwd=root, capture_output=True,
                                                        text=True, check=True).stdout.splitlines(),
-                        "postgres_version": version, "exit_code": exit_code, "integration_suites": summaries,
+                        "postgres_version": version, "execution_mode": mode, "exit_code": exit_code,
+                        "integration_suites": summaries,
                         "database_evidence": sorted(set(re.findall(r"SPIKE_DATABASE[^\n]+", text))),
                         "credentials": "omesse", "temporary_database_cleanup": "in attesa del teardown"}
             (target / "persistence-spike-summary.json").write_text(json.dumps(evidence, indent=2, ensure_ascii=False) + "\n")
-            print(json.dumps({"exit_code": exit_code, "integration_suites": summaries,
+            print(json.dumps({"exit_code": exit_code, "execution_mode": mode, "integration_suites": summaries,
                               "report": "target/persistence-spike-summary.json"}, ensure_ascii=False), flush=True)
             if exit_code:
                 print("Ultime righe del log, credenziali omesse:\n" + "\n".join(text.splitlines()[-55:]), flush=True)
