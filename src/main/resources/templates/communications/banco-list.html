@@ -13,6 +13,7 @@
         <form method="post" th:action="@{/banco/communications}" th:object="${form}" enctype="multipart/form-data" class="communication-form"
               th:with="currentKey=${form.audience() != null and form.audience().name() == 'GRUPPO' ? (form.groupId() != null ? form.groupId().toString() : '') : (form.audience() != null ? form.audience().name() : '')}"
               data-confirm="La comunicazione sarà inviata subito ai destinatari e non si potrà modificare." data-confirm-ok="Invia">
+            <input type="hidden" th:field="*{communicationId}">
             <div th:if="${#fields.hasGlobalErrors()}">
                 <p class="error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
             </div>

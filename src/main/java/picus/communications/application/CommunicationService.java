@@ -84,10 +84,14 @@ public class CommunicationService {
      */
     @Transactional
     public UUID createCommunication(CreateCommunicationCommand command) {
+        UUID communicationId = command.communicationId() != null ? command.communicationId() : UUID.randomUUID();
+        // Stesso id = stesso invio (doppio clic, reinvio dopo un timeout): non si crea una seconda comunicazione.
+        if (communicationRepository.findById(communicationId).isPresent()) {
+            return communicationId;
+        }
         RecipientResolver.ResolvedAudience audience =
                 recipientResolver.resolve(command.audience(), command.groupId(), command.excludedIds());
 
-        UUID communicationId = UUID.randomUUID();
         List<CommunicationAttachment> validatedAttachments = validateAttachments(
                 communicationId, command.attachments(), command.authorAccountId());
 

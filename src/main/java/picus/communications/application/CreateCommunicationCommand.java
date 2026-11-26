@@ -18,6 +18,7 @@ import java.util.UUID;
  * @param category tipologia della comunicazione
  * @param authorAccountId account del Banco che la invia
  * @param attachments allegati caricati durante la composizione (PDF, DOCX, XLSX; max 10 MB ciascuno)
+ * @param communicationId identificativo scelto all'apertura del form, rende l'invio idempotente; {@code null} ne genera uno nuovo
  */
 public record CreateCommunicationCommand(
         String title,
@@ -27,7 +28,8 @@ public record CreateCommunicationCommand(
         Set<UUID> excludedIds,
         CommunicationCategory category,
         UUID authorAccountId,
-        List<AttachmentUpload> attachments
+        List<AttachmentUpload> attachments,
+        UUID communicationId
 ) {
     public CreateCommunicationCommand {
         attachments = attachments == null ? List.of() : List.copyOf(attachments);
@@ -40,8 +42,21 @@ public record CreateCommunicationCommand(
             UUID groupId,
             Set<UUID> excludedIds,
             CommunicationCategory category,
+            UUID authorAccountId,
+            List<AttachmentUpload> attachments
+    ) {
+        this(title, content, audience, groupId, excludedIds, category, authorAccountId, attachments, null);
+    }
+
+    public CreateCommunicationCommand(
+            String title,
+            String content,
+            AudienceType audience,
+            UUID groupId,
+            Set<UUID> excludedIds,
+            CommunicationCategory category,
             UUID authorAccountId
     ) {
-        this(title, content, audience, groupId, excludedIds, category, authorAccountId, List.of());
+        this(title, content, audience, groupId, excludedIds, category, authorAccountId, List.of(), null);
     }
 }

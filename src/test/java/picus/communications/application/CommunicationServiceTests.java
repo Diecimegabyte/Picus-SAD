@@ -69,6 +69,20 @@ class CommunicationServiceTests {
     }
 
     @Test
+    void anIdAlreadySavedIsNotSentAgain() {
+        UUID sendId = UUID.randomUUID();
+        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(mock(Communication.class)));
+
+        UUID id = service.createCommunication(new CreateCommunicationCommand(
+                "Avviso", "Testo", AudienceType.TUTTE_LE_OPT, null, Set.of(), CommunicationCategory.INSTITUTIONAL,
+                UUID.randomUUID(), List.of(), sendId));
+
+        assertThat(id).isEqualTo(sendId);
+        verify(repository, never()).save(any());
+        verifyNoInteractions(resolver, recipients);
+    }
+
+    @Test
     void createsAndSavesQuarterlyReportReminderForAGroupOfOpts() {
         UUID authorId = UUID.randomUUID();
         UUID groupId = UUID.randomUUID();

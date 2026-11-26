@@ -144,6 +144,27 @@ class GroupCommunicationFlowTests {
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    void theSameFormSentTwiceCreatesOneCommunication() throws Exception {
+        mvc.perform(get("/banco/communications").with(banco()))
+            .andExpect(content().string(containsString("name=\"communicationId\"")));
+
+        UUID sendId = UUID.randomUUID();
+        for (int i = 0; i < 2; i++) {   // doppio clic: due POST con lo stesso id
+            mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                    .param("title", "Inviata una volta sola")
+                    .param("content", "Testo.")
+                    .param("category", "INSTITUTIONAL")
+                    .param("audience", "TUTTE_LE_OPT")
+                    .param("communicationId", sendId.toString()))
+                .andExpect(redirectedUrl("/banco/communications"))
+                .andExpect(flash().attribute("success", containsString("Inviata una volta sola")));
+        }
+
+        assertThat(titles(communications.listAllForBanco())).containsOnlyOnce("Inviata una volta sola");
+        assertThat(titles(communications.listForOrganization(OPT_ALPHA))).containsOnlyOnce("Inviata una volta sola");
+    }
+
     private static java.util.List<String> titles(java.util.List<CommunicationSummaryView> list) {
         return list.stream().map(CommunicationSummaryView::title).toList();
     }

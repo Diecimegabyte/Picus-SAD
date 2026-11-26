@@ -7,6 +7,7 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.http.HttpStatus;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -93,13 +94,19 @@ public class BancoCommunicationController {
                     form.excludedIds(),
                     form.category(),
                     identityQueryService.currentUser().userId(),
-                    toUploads(attachments)));
+                    toUploads(attachments),
+                    form.communicationId()));
         } catch (RecipientGroupNotFoundException ex) {
             bindingResult.rejectValue("groupId", "NotFound", "Il gruppo scelto non esiste più");
             return render(model);
         } catch (IllegalArgumentException ex) {
             bindingResult.reject("Invalid", ex.getMessage());
             return render(model);
+        } catch (DataIntegrityViolationException ex) {
+            // Due richieste con lo stesso id arrivate insieme: la prima ha salvato, questa è la copia.
+            if (form.communicationId() == null || communicationService.detailForBanco(form.communicationId()).isEmpty()) {
+                throw ex;
+            }
         }
         redirectAttributes.addFlashAttribute("success", "Comunicazione «" + form.title().trim() + "» inviata.");
         return "redirect:/banco/communications";

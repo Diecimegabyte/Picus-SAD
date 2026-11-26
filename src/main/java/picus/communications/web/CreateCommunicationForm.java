@@ -19,6 +19,7 @@ import java.util.UUID;
  * @param audience a chi mandarla
  * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
  * @param excludedIds destinatari spuntati da escludere; mai {@code null}
+ * @param communicationId identificativo dell'invio, generato all'apertura del form: due POST uguali creano una sola comunicazione
  */
 public record CreateCommunicationForm(
         @NotBlank(message = "Scrivi l'oggetto")
@@ -27,7 +28,8 @@ public record CreateCommunicationForm(
         @NotNull(message = "Scegli la tipologia") CommunicationCategory category,
         @NotNull(message = "Scegli a chi mandarla") AudienceType audience,
         UUID groupId,
-        Set<UUID> excludedIds) {
+        Set<UUID> excludedIds,
+        UUID communicationId) {
 
     /** Nessuna casella spuntata arriva come {@code null}: diventa un insieme vuoto. */
     public CreateCommunicationForm {
@@ -40,7 +42,7 @@ public record CreateCommunicationForm(
      * @return form da mostrare
      */
     static CreateCommunicationForm empty() {
-        return new CreateCommunicationForm(null, null, CommunicationCategory.INSTITUTIONAL, AudienceType.TUTTE_LE_OPT, null, Set.of());
+        return new CreateCommunicationForm(null, null, CommunicationCategory.INSTITUTIONAL, AudienceType.TUTTE_LE_OPT, null, Set.of(), UUID.randomUUID());
     }
 
     /**
