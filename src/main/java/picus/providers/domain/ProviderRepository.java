@@ -1,5 +1,6 @@
 package picus.providers.domain;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -9,6 +10,14 @@ public interface ProviderRepository {
     Optional<Provider> findById(UUID id);
     List<Provider> findOffering(UUID measureId);
     List<Provider> findByOrganizationId(UUID organizationId);
+
+    /**
+     * Profili di più organizzazioni in una sola query.
+     *
+     * @param organizationIds identificativi delle organizzazioni
+     * @return i profili trovati
+     */
+    List<Provider> findByOrganizationIdIn(Collection<UUID> organizationIds);
     List<Provider> findByAccountUserId(UUID accountUserId);
     boolean existsById(UUID id);
     Provider save(Provider provider);
