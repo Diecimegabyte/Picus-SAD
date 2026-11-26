@@ -40,7 +40,8 @@ class ProviderPersistenceTests {
 
     @Test void normalStartupSeedsThreeKindsAndRepeatedInitializationDoesNotDuplicateThem() {
         assertThat(api.findProvidersOffering(altro())).hasSize(3)
-            .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.values());
+            .extracting(p -> p.type()).containsExactlyInAnyOrder(ProviderType.OPT_EROGATRICE,
+                ProviderType.OPERATORE_PAGATO_DAL_BANCO, ProviderType.CENTRO_PICUS);
         initializer.run(null); initializer.run(null);
         entityManager.flush(); entityManager.clear();
         assertThat(api.findProvidersOffering(altro())).hasSize(3);
@@ -50,7 +51,7 @@ class ProviderPersistenceTests {
     @Test void seededOffersFollowTheDecidedGrid() {
         var byName = catalog.activeMeasures().stream().collect(Collectors.toMap(MeasureView::name, MeasureView::id));
         assertThat(api.findProvidersOffering(byName.get("Accoglienza e ascolto"))).extracting(p -> p.displayName())
-            .containsExactly("OPT Alpha", "OPT Beta");
+            .containsExactly("OPT Alpha", "OPT Beta", "Operatore demo di OPT Alpha");
         assertThat(api.findProvidersOffering(byName.get("Sostegno scolastico"))).extracting(p -> p.displayName())
             .containsExactly("OPT Beta");
         assertThat(api.findProvidersOffering(byName.get("Sostegno psicologico"))).extracting(p -> p.type())

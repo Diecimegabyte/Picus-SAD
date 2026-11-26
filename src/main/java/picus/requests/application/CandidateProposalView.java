@@ -8,4 +8,4 @@ import java.util.UUID;
  * altri candidati o storico.
  */
 public record CandidateProposalView(UUID requestId, UUID proposalId, String measureName, String recipientLabel,
-        String note, Instant proposedAt) { }
+        String note, Instant proposedAt, String providerName) { }

@@ -1,6 +1,6 @@
 # Attività 5: Product Backlog Iniziale
 
-> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti (US-13 dal PDF 01 §5.4, già non verificata nel readme S1). Aggiornata con gli esiti del Backlog Refinement del 4/11.
+> **Versione 0.4 del 24/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti (US-13 dal PDF 01 §5.4, già non verificata nel readme S1). Aggiornata con gli esiti del Backlog Refinement del 4/11 e, il 24/11, con le decisioni del PO su US-06.
 
 > **Revisione dell'11 novembre 2026 (v0.3):** quattro stati in US-07, US-09, US-11, US-23; campi della scheda da Appendice B del PDF 01 (US-15); US-13 con fonte PDF 01 §5.4; nota sul responsabile privacy (US-16); OQ-21 tra le ipotesi di US-05; MVP a 6 storie; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i due ruoli OPT richiedente e OPT erogatrice in US-05, US-07 e US-09, senza cambi di perimetro.
 
@@ -134,6 +134,12 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
   3. I due psicologi interni del Centro PICUS sono contrassegnati come disponibili per le visite a distanza.
   4. Volontari e personale delle OPT non sono registrati come operatori.
 * **Ipotesi e Dubbi:** Un operatore può svolgere più misure. Come viene contattato l'operatore di tipo 3, che non ha account (OQ-01). Le OPT stesse comunicano via SMS o email con questi operatori di tipo 3.
+  * **Decisioni del PO del 24/11/2026 (da validare con il committente):**
+    1. Operatore di tipo 3: la proposta arriva all'OPT di appartenenza, che si interfaccia con il suo operatore fuori da PICUS e risponde dal proprio account (OQ-01). L'OPT non riceve i propri operatori come candidati per le proprie richieste.
+    2. Le OPT non hanno operatori a distanza: il tipo 3 è sempre in presenza.
+    3. I due psicologi del Centro PICUS sono personale interno del Banco, disponibili a distanza. Il Centro resta il ripiego a distanza di US-08b.
+    4. Il territorio è il comune principale più gli altri comuni coperti (codici ISTAT). La prossimità di US-08a usa il comune più vicino tra quelli coperti.
+  * Guida e stato di attuazione: [21-us-06-profilazione-operatori.md](../sviluppo/21-us-06-profilazione-operatori.md).
 * **Dipendenze:** US-02, US-04.
 
 ---

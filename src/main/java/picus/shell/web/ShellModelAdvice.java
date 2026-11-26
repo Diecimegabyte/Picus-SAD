@@ -94,6 +94,7 @@ public class ShellModelAdvice {
             new Link("/banco/requests", "Richieste"),
             new Link("/banco/history", "Storico"),
             new Link("/banco/offered-measures", "Offerta delle OPT"),
+            new Link("/banco/operators", "Operatori"),
             new Link("/banco/reporting/section-one", "Sezione 1 OPT"),
             new Link("/banco/catalog", "Catalogo misure"),
             new Link("/banco/communications", "Comunicazioni"),

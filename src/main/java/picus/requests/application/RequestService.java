@@ -153,6 +153,8 @@ public class RequestService {
     private static int typeRank(ProviderType type) {
         return switch (type) {
             case OPERATORE_PAGATO_DAL_BANCO -> 0;
+            // Solo gli operatori pagati dal Banco fanno parte del programma (US-08b, criterio 1).
+            case OPERATORE_OPT -> 1;
             case OPT_EROGATRICE -> 1;
             case CENTRO_PICUS -> 2;
         };
@@ -416,7 +418,8 @@ public class RequestService {
             .filter(proposal -> proposal.getId().equals(request.getPendingProposalId()))
             .findFirst().orElseThrow();
         return new CandidateProposalView(request.getId(), pending.getId(), measureNameOf(request),
-            request.getRecipientType().getLabel(), request.getNote().getValue(), pending.getProposedAt());
+            request.getRecipientType().getLabel(), request.getNote().getValue(), pending.getProposedAt(),
+            providerNameOf(pending.getProviderId()));
     }
 
     private AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {
@@ -425,7 +428,7 @@ public class RequestService {
                 && providerIds.contains(proposal.getProviderId()))
             .findFirst().orElseThrow();
         return new AssignedRequestView(measureNameOf(request), request.getRecipientType().getLabel(),
-            request.getNote().getValue(), accepted.getResolvedAt());
+            request.getNote().getValue(), providerNameOf(accepted.getProviderId()), accepted.getResolvedAt());
     }
 
     private CurrentUser currentCandidate() {
