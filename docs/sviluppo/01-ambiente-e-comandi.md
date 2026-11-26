@@ -64,7 +64,7 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 | Comando | Che cosa fa |
 | --- | --- |
 | `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Il 16/11/2026 esegue 382 test in 56 classi. |
-| `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8080/`. Per fermarla: `Ctrl+C` nel terminale. |
+| `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8081/`. Per fermarla: `Ctrl+C` nel terminale. |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
 Livelli di test, classi principali e conteggi aggiornati: [14-strategia-di-test.md](14-strategia-di-test.md). La tabella per classe che stava qui è stata tolta il 16/11: elencava 74 test in quindici classi e non veniva più aggiornata.
@@ -89,7 +89,7 @@ All'avvio ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: In
 
 ### La pagina iniziale
 
-Con l'applicazione avviata, apri `http://localhost:8080/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. Non c'è una pagina iniziale comune: dopo il login, e aprendo `/`, ogni ruolo arriva direttamente alla propria area (`/opt`, `/banco`, `/operatore`, `/admin`).
+Con l'applicazione avviata, apri `http://localhost:8081/` e accedi con uno degli utenti della sezione *Accesso all'applicazione*. Non c'è una pagina iniziale comune: dopo il login, e aprendo `/`, ogni ruolo arriva direttamente alla propria area (`/opt`, `/banco`, `/operatore`, `/admin`).
 
 ### Configurazione tramite variabili d'ambiente
 
@@ -97,11 +97,11 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 
 | Variabile | Proprietà | Uso |
 | --- | --- | --- |
-| `SERVER_PORT` | `server.port` | Porta HTTP; predefinita 8080 |
+| `SERVER_PORT` | `server.port` | Porta HTTP; predefinita 8081 |
 | `SERVER_ADDRESS` | `server.address` | Indirizzo di ascolto; per una prova locale usare `127.0.0.1` |
 | `SPRING_DATASOURCE_URL` | `spring.datasource.url` | URL JDBC; la demo usa H2 in memoria |
 | `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo; valore predefinito fittizio `picus-demo` |
-| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo pubblico usato nei link di reset; predefinito `http://localhost:8080` |
+| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo pubblico usato nei link di reset; predefinito `http://localhost:8081` |
 | `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset; predefinito fittizio `noreply@picus.example` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | Configurazione SMTP facoltativa del reset, fornita dall'ambiente |
 
@@ -147,14 +147,14 @@ Se la CI è rossa, apri il log del workflow *Build and test* e cerca la prima ri
 
 ## 6. Problemi comuni
 
-### La porta 8080 è occupata
+### La porta 8081 è occupata
 
-Se l'avvio si ferma con *Web server failed to start. Port 8080 was already in use*, un altro processo usa la porta. Trovalo prima di chiuderlo, perché può essere un'altra applicazione.
+Se l'avvio si ferma con *Web server failed to start. Port 8081 was already in use*, un altro processo usa la porta. Trovalo prima di chiuderlo, perché può essere un'altra applicazione.
 
 Windows (PowerShell):
 
 ```powershell
-netstat -ano | findstr :8080
+netstat -ano | findstr :8081
 taskkill /PID <numero-pid> /F
 ```
 
@@ -163,14 +163,14 @@ Il numero PID è l'ultima colonna dell'output di `netstat`. Usa `taskkill` solo 
 macOS e Linux:
 
 ```bash
-lsof -i :8080
+lsof -i :8081
 kill <numero-pid>
 ```
 
-Se non vuoi chiudere il processo, avvia PICUS su un'altra porta. La pagina sarà su `http://localhost:8081/`:
+Se non vuoi chiudere il processo, avvia PICUS su un'altra porta. La pagina sarà su `http://localhost:8082/`:
 
 ```bash
-mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8081
+mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8082
 ```
 
 ### La versione di Java è sbagliata
