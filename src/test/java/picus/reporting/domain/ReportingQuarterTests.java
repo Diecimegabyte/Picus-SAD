@@ -3,6 +3,7 @@ package picus.reporting.domain;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.List;
@@ -44,6 +45,15 @@ class ReportingQuarterTests {
         List<ReportingQuarter> recent = ReportingQuarter.recentQuarters(new ReportingQuarter(2026, 2), 4);
         assertThat(recent).extracting(ReportingQuarter::code)
                 .containsExactly("2026-Q2", "2026-Q1", "2025-Q4", "2025-Q3");
+    }
+
+    @Test
+    void startAndEndInstantsUseRomeMidnight() {
+        ReportingQuarter q1 = new ReportingQuarter(2026, 1);
+        assertThat(q1.startInstant()).isEqualTo(Instant.parse("2025-12-31T23:00:00Z")); // CET
+        assertThat(q1.endInstant()).isEqualTo(Instant.parse("2026-03-31T22:00:00Z"));   // CEST
+        assertThat(new ReportingQuarter(2026, 4).endInstant()).isEqualTo(Instant.parse("2026-12-31T23:00:00Z"));
+        assertThat(q1.endInstant()).isEqualTo(new ReportingQuarter(2026, 2).startInstant());
     }
 
     @Test

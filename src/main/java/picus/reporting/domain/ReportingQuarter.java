@@ -2,6 +2,7 @@ package picus.reporting.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import java.time.Instant;
 import java.time.LocalDate;
 import java.time.Month;
 import java.time.ZoneId;
@@ -166,6 +167,29 @@ public class ReportingQuarter implements Comparable<ReportingQuarter> {
             case 4 -> LocalDate.of(reportYear, Month.DECEMBER, 31);
             default -> throw new IllegalStateException("Trimestre non valido: " + quarterNumber);
         };
+    }
+
+    /**
+     * Restituisce l'istante di inizio del trimestre, cioè la mezzanotte di {@code Europe/Rome} del primo giorno.
+     *
+     * @return inizio del trimestre
+     */
+    public Instant startInstant() {
+        return startOf(reportYear, quarterNumber);
+    }
+
+    /**
+     * Restituisce l'istante di fine del trimestre, cioè l'inizio del trimestre successivo (mezzanotte {@code Europe/Rome}).
+     * Non passa dal costruttore, quindi vale anche per {@link #MAX_YEAR}.
+     *
+     * @return fine (esclusiva) del trimestre
+     */
+    public Instant endInstant() {
+        return quarterNumber == 4 ? startOf(reportYear + 1, 1) : startOf(reportYear, quarterNumber + 1);
+    }
+
+    private static Instant startOf(int year, int quarter) {
+        return LocalDate.of(year, (quarter - 1) * 3 + 1, 1).atStartOfDay(ROME_ZONE).toInstant();
     }
 
     /**
