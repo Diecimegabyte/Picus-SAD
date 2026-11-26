@@ -3,6 +3,7 @@ package picus.reporting.domain;
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import java.time.LocalDate;
+import java.time.Month;
 import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.List;
@@ -150,6 +151,34 @@ public class ReportingQuarter implements Comparable<ReportingQuarter> {
     public boolean isFutureAt(ReportingQuarter currentQuarter) {
         Objects.requireNonNull(currentQuarter, "Il trimestre corrente è obbligatorio");
         return this.compareTo(currentQuarter) > 0;
+    }
+
+    /**
+     * Restituisce l'ultimo giorno di calendario del trimestre.
+     *
+     * @return data di chiusura del trimestre
+     */
+    public LocalDate endDate() {
+        return switch (quarterNumber) {
+            case 1 -> LocalDate.of(reportYear, Month.MARCH, 31);
+            case 2 -> LocalDate.of(reportYear, Month.JUNE, 30);
+            case 3 -> LocalDate.of(reportYear, Month.SEPTEMBER, 30);
+            case 4 -> LocalDate.of(reportYear, Month.DECEMBER, 31);
+            default -> throw new IllegalStateException("Trimestre non valido: " + quarterNumber);
+        };
+    }
+
+    /**
+     * Restituisce la scadenza indicativa di consegna per il trimestre (es. 7 giorni dopo la chiusura, ADR-011).
+     *
+     * @param graceDays giorni di tolleranza dopo la fine del trimestre (non negativo)
+     * @return data limite indicativa
+     */
+    public LocalDate submissionDeadline(int graceDays) {
+        if (graceDays < 0) {
+            throw new IllegalArgumentException("I giorni di tolleranza non possono essere negativi.");
+        }
+        return endDate().plusDays(graceDays);
     }
 
     /**

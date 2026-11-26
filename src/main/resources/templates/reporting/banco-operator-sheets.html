@@ -1,0 +1,117 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Schede operatori — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Schede operatori')}"></header>
+<main id="contenuto">
+<h1>Schede trimestrali degli operatori</h1>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<p>Stato delle consegne e totali aggregati calcolati esclusivamente sulle schede <strong>Inviate</strong>
+    dagli operatori pagati dal Banco (le bozze restano private finché l'operatore non firma e invia).</p>
+
+<form method="get" th:action="@{/banco/reporting/sheets}" class="reporting-quarter-form">
+    <label for="banco-sheets-quarter">Trimestre</label>
+    <select id="banco-sheets-quarter" name="quarter">
+        <option th:each="q : ${quarters}" th:value="${q.code()}" th:text="${q.label()}"
+                th:selected="${q.code() == selectedQuarter}">Trimestre</option>
+    </select>
+    <button type="submit">Mostra trimestre</button>
+</form>
+
+<section class="reporting-meta" aria-label="Riepilogo consegne schede">
+    <p>
+        <strong>Periodo:</strong> <span th:text="${overview.quarterLabel()}">Trimestre</span> ·
+        <strong>Scadenza indicativa:</strong> <time th:text="${@dates.formatDate(overview.submissionDeadline())}">07/10/2026</time> ·
+        <strong>Schede inviate:</strong> <span th:text="${overview.submittedCount() + ' / ' + overview.expectedOperatorCount()}">0 / 0</span>
+        <th:block th:if="${overview.lateSubmittedCount() > 0}">
+            (di cui <span th:text="${overview.lateSubmittedCount()}">0</span> oltre scadenza)
+        </th:block> ·
+        <strong>In bozza:</strong> <span th:text="${overview.draftCount()}">0</span> ·
+        <strong>Mancanti:</strong> <span th:text="${overview.missingCount()}">0</span>
+    </p>
+</section>
+
+<section aria-labelledby="aggregati-schede">
+    <h2 id="aggregati-schede">Totali aggregati delle schede inviate</h2>
+    <dl>
+        <dt>Ore prestate complessive</dt>
+        <dd th:text="${overview.totalHoursWorked()}">0.00</dd>
+        <dt>Costo lordo stimato complessivo</dt>
+        <dd>€ <span th:text="${overview.totalEstimatedGrossCost()}">0.00</span></dd>
+        <dt>Nuclei familiari raggiunti</dt>
+        <dd th:text="${overview.totalHouseholdsCount()}">0</dd>
+        <dt>Totale destinatari finali</dt>
+        <dd th:text="${overview.totalBeneficiariesCount()}">0</dd>
+        <dt>Di cui accessi diretti senza richiesta PICUS</dt>
+        <dd th:text="${overview.totalDirectAccessCount()}">0</dd>
+    </dl>
+
+    <div class="table-scroll">
+        <table class="reporting-grid">
+            <caption>Totali per categorie sovrapponibili — <span th:text="${overview.quarterLabel()}">Trimestre</span></caption>
+            <thead>
+            <tr>
+                <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td class="num" th:each="cat : ${categories}" th:text="${overview.totalsByCategory().get(cat)}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<section aria-labelledby="stato-consegne-operatori">
+    <h2 id="stato-consegne-operatori">Stato consegne per operatore</h2>
+    <div class="table-scroll">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Operatore</th>
+                <th scope="col">Tipologia</th>
+                <th scope="col">Stato</th>
+                <th scope="col" class="num">Ore</th>
+                <th scope="col" class="num">Destinatari</th>
+                <th scope="col">Ultimo salvataggio</th>
+                <th scope="col">Data invio</th>
+                <th scope="col">Dettaglio</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:if="${#lists.isEmpty(overview.operatorStatuses())}">
+                <td colspan="8">Nessun operatore pagato dal Banco registrato.</td>
+            </tr>
+            <tr th:each="row : ${overview.operatorStatuses()}" th:classappend="${!row.activeAccount() ? 'revoked' : ''}">
+                <td>
+                    <strong th:text="${row.operatorDisplayName()}">Operatore</strong>
+                    <small th:text="${row.operatorUsername()}">username</small>
+                </td>
+                <td th:text="${row.operatorTypeLabel()}">Interno</td>
+                <td>
+                    <span class="status-badge"
+                          th:classappend="${row.status().name() == 'SUBMITTED' ? ' status-badge--submitted' : (row.status().name() == 'DRAFT' ? ' status-badge--draft' : ' status-badge--missing')}"
+                          th:text="${row.status().label}">Stato</span>
+                    <span class="status-badge status-badge--late" th:if="${row.submittedLate()}">Oltre scadenza</span>
+                </td>
+                <td class="num" th:text="${row.hoursWorked() != null ? row.hoursWorked() : '—'}">—</td>
+                <td class="num" th:text="${row.totalBeneficiariesCount() != null ? row.totalBeneficiariesCount() : '—'}">—</td>
+                <td><time th:text="${@dates.format(row.updatedAt())}"></time></td>
+                <td><time th:text="${@dates.format(row.submittedAt())}"></time></td>
+                <td>
+                    <a th:if="${row.sheetId() != null}" th:href="@{/banco/reporting/sheets/{id}(id=${row.sheetId()})}">Apri scheda</a>
+                    <span th:if="${row.sheetId() == null}" class="optional">—</span>
+                </td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

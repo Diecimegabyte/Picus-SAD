@@ -33,6 +33,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [20-us-14-conferma-lettura.md](20-us-14-conferma-lettura.md) | Conferma di lettura dei destinatari, percentuale e non lettori lato Banco, registro di lettura | Mentre sviluppi e verifichi US-14 (#18) |
 | [21-us-06-profilazione-operatori.md](21-us-06-profilazione-operatori.md) | Schede operatore del Banco, operatori di tipo 3 con risposta dell'OPT, comuni coperti, ordinamento, dati demo | Mentre sviluppi o verifichi US-06 (#8) o tocchi i candidati degli erogatori |
 | [22-us-21-sezione-1-opt.md](22-us-21-sezione-1-opt.md) | Modulo `reporting`: dati quantitativi di Sezione 1 delle OPT, ciclo bozza/invio, aggregati Banco e diagrammi Mermaid | Mentre sviluppi e verifichi US-21 (#20) o integri US-17 |
+| [23-us-15-scheda-trimestrale.md](23-us-15-scheda-trimestrale.md) | Modulo `reporting`: scheda trimestrale degli operatori pagati dal Banco (6 sezioni Appendice B, firma, consultazione Banco) | Mentre sviluppi o verifichi US-15 / US-16 / US-17 / US-18 |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 

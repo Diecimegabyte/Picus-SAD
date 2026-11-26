@@ -1,7 +1,5 @@
 package picus.reporting.web;
 
-import java.util.ArrayList;
-import java.util.List;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -23,8 +21,6 @@ import picus.reporting.domain.SectionOneCategory;
 @RequiredArgsConstructor
 public class BancoSectionOneController {
 
-    private static final int RECENT_QUARTER_COUNT = 6;
-
     private final SectionOneService sectionOneService;
 
     /**
@@ -38,19 +34,12 @@ public class BancoSectionOneController {
     public String overview(
             @RequestParam(required = false) String quarter,
             Model model) {
-        ReportingQuarter selectedQuarter = OptSectionOneController.parseQuarterOr400(quarter);
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter);
         SectionOneBancoOverview overview = sectionOneService.overviewForBanco(selectedQuarter);
-
-        List<ReportingQuarter> quarters = new ArrayList<>(
-                ReportingQuarter.recentQuarters(ReportingQuarter.current(), RECENT_QUARTER_COUNT));
-        if (!quarters.contains(selectedQuarter)) {
-            quarters.add(selectedQuarter);
-            quarters.sort((a, b) -> b.compareTo(a));
-        }
 
         model.addAttribute("overview", overview);
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", List.copyOf(quarters));
+        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
         return "reporting/banco-section-one";
     }
