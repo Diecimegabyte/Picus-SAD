@@ -72,16 +72,12 @@ class CurrentUserService implements IdentityQueryService {
     @Override
     @Transactional(readOnly = true)
     public Optional<OperatorContactView> findOperatorContact(UUID accountId) {
-        UserAccount current = authenticatedAccount();
-        if (current.getRole() != Role.OPERATORE_BANCO) {
-            throw new AccessDeniedException("Solo l'Operatore del Banco può consultare i contatti.");
-        }
         if (accountId == null) {
             return Optional.empty();
         }
-        // Telefono ed email degli operatori sono visibili solo al Banco (QS-04), qualunque modulo chiami.
-        if (currentUser().role() != UserRole.OPERATORE_BANCO) {
-            throw new AccessDeniedException("Contatti degli operatori consentiti solo al Banco");
+        UserAccount current = authenticatedAccount();
+        if (current.getRole() != Role.OPERATORE_BANCO) {
+            throw new AccessDeniedException("Solo l'Operatore del Banco può consultare i contatti.");
         }
         return userAccounts.findById(accountId)
                 .filter(account -> account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO)
