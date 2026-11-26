@@ -124,6 +124,8 @@ public class QuarterlySummaryService {
                 operators,
                 operatorTotals,
                 opts,
+                optCategoryTotals(opts),
+                opts.stream().mapToLong(OptSummaryRowView::assistedTotal).sum(),
                 requestCounts.values().stream().mapToLong(OrganizationRequestCountView::created).sum(),
                 requestCounts.values().stream().mapToLong(OrganizationRequestCountView::accepted).sum(),
                 sectionOne);
@@ -173,6 +175,16 @@ public class QuarterlySummaryService {
                 assistedByCategory.values().stream().mapToLong(Long::longValue).sum(),
                 requests == null ? 0L : requests.created(),
                 requests == null ? 0L : requests.accepted());
+    }
+
+    private static Map<String, Long> optCategoryTotals(List<OptSummaryRowView> opts) {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (SectionOneCategory category : SectionOneCategory.values()) {
+            totals.put(category.name(), opts.stream()
+                    .mapToLong(row -> row.assistedByCategory().getOrDefault(category.name(), 0L))
+                    .sum());
+        }
+        return Collections.unmodifiableMap(totals);
     }
 
     private static int orZero(Integer value) {

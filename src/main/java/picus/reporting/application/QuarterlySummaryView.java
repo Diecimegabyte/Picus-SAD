@@ -1,6 +1,7 @@
 package picus.reporting.application;
 
 import java.util.List;
+import java.util.Map;
 import picus.reporting.api.SectionOneAggregateView;
 
 /**
@@ -12,6 +13,8 @@ import picus.reporting.api.SectionOneAggregateView;
  * @param operators schede operatori inviate, ordinate per cognome e nome
  * @param operatorTotals totali sulle sole schede inviate
  * @param opts righe per OPT, ordinate per nome
+ * @param optAssistedByCategoryTotals somma per {@code SectionOneCategory.name()} su tutte le righe OPT, in ordine di enum
+ * @param optAssistedTotal somma degli assistiti totali di tutte le righe OPT
  * @param totalRequestsCreated richieste create nel trimestre da tutte le OPT
  * @param totalRequestsAccepted richieste accettate nel trimestre da tutte le OPT
  * @param sectionOne aggregato trimestrale di Sezione 1 delle sole consegne inviate
@@ -22,6 +25,8 @@ public record QuarterlySummaryView(
         List<OperatorSummaryRowView> operators,
         OperatorSummaryTotalsView operatorTotals,
         List<OptSummaryRowView> opts,
+        Map<String, Long> optAssistedByCategoryTotals,
+        long optAssistedTotal,
         long totalRequestsCreated,
         long totalRequestsAccepted,
         SectionOneAggregateView sectionOne) {

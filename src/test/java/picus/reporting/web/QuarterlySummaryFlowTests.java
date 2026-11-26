@@ -145,7 +145,7 @@ class QuarterlySummaryFlowTests {
         sheets.save(submitted);
 
         Map<MeasureCategoryKey, Integer> submittedCounts =
-                Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.DONNE), 3);
+                Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.DONNE), 4711);
         SectionOneReport submittedReport = SectionOneReport.draft(UUID.randomUUID(), Q4, submittedCounts, actor, NOW);
         submittedReport.submit(submittedCounts, actor, NOW);
         sectionOneReports.save(submittedReport);
@@ -160,12 +160,13 @@ class QuarterlySummaryFlowTests {
         String page = mvc.perform(get("/banco/reporting/summary").param("quarter", QUARTER).with(banco()))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(page).contains("Rossi").doesNotContain("Bozzetti").doesNotContain("9137");
+        // Positivi: i valori inviati compaiono in pagina e nei CSV pertinenti (altrimenti i negativi sarebbero vuoti).
+        assertThat(page).contains("Rossi").contains("4711").doesNotContain("Bozzetti").doesNotContain("9137");
 
         String operatori = csv("operatori");
         assertThat(operatori).contains("Rossi").doesNotContain("Bozzetti");
-        assertThat(csv("opt")).doesNotContain("9137");
-        assertThat(csv("sezione-1")).doesNotContain("9137");
+        assertThat(csv("opt")).contains("4711").doesNotContain("9137");
+        assertThat(csv("sezione-1")).contains("Donne;4711\r\n").doesNotContain("9137");
     }
 
     private String csv(String slug) throws Exception {

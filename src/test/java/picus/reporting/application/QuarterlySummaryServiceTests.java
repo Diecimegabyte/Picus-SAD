@@ -211,6 +211,13 @@ class QuarterlySummaryServiceTests {
 
         assertThat(view.totalRequestsCreated()).isEqualTo(5L);
         assertThat(view.totalRequestsAccepted()).isEqualTo(1L);
+
+        assertThat(view.optAssistedTotal()).isEqualTo(8L);
+        assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.DONNE.name())).isEqualTo(5L);
+        assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
+        assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.UOMINI.name())).isZero();
+        assertThat(view.optAssistedByCategoryTotals().keySet()).containsExactly(
+                Arrays.stream(SectionOneCategory.values()).map(Enum::name).toArray(String[]::new));
     }
 
     @Test
@@ -247,6 +254,9 @@ class QuarterlySummaryServiceTests {
         assertThat(view.operatorTotals().hoursWorked()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.operatorTotals().estimatedCost()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.opts()).isEmpty();
+        assertThat(view.optAssistedTotal()).isZero();
+        assertThat(view.optAssistedByCategoryTotals().keySet()).hasSize(SectionOneCategory.values().length);
+        assertThat(view.optAssistedByCategoryTotals().values()).allMatch(value -> value == 0L);
         assertThat(view.totalRequestsCreated()).isZero();
         assertThat(view.totalRequestsAccepted()).isZero();
     }

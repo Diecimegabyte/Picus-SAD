@@ -111,7 +111,9 @@
             </tbody>
             <tfoot th:unless="${#lists.isEmpty(summary.opts())}">
             <tr>
-                <th scope="row" th:attr="colspan=${2 + categories.length + 1}">Totale richieste</th>
+                <th scope="row" colspan="2">Totale</th>
+                <td class="num" th:each="cat : ${categories}"><strong th:text="${summary.optAssistedByCategoryTotals()[cat.name()]}">0</strong></td>
+                <td class="num"><strong th:text="${summary.optAssistedTotal()}">0</strong></td>
                 <td class="num"><strong th:text="${summary.totalRequestsCreated()}">0</strong></td>
                 <td class="num"><strong th:text="${summary.totalRequestsAccepted()}">0</strong></td>
             </tr>

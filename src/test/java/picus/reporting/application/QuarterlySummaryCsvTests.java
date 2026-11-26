@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -19,6 +20,7 @@ class QuarterlySummaryCsvTests {
     private static final OperatorSummaryTotalsView NO_OPERATOR_TOTALS =
             new OperatorSummaryTotalsView(0, BigDecimal.ZERO, BigDecimal.ZERO, 0, 0, 0);
     private static final SectionOneAggregateView NO_SECTION_ONE = new SectionOneAggregateView("2026-Q4", "Q4 2026", 0, List.of());
+    private static final Map<String, Long> NO_CATEGORY_TOTALS = categoryTotals(Map.of());
 
     @Test
     void startsWithBomAndUsesSemicolonAndCrLf() {
@@ -85,7 +87,7 @@ class QuarterlySummaryCsvTests {
         QuarterlySummaryView empty = operatorView(List.of(), 0);
         String operators = text(render(empty, SummarySection.OPERATORI));
         String opts = text(render(new QuarterlySummaryView("2026-Q4", "Q4 2026", List.of(), NO_OPERATOR_TOTALS,
-                List.of(), 0, 0, NO_SECTION_ONE), SummarySection.OPT));
+                List.of(), NO_CATEGORY_TOTALS, 0, 0, 0, NO_SECTION_ONE), SummarySection.OPT));
         String sectionOne = text(render(empty, SummarySection.SEZIONE_1));
 
         assertThat(operators).isEqualTo("﻿"
@@ -105,7 +107,8 @@ class QuarterlySummaryCsvTests {
         Map<String, Long> counts = Map.of(SectionOneCategory.DONNE.name(), 2L, SectionOneCategory.UOMINI.name(), 1L);
         OptSummaryRowView opt = new OptSummaryRowView("Opt Alfa", true, counts, 3, 5, 4);
         String csv = text(render(new QuarterlySummaryView("2026-Q4", "Q4 2026", List.of(), NO_OPERATOR_TOTALS,
-                List.of(opt), 5, 4, NO_SECTION_ONE), SummarySection.OPT));
+                List.of(opt), categoryTotals(Map.of(SectionOneCategory.DONNE, 2L, SectionOneCategory.UOMINI, 1L)),
+                3, 5, 4, NO_SECTION_ONE), SummarySection.OPT));
 
         assertThat(csv).isEqualTo("﻿"
                 + "OPT;Sezione 1 inviata;Donne;Uomini;Minori (under 18);Anziani (over 65);Persone con disabilità;"
@@ -122,7 +125,7 @@ class QuarterlySummaryCsvTests {
                         new SectionOneCategoryCountView("DONNE", "Donne", 4),
                         new SectionOneCategoryCountView("MINORI", "Minori (under 18)", 2)))));
         String csv = text(render(new QuarterlySummaryView("2026-Q4", "Q4 2026", List.of(), NO_OPERATOR_TOTALS,
-                List.of(), 0, 0, sectionOne), SummarySection.SEZIONE_1));
+                List.of(), NO_CATEGORY_TOTALS, 0, 0, 0, sectionOne), SummarySection.SEZIONE_1));
 
         assertThat(csv).isEqualTo("﻿Misura;Categoria;Persone\r\n"
                 + "Pasti;Donne;4\r\n"
@@ -153,6 +156,15 @@ class QuarterlySummaryCsvTests {
     private static QuarterlySummaryView operatorView(List<OperatorSummaryRowView> rows, int sheetCount) {
         OperatorSummaryTotalsView totals = sheetCount == 0 ? NO_OPERATOR_TOTALS
                 : new OperatorSummaryTotalsView(sheetCount, new BigDecimal("40"), new BigDecimal("500.00"), 3, 7, 1);
-        return new QuarterlySummaryView("2026-Q4", "Q4 2026", rows, totals, List.of(), 0, 0, NO_SECTION_ONE);
+        return new QuarterlySummaryView("2026-Q4", "Q4 2026", rows, totals, List.of(), NO_CATEGORY_TOTALS, 0, 0, 0,
+                NO_SECTION_ONE);
+    }
+
+    private static Map<String, Long> categoryTotals(Map<SectionOneCategory, Long> counts) {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (SectionOneCategory category : SectionOneCategory.values()) {
+            totals.put(category.name(), counts.getOrDefault(category, 0L));
+        }
+        return totals;
     }
 }

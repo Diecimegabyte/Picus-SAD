@@ -66,18 +66,12 @@ public final class QuarterlySummaryCsv {
                 text("Richieste accettate dall'erogatore")));
         line(out, header);
 
-        long[] categoryTotals = new long[SectionOneCategory.values().length];
-        long assistedTotal = 0;
         for (OptSummaryRowView row : view.opts()) {
             List<String> cells = new ArrayList<>(Arrays.asList(text(row.optName()),
                     text(row.sectionOneSubmitted() ? "Sì" : "No")));
-            int index = 0;
             for (SectionOneCategory category : SectionOneCategory.values()) {
-                long count = row.assistedByCategory().getOrDefault(category.name(), 0L);
-                categoryTotals[index++] += count;
-                cells.add(String.valueOf(count));
+                cells.add(String.valueOf(row.assistedByCategory().getOrDefault(category.name(), 0L)));
             }
-            assistedTotal += row.assistedTotal();
             cells.add(String.valueOf(row.assistedTotal()));
             cells.add(String.valueOf(row.requestsCreated()));
             cells.add(String.valueOf(row.requestsAccepted()));
@@ -85,10 +79,10 @@ public final class QuarterlySummaryCsv {
         }
 
         List<String> total = new ArrayList<>(Arrays.asList(text("TOTALE"), ""));
-        for (long count : categoryTotals) {
-            total.add(String.valueOf(count));
+        for (SectionOneCategory category : SectionOneCategory.values()) {
+            total.add(String.valueOf(view.optAssistedByCategoryTotals().getOrDefault(category.name(), 0L)));
         }
-        total.add(String.valueOf(assistedTotal));
+        total.add(String.valueOf(view.optAssistedTotal()));
         total.add(String.valueOf(view.totalRequestsCreated()));
         total.add(String.valueOf(view.totalRequestsAccepted()));
         line(out, total);
