@@ -33,7 +33,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-21 Dati di Sezione 1 | 6 | Media | QS-06 | OQ-14 | No |
 | US-16 Protezione dati scheda | 6 | Media | QS-04 | OQ-06, OQ-16 (C10) | No |
 | US-17 Export per il portale | 6 | Media | QS-06 | OQ-15 | No |
-| US-18 Dashboard e solleciti | 6 | Bassa | QS-09 | OQ-13 | No |
+| US-18 Dashboard e solleciti | 6 | Bassa | QS-09 | OQ-13 | No (implementata dopo il taglio MVP nel branch `feature/us-18-dashboard-scadenze`, issue #23, con sollecito manuale come da OQ-13) |
 
 ## 2. Scenari di qualità e storie
 

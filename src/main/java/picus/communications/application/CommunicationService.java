@@ -88,7 +88,7 @@ public class CommunicationService {
             return communicationId;
         }
         RecipientResolver.ResolvedAudience audience =
-                recipientResolver.resolve(command.audience(), command.groupId(), command.excludedIds());
+                recipientResolver.resolve(command.audience(), command.groupId(), command.excludedIds(), command.selectedIds());
 
         List<CommunicationAttachment> validatedAttachments = validateAttachments(
                 communicationId, command.attachments(), command.authorAccountId());
@@ -157,6 +157,8 @@ public class CommunicationService {
         Set<UUID> excluded = command.excludedIds() == null ? Set.of() : command.excludedIds();
         parts.add(String.valueOf(excluded.size()));
         excluded.stream().map(UUID::toString).sorted().forEach(parts::add);
+        parts.add(String.valueOf(command.selectedIds().size()));
+        command.selectedIds().stream().map(UUID::toString).sorted().forEach(parts::add);
         parts.add(String.valueOf(command.attachments().size()));
         for (AttachmentUpload attachment : command.attachments()) {
             parts.add(String.valueOf(attachment.originalFileName()));
@@ -230,6 +232,16 @@ public class CommunicationService {
             result.put(group.id().toString(), recipientResolver.candidates(AudienceType.GRUPPO, group.id()));
         }
         return result;
+    }
+
+    /**
+     * Operatori attivi che il Banco può spuntare con la scelta «operatori scelti uno per uno» (US-18 AC 2).
+     *
+     * @return operatori ordinati per nome
+     */
+    @Transactional(readOnly = true)
+    public List<ResolvedRecipientView> selectableOperators() {
+        return recipientResolver.candidates(AudienceType.OPERATORI_SCELTI, null);
     }
 
     /**

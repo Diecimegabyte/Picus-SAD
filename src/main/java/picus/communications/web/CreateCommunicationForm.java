@@ -11,7 +11,7 @@ import java.util.Set;
 import java.util.UUID;
 
 /**
- * Dati del form di invio di una comunicazione (US-12a, US-24 AC 3).
+ * Dati del form di invio di una comunicazione (US-12a, US-24 AC 3, US-18 AC 2).
  *
  * @param title oggetto
  * @param content testo
@@ -20,6 +20,7 @@ import java.util.UUID;
  * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
  * @param excludedIds destinatari spuntati da escludere; mai {@code null}
  * @param communicationId identificativo dell'invio, generato all'apertura del form: due POST uguali creano una sola comunicazione
+ * @param selectedIds operatori spuntati come destinatari, solo per {@link AudienceType#OPERATORI_SCELTI}; mai {@code null}
  */
 public record CreateCommunicationForm(
         @NotBlank(message = "Scrivi l'oggetto")
@@ -29,11 +30,13 @@ public record CreateCommunicationForm(
         @NotNull(message = "Scegli a chi mandarla") AudienceType audience,
         UUID groupId,
         Set<UUID> excludedIds,
-        UUID communicationId) {
+        UUID communicationId,
+        Set<UUID> selectedIds) {
 
     /** Nessuna casella spuntata arriva come {@code null}: diventa un insieme vuoto. */
     public CreateCommunicationForm {
         excludedIds = excludedIds == null ? Set.of() : Set.copyOf(excludedIds);
+        selectedIds = selectedIds == null ? Set.of() : Set.copyOf(selectedIds);
     }
 
     /**
@@ -42,7 +45,28 @@ public record CreateCommunicationForm(
      * @return form da mostrare
      */
     static CreateCommunicationForm empty() {
-        return new CreateCommunicationForm(null, null, CommunicationCategory.INSTITUTIONAL, AudienceType.TUTTE_LE_OPT, null, Set.of(), UUID.randomUUID());
+        return new CreateCommunicationForm(null, null, CommunicationCategory.INSTITUTIONAL, AudienceType.TUTTE_LE_OPT,
+                null, Set.of(), UUID.randomUUID(), Set.of());
+    }
+
+    /**
+     * Form già compilato da un'altra pagina, per esempio il sollecito della dashboard delle schede (US-18 AC 2).
+     * Il Banco lo rilegge e lo invia: nulla parte senza la sua conferma. I valori mancanti restano quelli del form vuoto.
+     *
+     * @param title oggetto proposto, anche {@code null}
+     * @param content testo proposto, anche {@code null}
+     * @param category tipologia proposta, anche {@code null}
+     * @param audience scelta dei destinatari proposta, anche {@code null}
+     * @param selectedIds operatori da spuntare, anche {@code null}
+     * @return form da mostrare, con un nuovo identificativo di invio
+     */
+    static CreateCommunicationForm prefilled(String title, String content, CommunicationCategory category,
+            AudienceType audience, Set<UUID> selectedIds) {
+        CreateCommunicationForm empty = empty();
+        return new CreateCommunicationForm(title, content,
+                category != null ? category : empty.category(),
+                audience != null ? audience : empty.audience(),
+                null, Set.of(), empty.communicationId(), selectedIds);
     }
 
     /**
@@ -51,17 +75,20 @@ public record CreateCommunicationForm(
      * @return copia del form con un id appena generato
      */
     CreateCommunicationForm withNewCommunicationId() {
-        return new CreateCommunicationForm(title, content, category, audience, groupId, excludedIds, UUID.randomUUID());
+        return new CreateCommunicationForm(title, content, category, audience, groupId, excludedIds, UUID.randomUUID(), selectedIds);
     }
 
     /**
-     * Con la scelta «un gruppo» il gruppo è obbligatorio.
+     * Con la scelta «un gruppo» il gruppo è obbligatorio; con «operatori scelti» serve almeno una spunta.
      *
      * @param result esito della validazione a cui aggiungere l'errore
      */
     void validate(BindingResult result) {
         if (audience == AudienceType.GRUPPO && groupId == null) {
             result.rejectValue("groupId", "NotNull", "Scegli il gruppo");
+        }
+        if (audience == AudienceType.OPERATORI_SCELTI && selectedIds.isEmpty()) {
+            result.rejectValue("selectedIds", "NotEmpty", "Spunta almeno un operatore");
         }
     }
 }

@@ -68,7 +68,7 @@ Notifica assente o di un'altra OPT: 404 uniforme. Parametri client `organization
 | Creazione, modifica ed eliminazione `POST /banco/recipient-groups/**` | No | Sì, con CSRF | No | No |
 | Tipologia dell'OPT nella pagina `/admin/organizations/{id}/edit` | No | No | No | Sì, con CSRF |
 | Form di invio e storico `GET /banco/communications` | No | Sì | No | No |
-| Invio a tutte le OPT, a tutti gli operatori o a un gruppo, con esclusioni `POST /banco/communications` | No | Sì, con CSRF | No | No |
+| Invio a tutte le OPT, a tutti gli operatori o a un gruppo, con esclusioni, oppure a operatori scelti uno per uno (US-18) `POST /banco/communications` | No | Sì, con CSRF | No | No |
 
 Le pagine del Banco sono protette due volte: dalla regola `/banco/**` e da `@PreAuthorize` sul controller. `RoleAccessMatrixTests` verifica `/banco/recipient-groups` e `/banco/communications` con tutti e quattro i ruoli (ADR-010 §4). `RecipientGroupFlowTests` verifica l'accesso del Banco, il rifiuto per gli altri tre ruoli, il rifiuto senza CSRF e la risposta 404 per un gruppo inesistente; `GroupCommunicationFlowTests` verifica l'invio a un gruppo con esclusioni, il rifiuto per l'OPT e senza CSRF. La modifica della tipologia è in `AccountAdministrationFlowTests`. [Guida US-24](17-us-24-gruppi-destinatari.md).
 
@@ -152,3 +152,16 @@ Ogni riga è verificata da `RoleAccessMatrixTests` e `QuarterlySummaryFlowTests`
 | Download CSV `GET /banco/reporting/summary/export/{sezione}.csv`, con `{sezione}` in `operatori`, `opt`, `sezione-1` | No (403) | Sì; sezione inesistente `404` | No (403) | No (403) |
 
 Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-17](24-us-17-export-portale.md).
+
+## Dashboard delle schede e sollecito (US-18, #23)
+
+Ogni riga è verificata da `BancoSheetsReminderFlowTests` (MockMvc, Spring Security e H2 reali); i ruoli diversi dal Banco sono già coperti dalle righe di US-15 e US-12.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Filtro per stato `GET /banco/reporting/sheets?quarter=&stato=`, con `stato` in `TUTTI`, `DA_SOLLECITARE`, `MISSING`, `DRAFT`, `SUBMITTED` | No (403) | Sì; stato sconosciuto `400` | No (403) | No (403) |
+| Form di invio precompilato `GET /banco/communications?audience=OPERATORI_SCELTI&selectedIds=…&category=&title=&content=` | No (403) | Sì; non invia nulla | No (403) | No (403) |
+| Invio del sollecito `POST /banco/communications` con `audience=OPERATORI_SCELTI` | No (403) | Sì, con CSRF; senza spunte il form è respinto | No (403) | No (403) |
+| Lettura del sollecito ricevuto `GET /communications` | Non lo riceve | No (403) | Sì, solo se spuntato | No (403) |
+
+[Guida US-18](25-us-18-dashboard-scadenze.md).

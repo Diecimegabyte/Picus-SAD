@@ -86,8 +86,9 @@ Il componente `RecipientResolver` (in `application`, package-private) trasforma 
 | `TUTTE_LE_OPT` | `OrganizationQueryService.findAllOpts()` | US-12a |
 | `TUTTI_GLI_OPERATORI` | `IdentityQueryService.findActiveOperators()` | US-12a |
 | `GRUPPO` (con `groupId`) | `RecipientGroupService`, la stessa logica di `resolveRecipients` | US-24 AC 3 |
+| `OPERATORI_SCELTI` (con `selectedIds`) | `IdentityQueryService.findActiveOperators()`, tenendo solo gli spuntati | US-18 AC 2 |
 
-Le esclusioni dei singoli destinatari valgono per **tutti** i tipi e si applicano prima di salvare lo snapshot. Chi scrive un nuovo tipo di destinatario lo aggiunge qui e da nessun'altra parte. L'invio «a OPT scelte a mano» di #137 si ottiene con un gruppo composto a mano (US-24) e non con un tipo in più.
+Le esclusioni dei singoli destinatari valgono per **tutti** i tipi e si applicano prima di salvare lo snapshot. Chi scrive un nuovo tipo di destinatario lo aggiunge qui e da nessun'altra parte. L'invio «a OPT scelte a mano» di #137 si ottiene con un gruppo composto a mano (US-24) e non con un tipo in più. Fa eccezione il sollecito delle schede di US-18: vedi «Aggiornamento del 27/11/2026: US-18».
 
 ### 3. Livelli e classi (ADR-003)
 
@@ -271,11 +272,22 @@ US-14 (branch `feature/us-14-conferma-lettura`) realizza il passo 7 come al §1,
 
 Restano aperti: nome dell'operatore OPT che ha confermato nel registro del Banco (serve una lettura per identificativo in `identity.api`), solleciti automatici (OQ-13), canali esterni (OQ-04), conservazione del registro (OQ-16).
 
+### Aggiornamento del 27/11/2026: US-18 (#23)
+
+Il sollecito di US-18 va a un insieme di operatori che cambia a ogni trimestre: chi ha la scheda in bozza o mancante. Un gruppo composto a mano (ADR-009) andrebbe creato e poi cancellato a ogni sollecito e resterebbe nell'elenco dei gruppi. Per questo si aggiunge un quarto tipo, `OPERATORI_SCELTI`, sempre risolto da `RecipientResolver`:
+
+- il form mostra gli operatori attivi con una casella «Invia»: la spunta indica chi riceve, non chi escludere;
+- all'invio restano solo gli operatori attivi spuntati; nessuna spunta o solo account non più attivi: invio rifiutato;
+- si salva come gli altri invii a operatori (`SPECIFIC_OPERATORS` e righe di `communication_recipients`), con etichetta «N operatori scelti»;
+- `selectedIds` entra nell'impronta dell'invio idempotente.
+
+La dashboard di `reporting` apre il form con un link `GET` precompilato e non chiama `communications`: le regole di dipendenza del §3 e di ADR-011 non cambiano. Per le OPT resta valida la regola del §2, che usa i gruppi composti a mano. Guida: [25-us-18-dashboard-scadenze.md](../sviluppo/25-us-18-dashboard-scadenze.md).
+
 ## Verifica
 
 - `ProductionArchitectureTests`: dipendenze ammesse del modulo come al §3 (un solo insieme di regole).
 - `ApiContractsTests`: firme di `RecipientGroupQueryService` e `CommunicationInboxQueryService`.
 - `RoleAccessMatrixTests`: ogni percorso del §7 con tutti i ruoli.
-- Passo 4, già presente: `RecipientResolverTests` (tutti i tipi, esclusioni, gruppo di OPT e di operatori, gruppo vuoto o assente) e `GroupCommunicationFlowTests` (invio al gruppo demo «Parrocchie» con un escluso, invio a «Operatori interni», errori del form, solo Banco e CSRF).
+- Passo 4, già presente: `RecipientResolverTests` (tutti i tipi, compreso `OPERATORI_SCELTI` di US-18, esclusioni, gruppo di OPT e di operatori, gruppo vuoto o assente) e `GroupCommunicationFlowTests` (invio al gruppo demo «Parrocchie» con un escluso, invio a «Operatori interni», errori del form, solo Banco e CSRF).
 - US-12d, già presente: `CommunicationInboxFlowTests` (snapshot all'invio, isolamento tra due OPT e 404 uniforme, GET del dettaglio che non registra l'apertura, prima apertura conservata a un secondo POST, ruoli, CSRF, badge nel menu) e `CommunicationServiceTests` (una riga per destinatario all'invio).
 - Test di flusso per storia: invio con snapshot e immutabilità (US-12a), isolamento tra due OPT e 404 uniforme (US-12b), un GET del dettaglio che non cambia `opened_at` e un'apertura che spegne il badge (US-12b, US-12c), allegato rifiutato per formato o dimensione e download negato a un non destinatario (US-13), prima conferma conservata con autore e data in caso di doppio POST concorrente, e statistiche Banco calcolate sulle sole conferme (US-14).

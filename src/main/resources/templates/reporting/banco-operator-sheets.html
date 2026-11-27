@@ -32,6 +32,20 @@
     </p>
 </section>
 
+<section class="reporting-reminder" aria-labelledby="sollecito-schede">
+    <h2 id="sollecito-schede">Sollecito a chi non ha inviato</h2>
+    <th:block th:if="${reminderUrl != null}">
+        <p>
+            <strong th:text="${toRemindCount == 1 ? '1 operatore attivo non ha ancora inviato' : toRemindCount + ' operatori attivi non hanno ancora inviato'}">3 operatori attivi non hanno ancora inviato</strong>
+            la scheda del <span th:text="${overview.quarterLabel()}">trimestre</span> (in bozza o mancante).
+            Il pulsante apre una nuova comunicazione già pronta per loro: puoi rileggerla e modificarla prima di inviarla.
+        </p>
+        <p><a class="button" th:href="@{${reminderUrl}}"
+              th:text="${'Prepara il sollecito (' + toRemindCount + ')'}">Prepara il sollecito (3)</a></p>
+    </th:block>
+    <p th:if="${reminderUrl == null}">Tutti gli operatori attivi hanno inviato la scheda di questo trimestre: non c'è nessuno da sollecitare.</p>
+</section>
+
 <section aria-labelledby="aggregati-schede">
     <h2 id="aggregati-schede">Totali aggregati delle schede inviate</h2>
     <dl>
@@ -66,6 +80,17 @@
 
 <section aria-labelledby="stato-consegne-operatori">
     <h2 id="stato-consegne-operatori">Stato consegne per operatore</h2>
+    <form method="get" th:action="@{/banco/reporting/sheets}" class="reporting-quarter-form">
+        <input type="hidden" name="quarter" th:value="${selectedQuarter}">
+        <label for="banco-sheets-status">Mostra</label>
+        <select id="banco-sheets-status" name="stato">
+            <option th:each="f : ${statusFilters}" th:value="${f.name()}" th:text="${f.label()}"
+                    th:selected="${f == selectedFilter}">Tutti</option>
+        </select>
+        <button type="submit">Filtra</button>
+        <a th:if="${selectedFilter.name() != 'TUTTI'}" th:href="@{/banco/reporting/sheets(quarter=${selectedQuarter})}">Azzera filtro</a>
+    </form>
+    <p class="count" th:text="${#lists.size(rows) + ' operatori su ' + #lists.size(overview.operatorStatuses())}">3 operatori su 3</p>
     <div class="table-scroll">
         <table>
             <thead>
@@ -81,10 +106,10 @@
             </tr>
             </thead>
             <tbody>
-            <tr th:if="${#lists.isEmpty(overview.operatorStatuses())}">
-                <td colspan="8">Nessun operatore pagato dal Banco registrato.</td>
+            <tr th:if="${#lists.isEmpty(rows)}">
+                <td colspan="8" th:text="${#lists.isEmpty(overview.operatorStatuses()) ? 'Nessun operatore pagato dal Banco registrato.' : 'Nessun operatore con questo stato.'}">Nessun operatore pagato dal Banco registrato.</td>
             </tr>
-            <tr th:each="row : ${overview.operatorStatuses()}" th:classappend="${!row.activeAccount() ? 'revoked' : ''}">
+            <tr th:each="row : ${rows}" th:classappend="${!row.activeAccount() ? 'revoked' : ''}">
                 <td>
                     <strong th:text="${row.operatorDisplayName()}">Operatore</strong>
                     <small th:text="${row.operatorUsername()}">username</small>
