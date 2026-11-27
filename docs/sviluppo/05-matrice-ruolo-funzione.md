@@ -141,3 +141,14 @@ Ogni riga è verificata da `RoleAccessMatrixTests` e `OperatorQuarterlySheetFlow
 | Dettaglio scheda inviata `GET /banco/reporting/sheets/{id}` | No (403) | Sì (`404` su bozza o assente) | No (403) | No (403) |
 
 Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-15](23-us-15-scheda-trimestrale.md).
+
+## Riepilogo trimestrale per il portale (US-17, #22)
+
+Ogni riga è verificata da `RoleAccessMatrixTests` e `QuarterlySummaryFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Pagina del riepilogo `GET /banco/reporting/summary?quarter=` | No (403) | Sì | No (403) | No (403) |
+| Download CSV `GET /banco/reporting/summary/export/{sezione}.csv`, con `{sezione}` in `operatori`, `opt`, `sezione-1` | No (403) | Sì; sezione inesistente `404` | No (403) | No (403) |
+
+Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-17](24-us-17-export-portale.md).

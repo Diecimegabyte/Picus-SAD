@@ -1,5 +1,6 @@
 package picus.requests.domain;
 
+import java.time.Instant;
 import java.util.Collection;
 import java.util.List;
 import java.util.Map;
@@ -28,6 +29,10 @@ public interface ServiceRequestRepository {
      * Usato per il sub-ordinamento per carico (US-08b, #12).
      */
     Map<UUID, Long> countAcceptedProposalsByProviderId(Collection<UUID> providerIds);
+    /** Richieste create nel periodo {@code [from, to)} per organizzazione; assenti le organizzazioni senza richieste. */
+    Map<UUID, Long> countCreatedByOrganization(Instant from, Instant to);
+    /** Richieste accettate con esito nel periodo {@code [from, to)} per organizzazione. */
+    Map<UUID, Long> countAcceptedByOrganization(Instant from, Instant to);
     /** Numero di pratiche Inviate, senza leggerle: contatore del menu Banco. */
     long countSubmittedForBanco();
     /** Proposte con uno degli esiti indicati, dalla più recente: pagina {@code page} (da 0) di {@code size}. Storico del Banco. */

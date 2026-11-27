@@ -5,6 +5,7 @@ import java.time.Instant;
 import java.time.LocalDate;
 import java.time.ZoneId;
 import java.util.ArrayList;
+import java.util.Collection;
 import java.util.Comparator;
 import java.util.EnumMap;
 import java.util.HashMap;
@@ -232,22 +233,13 @@ public class SectionOneService {
         Map<UUID, SectionOneReport> reportsByOrg = reports.findByQuarter(quarter).stream()
                 .collect(Collectors.toMap(SectionOneReport::getOrganizationId, r -> r, (a, b) -> a));
 
-        Map<UUID, Map<SectionOneCategory, Long>> sumsByMeasure = new HashMap<>();
         Map<SectionOneCategory, Long> totalsByCategory = zeroCategoryMap();
-        for (SectionOneReport report : reportsByOrg.values()) {
-            if (!report.isSubmitted()) {
-                continue;
-            }
-            for (SectionOneEntry entry : report.getEntries()) {
-                long count = entry.getPeopleCount();
-                sumsByMeasure
-                        .computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(SectionOneCategory.class))
-                        .merge(entry.getCategory(), count, Long::sum);
-                totalsByCategory.merge(entry.getCategory(), count, Long::sum);
-            }
-        }
+        reportsByOrg.values().stream()
+                .filter(SectionOneReport::isSubmitted)
+                .flatMap(report -> report.getEntries().stream())
+                .forEach(entry -> totalsByCategory.merge(entry.getCategory(), (long) entry.getPeopleCount(), Long::sum));
 
-        List<SectionOneMeasureRowView> aggregatedRows = buildMeasureRows(sumsByMeasure);
+        List<SectionOneMeasureRowView> aggregatedRows = aggregatedRows(reportsByOrg.values());
 
         List<OrganizationView> allOpts = organizations.findAllOpts().stream()
                 .sorted(Comparator.comparing(OrganizationView::name, String.CASE_INSENSITIVE_ORDER))
@@ -298,8 +290,21 @@ public class SectionOneService {
      */
     @Transactional(readOnly = true)
     public SectionOneAggregateView aggregateForApi(ReportingQuarter quarter) {
-        SectionOneBancoOverview overview = overviewForBanco(quarter);
-        List<SectionOneMeasureAggregateView> measures = overview.aggregatedRows().stream()
+        Objects.requireNonNull(quarter, "Il trimestre è obbligatorio");
+        requireBanco();
+        return aggregateOf(quarter, reports.findByQuarter(quarter));
+    }
+
+    /**
+     * Aggrega per misura e categoria le sole consegne inviate tra quelle indicate, senza rileggere il repository:
+     * chi ha già letto le consegne del trimestre ottiene un aggregato coerente con la propria lettura (US-17).
+     *
+     * @param quarter trimestre delle consegne
+     * @param quarterReports consegne del trimestre, in qualunque stato
+     * @return riepilogo aggregato immutabile
+     */
+    SectionOneAggregateView aggregateOf(ReportingQuarter quarter, Collection<SectionOneReport> quarterReports) {
+        List<SectionOneMeasureAggregateView> measures = aggregatedRows(quarterReports).stream()
                 .map(row -> new SectionOneMeasureAggregateView(
                         row.measureId(),
                         row.measureName(),
@@ -311,10 +316,21 @@ public class SectionOneService {
                                 .toList()))
                 .toList();
         return new SectionOneAggregateView(
-                overview.quarterCode(),
-                overview.quarterLabel(),
-                overview.submittedCount(),
+                quarter.code(),
+                quarter.label(),
+                (int) quarterReports.stream().filter(SectionOneReport::isSubmitted).count(),
                 measures);
+    }
+
+    private List<SectionOneMeasureRowView> aggregatedRows(Collection<SectionOneReport> quarterReports) {
+        Map<UUID, Map<SectionOneCategory, Long>> sumsByMeasure = new HashMap<>();
+        quarterReports.stream()
+                .filter(SectionOneReport::isSubmitted)
+                .flatMap(report -> report.getEntries().stream())
+                .forEach(entry -> sumsByMeasure
+                        .computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(SectionOneCategory.class))
+                        .merge(entry.getCategory(), (long) entry.getPeopleCount(), Long::sum));
+        return buildMeasureRows(sumsByMeasure);
     }
 
     private List<SectionOneMeasureRowView> buildMeasureRows(Map<UUID, Map<SectionOneCategory, Long>> countsByMeasure) {
