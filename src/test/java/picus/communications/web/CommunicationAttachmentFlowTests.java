@@ -204,4 +204,33 @@ class CommunicationAttachmentFlowTests {
                 .extracting(CommunicationSummaryView::title)
                 .doesNotContain("Comunicazione fallita");
     }
+
+    @Test
+    void aReplacedAttachmentWithAnIdAlreadyUsedIsAConflictThatAsksToReselectFiles() throws Exception {
+        UUID sendId = UUID.randomUUID();
+        mvc.perform(multipart("/banco/communications")
+                        .file(new MockMultipartFile("attachments", "circolare.pdf", "application/pdf",
+                                "%PDF-1.7 prima".getBytes(StandardCharsets.UTF_8)))
+                        .with(banco()).with(csrf())
+                        .param("title", "Circolare sostituita").param("content", "Testo.")
+                        .param("category", "INSTITUTIONAL").param("audience", "TUTTE_LE_OPT")
+                        .param("communicationId", sendId.toString()))
+                .andExpect(redirectedUrl("/banco/communications"));
+
+        // Stesso id, testo e destinatari: cambia solo il contenuto del PDF.
+        mvc.perform(multipart("/banco/communications")
+                        .file(new MockMultipartFile("attachments", "circolare.pdf", "application/pdf",
+                                "%PDF-1.7 seconda".getBytes(StandardCharsets.UTF_8)))
+                        .with(banco()).with(csrf())
+                        .param("title", "Circolare sostituita").param("content", "Testo.")
+                        .param("category", "INSTITUTIONAL").param("audience", "TUTTE_LE_OPT")
+                        .param("communicationId", sendId.toString()))
+                .andExpect(status().isOk())
+                .andExpect(flash().attributeCount(0))
+                .andExpect(content().string(containsString("risulta già inviata con dati diversi")))
+                .andExpect(content().string(containsString("seleziona di nuovo gli allegati")));
+
+        assertThat(communications.listForOrganization(OPT_ALPHA).stream()
+                .filter(c -> c.title().equals("Circolare sostituita"))).hasSize(1);
+    }
 }

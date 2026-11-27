@@ -179,7 +179,7 @@ class GroupCommunicationFlowTests {
                 .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
             .andExpect(status().isOk())
             .andExpect(flash().attributeCount(0))
-            .andExpect(content().string(containsString("risulta già inviata con un testo diverso")))
+            .andExpect(content().string(containsString("risulta già inviata con dati diversi")))
             .andExpect(content().string(containsString("Seconda stesura")))
             .andReturn();
 
@@ -187,6 +187,26 @@ class GroupCommunicationFlowTests {
         assertThat(newId).isNotNull().isNotEqualTo(sendId);
         assertThat(retry.getResponse().getContentAsString()).contains(newId.toString());
         assertThat(titles(communications.listAllForBanco())).contains("Prima stesura").doesNotContain("Seconda stesura");
+    }
+
+    @Test
+    void changingOnlyTheRecipientsWithAnIdAlreadyUsedIsNotConfirmed() throws Exception {
+        UUID sendId = UUID.randomUUID();
+        mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Stesso testo").param("content", "Testo.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
+            .andExpect(redirectedUrl("/banco/communications"));
+
+        // Stesso id e stesso testo, ma ora agli operatori: non è un reinvio, non va confermato.
+        mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Stesso testo").param("content", "Testo.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTI_GLI_OPERATORI").param("communicationId", sendId.toString()))
+            .andExpect(status().isOk())
+            .andExpect(flash().attributeCount(0))
+            .andExpect(content().string(containsString("risulta già inviata con dati diversi")))
+            .andExpect(content().string(containsString("premi di nuovo «Invia»")));
+
+        assertThat(titles(communications.listAllForBanco())).containsOnlyOnce("Stesso testo");
     }
 
     private static java.util.List<String> titles(java.util.List<CommunicationSummaryView> list) {

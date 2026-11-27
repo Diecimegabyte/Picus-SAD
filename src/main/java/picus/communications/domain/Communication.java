@@ -25,6 +25,8 @@ public class Communication {
     private final CommunicationCategory category;
     private final UUID authorAccountId;
     private final Instant createdAt;
+    /** Impronta dei dati dell'invio: riconosce un reinvio identico con lo stesso id (null per le comunicazioni senza impronta). */
+    private final String submissionFingerprint;
 
     public Communication(
             UUID id,
@@ -51,6 +53,23 @@ public class Communication {
             UUID authorAccountId,
             Instant createdAt
     ) {
+        this(id, title, content, recipientGroup, targetOrganizationIds, targetOperatorIds, audienceLabel, category,
+                authorAccountId, createdAt, null);
+    }
+
+    public Communication(
+            UUID id,
+            String title,
+            String content,
+            RecipientGroupType recipientGroup,
+            Set<UUID> targetOrganizationIds,
+            Set<UUID> targetOperatorIds,
+            String audienceLabel,
+            CommunicationCategory category,
+            UUID authorAccountId,
+            Instant createdAt,
+            String submissionFingerprint
+    ) {
         this.id = Objects.requireNonNull(id, "id non può essere null");
         this.title = Objects.requireNonNull(title, "title non può essere null").trim();
         this.content = Objects.requireNonNull(content, "content non può essere null").trim();
@@ -61,6 +80,11 @@ public class Communication {
         this.category = category != null ? category : CommunicationCategory.INSTITUTIONAL;
         this.authorAccountId = Objects.requireNonNull(authorAccountId, "authorAccountId non può essere null");
         this.createdAt = Objects.requireNonNull(createdAt, "createdAt non può essere null");
+        this.submissionFingerprint = submissionFingerprint;
+    }
+
+    public String getSubmissionFingerprint() {
+        return submissionFingerprint;
     }
 
     public UUID getId() {

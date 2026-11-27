@@ -32,7 +32,8 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 communication.getAudienceLabel(),
                 communication.getCategory(),
                 communication.getAuthorAccountId(),
-                communication.getCreatedAt()
+                communication.getCreatedAt(),
+                communication.getSubmissionFingerprint()
         );
         // persist e non save: con l'id già assegnato save farebbe merge e due invii concorrenti con lo stesso id
         // si sovrascriverebbero; persist invece fallisce sulla chiave primaria.
@@ -77,7 +78,8 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 entity.getAudienceLabel(),
                 entity.getCategory(),
                 entity.getAuthorAccountId(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getSubmissionFingerprint()
         );
     }
 }

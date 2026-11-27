@@ -72,11 +72,10 @@ class CommunicationServiceTests {
     void anIdAlreadySavedIsNotSentAgain() {
         UUID sendId = UUID.randomUUID();
         UUID author = UUID.randomUUID();
-        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(savedCommunication(sendId, "Testo", author)));
+        CreateCommunicationCommand first = send(sendId, author, "Testo", AudienceType.TUTTE_LE_OPT, pdf("v1"));
+        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(savedFrom(first)));
 
-        UUID id = service.createCommunication(new CreateCommunicationCommand(
-                "Avviso", "Testo", AudienceType.TUTTE_LE_OPT, null, Set.of(), CommunicationCategory.INSTITUTIONAL,
-                author, List.of(), sendId));
+        UUID id = service.createCommunication(send(sendId, author, "Testo", AudienceType.TUTTE_LE_OPT, pdf("v1")));
 
         assertThat(id).isEqualTo(sendId);
         verify(repository, never()).save(any());
@@ -85,21 +84,49 @@ class CommunicationServiceTests {
 
     @Test
     void anIdAlreadySavedWithDifferentTextIsAConflict() {
+        assertConflict(send(null, null, "Testo corretto", AudienceType.TUTTE_LE_OPT, pdf("v1")));
+    }
+
+    @Test
+    void anIdAlreadySavedWithDifferentRecipientsIsAConflict() {
+        assertConflict(send(null, null, "Testo", AudienceType.TUTTI_GLI_OPERATORI, pdf("v1")));
+    }
+
+    @Test
+    void anIdAlreadySavedWithADifferentAttachmentIsAConflict() {
+        assertConflict(send(null, null, "Testo", AudienceType.TUTTE_LE_OPT, pdf("v2")));
+    }
+
+    /** Il primo invio ha testo «Testo», tutte le OPT e il PDF «v1»; {@code retry} ripete l'id con un dato cambiato. */
+    private void assertConflict(CreateCommunicationCommand retry) {
         UUID sendId = UUID.randomUUID();
         UUID author = UUID.randomUUID();
-        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(savedCommunication(sendId, "Testo", author)));
+        CreateCommunicationCommand first = send(sendId, author, "Testo", AudienceType.TUTTE_LE_OPT, pdf("v1"));
+        when(repository.findById(sendId)).thenReturn(java.util.Optional.of(savedFrom(first)));
+        CreateCommunicationCommand sameId = new CreateCommunicationCommand(retry.title(), retry.content(), retry.audience(),
+                retry.groupId(), retry.excludedIds(), retry.category(), author, retry.attachments(), sendId);
 
-        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createCommunication(new CreateCommunicationCommand(
-                "Avviso", "Testo corretto", AudienceType.TUTTE_LE_OPT, null, Set.of(), CommunicationCategory.INSTITUTIONAL,
-                author, List.of(), sendId)))
+        org.assertj.core.api.Assertions.assertThatThrownBy(() -> service.createCommunication(sameId))
             .isInstanceOf(CommunicationIdConflictException.class);
         verify(repository, never()).save(any());
         verifyNoInteractions(resolver, recipients);
     }
 
-    private static Communication savedCommunication(UUID id, String content, UUID author) {
-        return new Communication(id, "Avviso", content, RecipientGroupType.ALL_OPTS, Set.of(),
-                CommunicationCategory.INSTITUTIONAL, author, java.time.Instant.now());
+    private static CreateCommunicationCommand send(UUID sendId, UUID author, String content, AudienceType audience,
+            AttachmentUpload attachment) {
+        return new CreateCommunicationCommand("Avviso", content, audience, null, Set.of(),
+                CommunicationCategory.INSTITUTIONAL, author, List.of(attachment), sendId);
+    }
+
+    private static AttachmentUpload pdf(String body) {
+        byte[] bytes = body.getBytes(java.nio.charset.StandardCharsets.UTF_8);
+        return new AttachmentUpload("circolare.pdf", "application/pdf", bytes.length, bytes);
+    }
+
+    private static Communication savedFrom(CreateCommunicationCommand command) {
+        return new Communication(command.communicationId(), command.title(), command.content(), RecipientGroupType.ALL_OPTS,
+                Set.of(), Set.of(), null, command.category(), command.authorAccountId(), java.time.Instant.now(),
+                CommunicationService.fingerprintOf(command));
     }
 
     @Test

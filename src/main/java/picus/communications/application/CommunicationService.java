@@ -1,8 +1,13 @@
 package picus.communications.application;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -107,7 +112,8 @@ public class CommunicationService {
                 audience.label(),
                 command.category(),
                 command.authorAccountId(),
-                Instant.now(clock)
+                Instant.now(clock),
+                fingerprintOf(command)
         );
         communicationRepository.save(communication);
         if (recipientRepository != null) {
@@ -125,7 +131,8 @@ public class CommunicationService {
     }
 
     /**
-     * Dice se l'invio è la ripetizione di uno già salvato: stesso id e stessi oggetto, testo, tipologia e autore.
+     * Dice se l'invio è la ripetizione di uno già salvato: stesso id e stessa impronta dei dati del form
+     * (oggetto, testo, tipologia, autore, scelta dei destinatari, gruppo, esclusioni, nome, tipo e contenuto degli allegati).
      *
      * @param command dati dell'invio
      * @return {@code true} se è già salvato, {@code false} se l'id è nuovo o assente
@@ -137,12 +144,8 @@ public class CommunicationService {
             return false;
         }
         return communicationRepository.findById(command.communicationId()).map(saved -> {
-            // shortcut: destinatari e allegati non si confrontano, bastano i campi scritti dal Banco a distinguere una nuova composizione.
-            boolean same = saved.getTitle().equals(trimmed(command.title()))
-                    && saved.getContent().equals(trimmed(command.content()))
-                    && saved.getCategory() == (command.category() != null ? command.category() : CommunicationCategory.INSTITUTIONAL)
-                    && saved.getAuthorAccountId().equals(command.authorAccountId());
-            if (!same) {
+            // Si confronta la scelta del Banco, non i destinatari risolti: un retry identico resta tale anche se il gruppo cambia.
+            if (!fingerprintOf(command).equals(saved.getSubmissionFingerprint())) {
                 throw new CommunicationIdConflictException(command.communicationId());
             }
             return true;
@@ -151,6 +154,41 @@ public class CommunicationService {
 
     private static String trimmed(String value) {
         return value == null ? null : value.trim();
+    }
+
+    /** SHA-256 dei dati del form, ogni campo preceduto dalla sua lunghezza perché campi adiacenti non si confondano. */
+    static String fingerprintOf(CreateCommunicationCommand command) {
+        List<String> parts = new ArrayList<>(List.of(
+                String.valueOf(trimmed(command.title())),
+                String.valueOf(trimmed(command.content())),
+                (command.category() != null ? command.category() : CommunicationCategory.INSTITUTIONAL).name(),
+                String.valueOf(command.authorAccountId()),
+                String.valueOf(command.audience()),
+                String.valueOf(command.groupId())));
+        Set<UUID> excluded = command.excludedIds() == null ? Set.of() : command.excludedIds();
+        parts.add(String.valueOf(excluded.size()));
+        excluded.stream().map(UUID::toString).sorted().forEach(parts::add);
+        parts.add(String.valueOf(command.attachments().size()));
+        for (AttachmentUpload attachment : command.attachments()) {
+            parts.add(String.valueOf(attachment.originalFileName()));
+            parts.add(String.valueOf(attachment.contentType()));
+            parts.add(HexFormat.of().formatHex(sha256().digest(attachment.content())));
+        }
+        MessageDigest digest = sha256();
+        for (String part : parts) {
+            byte[] bytes = part.getBytes(StandardCharsets.UTF_8);
+            digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+            digest.update(bytes);
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 non disponibile", e);
+        }
     }
 
     /**

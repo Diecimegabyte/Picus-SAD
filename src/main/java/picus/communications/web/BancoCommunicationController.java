@@ -110,8 +110,12 @@ public class BancoCommunicationController {
             // L'id è già usato da un invio con altri dati: è una nuova composizione, si ripropone con un id nuovo.
             CreateCommunicationForm retry = form.withNewCommunicationId();
             BindingResult retryResult = new BeanPropertyBindingResult(retry, "form");
-            retryResult.reject("AlreadySent", "Una comunicazione con questo invio risulta già inviata con un testo diverso. "
-                    + "Controlla l'elenco qui sotto: se vuoi inviare anche questa, premi di nuovo «Invia».");
+            // shortcut: i file non si conservano tra due richieste, si chiede di riselezionarli; conservarli se il caso diventa frequente.
+            retryResult.reject("AlreadySent", "Una comunicazione con questo invio risulta già inviata con dati diversi "
+                    + "(testo, destinatari o allegati). Controlla l'elenco qui sotto: se vuoi inviare anche questa, "
+                    + (command.attachments().isEmpty()
+                            ? "premi di nuovo «Invia»."
+                            : "seleziona di nuovo gli allegati, che non vengono conservati, e poi premi «Invia»."));
             model.addAttribute("form", retry);
             model.addAttribute(BindingResult.MODEL_KEY_PREFIX + "form", retryResult);
             return render(model);
