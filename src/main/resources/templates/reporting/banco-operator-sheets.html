@@ -34,16 +34,29 @@
 
 <section class="reporting-reminder" aria-labelledby="sollecito-schede">
     <h2 id="sollecito-schede">Sollecito a chi non ha inviato</h2>
-    <th:block th:if="${reminderUrl != null}">
+    <p th:if="${quarterOpen}">
+        Il <span th:text="${overview.quarterLabel()}">trimestre</span> non è ancora chiuso: gli operatori potranno inviare
+        la scheda dal <time th:text="${@dates.formatDate(submissionOpensOn)}">01/01/2027</time>, quindi per ora nessuno è in ritardo.
+        Per un promemoria anticipato usa le <a th:href="@{/banco/communications}">comunicazioni</a>.
+    </p>
+    <th:block th:if="${reminder != null}">
         <p>
             <strong th:text="${toRemindCount == 1 ? '1 operatore attivo non ha ancora inviato' : toRemindCount + ' operatori attivi non hanno ancora inviato'}">3 operatori attivi non hanno ancora inviato</strong>
             la scheda del <span th:text="${overview.quarterLabel()}">trimestre</span> (in bozza o mancante).
             Il pulsante apre una nuova comunicazione già pronta per loro: puoi rileggerla e modificarla prima di inviarla.
         </p>
-        <p><a class="button" th:href="@{${reminderUrl}}"
-              th:text="${'Prepara il sollecito (' + toRemindCount + ')'}">Prepara il sollecito (3)</a></p>
+        <!-- POST di sola preparazione: gli operatori viaggiano nel corpo, non nell'URL. Non invia nulla. -->
+        <form method="post" th:action="@{/banco/communications/prefill}">
+            <input type="hidden" name="audience" value="OPERATORI_SCELTI">
+            <input type="hidden" name="category" value="QUARTERLY_REPORT_REMINDER">
+            <input type="hidden" name="title" th:value="${reminder.title()}">
+            <input type="hidden" name="content" th:value="${reminder.content()}">
+            <input type="hidden" name="selectedIds" th:each="id : ${reminder.selectedIds()}" th:value="${id}">
+            <p><button class="button" type="submit"
+                       th:text="${'Prepara il sollecito (' + toRemindCount + ')'}">Prepara il sollecito (3)</button></p>
+        </form>
     </th:block>
-    <p th:if="${reminderUrl == null}">Tutti gli operatori attivi hanno inviato la scheda di questo trimestre: non c'è nessuno da sollecitare.</p>
+    <p th:if="${!quarterOpen and reminder == null}">Tutti gli operatori attivi hanno inviato la scheda di questo trimestre: non c'è nessuno da sollecitare.</p>
 </section>
 
 <section aria-labelledby="aggregati-schede">

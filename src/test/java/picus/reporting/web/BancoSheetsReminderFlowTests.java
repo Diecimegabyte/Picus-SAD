@@ -90,10 +90,51 @@ class BancoSheetsReminderFlowTests {
         mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).with(banco()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Prepara il sollecito (2)")))
-                .andExpect(content().string(containsString("audience=OPERATORI_SCELTI")))
-                .andExpect(content().string(containsString("category=QUARTERLY_REPORT_REMINDER")))
-                .andExpect(content().string(containsString("selectedIds=" + submitter)))
-                .andExpect(content().string(containsString("selectedIds=" + late)));
+                .andExpect(content().string(containsString("action=\"/banco/communications/prefill\"")))
+                .andExpect(content().string(containsString("value=\"OPERATORI_SCELTI\"")))
+                .andExpect(content().string(containsString("value=\"QUARTERLY_REPORT_REMINDER\"")))
+                .andExpect(content().string(containsString("name=\"selectedIds\" value=\"" + submitter + "\"")))
+                .andExpect(content().string(containsString("name=\"selectedIds\" value=\"" + late + "\"")))
+                // Gli operatori viaggiano nel corpo della POST, non in un URL che cresce con i destinatari.
+                .andExpect(content().string(not(containsString("selectedIds=" + late))));
+    }
+
+    @Test
+    void theCurrentQuarterHasNoReminderBecauseNobodyIsLateYet() throws Exception {
+        ReportingQuarter current = ReportingQuarter.current();
+        mvc.perform(get("/banco/reporting/sheets").param("quarter", current.code()).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("quarterOpen", true))
+                .andExpect(model().attribute("reminder", org.hamcrest.Matchers.nullValue()))
+                .andExpect(content().string(containsString("non è ancora chiuso")))
+                .andExpect(content().string(not(containsString("Prepara il sollecito"))))
+                .andExpect(content().string(not(containsString("nessuno da sollecitare"))));
+    }
+
+    @Test
+    void manyRecipientsStillOpenThePrefilledForm() throws Exception {
+        // 200 operatori: come URL sarebbero ~10 KB, oltre il limite delle intestazioni; nel corpo nessun limite pratico.
+        var request = post("/banco/communications/prefill").with(banco()).with(csrf())
+                .param("audience", "OPERATORI_SCELTI")
+                .param("category", "QUARTERLY_REPORT_REMINDER")
+                .param("title", "Sollecito di massa")
+                .param("content", "Testo del sollecito.")
+                .param("selectedIds", late.toString());
+        for (int i = 0; i < 199; i++) {
+            request.param("selectedIds", UUID.randomUUID().toString());
+        }
+        mvc.perform(request)
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"Sollecito di massa\"")));
+
+        // È solo preparazione: nulla viene inviato finché il Banco non conferma dal form.
+        assertThat(titles(communications.listAllForBanco())).doesNotContain("Sollecito di massa");
+    }
+
+    @Test
+    void preparingTheReminderNeedsTheCsrfToken() throws Exception {
+        mvc.perform(post("/banco/communications/prefill").with(banco()).param("title", "x"))
+                .andExpect(status().isForbidden());
     }
 
     @Test
@@ -103,8 +144,8 @@ class BancoSheetsReminderFlowTests {
         // AC 1: stato per operatore e filtro.
         mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).with(banco()))
                 .andExpect(content().string(containsString("Prepara il sollecito (1)")))
-                .andExpect(content().string(containsString("selectedIds=" + late)))
-                .andExpect(content().string(not(containsString("selectedIds=" + submitter))));
+                .andExpect(content().string(containsString("name=\"selectedIds\" value=\"" + late + "\"")))
+                .andExpect(content().string(not(containsString("name=\"selectedIds\" value=\"" + submitter + "\""))));
         mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).param("stato", "DA_SOLLECITARE").with(banco()))
                 .andExpect(content().string(containsString("operatore-ritardatario")))
                 .andExpect(content().string(not(containsString("<small>operatore-pagato-dal-banco</small>"))))
@@ -115,9 +156,9 @@ class BancoSheetsReminderFlowTests {
         mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).param("stato", "DRAFT").with(banco()))
                 .andExpect(content().string(containsString("Nessun operatore con questo stato.")));
 
-        // Il link apre il form già compilato: il Banco lo rilegge.
+        // Il pulsante apre il form già compilato: il Banco lo rilegge.
         String title = "Sollecito: scheda trimestrale del " + ReportingQuarter.parse(quarter).label();
-        mvc.perform(get("/banco/communications").with(banco())
+        mvc.perform(post("/banco/communications/prefill").with(banco()).with(csrf())
                         .param("audience", "OPERATORI_SCELTI")
                         .param("category", "QUARTERLY_REPORT_REMINDER")
                         .param("title", title)

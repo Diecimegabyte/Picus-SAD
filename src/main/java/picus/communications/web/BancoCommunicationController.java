@@ -83,6 +83,31 @@ public class BancoCommunicationController {
     }
 
     /**
+     * Come {@link #listAndNewForm}, ma con i dati della proposta nel corpo di una POST. Serve quando i destinatari
+     * sono molti: in un URL centinaia di identificativi superano il limite delle intestazioni del server (US-18).
+     * Non salva e non invia nulla: mostra solo il form già compilato, che il Banco rilegge e invia.
+     *
+     * @param title oggetto proposto
+     * @param content testo proposto
+     * @param category tipologia proposta
+     * @param audience scelta dei destinatari proposta
+     * @param selectedIds operatori da spuntare con {@link AudienceType#OPERATORI_SCELTI}
+     * @param model modello della vista
+     * @return la vista con storico e form già compilato
+     */
+    @PostMapping("/prefill")
+    public String prefilledForm(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String content,
+            @RequestParam(required = false) CommunicationCategory category,
+            @RequestParam(required = false) AudienceType audience,
+            @RequestParam(required = false) Set<UUID> selectedIds,
+            Model model) {
+        model.addAttribute("form", CreateCommunicationForm.prefilled(title, content, category, audience, selectedIds));
+        return render(model);
+    }
+
+    /**
      * Dettaglio di una comunicazione inviata: percentuale di lettura, destinatari che non hanno ancora confermato
      * e registro di aperture e conferme (US-14). Di sola lettura.
      *

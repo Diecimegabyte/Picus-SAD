@@ -281,7 +281,7 @@ Il sollecito di US-18 va a un insieme di operatori che cambia a ogni trimestre: 
 - si salva come gli altri invii a operatori (`SPECIFIC_OPERATORS` e righe di `communication_recipients`), con etichetta «N operatori scelti»;
 - `selectedIds` entra nell'impronta dell'invio idempotente.
 
-La dashboard di `reporting` apre il form con un link `GET` precompilato e non chiama `communications`: le regole di dipendenza del §3 e di ADR-011 non cambiano. Per le OPT resta valida la regola del §2, che usa i gruppi composti a mano. Guida: [25-us-18-dashboard-scadenze.md](../sviluppo/25-us-18-dashboard-scadenze.md).
+La dashboard di `reporting` apre il form precompilato con un form `POST /banco/communications/prefill` di sola preparazione (gli operatori nel corpo, non nell'URL) e non chiama `communications`: le regole di dipendenza del §3 e di ADR-011 non cambiano. Per le OPT resta valida la regola del §2, che usa i gruppi composti a mano. Guida: [25-us-18-dashboard-scadenze.md](../sviluppo/25-us-18-dashboard-scadenze.md).
 
 ## Verifica
 

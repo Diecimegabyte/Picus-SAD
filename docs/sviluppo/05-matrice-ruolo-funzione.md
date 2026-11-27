@@ -160,7 +160,7 @@ Ogni riga è verificata da `BancoSheetsReminderFlowTests` (MockMvc, Spring Secur
 | Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
 | --- | --- | --- | --- | --- |
 | Filtro per stato `GET /banco/reporting/sheets?quarter=&stato=`, con `stato` in `TUTTI`, `DA_SOLLECITARE`, `MISSING`, `DRAFT`, `SUBMITTED` | No (403) | Sì; stato sconosciuto `400` | No (403) | No (403) |
-| Form di invio precompilato `GET /banco/communications?audience=OPERATORI_SCELTI&selectedIds=…&category=&title=&content=` | No (403) | Sì; non invia nulla | No (403) | No (403) |
+| Form di invio precompilato `POST /banco/communications/prefill` (`audience=OPERATORI_SCELTI`, `selectedIds`, `category`, `title`, `content` nel corpo) | No (403) | Sì, con CSRF; non salva e non invia nulla | No (403) | No (403) |
 | Invio del sollecito `POST /banco/communications` con `audience=OPERATORI_SCELTI` | No (403) | Sì, con CSRF; senza spunte il form è respinto | No (403) | No (403) |
 | Lettura del sollecito ricevuto `GET /communications` | Non lo riceve | No (403) | Sì, solo se spuntato | No (403) |
 

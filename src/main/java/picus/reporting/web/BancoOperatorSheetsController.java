@@ -13,7 +13,6 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.server.ResponseStatusException;
-import org.springframework.web.util.UriComponentsBuilder;
 import picus.reporting.application.BancoOperatorSheetDetailView;
 import picus.reporting.application.BancoOperatorSheetsOverview;
 import picus.reporting.application.OperatorQuarterlySheetService;
@@ -62,7 +61,11 @@ public class BancoOperatorSheetsController {
         model.addAttribute("statusFilters", StatusFilter.values());
         model.addAttribute("selectedFilter", filter);
         model.addAttribute("toRemindCount", toRemind.size());
-        model.addAttribute("reminderUrl", toRemind.isEmpty() ? null : reminderUrl(overview, toRemind));
+        // Si sollecita solo chi è in ritardo: prima della chiusura la scheda non è inviabile (US-15).
+        boolean quarterOpen = !selectedQuarter.isClosedAt(currentQuarter);
+        model.addAttribute("quarterOpen", quarterOpen);
+        model.addAttribute("submissionOpensOn", selectedQuarter.endDate().plusDays(1));
+        model.addAttribute("reminder", quarterOpen || toRemind.isEmpty() ? null : reminder(overview, toRemind));
         model.addAttribute("categories", SectionOneCategory.values());
         model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
@@ -94,22 +97,30 @@ public class BancoOperatorSheetsController {
     }
 
     /**
-     * Indirizzo del form di invio delle comunicazioni già compilato con il sollecito (US-18 AC 2, ADR-011 OQ-13).
-     * È solo un link: {@code reporting} non chiama {@code communications} e il Banco rilegge e invia a mano.
+     * Sollecito proposto al form di invio delle comunicazioni (US-18 AC 2, ADR-011 OQ-13).
+     *
+     * <p>La pagina lo invia con una POST di sola preparazione: gli identificativi viaggiano nel corpo e non
+     * nell'URL, che con centinaia di operatori supererebbe il limite delle intestazioni del server. Nulla viene
+     * inviato: {@code reporting} non chiama {@code communications} e il Banco rilegge e invia a mano.
      */
-    private static String reminderUrl(BancoOperatorSheetsOverview overview, List<OperatorQuarterlySheetStatusRowView> toRemind) {
+    private static ReminderDraft reminder(BancoOperatorSheetsOverview overview, List<OperatorQuarterlySheetStatusRowView> toRemind) {
         String deadline = overview.submissionDeadline().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
-        return UriComponentsBuilder.fromPath("/banco/communications")
-                .queryParam("audience", "OPERATORI_SCELTI")
-                .queryParam("category", "QUARTERLY_REPORT_REMINDER")
-                .queryParam("title", "Sollecito: scheda trimestrale del " + overview.quarterLabel())
-                .queryParam("content", "Non risulta ancora inviata la tua scheda trimestrale del " + overview.quarterLabel()
+        return new ReminderDraft(
+                "Sollecito: scheda trimestrale del " + overview.quarterLabel(),
+                "Non risulta ancora inviata la tua scheda trimestrale del " + overview.quarterLabel()
                         + ". La scadenza indicativa è il " + deadline + ". Puoi completarla e inviarla dalla voce "
-                        + "«Scheda trimestrale» della tua area. Se l'hai già inviata, ignora questo messaggio.")
-                .queryParam("selectedIds", toRemind.stream().map(r -> r.operatorAccountId().toString()).toArray())
-                .encode()
-                .build()
-                .toUriString();
+                        + "«Scheda trimestrale» della tua area. Se l'hai già inviata, ignora questo messaggio.",
+                toRemind.stream().map(OperatorQuarterlySheetStatusRowView::operatorAccountId).toList());
+    }
+
+    /**
+     * Contenuto del sollecito da precompilare nel form delle comunicazioni.
+     *
+     * @param title oggetto
+     * @param content testo
+     * @param selectedIds operatori da spuntare
+     */
+    public record ReminderDraft(String title, String content, List<UUID> selectedIds) {
     }
 
     /** Filtro dell'elenco per stato della scheda; «Da sollecitare» unisce bozze e mancanti degli account attivi. */
