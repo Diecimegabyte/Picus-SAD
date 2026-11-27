@@ -1,5 +1,7 @@
 package picus.reporting.web;
 
+import java.time.format.DateTimeFormatter;
+import java.util.List;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -14,6 +16,8 @@ import org.springframework.web.server.ResponseStatusException;
 import picus.reporting.application.BancoOperatorSheetDetailView;
 import picus.reporting.application.BancoOperatorSheetsOverview;
 import picus.reporting.application.OperatorQuarterlySheetService;
+import picus.reporting.application.OperatorQuarterlySheetStatusRowView;
+import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SectionOneCategory;
 
@@ -21,7 +25,8 @@ import picus.reporting.domain.SectionOneCategory;
  * Consultazione delle schede trimestrali degli operatori pagati dal Banco (US-15, US-16, ADR-011).
  *
  * <p>Il Banco consulta lo stato di consegna (Inviata / Bozza / Mancante) e apre il dettaglio
- * esclusivamente delle schede già inviate.
+ * esclusivamente delle schede già inviate. Dalla stessa pagina filtra per stato e apre il sollecito
+ * per chi non ha ancora inviato (US-18).
  */
 @Controller
 @RequestMapping("/banco/reporting/sheets")
@@ -35,16 +40,32 @@ public class BancoOperatorSheetsController {
      * Mostra l'elenco degli operatori attesi per il trimestre e gli aggregati delle schede inviate.
      *
      * @param quarter codice trimestre facoltativo ({@code YYYY-Q#}), predefinito il trimestre corrente
+     * @param stato filtro facoltativo dell'elenco per stato, predefinito {@link StatusFilter#TUTTI}
      * @param model modello della vista
      * @return vista del riepilogo Banco
      */
     @GetMapping
-    public String overview(@RequestParam(required = false) String quarter, Model model) {
+    public String overview(@RequestParam(required = false) String quarter,
+                           @RequestParam(required = false) StatusFilter stato,
+                           Model model) {
         ReportingQuarter currentQuarter = sheetService.currentQuarter();
         ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
         BancoOperatorSheetsOverview overview = sheetService.overviewForBanco(selectedQuarter);
+        StatusFilter filter = stato != null ? stato : StatusFilter.TUTTI;
+        List<OperatorQuarterlySheetStatusRowView> toRemind = overview.operatorStatuses().stream()
+                .filter(BancoOperatorSheetsController::toRemind)
+                .toList();
 
         model.addAttribute("overview", overview);
+        model.addAttribute("rows", overview.operatorStatuses().stream().filter(filter::matches).toList());
+        model.addAttribute("statusFilters", StatusFilter.values());
+        model.addAttribute("selectedFilter", filter);
+        model.addAttribute("toRemindCount", toRemind.size());
+        // Si sollecita solo chi è in ritardo: prima della chiusura la scheda non è inviabile (US-15).
+        boolean quarterOpen = !selectedQuarter.isClosedAt(currentQuarter);
+        model.addAttribute("quarterOpen", quarterOpen);
+        model.addAttribute("submissionOpensOn", selectedQuarter.endDate().plusDays(1));
+        model.addAttribute("reminder", quarterOpen || toRemind.isEmpty() ? null : reminder(overview, toRemind));
         model.addAttribute("categories", SectionOneCategory.values());
         model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
         model.addAttribute("selectedQuarter", selectedQuarter.code());
@@ -68,5 +89,69 @@ public class BancoOperatorSheetsController {
         model.addAttribute("detail", detail);
         model.addAttribute("categories", SectionOneCategory.values());
         return "reporting/banco-operator-sheet-detail";
+    }
+
+    /** Da sollecitare: account attivo e scheda non ancora inviata (bozza o mancante). */
+    private static boolean toRemind(OperatorQuarterlySheetStatusRowView row) {
+        return row.activeAccount() && row.status() != SectionOneDisplayStatus.SUBMITTED;
+    }
+
+    /**
+     * Sollecito proposto al form di invio delle comunicazioni (US-18 AC 2, ADR-011 OQ-13).
+     *
+     * <p>La pagina lo invia con una POST di sola preparazione: gli identificativi viaggiano nel corpo e non
+     * nell'URL, che con centinaia di operatori supererebbe il limite delle intestazioni del server. Nulla viene
+     * inviato: {@code reporting} non chiama {@code communications} e il Banco rilegge e invia a mano.
+     */
+    private static ReminderDraft reminder(BancoOperatorSheetsOverview overview, List<OperatorQuarterlySheetStatusRowView> toRemind) {
+        String deadline = overview.submissionDeadline().format(DateTimeFormatter.ofPattern("dd/MM/yyyy"));
+        return new ReminderDraft(
+                "Sollecito: scheda trimestrale del " + overview.quarterLabel(),
+                "Non risulta ancora inviata la tua scheda trimestrale del " + overview.quarterLabel()
+                        + ". La scadenza indicativa è il " + deadline + ". Puoi completarla e inviarla dalla voce "
+                        + "«Scheda trimestrale» della tua area. Se l'hai già inviata, ignora questo messaggio.",
+                toRemind.stream().map(OperatorQuarterlySheetStatusRowView::operatorAccountId).toList());
+    }
+
+    /**
+     * Contenuto del sollecito da precompilare nel form delle comunicazioni.
+     *
+     * @param title oggetto
+     * @param content testo
+     * @param selectedIds operatori da spuntare
+     */
+    public record ReminderDraft(String title, String content, List<UUID> selectedIds) {
+    }
+
+    /** Filtro dell'elenco per stato della scheda; «Da sollecitare» unisce bozze e mancanti degli account attivi. */
+    public enum StatusFilter {
+        TUTTI("Tutti"),
+        DA_SOLLECITARE("Da sollecitare"),
+        MISSING("Mancante"),
+        DRAFT("Bozza"),
+        SUBMITTED("Inviata");
+
+        private final String label;
+
+        StatusFilter(String label) {
+            this.label = label;
+        }
+
+        /**
+         * Etichetta mostrata nel filtro.
+         *
+         * @return testo in italiano
+         */
+        public String label() {
+            return label;
+        }
+
+        boolean matches(OperatorQuarterlySheetStatusRowView row) {
+            return switch (this) {
+                case TUTTI -> true;
+                case DA_SOLLECITARE -> toRemind(row);
+                default -> row.status().name().equals(name());
+            };
+        }
     }
 }

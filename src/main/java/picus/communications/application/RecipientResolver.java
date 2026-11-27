@@ -51,7 +51,7 @@ class RecipientResolver {
                 .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(),
                     picus.communications.api.RecipientGroupType.OPT, opt.municipality()))
                 .toList();
-            case TUTTI_GLI_OPERATORI -> identityQueries.findActiveOperators().stream()
+            case TUTTI_GLI_OPERATORI, OPERATORI_SCELTI -> identityQueries.findActiveOperators().stream()
                 .sorted(Comparator.comparing(op -> op.displayName(), String.CASE_INSENSITIVE_ORDER))
                 .map(op -> new ResolvedRecipientView(op.id(), op.displayName(),
                     picus.communications.api.RecipientGroupType.OPERATORE, op.operatorType()))
@@ -66,12 +66,16 @@ class RecipientResolver {
      * @param audience tipo di destinatario scelto
      * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
      * @param excludedIds destinatari da togliere da questo invio; quelli estranei sono ignorati
+     * @param selectedIds operatori spuntati, solo per {@link AudienceType#OPERATORI_SCELTI}; quelli non più attivi sono ignorati
      * @return destinatari effettivi e come salvarli
-     * @throws IllegalArgumentException se manca il gruppo o se non resta nessun destinatario
+     * @throws IllegalArgumentException se manca il gruppo, se non è spuntato nessun operatore o se non resta nessun destinatario
      * @throws RecipientGroupNotFoundException se il gruppo non esiste
      */
-    ResolvedAudience resolve(AudienceType audience, UUID groupId, Set<UUID> excludedIds) {
+    ResolvedAudience resolve(AudienceType audience, UUID groupId, Set<UUID> excludedIds, Set<UUID> selectedIds) {
         List<ResolvedRecipientView> all = candidates(audience, groupId);
+        if (audience == AudienceType.OPERATORI_SCELTI) {
+            all = selected(all, selectedIds);
+        }
         Set<UUID> excluded = excludedIds != null ? excludedIds : Set.of();
         List<ResolvedRecipientView> kept = all.stream().filter(r -> !excluded.contains(r.recipientId())).toList();
         int removed = all.size() - kept.size();
@@ -81,9 +85,11 @@ class RecipientResolver {
                 : "Hai escluso tutti i destinatari: togline almeno uno dagli esclusi.");
         }
 
-        boolean operators = audience == AudienceType.TUTTI_GLI_OPERATORI
+        boolean operators = audience == AudienceType.TUTTI_GLI_OPERATORI || audience == AudienceType.OPERATORI_SCELTI
             || (audience == AudienceType.GRUPPO && groupSummary(groupId).targetType() == picus.communications.api.RecipientGroupType.OPERATORE);
-        String label = label(audience, groupId) + (removed == 0 ? "" : ", tranne " + removed);
+        String label = audience == AudienceType.OPERATORI_SCELTI
+            ? kept.size() + (kept.size() == 1 ? " operatore scelto" : " operatori scelti")
+            : label(audience, groupId) + (removed == 0 ? "" : ", tranne " + removed);
         Set<UUID> ids = kept.stream().map(ResolvedRecipientView::recipientId).collect(Collectors.toCollection(LinkedHashSet::new));
 
         if (audience == AudienceType.TUTTE_LE_OPT && removed == 0) {
@@ -102,7 +108,20 @@ class RecipientResolver {
             case TUTTE_LE_OPT -> "Tutte le OPT";
             case TUTTI_GLI_OPERATORI -> "Tutti gli operatori";
             case GRUPPO -> "Gruppo «" + groupSummary(groupId).name() + "»";
+            case OPERATORI_SCELTI -> "Operatori scelti";
         };
+    }
+
+    /** Solo gli operatori spuntati, nell'ordine dell'elenco; senza spunte la scelta non ha senso. */
+    private static List<ResolvedRecipientView> selected(List<ResolvedRecipientView> operators, Set<UUID> selectedIds) {
+        if (selectedIds == null || selectedIds.isEmpty()) {
+            throw new IllegalArgumentException("Spunta almeno un operatore a cui mandare la comunicazione.");
+        }
+        List<ResolvedRecipientView> kept = operators.stream().filter(op -> selectedIds.contains(op.recipientId())).toList();
+        if (kept.isEmpty()) {
+            throw new IllegalArgumentException("Gli operatori spuntati non sono più attivi: scegline altri.");
+        }
+        return kept;
     }
 
     private RecipientGroupSummaryView groupSummary(UUID groupId) {

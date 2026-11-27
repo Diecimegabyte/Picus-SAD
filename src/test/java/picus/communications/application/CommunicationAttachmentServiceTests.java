@@ -73,7 +73,7 @@ class CommunicationAttachmentServiceTests {
 
     @Test
     void createsCommunicationAndSavesMultipleAttachmentsAtomically() {
-        when(recipientResolver.resolve(AudienceType.TUTTE_LE_OPT, null, Set.of()))
+        when(recipientResolver.resolve(AudienceType.TUTTE_LE_OPT, null, Set.of(), Set.of()))
                 .thenReturn(new RecipientResolver.ResolvedAudience(
                         RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), "Tutte le OPT", 2));
         when(attachmentRepository.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -100,7 +100,7 @@ class CommunicationAttachmentServiceTests {
 
     @Test
     void invalidSecondAttachmentPreventsSavingCommunicationAndAnyFile() {
-        when(recipientResolver.resolve(AudienceType.TUTTE_LE_OPT, null, Set.of()))
+        when(recipientResolver.resolve(AudienceType.TUTTE_LE_OPT, null, Set.of(), Set.of()))
                 .thenReturn(new RecipientResolver.ResolvedAudience(
                         RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), "Tutte le OPT", 2));
 

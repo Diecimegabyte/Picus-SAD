@@ -19,8 +19,9 @@
         var counter = section.querySelector('[data-recipient-count]');
         if (!counter) { return; }
         var total = Number(counter.dataset.total);
-        var excluded = section.querySelectorAll('input[type=checkbox]:checked').length;
-        var kept = total - excluded;
+        var checked = section.querySelectorAll('input[type=checkbox]:checked').length;
+        // Nelle esclusioni la spunta toglie un destinatario; con «operatori scelti» (data-select) lo aggiunge.
+        var kept = section.hasAttribute('data-select') ? checked : total - checked;
         counter.textContent = 'Riceveranno la comunicazione ' + kept + (kept === 1 ? ' destinatario' : ' destinatari') + ' su ' + total + '.';
     }
 

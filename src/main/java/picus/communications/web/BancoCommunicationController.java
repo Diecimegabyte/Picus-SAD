@@ -5,6 +5,7 @@ import java.io.IOException;
 import java.io.UncheckedIOException;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.dao.DataIntegrityViolationException;
@@ -38,7 +39,7 @@ import picus.identity.api.IdentityQueryService;
 
 /**
  * Invio e storico delle comunicazioni del Banco con allegati (US-12a, US-13, US-24 AC 3) e stato di lettura di
- * ogni comunicazione inviata (US-14).
+ * ogni comunicazione inviata (US-14). Il form si può aprire precompilato, per il sollecito delle schede (US-18 AC 2).
  */
 @Controller
 @RequestMapping("/banco/communications")
@@ -52,11 +53,57 @@ public class BancoCommunicationController {
     private final RecipientGroupQueryService recipientGroupQueryService;
     private final IdentityQueryService identityQueryService;
 
+    /**
+     * Storico e form di invio. I parametri facoltativi precompilano il form, così un'altra pagina può proporre
+     * una comunicazione che il Banco rilegge e invia (sollecito della dashboard delle schede, US-18 AC 2).
+     *
+     * @param title oggetto proposto
+     * @param content testo proposto
+     * @param category tipologia proposta
+     * @param audience scelta dei destinatari proposta
+     * @param selectedIds operatori da spuntare con {@link AudienceType#OPERATORI_SCELTI}
+     * @param model modello della vista
+     * @return la vista con storico e form
+     */
     @GetMapping
-    public String listAndNewForm(Model model) {
+    public String listAndNewForm(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String content,
+            @RequestParam(required = false) CommunicationCategory category,
+            @RequestParam(required = false) AudienceType audience,
+            @RequestParam(required = false) Set<UUID> selectedIds,
+            Model model) {
         if (!model.containsAttribute("form")) {
-            model.addAttribute("form", CreateCommunicationForm.empty());
+            boolean prefilled = title != null || content != null || category != null || audience != null || selectedIds != null;
+            model.addAttribute("form", prefilled
+                    ? CreateCommunicationForm.prefilled(title, content, category, audience, selectedIds)
+                    : CreateCommunicationForm.empty());
         }
+        return render(model);
+    }
+
+    /**
+     * Come {@link #listAndNewForm}, ma con i dati della proposta nel corpo di una POST. Serve quando i destinatari
+     * sono molti: in un URL centinaia di identificativi superano il limite delle intestazioni del server (US-18).
+     * Non salva e non invia nulla: mostra solo il form già compilato, che il Banco rilegge e invia.
+     *
+     * @param title oggetto proposto
+     * @param content testo proposto
+     * @param category tipologia proposta
+     * @param audience scelta dei destinatari proposta
+     * @param selectedIds operatori da spuntare con {@link AudienceType#OPERATORI_SCELTI}
+     * @param model modello della vista
+     * @return la vista con storico e form già compilato
+     */
+    @PostMapping("/prefill")
+    public String prefilledForm(
+            @RequestParam(required = false) String title,
+            @RequestParam(required = false) String content,
+            @RequestParam(required = false) CommunicationCategory category,
+            @RequestParam(required = false) AudienceType audience,
+            @RequestParam(required = false) Set<UUID> selectedIds,
+            Model model) {
+        model.addAttribute("form", CreateCommunicationForm.prefilled(title, content, category, audience, selectedIds));
         return render(model);
     }
 
@@ -96,7 +143,8 @@ public class BancoCommunicationController {
                 form.category(),
                 identityQueryService.currentUser().userId(),
                 toUploads(attachments),
-                form.communicationId());
+                form.communicationId(),
+                form.audience() == AudienceType.OPERATORI_SCELTI ? form.selectedIds() : Set.of());
         try {
             try {
                 communicationService.createCommunication(command);
@@ -168,6 +216,7 @@ public class BancoCommunicationController {
         model.addAttribute("audiences", AudienceType.values());
         model.addAttribute("groups", recipientGroupQueryService.findAllGroups());
         model.addAttribute("recipientsByChoice", communicationService.recipientsByChoice());
+        model.addAttribute("selectableOperators", communicationService.selectableOperators());
         return VIEW;
     }
 }

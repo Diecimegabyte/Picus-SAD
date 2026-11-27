@@ -6,7 +6,7 @@
 <main id="contenuto">
     <h1>Comunicazioni</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
-    <p>Scrivi una comunicazione e scegli a chi mandarla: a tutte le OPT, a tutti gli operatori o a un <a th:href="@{/banco/recipient-groups}">gruppo di destinatari</a>. Puoi togliere singoli destinatari solo da questo invio: il gruppo non cambia.</p>
+    <p>Scrivi una comunicazione e scegli a chi mandarla: a tutte le OPT, a tutti gli operatori, a un <a th:href="@{/banco/recipient-groups}">gruppo di destinatari</a> o ad alcuni operatori scelti uno per uno. Puoi togliere singoli destinatari solo da questo invio: il gruppo non cambia.</p>
 
     <section aria-labelledby="new-title">
         <h2 id="new-title">Nuova comunicazione</h2>
@@ -69,6 +69,31 @@
                 </div>
                 <p class="count" data-recipient-count th:attr="data-total=${#lists.size(entry.value)}"
                    th:text="${'Riceveranno la comunicazione ' + #lists.size(entry.value) + ' destinatari su ' + #lists.size(entry.value) + '.'}">Riceveranno la comunicazione 3 destinatari su 3.</p>
+            </fieldset>
+
+            <!-- Operatori scelti uno per uno (US-18 AC 2): qui la spunta indica chi riceve, non chi escludere. -->
+            <fieldset th:with="on=${currentKey == 'OPERATORI_SCELTI'}" data-choice="OPERATORI_SCELTI" data-select
+                      th:hidden="${!on}" th:disabled="${!on}">
+                <legend>Scegli gli operatori</legend>
+                <p class="field-hint">Spunta chi deve ricevere questa comunicazione. Dalla pagina delle schede trimestrali arrivano già spuntati gli operatori da sollecitare.</p>
+                <p class="error" th:if="${#fields.hasErrors('selectedIds')}" th:errors="*{selectedIds}"></p>
+                <p class="empty" th:if="${#lists.isEmpty(selectableOperators)}">Oggi non ci sono operatori attivi.</p>
+                <div class="candidates" tabindex="0" role="region" aria-label="Operatori da scegliere" th:unless="${#lists.isEmpty(selectableOperators)}">
+                    <table>
+                        <thead><tr><th scope="col">Invia</th><th scope="col">Operatore</th><th scope="col">Tipologia</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${selectableOperators}">
+                            <td><input type="checkbox" name="selectedIds" th:id="${'select-' + r.recipientId()}" th:value="${r.recipientId()}"
+                                       th:checked="${form.selectedIds().contains(r.recipientId())}"></td>
+                            <td><label th:for="${'select-' + r.recipientId()}" th:text="${r.displayName()}">Nome</label></td>
+                            <td th:text="${r.detail()}">Interno</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="count" data-recipient-count th:attr="data-total=${#lists.size(selectableOperators)}"
+                   th:with="n=${#sets.size(form.selectedIds())}"
+                   th:text="${'Riceveranno la comunicazione ' + n + (n == 1 ? ' destinatario' : ' destinatari') + ' su ' + #lists.size(selectableOperators) + '.'}">Riceveranno la comunicazione 2 destinatari su 3.</p>
             </fieldset>
 
             <div>

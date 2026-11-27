@@ -53,7 +53,7 @@ class CommunicationServiceTests {
     void sendingSavesOneRecipientRowPerResolvedRecipient() {
         UUID alpha = UUID.randomUUID();
         UUID operator = UUID.randomUUID();
-        when(resolver.resolve(any(), any(), any())).thenReturn(new RecipientResolver.ResolvedAudience(
+        when(resolver.resolve(any(), any(), any(), any())).thenReturn(new RecipientResolver.ResolvedAudience(
                 RecipientGroupType.ALL_OPTS, Set.of(), Set.of(), "Tutte le OPT", 2, List.of(
                     new ResolvedRecipientView(alpha, "OPT Alpha", picus.communications.api.RecipientGroupType.OPT, "Napoli"),
                     new ResolvedRecipientView(operator, "Luca Esposito", picus.communications.api.RecipientGroupType.OPERATORE, "Interno"))));
@@ -139,7 +139,7 @@ class CommunicationServiceTests {
         UUID groupId = UUID.randomUUID();
         UUID targetOrgId = UUID.randomUUID();
         UUID excluded = UUID.randomUUID();
-        when(resolver.resolve(AudienceType.GRUPPO, groupId, Set.of(excluded))).thenReturn(new RecipientResolver.ResolvedAudience(
+        when(resolver.resolve(AudienceType.GRUPPO, groupId, Set.of(excluded), Set.of())).thenReturn(new RecipientResolver.ResolvedAudience(
                 RecipientGroupType.SPECIFIC_OPTS, Set.of(targetOrgId), Set.of(), "Gruppo «Parrocchie», tranne 1", 1));
 
         UUID generatedId = service.createCommunication(new CreateCommunicationCommand(
@@ -165,7 +165,7 @@ class CommunicationServiceTests {
     @Test
     void createsCommunicationForAGroupOfOperators() {
         UUID operator = UUID.randomUUID();
-        when(resolver.resolve(any(), any(), any())).thenReturn(new RecipientResolver.ResolvedAudience(
+        when(resolver.resolve(any(), any(), any(), any())).thenReturn(new RecipientResolver.ResolvedAudience(
                 RecipientGroupType.SPECIFIC_OPERATORS, Set.of(), Set.of(operator), "Gruppo «Operatori interni»", 1));
 
         service.createCommunication(new CreateCommunicationCommand(
@@ -181,7 +181,7 @@ class CommunicationServiceTests {
 
     @Test
     void nothingIsSavedWhenNoRecipientIsLeft() {
-        when(resolver.resolve(any(), any(), any())).thenThrow(new IllegalArgumentException("Hai escluso tutti i destinatari"));
+        when(resolver.resolve(any(), any(), any(), any())).thenThrow(new IllegalArgumentException("Hai escluso tutti i destinatari"));
 
         assertThatThrownBy(() -> service.createCommunication(new CreateCommunicationCommand(
                 "Titolo", "Testo", AudienceType.TUTTE_LE_OPT, null, Set.of(UUID.randomUUID()),
