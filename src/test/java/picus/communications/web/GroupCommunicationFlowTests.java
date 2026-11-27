@@ -144,6 +144,71 @@ class GroupCommunicationFlowTests {
             .andExpect(status().isForbidden());
     }
 
+    @Test
+    void theSameFormSentTwiceCreatesOneCommunication() throws Exception {
+        mvc.perform(get("/banco/communications").with(banco()))
+            .andExpect(content().string(containsString("name=\"communicationId\"")));
+
+        UUID sendId = UUID.randomUUID();
+        for (int i = 0; i < 2; i++) {   // doppio clic: due POST con lo stesso id
+            mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                    .param("title", "Inviata una volta sola")
+                    .param("content", "Testo.")
+                    .param("category", "INSTITUTIONAL")
+                    .param("audience", "TUTTE_LE_OPT")
+                    .param("communicationId", sendId.toString()))
+                .andExpect(redirectedUrl("/banco/communications"))
+                .andExpect(flash().attribute("success", containsString("Inviata una volta sola")));
+        }
+
+        assertThat(titles(communications.listAllForBanco())).containsOnlyOnce("Inviata una volta sola");
+        assertThat(titles(communications.listForOrganization(OPT_ALPHA))).containsOnlyOnce("Inviata una volta sola");
+    }
+
+    @Test
+    void aDifferentTextWithAnIdAlreadyUsedIsNotConfirmedAndGetsANewId() throws Exception {
+        UUID sendId = UUID.randomUUID();
+        mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Prima stesura").param("content", "Testo.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
+            .andExpect(redirectedUrl("/banco/communications"));
+
+        // Risposta persa: il Banco riscrive il modulo e lo reinvia con lo stesso id.
+        var retry = mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Seconda stesura").param("content", "Testo corretto.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
+            .andExpect(status().isOk())
+            .andExpect(flash().attributeCount(0))
+            .andExpect(content().string(containsString("risulta già inviata con dati diversi")))
+            .andExpect(content().string(containsString("Seconda stesura")))
+            .andReturn();
+
+        UUID newId = ((CreateCommunicationForm) retry.getModelAndView().getModel().get("form")).communicationId();
+        assertThat(newId).isNotNull().isNotEqualTo(sendId);
+        assertThat(retry.getResponse().getContentAsString()).contains(newId.toString());
+        assertThat(titles(communications.listAllForBanco())).contains("Prima stesura").doesNotContain("Seconda stesura");
+    }
+
+    @Test
+    void changingOnlyTheRecipientsWithAnIdAlreadyUsedIsNotConfirmed() throws Exception {
+        UUID sendId = UUID.randomUUID();
+        mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Stesso testo").param("content", "Testo.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTE_LE_OPT").param("communicationId", sendId.toString()))
+            .andExpect(redirectedUrl("/banco/communications"));
+
+        // Stesso id e stesso testo, ma ora agli operatori: non è un reinvio, non va confermato.
+        mvc.perform(post("/banco/communications").with(banco()).with(csrf())
+                .param("title", "Stesso testo").param("content", "Testo.").param("category", "INSTITUTIONAL")
+                .param("audience", "TUTTI_GLI_OPERATORI").param("communicationId", sendId.toString()))
+            .andExpect(status().isOk())
+            .andExpect(flash().attributeCount(0))
+            .andExpect(content().string(containsString("risulta già inviata con dati diversi")))
+            .andExpect(content().string(containsString("premi di nuovo «Invia»")));
+
+        assertThat(titles(communications.listAllForBanco())).containsOnlyOnce("Stesso testo");
+    }
+
     private static java.util.List<String> titles(java.util.List<CommunicationSummaryView> list) {
         return list.stream().map(CommunicationSummaryView::title).toList();
     }

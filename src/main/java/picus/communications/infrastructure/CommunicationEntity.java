@@ -59,6 +59,9 @@ class CommunicationEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "submission_fingerprint", length = 64)
+    private String submissionFingerprint;
+
     protected CommunicationEntity() {}
 
     CommunicationEntity(
@@ -71,7 +74,8 @@ class CommunicationEntity {
             String audienceLabel,
             CommunicationCategory category,
             UUID authorAccountId,
-            Instant createdAt
+            Instant createdAt,
+            String submissionFingerprint
     ) {
         this.id = id;
         this.title = title;
@@ -83,5 +87,6 @@ class CommunicationEntity {
         this.category = category != null ? category : CommunicationCategory.INSTITUTIONAL;
         this.authorAccountId = authorAccountId;
         this.createdAt = createdAt;
+        this.submissionFingerprint = submissionFingerprint;
     }
 }

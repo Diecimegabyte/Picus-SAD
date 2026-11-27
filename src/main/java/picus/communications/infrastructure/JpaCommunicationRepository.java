@@ -1,5 +1,6 @@
 package picus.communications.infrastructure;
 
+import jakarta.persistence.EntityManager;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Repository;
 import picus.communications.domain.Communication;
@@ -17,6 +18,7 @@ import java.util.UUID;
 class JpaCommunicationRepository implements CommunicationRepository {
 
     private final SpringDataCommunicationRepository springData;
+    private final EntityManager entityManager;
 
     @Override
     public void save(Communication communication) {
@@ -30,9 +32,12 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 communication.getAudienceLabel(),
                 communication.getCategory(),
                 communication.getAuthorAccountId(),
-                communication.getCreatedAt()
+                communication.getCreatedAt(),
+                communication.getSubmissionFingerprint()
         );
-        springData.save(entity);
+        // persist e non save: con l'id già assegnato save farebbe merge e due invii concorrenti con lo stesso id
+        // si sovrascriverebbero; persist invece fallisce sulla chiave primaria.
+        entityManager.persist(entity);
     }
 
     @Override
@@ -73,7 +78,8 @@ class JpaCommunicationRepository implements CommunicationRepository {
                 entity.getAudienceLabel(),
                 entity.getCategory(),
                 entity.getAuthorAccountId(),
-                entity.getCreatedAt()
+                entity.getCreatedAt(),
+                entity.getSubmissionFingerprint()
         );
     }
 }

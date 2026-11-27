@@ -1,8 +1,13 @@
 package picus.communications.application;
 
+import java.nio.ByteBuffer;
+import java.nio.charset.StandardCharsets;
+import java.security.MessageDigest;
+import java.security.NoSuchAlgorithmException;
 import java.time.Clock;
 import java.time.Instant;
 import java.util.ArrayList;
+import java.util.HexFormat;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -20,6 +25,7 @@ import picus.communications.domain.AudienceType;
 import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationAttachment;
 import picus.communications.domain.CommunicationAttachmentRepository;
+import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.CommunicationRecipient;
 import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
@@ -72,13 +78,18 @@ public class CommunicationService {
      * @param command dati dell'invio
      * @return identificativo della comunicazione
      * @throws IllegalArgumentException se manca il gruppo, non resta nessun destinatario o un allegato non è valido
+     * @throws CommunicationIdConflictException se l'id è già salvato con dati diversi
      */
     @Transactional
     public UUID createCommunication(CreateCommunicationCommand command) {
+        UUID communicationId = command.communicationId() != null ? command.communicationId() : UUID.randomUUID();
+        // Stesso id e stessi dati = stesso invio (doppio clic, reinvio dopo un timeout): non si crea una seconda comunicazione.
+        if (isAlreadySent(command)) {
+            return communicationId;
+        }
         RecipientResolver.ResolvedAudience audience =
                 recipientResolver.resolve(command.audience(), command.groupId(), command.excludedIds());
 
-        UUID communicationId = UUID.randomUUID();
         List<CommunicationAttachment> validatedAttachments = validateAttachments(
                 communicationId, command.attachments(), command.authorAccountId());
 
@@ -92,7 +103,8 @@ public class CommunicationService {
                 audience.label(),
                 command.category(),
                 command.authorAccountId(),
-                Instant.now(clock)
+                Instant.now(clock),
+                fingerprintOf(command)
         );
         communicationRepository.save(communication);
         // Snapshot: chi deve ricevere la comunicazione si fissa adesso, con il nome di oggi.
@@ -105,6 +117,67 @@ public class CommunicationService {
             attachmentRepository.save(attachment);
         }
         return communication.getId();
+    }
+
+    /**
+     * Dice se l'invio è la ripetizione di uno già salvato: stesso id e stessa impronta dei dati del form
+     * (oggetto, testo, tipologia, autore, scelta dei destinatari, gruppo, esclusioni, nome, tipo e contenuto degli allegati).
+     *
+     * @param command dati dell'invio
+     * @return {@code true} se è già salvato, {@code false} se l'id è nuovo o assente
+     * @throws CommunicationIdConflictException se l'id è già salvato con dati diversi
+     */
+    @Transactional(readOnly = true)
+    public boolean isAlreadySent(CreateCommunicationCommand command) {
+        if (command.communicationId() == null) {
+            return false;
+        }
+        return communicationRepository.findById(command.communicationId()).map(saved -> {
+            // Si confronta la scelta del Banco, non i destinatari risolti: un retry identico resta tale anche se il gruppo cambia.
+            if (!fingerprintOf(command).equals(saved.getSubmissionFingerprint())) {
+                throw new CommunicationIdConflictException(command.communicationId());
+            }
+            return true;
+        }).orElse(false);
+    }
+
+    private static String trimmed(String value) {
+        return value == null ? null : value.trim();
+    }
+
+    /** SHA-256 dei dati del form, ogni campo preceduto dalla sua lunghezza perché campi adiacenti non si confondano. */
+    static String fingerprintOf(CreateCommunicationCommand command) {
+        List<String> parts = new ArrayList<>(List.of(
+                String.valueOf(trimmed(command.title())),
+                String.valueOf(trimmed(command.content())),
+                (command.category() != null ? command.category() : CommunicationCategory.INSTITUTIONAL).name(),
+                String.valueOf(command.authorAccountId()),
+                String.valueOf(command.audience()),
+                String.valueOf(command.groupId())));
+        Set<UUID> excluded = command.excludedIds() == null ? Set.of() : command.excludedIds();
+        parts.add(String.valueOf(excluded.size()));
+        excluded.stream().map(UUID::toString).sorted().forEach(parts::add);
+        parts.add(String.valueOf(command.attachments().size()));
+        for (AttachmentUpload attachment : command.attachments()) {
+            parts.add(String.valueOf(attachment.originalFileName()));
+            parts.add(String.valueOf(attachment.contentType()));
+            parts.add(HexFormat.of().formatHex(sha256().digest(attachment.content())));
+        }
+        MessageDigest digest = sha256();
+        for (String part : parts) {
+            byte[] bytes = part.getBytes(StandardCharsets.UTF_8);
+            digest.update(ByteBuffer.allocate(Integer.BYTES).putInt(bytes.length).array());
+            digest.update(bytes);
+        }
+        return HexFormat.of().formatHex(digest.digest());
+    }
+
+    private static MessageDigest sha256() {
+        try {
+            return MessageDigest.getInstance("SHA-256");
+        } catch (NoSuchAlgorithmException e) {
+            throw new IllegalStateException("SHA-256 non disponibile", e);
+        }
     }
 
     /**
