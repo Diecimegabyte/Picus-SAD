@@ -1,6 +1,6 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 26 novembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 27 novembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
@@ -21,7 +21,7 @@
 | 24/11 | 17 | 29.08 |
 | 25/11 | 12 | 25.85 |
 | 26/11 | 6 | 22.62 |
-| 27/11 | - | 19.38 |
+| 27/11 | 6 | 19.38 |
 | 28/11 | - | 16.15 |
 | 29/11 | - | 12.92 |
 | 30/11 | - | 9.69 |
@@ -43,7 +43,7 @@
 | #19 | [USER STORY] US-15 Compilazione Digitale della Scheda Trimestrale | 1 (senza stima) | In Progress | - |
 | #20 | [USER STORY] US-21 Inserimento dei Dati Quantitativi di Sezione 1 da parte delle OPT | 1 (senza stima) | Done | 26/11 |
 | #21 | [USER STORY] US-16 Protezione dei Dati Personali dell'Operatore nella Scheda | 1 (senza stima) | Todo (Ready) | - |
-| #22 | [USER STORY] US-17 Esportazione Dati per l'Inserimento nel Portale Ministeriale | 1 (senza stima) | Todo (Ready) | - |
+| #22 | [USER STORY] US-17 Esportazione Dati per l'Inserimento nel Portale Ministeriale | 1 (senza stima) | In Review | - |
 | #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | Todo (Ready) | - |
 | #124 | [USER STORY] US-12a Composizione e invio della comunicazione dal Banco | 3 | Done | 23/11 |
 | #125 | [USER STORY] US-12b Area comunicazioni dei destinatari | 2 | Done | 23/11 |
