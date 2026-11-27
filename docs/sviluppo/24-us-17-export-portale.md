@@ -81,7 +81,7 @@ public record OrganizationRequestCountView(UUID organizationId, long created, lo
 `summaryFor(q)` in una transazione di sola lettura:
 
 1. **Schede:** `OperatorQuarterlySheetRepository.findByQuarter(q)`, filtrate con `isSubmitted()`. Righe ordinate per cognome e nome; totali per ore, costo stimato, nuclei, beneficiari, accessi diretti.
-2. **Sezione 1 per OPT:** consegne `SUBMITTED` del trimestre dal repository di `reporting`, raggruppate per `organizationId`, con totale per categoria e il totale "Assistiti per misura (Donne + Uomini)" (solo Donne e Uomini, per il motivo in §2).
+2. **Sezione 1 per OPT:** consegne `SUBMITTED` del trimestre dal repository di `reporting`, raggruppate per `organizationId`, con totale per categoria e il totale "Subtotale dichiarato Donne + Uomini" (solo Donne e Uomini, per il motivo in §2).
 3. **Richieste:** `countByOrganization(q.startInstant(), q.endInstant())`.
 4. **Nomi OPT:** `organizations.api`.
 5. **Unione per OPT:** una OPT compare se ha inviato la Sezione 1 **oppure** ha almeno una richiesta creata o accettata nel trimestre. Sezione 1 mancante → "non inviata"; richieste mancanti → 0. Ordine per nome OPT.

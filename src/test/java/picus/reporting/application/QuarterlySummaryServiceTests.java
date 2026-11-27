@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
 
@@ -20,14 +21,15 @@ import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.security.access.AccessDeniedException;
+import picus.catalog.api.CatalogQueryService;
+import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationType;
 import picus.organizations.api.OrganizationView;
-import picus.reporting.api.SectionOneAggregateView;
-import picus.reporting.api.SectionOneQueryService;
+import picus.reporting.api.SectionOneCategoryCountView;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -61,7 +63,7 @@ class QuarterlySummaryServiceTests {
 
     private OperatorQuarterlySheetRepository sheets;
     private SectionOneReportRepository reports;
-    private SectionOneQueryService sectionOneQueries;
+    private CatalogQueryService catalog;
     private RequestStatisticsQueryService requestStatistics;
     private OrganizationQueryService organizations;
     private IdentityQueryService identity;
@@ -71,20 +73,20 @@ class QuarterlySummaryServiceTests {
     void setUp() {
         sheets = mock(OperatorQuarterlySheetRepository.class);
         reports = mock(SectionOneReportRepository.class);
-        sectionOneQueries = mock(SectionOneQueryService.class);
+        catalog = mock(CatalogQueryService.class);
         requestStatistics = mock(RequestStatisticsQueryService.class);
         organizations = mock(OrganizationQueryService.class);
         identity = mock(IdentityQueryService.class);
         service = new QuarterlySummaryService(
-                sheets, reports, sectionOneQueries, requestStatistics, organizations, identity, FIXED_CLOCK);
+                sheets, reports, new SectionOneService(reports, identity, organizations, catalog, FIXED_CLOCK),
+                requestStatistics, organizations, identity, FIXED_CLOCK);
 
         when(identity.currentUser()).thenReturn(new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
         when(organizations.findAllOpts()).thenReturn(List.of(
                 new OrganizationView(OPT_A, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049"),
                 new OrganizationView(OPT_B, "OPT beta", "Pozzuoli", OrganizationType.OPT, "063060"),
                 new OrganizationView(OPT_C, "OPT Gamma", "Napoli", OrganizationType.OPT, "063049")));
-        when(sectionOneQueries.aggregateForQuarter(2026, 4)).thenReturn(
-                new SectionOneAggregateView("2026-Q4", "4° trimestre 2026", 0, List.of()));
+        when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_A, "Accoglienza", "Descrizione")));
     }
 
     private static OperatorSheetContent content(String firstName, String lastName, BigDecimal hourly, BigDecimal hours) {
@@ -285,6 +287,48 @@ class QuarterlySummaryServiceTests {
         service.summaryFor(Q4);
 
         verify(requestStatistics).countByOrganization(Q4.startInstant(), Q4.endInstant());
+    }
+
+    @Test
+    void bothSectionOneTablesComeFromTheSameRead() {
+        // Un invio tra due letture darebbe una tabella OPT vuota e persone nel dettaglio per misura.
+        when(reports.findByQuarter(Q4)).thenReturn(
+                List.of(),
+                List.of(submittedSectionOne(OPT_A, Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 9))));
+
+        QuarterlySummaryView view = service.summaryFor(Q4);
+
+        verify(reports, times(1)).findByQuarter(Q4);
+        assertThat(view.opts()).isEmpty();
+        assertThat(view.sectionOne().submittedOptCount()).isZero();
+        assertThat(view.sectionOne().measures()).flatExtracting(m -> m.categoryTotals())
+                .extracting(SectionOneCategoryCountView::peopleCount).containsOnly(0L);
+    }
+
+    @Test
+    void sectionOneDetailMatchesOptTable() {
+        when(reports.findByQuarter(Q4)).thenReturn(List.of(
+                submittedSectionOne(OPT_A, Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 9)),
+                draftSectionOne(OPT_C)));
+
+        QuarterlySummaryView view = service.summaryFor(Q4);
+
+        assertThat(view.opts().get(0).assistedByCategory().get(SectionOneCategory.DONNE.name())).isEqualTo(9L);
+        assertThat(view.sectionOne().submittedOptCount()).isEqualTo(1);
+        assertThat(view.sectionOne().measures().get(0).categoryTotals())
+                .filteredOn(c -> c.categoryCode().equals(SectionOneCategory.DONNE.name()))
+                .extracting(SectionOneCategoryCountView::peopleCount).containsExactly(9L);
+    }
+
+    @Test
+    void currentQuarterFollowsRomeTimeEvenWithUtcClock() {
+        // 00:30 del 1º ottobre in Italia è ancora 30 settembre in UTC.
+        Clock utcClock = Clock.fixed(Instant.parse("2026-09-30T22:30:00Z"), ZoneId.of("UTC"));
+        QuarterlySummaryService utcService = new QuarterlySummaryService(
+                sheets, reports, new SectionOneService(reports, identity, organizations, catalog, utcClock),
+                requestStatistics, organizations, identity, utcClock);
+
+        assertThat(utcService.currentQuarter()).isEqualTo(new ReportingQuarter(2026, 4));
     }
 
     private static SectionOneReport draftSectionOne(UUID organizationId) {

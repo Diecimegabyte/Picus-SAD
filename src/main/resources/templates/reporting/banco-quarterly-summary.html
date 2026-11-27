@@ -91,7 +91,7 @@
                 <th scope="col">OPT</th>
                 <th scope="col">Sezione 1 inviata</th>
                 <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>
-                <th scope="col">Assistiti per misura (Donne + Uomini)</th>
+                <th scope="col">Subtotale dichiarato Donne + Uomini</th>
                 <th scope="col">Richieste fatte</th>
                 <th scope="col">Richieste accettate</th>
             </tr>
@@ -120,7 +120,7 @@
             </tfoot>
         </table>
     </div>
-    <p>Le categorie si sovrappongono: il numero di assistiti somma Donne e Uomini su tutte le misure, quindi chi riceve più misure è contato una volta per misura.</p>
+    <p>Le categorie si sovrappongono: il subtotale somma Donne e Uomini su tutte le misure, quindi chi riceve più misure è contato una volta per misura. Non è il totale degli assistiti: una consegna può indicare altre categorie senza il genere (OQ-14 aperta).</p>
 </section>
 
 <section aria-labelledby="riepilogo-sezione-1">

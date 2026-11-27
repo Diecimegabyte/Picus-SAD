@@ -3,6 +3,7 @@ package picus.reporting.application;
 import java.math.BigDecimal;
 import java.time.Clock;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.Collections;
 import java.util.Comparator;
 import java.util.HashSet;
@@ -23,7 +24,6 @@ import picus.identity.api.UserRole;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationView;
 import picus.reporting.api.SectionOneAggregateView;
-import picus.reporting.api.SectionOneQueryService;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.ReportingQuarter;
@@ -45,9 +45,12 @@ public class QuarterlySummaryService {
     /** Nome mostrato per un'OPT con dati ma assente dall'anagrafica. */
     static final String OPT_NOT_FOUND = "OPT non trovata";
 
+    /** Fuso degli intervalli del trimestre (ReportingQuarter): anche il trimestre predefinito va scelto qui. */
+    private static final ZoneId ROME_ZONE = ZoneId.of("Europe/Rome");
+
     private final OperatorQuarterlySheetRepository sheets;
     private final SectionOneReportRepository sectionOneReports;
-    private final SectionOneQueryService sectionOneQueries;
+    private final SectionOneService sectionOneService;
     private final RequestStatisticsQueryService requestStatistics;
     private final OrganizationQueryService organizations;
     private final IdentityQueryService identity;
@@ -56,14 +59,14 @@ public class QuarterlySummaryService {
     public QuarterlySummaryService(
             OperatorQuarterlySheetRepository sheets,
             SectionOneReportRepository sectionOneReports,
-            SectionOneQueryService sectionOneQueries,
+            SectionOneService sectionOneService,
             RequestStatisticsQueryService requestStatistics,
             OrganizationQueryService organizations,
             IdentityQueryService identity,
             Clock clock) {
         this.sheets = Objects.requireNonNull(sheets, "Repository obbligatorio");
         this.sectionOneReports = Objects.requireNonNull(sectionOneReports, "Repository obbligatorio");
-        this.sectionOneQueries = Objects.requireNonNull(sectionOneQueries, "SectionOneQueryService obbligatorio");
+        this.sectionOneService = Objects.requireNonNull(sectionOneService, "SectionOneService obbligatorio");
         this.requestStatistics = Objects.requireNonNull(requestStatistics, "RequestStatisticsQueryService obbligatorio");
         this.organizations = Objects.requireNonNull(organizations, "OrganizationQueryService obbligatorio");
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
@@ -98,7 +101,9 @@ public class QuarterlySummaryService {
                 operators.stream().mapToInt(OperatorSummaryRowView::totalBeneficiaries).sum(),
                 operators.stream().mapToInt(OperatorSummaryRowView::directAccesses).sum());
 
-        Map<UUID, SectionOneReport> submittedReports = sectionOneReports.findByQuarter(quarter).stream()
+        // Una sola lettura delle consegne: tabella OPT e dettaglio per misura devono descrivere lo stesso insieme.
+        List<SectionOneReport> quarterReports = sectionOneReports.findByQuarter(quarter);
+        Map<UUID, SectionOneReport> submittedReports = quarterReports.stream()
                 .filter(SectionOneReport::isSubmitted)
                 .collect(Collectors.toMap(SectionOneReport::getOrganizationId, r -> r, (a, b) -> a));
         Map<UUID, OrganizationRequestCountView> requestCounts = requestStatistics
@@ -115,8 +120,7 @@ public class QuarterlySummaryService {
                 .sorted(Comparator.comparing(OptSummaryRowView::optName, String.CASE_INSENSITIVE_ORDER))
                 .toList();
 
-        SectionOneAggregateView sectionOne =
-                sectionOneQueries.aggregateForQuarter(quarter.getReportYear(), quarter.getQuarterNumber());
+        SectionOneAggregateView sectionOne = sectionOneService.aggregateOf(quarter, quarterReports);
 
         return new QuarterlySummaryView(
                 quarter.code(),
@@ -132,12 +136,12 @@ public class QuarterlySummaryService {
     }
 
     /**
-     * Restituisce il trimestre corrente calcolato sul {@link Clock} configurato nel servizio.
+     * Restituisce il trimestre corrente: istante dal {@link Clock} configurato, data in {@code Europe/Rome}.
      *
      * @return trimestre corrente
      */
     public ReportingQuarter currentQuarter() {
-        return ReportingQuarter.of(LocalDate.now(clock));
+        return ReportingQuarter.of(LocalDate.ofInstant(clock.instant(), ROME_ZONE));
     }
 
     private static OperatorSummaryRowView toOperatorRow(OperatorQuarterlySheet sheet) {
