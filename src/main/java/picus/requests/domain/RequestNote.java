@@ -4,7 +4,7 @@ import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
 import picus.shared.domain.ItalianTaxCodeDetector;
 
-/** Nota senza dati identificativi: rileva i codici fiscali, non nomi o indirizzi (QS-03). */
+/** Nota senza dati identificativi: rileva i possibili codici fiscali, non nomi o indirizzi (QS-03). */
 @Embeddable
 public class RequestNote {
     public static final int MAX_LENGTH = 1000;
@@ -19,7 +19,7 @@ public class RequestNote {
         if (value == null || value.isBlank() || value.length() > MAX_LENGTH) {
             throw new InvalidNoteException("Inserire una nota da 1 a 1000 caratteri, senza dati personali.");
         }
-        if (ItalianTaxCodeDetector.containsFiscalCode(value)) {
+        if (ItalianTaxCodeDetector.containsPossibleFiscalCode(value)) {
             throw new InvalidNoteException("La nota non può contenere codici fiscali.");
         }
         this.value = value;

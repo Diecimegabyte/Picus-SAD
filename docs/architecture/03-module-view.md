@@ -121,4 +121,4 @@ flowchart LR
     A -->|"implements"| API["api<br/>RequestQueryService"]
   end
 
-- **Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come la validazione sintattica e di checksum dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).
+- **Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come il riconoscimento sintattico prudenziale e la validazione completa dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).

@@ -51,8 +51,7 @@ Analisi (**Proposta**, a tavolino):
 | Aspetto | Come lo coprono gli elementi | Dove |
 | --- | --- | --- |
 | Minimizzazione | `ServiceRequest` ha solo: identificativo, id dell'OPT, id della misura, tipo di destinatario (singolo o nucleo), nota, stato, data di creazione e, se rifiutata, motivazione. Nessun campo per nome, cognome, codice fiscale o indirizzo | `requests.domain` |
-| Regola sul testo libero | La nota è un value object (`RequestNote`) che rifiuta un testo con un codice fiscale valido. È una regola di business, quindi sta nel dominio e vale per ogni ingresso, non solo per il form | `requests.domain` |
-| Validazione e avviso | Il form mostra l'avviso di non inserire dati personali. Gli errori di validazione tornano all'utente senza ripetere il testo in log | `requests.web` |
+| Regola sul testo libero | La nota è un value object (`RequestNote`) che rifiuta qualsiasi testo contenente una sequenza compatibile con il formato del codice fiscale italiano (anche con carattere di controllo errato o omocodia, [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md)). È una regola di business, quindi sta nel dominio e vale per ogni ingresso, non solo per il form | `requests.domain`, `shared.domain` || Validazione e avviso | Il form mostra l'avviso di non inserire dati personali. Gli errori di validazione tornano all'utente senza ripetere il testo in log | `requests.web` |
 | Persistenza | Nessuna colonna identificativa. Lo schema è verificabile nei test | `requests.infrastructure` |
 | Log e audit | Il contenuto della nota non va scritto nei log applicativi (**Proposta**) | trasversale |
 

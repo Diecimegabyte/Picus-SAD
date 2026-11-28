@@ -1,19 +1,25 @@
 package picus.shared.domain;
 
 import java.util.Locale;
-import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
- * Riconoscitore condiviso di codici fiscali italiani nel testo libero (QS-03).
+ * Riconoscitore condiviso di codici fiscali italiani (QS-03).
  *
- * <p>Verifica sia il formato standard (incluse le sostituzioni per omocodia e le lettere valide
- * per il mese di nascita) sia il carattere di controllo finale (16° carattere).
+ * <p>Separa il riconoscimento sintattico prudenziale nel testo libero
+ * ({@link #containsPossibleFiscalCode(String)}, che blocca anche eventuali refusi sull'ultima
+ * lettera di controllo) dalla validazione completa di formato e carattere di controllo
+ * ({@link #isValidFiscalCode(String)}) destinata ai campi strutturati.
  */
 public final class ItalianTaxCodeDetector {
 
+    private static final String FISCAL_CODE_BODY =
+            "[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]";
+
+    private static final Pattern FULL_FISCAL_CODE = Pattern.compile("^" + FISCAL_CODE_BODY + "$");
+
     private static final Pattern EMBEDDED_FISCAL_CODE = Pattern.compile(
-            "(?<![A-Z0-9])[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z](?![A-Z0-9])");
+            "(?<![A-Z0-9])" + FISCAL_CODE_BODY + "(?![A-Z0-9])");
 
     private static final int[] ODD_LETTERS = {
             1, 0, 5, 7, 9, 13, 15, 17, 19, 21, 2, 4, 18, 20, 11, 3, 6, 8, 12, 14, 16, 10, 22, 25, 24, 23
@@ -25,29 +31,51 @@ public final class ItalianTaxCodeDetector {
     }
 
     /**
-     * Verifica se il testo contiene almeno un codice fiscale italiano sintatticamente valido
-     * e con carattere di controllo corretto.
+     * Verifica se il testo libero contiene almeno una sequenza di 16 caratteri compatibile
+     * con un codice fiscale italiano (incluse varianti di omocodia e minuscole),
+     * indipendentemente dalla correttezza del carattere di controllo finale (QS-03).
      *
      * @param text testo libero da ispezionare (può essere {@code null})
-     * @return {@code true} se viene rilevato almeno un codice fiscale valido
+     * @return {@code true} se viene rilevato un possibile codice fiscale
      */
-    public static boolean containsFiscalCode(String text) {
+    public static boolean containsPossibleFiscalCode(String text) {
         if (text == null || text.isBlank()) {
             return false;
         }
-        Matcher matcher = EMBEDDED_FISCAL_CODE.matcher(text.toUpperCase(Locale.ROOT));
-        while (matcher.find()) {
-            if (hasValidChecksum(matcher.group())) {
-                return true;
-            }
+        return EMBEDDED_FISCAL_CODE.matcher(text.toUpperCase(Locale.ROOT)).find();
+    }
+
+    /**
+     * Verifica se un singolo valore rispetta il formato sintattico di 16 caratteri del codice
+     * fiscale italiano (incluse le sostituzioni di omocodia), senza verificare il carattere di controllo.
+     *
+     * @param code valore da verificare (può essere {@code null})
+     * @return {@code true} se il formato di 16 caratteri è valido
+     */
+    public static boolean matchesSyntax(String code) {
+        if (code == null) {
+            return false;
         }
-        return false;
+        String normalized = code.trim().toUpperCase(Locale.ROOT);
+        return FULL_FISCAL_CODE.matcher(normalized).matches();
+    }
+
+    /**
+     * Verifica completa di formato (incluse omocodie) e carattere di controllo (16° carattere)
+     * per campi strutturati che richiedono un codice fiscale formalmente valido.
+     *
+     * @param code codice fiscale da validare (può essere {@code null})
+     * @return {@code true} se formato e carattere di controllo sono entrambi validi
+     */
+    public static boolean isValidFiscalCode(String code) {
+        if (code == null) {
+            return false;
+        }
+        String normalized = code.trim().toUpperCase(Locale.ROOT);
+        return FULL_FISCAL_CODE.matcher(normalized).matches() && hasValidChecksum(normalized);
     }
 
     private static boolean hasValidChecksum(String normalizedCode) {
-        if (normalizedCode == null || normalizedCode.length() != 16) {
-            return false;
-        }
         int total = 0;
         for (int i = 0; i < 15; i++) {
             char c = normalizedCode.charAt(i);

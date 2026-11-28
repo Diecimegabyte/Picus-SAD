@@ -49,13 +49,6 @@ public record OperatorSheetContent(
     public static final BigDecimal MAX_HOURS_WORKED = new BigDecimal("2500.00");
     private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
-    /**
-     * Formato del codice fiscale italiano (16 caratteri), incluse le varianti di omocodia
-     * (cifre 0-9 sostituibili con L, M, N, P, Q, R, S, T, U, V) e le lettere valide per il mese.
-     */
-    private static final Pattern TAX_CODE_PATTERN = Pattern.compile(
-            "^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$");
-
     private static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
             "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
             Pattern.CASE_INSENSITIVE);
@@ -91,7 +84,7 @@ public record OperatorSheetContent(
             throw new IllegalArgumentException(
                     "La data di nascita deve essere compresa tra il 01/01/1900 e una data precedente a oggi.");
         }
-        if (taxCode != null && !TAX_CODE_PATTERN.matcher(taxCode).matches()) {
+        if (taxCode != null && !ItalianTaxCodeDetector.matchesSyntax(taxCode)) {
             throw new IllegalArgumentException(
                     "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
         }
@@ -180,7 +173,7 @@ public record OperatorSheetContent(
         if (notes == null) {
             return;
         }
-        if (ItalianTaxCodeDetector.containsFiscalCode(notes) || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
+        if (ItalianTaxCodeDetector.containsPossibleFiscalCode(notes) || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
             throw new IllegalArgumentException(
                     "Le note sulla rete dei servizi non possono contenere codici fiscali, email o altri dati identificativi degli assistiti (QS-03).");
         }
