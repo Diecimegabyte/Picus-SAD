@@ -29,17 +29,17 @@ class ApiContractsTests {
 
     static Stream<Arguments> contracts() {
         return Stream.of(
-            Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "findActiveOperators", "findOperatorContact")),
-            Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists", "findAllOpts")),
-            Arguments.of("organizations", "OrganizationAdministrationService", List.of("registerOpt")),
-            Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),
-            Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findProvidersOffering", "findById", "findProviderIdsAnsweredBy", "findOfferedMeasuresByOrganization")),
-            Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")),
-            Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")),
-            Arguments.of("requests", "RequestStatisticsQueryService", List.of("countByOrganization")),
-            Arguments.of("communications", "RecipientGroupQueryService", List.of("findAllGroups", "findGroupById", "findGroupsByTargetType", "resolveRecipients")),
-            Arguments.of("communications", "CommunicationInboxQueryService", List.of("countUnreadForCurrentUser")),
-            Arguments.of("reporting", "SectionOneQueryService", List.of("aggregateForQuarter")));
+                Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "currentOperator", "findActiveOperators", "findOperatorContact")),
+                Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists", "findAllOpts")),
+                Arguments.of("organizations", "OrganizationAdministrationService", List.of("registerOpt")),
+                Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),
+                Arguments.of("providers", "ProviderQueryService", List.of("findProvidersOffering", "findProvidersOffering", "findById", "findProviderIdsAnsweredBy", "findOfferedMeasuresByOrganization")),
+                Arguments.of("requests", "RequestQueryService", List.of("findById", "findByRequestingOrganization")),
+                Arguments.of("requests", "PendingWorkQueryService", List.of("forCurrentUser")),
+                Arguments.of("requests", "RequestStatisticsQueryService", List.of("countByOrganization")),
+                Arguments.of("communications", "RecipientGroupQueryService", List.of("findAllGroups", "findGroupById", "findGroupsByTargetType", "resolveRecipients")),
+                Arguments.of("communications", "CommunicationInboxQueryService", List.of("countUnreadForCurrentUser")),
+                Arguments.of("reporting", "SectionOneQueryService", List.of("aggregateForQuarter")));
     }
 
     @ParameterizedTest(name = "{0}.api.{1}")
@@ -48,28 +48,28 @@ class ApiContractsTests {
         Class<?> contract = Class.forName(ROOT + "." + module + ".api." + type);
         assertThat(contract.isInterface()).isTrue();
         assertThat(Arrays.stream(contract.getDeclaredMethods()).map(Method::getName))
-            .containsExactlyInAnyOrderElementsOf(methods);
+                .containsExactlyInAnyOrderElementsOf(methods);
     }
 
     @Test
     void apiPackagesContainOnlyContracts() {
         JavaClasses api = new ClassFileImporter()
-            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-            .importPackages(ROOT);
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(ROOT);
         classes().that().resideInAPackage(ROOT + ".(*).api..")
-            .should().beInterfaces().orShould().beRecords().orShould().beEnums()
-            .check(api);
+                .should().beInterfaces().orShould().beRecords().orShould().beEnums()
+                .check(api);
     }
 
     @Test
     void apiTypesExchangeNoIdentifyingDataOfAssistedPeople() {
         // QS-03: nessun componente dei record API ha un nome che indica dati identificativi
         List<String> forbidden = List.of(
-            "firstname", "lastname", "surname", "fiscalcode", "codicefiscale", "address", "birth");
+                "firstname", "lastname", "surname", "fiscalcode", "codicefiscale", "address", "birth");
 
         JavaClasses production = new ClassFileImporter()
-            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-            .importPackages(ROOT);
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(ROOT);
 
         List<String> checked = new ArrayList<>();
         List<String> violations = new ArrayList<>();

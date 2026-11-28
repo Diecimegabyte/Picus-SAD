@@ -97,14 +97,12 @@ public class OperatorQuarterlySheetService {
         CurrentUser user = requirePaidOperator();
         UUID accountId = user.userId();
 
-        Optional<OperatorAccountView> operatorOpt = identity.findActiveOperators().stream()
-                .filter(op -> op.id().equals(accountId))
-                .findFirst();
+        Optional<OperatorAccountView> operatorOpt = identity.currentOperator();
         String displayName = operatorOpt.map(OperatorAccountView::displayName).orElse(user.username());
         String roleTypeLabel = operatorOpt.map(OperatorAccountView::operatorType).orElse("Interno");
-        OperatorType operatorType = "Esterno sul territorio".equalsIgnoreCase(roleTypeLabel)
-                ? OperatorType.ESTERNO
-                : OperatorType.INTERNO;
+        OperatorType operatorType = operatorOpt
+                .map(OperatorAccountView::type)
+                .orElse(OperatorType.INTERNO);
 
         Optional<OperatorQuarterlySheet> current = sheets.findByOperatorAccountIdAndQuarter(accountId, quarter);
         OperatorSheetContent content = current

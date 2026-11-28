@@ -10,6 +10,7 @@ import picus.communications.domain.RecipientGroupNotFoundException;
 import picus.communications.domain.RecipientGroupType;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
+import picus.identity.api.OperatorType;
 import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationType;
 import picus.organizations.api.OrganizationView;
@@ -43,10 +44,10 @@ class RecipientResolverTests {
         groups = mock(RecipientGroupService.class);
         resolver = new RecipientResolver(organizations, identity, groups);
         when(organizations.findAllOpts()).thenReturn(List.of(
-            new OrganizationView(beta, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060", "Comune"),
-            new OrganizationView(alpha, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049", "Parrocchia")));
+                new OrganizationView(beta, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060", "Comune"),
+                new OrganizationView(alpha, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049", "Parrocchia")));
         when(identity.findActiveOperators()).thenReturn(List.of(
-            new OperatorAccountView(operator, "op", "Luca Esposito", "Interno", true)));
+                new OperatorAccountView(operator, "op", "Luca Esposito", "Interno", true, OperatorType.INTERNO)));
     }
 
     @Test
@@ -70,10 +71,10 @@ class RecipientResolverTests {
     @Test
     void allOperatorsWithAndWithoutExclusions() {
         assertThat(resolver.resolve(AudienceType.TUTTI_GLI_OPERATORI, null, null, Set.of()).storedType())
-            .isEqualTo(RecipientGroupType.ALL_OPERATORS);
+                .isEqualTo(RecipientGroupType.ALL_OPERATORS);
         assertThatThrownBy(() -> resolver.resolve(AudienceType.TUTTI_GLI_OPERATORI, null, Set.of(operator), Set.of()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("escluso tutti");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("escluso tutti");
     }
 
     @Test
@@ -84,21 +85,21 @@ class RecipientResolverTests {
         assertThat(result.label()).isEqualTo("1 operatore scelto");
 
         assertThatThrownBy(() -> resolver.resolve(AudienceType.OPERATORI_SCELTI, null, Set.of(), Set.of()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("almeno un operatore");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("almeno un operatore");
         assertThatThrownBy(() -> resolver.resolve(AudienceType.OPERATORI_SCELTI, null, Set.of(), Set.of(UUID.randomUUID())))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("non sono più attivi");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("non sono più attivi");
     }
 
     @Test
     void groupOfOptsIsResolvedAtSendingWithExclusions() {
         UUID groupId = UUID.randomUUID();
         when(groups.resolveRecipients(groupId, Set.of())).thenReturn(List.of(
-            new ResolvedRecipientView(alpha, "OPT Alpha", picus.communications.api.RecipientGroupType.OPT, "Napoli"),
-            new ResolvedRecipientView(beta, "OPT Beta", picus.communications.api.RecipientGroupType.OPT, "Pozzuoli")));
+                new ResolvedRecipientView(alpha, "OPT Alpha", picus.communications.api.RecipientGroupType.OPT, "Napoli"),
+                new ResolvedRecipientView(beta, "OPT Beta", picus.communications.api.RecipientGroupType.OPT, "Pozzuoli")));
         when(groups.findGroupSummaryById(groupId)).thenReturn(Optional.of(new RecipientGroupSummaryView(
-            groupId, "Parrocchie", null, picus.communications.api.RecipientGroupType.OPT, GroupCompositionType.TIPOLOGIA, "Parrocchia", 2)));
+                groupId, "Parrocchie", null, picus.communications.api.RecipientGroupType.OPT, GroupCompositionType.TIPOLOGIA, "Parrocchia", 2)));
 
         var result = resolver.resolve(AudienceType.GRUPPO, groupId, Set.of(beta, UUID.randomUUID()), Set.of());
 
@@ -114,9 +115,9 @@ class RecipientResolverTests {
     void groupOfOperatorsReachesTheOperators() {
         UUID groupId = UUID.randomUUID();
         when(groups.resolveRecipients(groupId, Set.of())).thenReturn(List.of(
-            new ResolvedRecipientView(operator, "Luca Esposito", picus.communications.api.RecipientGroupType.OPERATORE, "Interno")));
+                new ResolvedRecipientView(operator, "Luca Esposito", picus.communications.api.RecipientGroupType.OPERATORE, "Interno")));
         when(groups.findGroupSummaryById(groupId)).thenReturn(Optional.of(new RecipientGroupSummaryView(
-            groupId, "Operatori interni", null, picus.communications.api.RecipientGroupType.OPERATORE, GroupCompositionType.TIPOLOGIA, "Interno", 1)));
+                groupId, "Operatori interni", null, picus.communications.api.RecipientGroupType.OPERATORE, GroupCompositionType.TIPOLOGIA, "Interno", 1)));
 
         var result = resolver.resolve(AudienceType.GRUPPO, groupId, Set.of(), Set.of());
 
@@ -128,13 +129,13 @@ class RecipientResolverTests {
     @Test
     void groupIsRequiredAndMustExist() {
         assertThatThrownBy(() -> resolver.resolve(AudienceType.GRUPPO, null, Set.of(), Set.of()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("Scegli il gruppo");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Scegli il gruppo");
 
         UUID missing = UUID.randomUUID();
         when(groups.resolveRecipients(missing, Set.of())).thenThrow(new RecipientGroupNotFoundException(missing));
         assertThatThrownBy(() -> resolver.resolve(AudienceType.GRUPPO, missing, Set.of(), Set.of()))
-            .isInstanceOf(RecipientGroupNotFoundException.class);
+                .isInstanceOf(RecipientGroupNotFoundException.class);
     }
 
     @Test
@@ -143,14 +144,14 @@ class RecipientResolverTests {
         when(groups.resolveRecipients(groupId, Set.of())).thenReturn(List.of());
 
         assertThatThrownBy(() -> resolver.resolve(AudienceType.GRUPPO, groupId, Set.of(), Set.of()))
-            .isInstanceOf(IllegalArgumentException.class)
-            .hasMessageContaining("non ha destinatari");
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("non ha destinatari");
     }
 
     @Test
     void candidatesAreSortedByName() {
         assertThat(resolver.candidates(AudienceType.TUTTE_LE_OPT, null))
-            .extracting(ResolvedRecipientView::displayName)
-            .containsExactly("OPT Alpha", "OPT Beta");
+                .extracting(ResolvedRecipientView::displayName)
+                .containsExactly("OPT Alpha", "OPT Beta");
     }
 }

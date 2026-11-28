@@ -237,19 +237,37 @@ class OperatorQuarterlySheetTests {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("codice fiscale");
 
-        // QS-03: codice fiscale o email nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
-        OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
+// QS-03: codice fiscale valido, con checksum errato, omocodico o email nelle note -> rifiutato in bozza e all'invio
+        for (String candidateNote : java.util.List.of(
+                "Raccordo per assistito RSSMRA80A01H501U presso i servizi comunali.",
+                "Raccordo per assistito RSSMRA80A01H501R presso i servizi comunali.",
+                "Raccordo per assistito rssmra85t10a56nh presso i servizi comunali.")) {
+            OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
+                    base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                    base.operatorType(), base.contractType(), base.contractLevel(),
+                    base.hourlyGrossCost(), base.hoursWorked(),
+                    base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                    base.categoryCounts(), base.networkNodes(),
+                    candidateNote, true, "Mario Rossi");
+            assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, notesWithTaxCode, OPERATOR, now, TODAY))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("QS-03");
+            assertThatThrownBy(() -> draft.submit(notesWithTaxCode, OPERATOR, now, TODAY))
+                    .isInstanceOf(IllegalArgumentException.class)
+                    .hasMessageContaining("QS-03");
+        }
+
+        // Normale testo operativo senza codici fiscali né email -> accettato
+        OperatorSheetContent validOperationalNotes = new OperatorSheetContent(
                 base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
                 base.categoryCounts(), base.networkNodes(),
-                "Raccordo per assistito RSSMRA80A01H501U presso i servizi comunali.", true, "Mario Rossi");
-        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, notesWithTaxCode, OPERATOR, now, TODAY))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("QS-03");
-        assertThatThrownBy(() -> draft.submit(notesWithTaxCode, OPERATOR, now, TODAY))
-                .isInstanceOf(IllegalArgumentException.class)
-                .hasMessageContaining("QS-03");
+                "Raccordo settimanale con l'ambito sociale territoriale (pratica 2026-Q3-0042).", true, "Mario Rossi");
+        OperatorQuarterlySheet validNotesSheet =
+                OperatorQuarterlySheet.draft(OPERATOR, Q3, validOperationalNotes, OPERATOR, now, TODAY);
+        assertThat(validNotesSheet.getServiceNetworkNotes())
+                .isEqualTo("Raccordo settimanale con l'ambito sociale territoriale (pratica 2026-Q3-0042).");
     }
 }

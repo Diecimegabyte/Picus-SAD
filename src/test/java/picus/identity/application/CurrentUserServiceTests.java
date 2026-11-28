@@ -2,6 +2,7 @@ package picus.identity.application;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
 import java.util.Arrays;
@@ -20,6 +21,7 @@ import org.springframework.security.authentication.UsernamePasswordAuthenticatio
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import picus.identity.api.CurrentUser;
+import picus.identity.api.OperatorType;
 import picus.identity.api.UserRole;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
@@ -48,7 +50,7 @@ class CurrentUserServiceTests {
     void authenticatedOperatoreOptHasRoleAndOrganization() {
         authenticateAs("operatore-opt");
         when(userAccounts.findByUsernameOrEmail("operatore-opt")).thenReturn(Optional.of(
-            new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION, false)));
+                new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION, false)));
 
         CurrentUser user = service.currentUser();
 
@@ -61,7 +63,7 @@ class CurrentUserServiceTests {
     void authenticatedOperatoreBancoHasNoOrganization() {
         authenticateAs("operatore-banco");
         when(userAccounts.findByUsernameOrEmail("operatore-banco")).thenReturn(Optional.of(
-            new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
+                new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
 
         CurrentUser user = service.currentUser();
 
@@ -72,27 +74,77 @@ class CurrentUserServiceTests {
     @Test
     void withoutAuthenticationThrows() {
         assertThatThrownBy(() -> service.currentUser())
-            .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test
     void anonymousTokenThrows() {
         SecurityContextHolder.getContext().setAuthentication(new AnonymousAuthenticationToken(
-            "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
+                "key", "anonymousUser", List.of(new SimpleGrantedAuthority("ROLE_ANONYMOUS"))));
 
         assertThatThrownBy(() -> service.currentUser())
-            .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
+                .isInstanceOf(AuthenticationCredentialsNotFoundException.class);
     }
 
     @Test
     void everyDomainRoleMapsToApiUserRoleWithSameName() {
         assertThat(Role.values()).hasSameSizeAs(UserRole.values());
         Arrays.stream(Role.values())
-            .forEach(role -> assertThat(UserRole.valueOf(role.name())).isNotNull());
+                .forEach(role -> assertThat(UserRole.valueOf(role.name())).isNotNull());
     }
 
     @Test
-    void findActiveOperatorsReturnsOnlyActiveOperators() {
+    void currentOperatorReturnsDisplayNameAndStructuredTypeForPaidOperator() {
+        UUID opId = UUID.randomUUID();
+        authenticateAs("op-esterno");
+        UserAccount op = new UserAccount("op-esterno", "op@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
+        org.springframework.test.util.ReflectionTestUtils.setField(op, "id", opId);
+
+        when(userAccounts.findByUsernameOrEmail("op-esterno")).thenReturn(Optional.of(op));
+        when(operatorProfiles.findById(opId))
+                .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(opId, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "12345")));
+
+        var currentOp = service.currentOperator();
+
+        assertThat(currentOp).isPresent();
+        assertThat(currentOp.get().id()).isEqualTo(opId);
+        assertThat(currentOp.get().username()).isEqualTo("op-esterno");
+        assertThat(currentOp.get().displayName()).isEqualTo("Mario Rossi");
+        assertThat(currentOp.get().operatorType()).isEqualTo("Esterno sul territorio");
+        assertThat(currentOp.get().type()).isEqualTo(OperatorType.ESTERNO);
+        assertThat(currentOp.get().active()).isTrue();
+    }
+
+    @Test
+    void currentOperatorFallsBackToUsernameAndInternoWithoutProfile() {
+        UUID opId = UUID.randomUUID();
+        authenticateAs("op-senza-profilo");
+        UserAccount op = new UserAccount("op-senza-profilo", "op@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
+        org.springframework.test.util.ReflectionTestUtils.setField(op, "id", opId);
+
+        when(userAccounts.findByUsernameOrEmail("op-senza-profilo")).thenReturn(Optional.of(op));
+        when(operatorProfiles.findById(opId)).thenReturn(Optional.empty());
+
+        var currentOp = service.currentOperator();
+
+        assertThat(currentOp).isPresent();
+        assertThat(currentOp.get().displayName()).isEqualTo("op-senza-profilo");
+        assertThat(currentOp.get().operatorType()).isEqualTo("Interno");
+        assertThat(currentOp.get().type()).isEqualTo(OperatorType.INTERNO);
+    }
+
+    @Test
+    void currentOperatorReturnsEmptyForOtherRoles() {
+        authenticateAs("operatore-banco");
+        when(userAccounts.findByUsernameOrEmail("operatore-banco")).thenReturn(Optional.of(
+                new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
+
+        assertThat(service.currentOperator()).isEmpty();
+        verifyNoInteractions(operatorProfiles);
+    }
+
+    @Test
+    void findActiveOperatorsReturnsOnlyActiveOperatorsWithStructuredType() {
         UUID op1Id = UUID.randomUUID();
         UserAccount op1 = new UserAccount("op-attivo", "op1@example.org", "{bcrypt}h", Role.OPERATORE_PAGATO_DAL_BANCO, null, false);
         org.springframework.test.util.ReflectionTestUtils.setField(op1, "id", op1Id);
@@ -101,9 +153,9 @@ class CurrentUserServiceTests {
         op2.revoke("admin", java.time.Instant.now());
 
         when(userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.OPERATORE_PAGATO_DAL_BANCO)))
-            .thenReturn(List.of(op1, op2));
+                .thenReturn(List.of(op1, op2));
         when(operatorProfiles.findById(op1Id))
-            .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(op1Id, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "12345")));
+                .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(op1Id, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "12345")));
 
         var result = service.findActiveOperators();
 
@@ -112,6 +164,7 @@ class CurrentUserServiceTests {
         assertThat(result.get(0).username()).isEqualTo("op-attivo");
         assertThat(result.get(0).displayName()).isEqualTo("Mario Rossi");
         assertThat(result.get(0).operatorType()).isEqualTo("Esterno sul territorio");
+        assertThat(result.get(0).type()).isEqualTo(OperatorType.ESTERNO);
         assertThat(result.get(0).active()).isTrue();
     }
 
@@ -123,7 +176,7 @@ class CurrentUserServiceTests {
         org.springframework.test.util.ReflectionTestUtils.setField(op, "id", id);
         when(userAccounts.findById(id)).thenReturn(Optional.of(op));
         when(operatorProfiles.findById(id))
-            .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(id, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "081 111 2222")));
+                .thenReturn(Optional.of(new picus.identity.domain.OperatorProfile(id, picus.identity.domain.OperatorType.ESTERNO, "Mario Rossi", "081 111 2222")));
 
         var contact = service.findOperatorContact(id);
 
@@ -171,20 +224,20 @@ class CurrentUserServiceTests {
     void operatorContactIsDeniedToRolesOtherThanBanco() {
         authenticateAs("operatore-opt");
         when(userAccounts.findByUsernameOrEmail("operatore-opt")).thenReturn(Optional.of(
-            new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION, false)));
+                new UserAccount("operatore-opt", "opt@example.org", "{bcrypt}hash", Role.OPERATORE_OPT, ORGANIZATION, false)));
 
         assertThatThrownBy(() -> service.findOperatorContact(UUID.randomUUID()))
-            .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
+                .isInstanceOf(org.springframework.security.access.AccessDeniedException.class);
     }
 
     private void actAsBanco() {
         authenticateAs("operatore-banco");
         when(userAccounts.findByUsernameOrEmail("operatore-banco")).thenReturn(Optional.of(
-            new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
+                new UserAccount("operatore-banco", "banco@example.org", "{bcrypt}hash", Role.OPERATORE_BANCO, null, false)));
     }
 
     private void authenticateAs(String username) {
         SecurityContextHolder.getContext().setAuthentication(
-            UsernamePasswordAuthenticationToken.authenticated(username, null, List.of()));
+                UsernamePasswordAuthenticationToken.authenticated(username, null, List.of()));
     }
 }
