@@ -21,16 +21,4 @@ public record OperatorAccountView(
         String operatorType,
         boolean active,
         OperatorType type) {
-
-    /**
-     * Costruttore compatibile per chiamanti che non necessitano della tipologia strutturata.
-     */
-    public OperatorAccountView(
-            UUID id,
-            String username,
-            String displayName,
-            String operatorType,
-            boolean active) {
-        this(id, username, displayName, operatorType, active, null);
-    }
 }

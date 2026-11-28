@@ -120,3 +120,5 @@ flowchart LR
     I["infrastructure<br/>JpaServiceRequestRepository"] -->|"implements"| D
     A -->|"implements"| API["api<br/>RequestQueryService"]
   end
+
+- **Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come la validazione sintattica e di checksum dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).

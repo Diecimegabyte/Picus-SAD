@@ -25,7 +25,7 @@ public final class ItalianTaxCodeDetector {
     }
 
     /**
-     * Verifica se il testo contiene almeno un codice fiscale italiano syntatticamente valido
+     * Verifica se il testo contiene almeno un codice fiscale italiano sintatticamente valido
      * e con carattere di controllo corretto.
      *
      * @param text testo libero da ispezionare (può essere {@code null})
@@ -44,14 +44,7 @@ public final class ItalianTaxCodeDetector {
         return false;
     }
 
-    /**
-     * Verifica il carattere di controllo di un codice fiscale italiano di 16 caratteri già normalizzato
-     * in maiuscolo e conforme al formato standard.
-     *
-     * @param normalizedCode codice fiscale di 16 caratteri in maiuscolo
-     * @return {@code true} se il carattere di controllo corrisponde
-     */
-    public static boolean hasValidChecksum(String normalizedCode) {
+    private static boolean hasValidChecksum(String normalizedCode) {
         if (normalizedCode == null || normalizedCode.length() != 16) {
             return false;
         }

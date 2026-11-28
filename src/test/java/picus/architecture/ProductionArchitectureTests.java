@@ -39,10 +39,9 @@ class ProductionArchitectureTests {
     @Test
     void sharedDomainDoesNotDependOnAnyModule() {
         noClasses().that().resideInAPackage(ROOT + ".shared..")
-                .should().dependOnClassesThat().resideInAnyPackage(
-                        ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                        ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..",
-                        ROOT + ".reporting..", ROOT + ".shell..")
+                .should().dependOnClassesThat(
+                        JavaClass.Predicates.resideInAPackage(ROOT + ".(*)..")
+                                .and(JavaClass.Predicates.resideOutsideOfPackage(ROOT + ".shared..")))
                 .allowEmptyShould(true)
                 .check(production());
     }
