@@ -1,6 +1,6 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 27 novembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 28 novembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **42 punti** su 17 issue.
 * Issue senza stima (contate 1 punto): 8.
-* Lavoro rimasto a oggi: **6 punti**.
+* Lavoro rimasto a oggi: **3 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -21,8 +21,8 @@
 | 24/11 | 17 | 29.08 |
 | 25/11 | 12 | 25.85 |
 | 26/11 | 6 | 22.62 |
-| 27/11 | 6 | 19.38 |
-| 28/11 | - | 16.15 |
+| 27/11 | 3 | 19.38 |
+| 28/11 | 3 | 16.15 |
 | 29/11 | - | 12.92 |
 | 30/11 | - | 9.69 |
 | 01/12 | - | 6.46 |
@@ -40,11 +40,11 @@
 | #16 | [USER STORY] US-24 Gestione dei Gruppi di Destinatari | 5 | Done | 23/11 |
 | #17 | [USER STORY] US-13 Invio Allegati nelle Comunicazioni | 5 | Done | 23/11 |
 | #18 | [USER STORY] US-14 Notifiche e Conferma di Lettura | 5 | Done | 25/11 |
-| #19 | [USER STORY] US-15 Compilazione Digitale della Scheda Trimestrale | 1 (senza stima) | In Progress | - |
+| #19 | [USER STORY] US-15 Compilazione Digitale della Scheda Trimestrale | 1 (senza stima) | Done | 27/11 |
 | #20 | [USER STORY] US-21 Inserimento dei Dati Quantitativi di Sezione 1 da parte delle OPT | 1 (senza stima) | Done | 26/11 |
-| #21 | [USER STORY] US-16 Protezione dei Dati Personali dell'Operatore nella Scheda | 1 (senza stima) | Todo (Ready) | - |
-| #22 | [USER STORY] US-17 Esportazione Dati per l'Inserimento nel Portale Ministeriale | 1 (senza stima) | In Review | - |
-| #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | Todo (Ready) | - |
+| #21 | [USER STORY] US-16 Protezione dei Dati Personali dell'Operatore nella Scheda | 1 (senza stima) | In Progress | - |
+| #22 | [USER STORY] US-17 Esportazione Dati per l'Inserimento nel Portale Ministeriale | 1 (senza stima) | Done | 27/11 |
+| #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | Done | 27/11 |
 | #124 | [USER STORY] US-12a Composizione e invio della comunicazione dal Banco | 3 | Done | 23/11 |
 | #125 | [USER STORY] US-12b Area comunicazioni dei destinatari | 2 | Done | 23/11 |
 | #126 | [USER STORY] US-12c Notifica ai destinatari e promemoria trimestrale | 3 | Done | 23/11 |
