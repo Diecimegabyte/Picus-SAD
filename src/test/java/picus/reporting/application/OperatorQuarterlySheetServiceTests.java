@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.when;
@@ -107,8 +108,8 @@ class OperatorQuarterlySheetServiceTests {
     void enforcesTemporalWindowForDraftAndSubmit() {
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
-        when(identity.findActiveOperators()).thenReturn(List.of(
-                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Esterno sul territorio", true)));
+        when(identity.currentOperator()).thenReturn(Optional.of(
+                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Esterno (etichetta personalizzata)", true, OperatorType.ESTERNO)));
         when(sheets.findByOperatorAccountIdAndQuarter(any(), any())).thenReturn(Optional.empty());
         when(sheets.findByOperatorAccountIdOrderByQuarterDesc(OP_1)).thenReturn(List.of());
         when(sheets.save(any())).thenAnswer(inv -> inv.getArgument(0));
@@ -118,6 +119,7 @@ class OperatorQuarterlySheetServiceTests {
         assertThat(openView.submittable()).isFalse();
         assertThat(openView.futureQuarter()).isFalse();
         assertThat(openView.content().operatorType()).isEqualTo(OperatorEmploymentType.ESTERNO_TERRITORIO);
+        verify(identity, never()).findActiveOperators();
 
         service.saveDraftForCurrentOperator(
                 new SaveOperatorQuarterlySheetCommand(Q4, completeContent("Mario", new BigDecimal("10.00"), 2)));
@@ -143,8 +145,8 @@ class OperatorQuarterlySheetServiceTests {
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
         when(identity.findActiveOperators()).thenReturn(List.of(
-                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Interno", true),
-                new OperatorAccountView(OP_2, "op2", "Anna Bianchi", "Esterno sul territorio", true)));
+                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Interno", true, OperatorType.INTERNO),
+                new OperatorAccountView(OP_2, "op2", "Anna Bianchi", "Esterno sul territorio", true, OperatorType.ESTERNO)));
 
         Instant tDraft = Instant.parse("2026-10-03T10:00:00Z");
         Instant tOnTime = Instant.parse("2026-10-06T12:00:00Z");

@@ -52,20 +52,20 @@ class CurrentUserService implements IdentityQueryService {
 
     @Override
     @Transactional(readOnly = true)
+    public Optional<OperatorAccountView> currentOperator() {
+        UserAccount account = authenticatedAccount();
+        if (account.getRole() != Role.OPERATORE_PAGATO_DAL_BANCO) {
+            return Optional.empty();
+        }
+        return Optional.of(toOperatorAccountView(account));
+    }
+
+    @Override
+    @Transactional(readOnly = true)
     public List<OperatorAccountView> findActiveOperators() {
         return userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.OPERATORE_PAGATO_DAL_BANCO)).stream()
                 .filter(UserAccount::isActive)
-                .map(account -> {
-                    Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
-                    String displayName = profile.map(OperatorProfile::getFullName).orElse(account.getUsername());
-                    String operatorType = profile.map(p -> p.getType().getLabel()).orElse("Interno");
-                    return new OperatorAccountView(
-                            account.getId(),
-                            account.getUsername(),
-                            displayName,
-                            operatorType,
-                            account.isActive());
-                })
+                .map(this::toOperatorAccountView)
                 .toList();
     }
 
@@ -75,6 +75,7 @@ class CurrentUserService implements IdentityQueryService {
         if (accountId == null) {
             return Optional.empty();
         }
+        // Telefono ed email degli operatori sono visibili solo al Banco (QS-04), qualunque modulo chiami.
         UserAccount current = authenticatedAccount();
         if (current.getRole() != Role.OPERATORE_BANCO) {
             throw new AccessDeniedException("Solo l'Operatore del Banco può consultare i contatti.");
@@ -95,6 +96,21 @@ class CurrentUserService implements IdentityQueryService {
                 });
     }
 
+    private OperatorAccountView toOperatorAccountView(UserAccount account) {
+        Optional<OperatorProfile> profile = operatorProfiles.findById(account.getId());
+        String displayName = profile.map(OperatorProfile::getFullName).orElse(account.getUsername());
+        String operatorTypeLabel = profile.map(p -> p.getType().getLabel()).orElse("Interno");
+        picus.identity.api.OperatorType structuredType =
+                profile.map(p -> publicOperatorType(p.getType())).orElse(picus.identity.api.OperatorType.INTERNO);
+        return new OperatorAccountView(
+                account.getId(),
+                account.getUsername(),
+                displayName,
+                operatorTypeLabel,
+                account.isActive(),
+                structuredType);
+    }
+
     private UserAccount authenticatedAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()
@@ -113,7 +129,7 @@ class CurrentUserService implements IdentityQueryService {
         };
     }
 
-    /** Switch senza default: una nuova ruolo di dominio non compila finché non ha un ruolo pubblico. */
+    /** Switch senza default: un nuovo ruolo di dominio non compila finché non ha un ruolo pubblico. */
     private static UserRole userRole(Role role) {
         return switch (role) {
             case OPERATORE_BANCO -> UserRole.OPERATORE_BANCO;

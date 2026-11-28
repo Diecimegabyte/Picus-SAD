@@ -237,7 +237,7 @@ class OperatorQuarterlySheetTests {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("codice fiscale");
 
-        // QS-03: codice fiscale o email nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
+// QS-03: codice fiscale valido o email nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
         OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
                 base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
@@ -251,5 +251,17 @@ class OperatorQuarterlySheetTests {
         assertThatThrownBy(() -> draft.submit(notesWithTaxCode, OPERATOR, now, TODAY))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("QS-03");
+
+        // Sequenza con carattere di controllo errato -> non è un codice fiscale valido (nessun falso positivo)
+        OperatorSheetContent notesWithInvalidChecksum = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(),
+                "Codice pratica RSSMRA80A01H501R non identificativo.", true, "Mario Rossi");
+        OperatorQuarterlySheet validNotesSheet =
+                OperatorQuarterlySheet.draft(OPERATOR, Q3, notesWithInvalidChecksum, OPERATOR, now, TODAY);
+        assertThat(validNotesSheet.getServiceNetworkNotes()).contains("RSSMRA80A01H501R");
     }
 }

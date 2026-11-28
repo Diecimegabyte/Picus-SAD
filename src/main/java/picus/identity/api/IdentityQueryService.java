@@ -25,6 +25,19 @@ public interface IdentityQueryService {
     CurrentUser currentUser();
 
     /**
+     * Restituisce nome e tipologia dell'operatore pagato dal Banco attualmente autenticato (US-15),
+     * senza esporre email o telefono (QS-04).
+     *
+     * <p>Restituisce {@link Optional#empty()} se l'utente autenticato ha un ruolo diverso da
+     * {@link UserRole#OPERATORE_PAGATO_DAL_BANCO}.
+     *
+     * @return vista essenziale dell'operatore corrente, o vuoto se ha un altro ruolo
+     * @throws org.springframework.security.authentication.AuthenticationCredentialsNotFoundException
+     *         se nessun utente è autenticato
+     */
+    Optional<OperatorAccountView> currentOperator();
+
+    /**
      * Restituisce gli account attivi con ruolo Operatore pagato dal Banco, ordinati per username (US-24).
      *
      * <p>Gli account revocati sono esclusi. Il nome mostrato e la tipologia vengono dal profilo

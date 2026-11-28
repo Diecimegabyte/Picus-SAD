@@ -11,6 +11,7 @@ import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.regex.Pattern;
+import picus.shared.domain.ItalianTaxCodeDetector;
 
 /**
  * Contenuto normalizzato della scheda trimestrale dell'operatore pagato dal Banco (US-15, OQ-06).
@@ -54,10 +55,6 @@ public record OperatorSheetContent(
      */
     private static final Pattern TAX_CODE_PATTERN = Pattern.compile(
             "^[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z]$");
-
-    private static final Pattern EMBEDDED_TAX_CODE_PATTERN = Pattern.compile(
-            "(?<![A-Z0-9])[A-Z]{6}[0-9LMNPQRSTUV]{2}[ABCDEHLMPRST][0-9LMNPQRSTUV]{2}[A-Z][0-9LMNPQRSTUV]{3}[A-Z](?![A-Z0-9])",
-            Pattern.CASE_INSENSITIVE);
 
     private static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
             "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
@@ -183,7 +180,7 @@ public record OperatorSheetContent(
         if (notes == null) {
             return;
         }
-        if (EMBEDDED_TAX_CODE_PATTERN.matcher(notes).find() || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
+        if (ItalianTaxCodeDetector.containsFiscalCode(notes) || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
             throw new IllegalArgumentException(
                     "Le note sulla rete dei servizi non possono contenere codici fiscali, email o altri dati identificativi degli assistiti (QS-03).");
         }

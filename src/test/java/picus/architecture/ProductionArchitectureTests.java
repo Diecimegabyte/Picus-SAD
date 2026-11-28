@@ -20,8 +20,8 @@ class ProductionArchitectureTests {
 
     private JavaClasses production() {
         return new ClassFileImporter()
-            .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
-            .importPackages(ROOT);
+                .withImportOption(ImportOption.Predefined.DO_NOT_INCLUDE_TESTS)
+                .importPackages(ROOT);
     }
 
     @Test
@@ -33,81 +33,93 @@ class ProductionArchitectureTests {
     @Test
     void fixturesAreNotPartOfProductionCheck() {
         assertThat(production().stream().map(JavaClass::getPackageName))
-            .noneMatch(p -> p.startsWith(ROOT + ".archfixture"));
+                .noneMatch(p -> p.startsWith(ROOT + ".archfixture"));
+    }
+
+    @Test
+    void sharedDomainDoesNotDependOnAnyModule() {
+        noClasses().that().resideInAPackage(ROOT + ".shared..")
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
+                        ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..",
+                        ROOT + ".reporting..", ROOT + ".shell..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 
     @Test
     void modulesDoNotDependOnShell() {
         noClasses().that().resideInAnyPackage(
-                ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..",
-                ROOT + ".reporting..")
-            .should().dependOnClassesThat().resideInAPackage(ROOT + ".shell..")
-            .allowEmptyShould(true)
-            .check(production());
+                        ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
+                        ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..",
+                        ROOT + ".reporting..")
+                .should().dependOnClassesThat().resideInAPackage(ROOT + ".shell..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 
     @Test
     void communicationsDependsOnlyOnAllowedModuleApis() {
         classes().that().resideInAPackage(ROOT + ".communications..")
-            .should().onlyDependOnClassesThat().resideInAnyPackage(
-                ROOT + ".communications..",
-                ROOT + ".organizations.api..",
-                ROOT + ".identity.api..",
-                "java..",
-                "jakarta..",
-                "org.springframework..",
-                "org.slf4j..",
-                "lombok..")
-            .allowEmptyShould(true)
-            .check(production());
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        ROOT + ".communications..",
+                        ROOT + ".organizations.api..",
+                        ROOT + ".identity.api..",
+                        "java..",
+                        "jakarta..",
+                        "org.springframework..",
+                        "org.slf4j..",
+                        "lombok..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 
     @Test
     void noDomainModuleDependsOnCommunications() {
         noClasses().that().resideInAnyPackage(
-                ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".reporting..")
-            .should().dependOnClassesThat().resideInAPackage(ROOT + ".communications..")
-            .allowEmptyShould(true)
-            .check(production());
+                        ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
+                        ROOT + ".requests..", ROOT + ".providers..", ROOT + ".reporting..")
+                .should().dependOnClassesThat().resideInAPackage(ROOT + ".communications..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 
     @Test
     void reportingDependsOnlyOnAllowedModuleApis() {
         classes().that().resideInAPackage(ROOT + ".reporting..")
-            .should().onlyDependOnClassesThat().resideInAnyPackage(
-                ROOT + ".reporting..",
-                ROOT + ".identity.api..",
-                ROOT + ".organizations.api..",
-                ROOT + ".catalog.api..",
-                ROOT + ".requests.api..",
-                "java..",
-                "jakarta..",
-                "org.springframework..",
-                "org.slf4j..",
-                "lombok..")
-            .allowEmptyShould(true)
-            .check(production());
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        ROOT + ".reporting..",
+                        ROOT + ".shared.domain..",
+                        ROOT + ".identity.api..",
+                        ROOT + ".organizations.api..",
+                        ROOT + ".catalog.api..",
+                        ROOT + ".requests.api..",
+                        "java..",
+                        "jakarta..",
+                        "org.springframework..",
+                        "org.slf4j..",
+                        "lombok..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 
     @Test
     void reportingDoesNotReachRequestsInternals() {
         noClasses().that().resideInAPackage(ROOT + ".reporting..")
-            .should().dependOnClassesThat().resideInAnyPackage(
-                ROOT + ".requests.domain..", ROOT + ".requests.application..",
-                ROOT + ".requests.infrastructure..", ROOT + ".requests.web..")
-            .allowEmptyShould(true)
-            .check(production());
+                .should().dependOnClassesThat().resideInAnyPackage(
+                        ROOT + ".requests.domain..", ROOT + ".requests.application..",
+                        ROOT + ".requests.infrastructure..", ROOT + ".requests.web..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 
     @Test
     void noDomainModuleDependsOnReporting() {
         noClasses().that().resideInAnyPackage(
-                ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
-                ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..")
-            .should().dependOnClassesThat().resideInAPackage(ROOT + ".reporting..")
-            .allowEmptyShould(true)
-            .check(production());
+                        ROOT + ".identity..", ROOT + ".organizations..", ROOT + ".catalog..",
+                        ROOT + ".requests..", ROOT + ".providers..", ROOT + ".communications..")
+                .should().dependOnClassesThat().resideInAPackage(ROOT + ".reporting..")
+                .allowEmptyShould(true)
+                .check(production());
     }
 }

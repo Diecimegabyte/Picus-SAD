@@ -25,20 +25,20 @@ Il sistema è un monolite, ma i moduli si parlano solo tramite interfacce pubbli
 ### 3.1 `identity`
 
 Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'MVP da `requests` (**Proposta**, [03-module-view.md](03-module-view.md) §4).
-
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `IdentityQueryService` | `CurrentUser currentUser()` | Utente corrente con ruolo e organizzazione. Non restituisce `null` | US-02, US-03 |
+| `IdentityQueryService` | `Optional<OperatorAccountView> currentOperator()` | Nome e tipologia (etichetta e valore strutturato `OperatorType`) del solo Operatore pagato dal Banco autenticato, senza email né telefono (`QS-04`); vuoto se ha un altro ruolo | US-15 |
 | `IdentityQueryService` | `List<OperatorAccountView> findActiveOperators()` | Account attivi con ruolo Operatore pagato dal Banco, ordinati per username; lista vuota se nessuno | US-24 |
 | `IdentityQueryService` | `Optional<OperatorContactView> findOperatorContact(UUID accountId)` | Nome, tipologia, email e telefono di un Operatore pagato dal Banco; vuoto se l'identificativo è nullo, l'account non esiste o ha un altro ruolo. È l'unico metodo di `identity.api` che espone contatti: li usa solo la scheda operatore che vede il Banco (QS-04) | US-06 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `CurrentUser` | record | `userId`, `username`, `role`, `organizationId` (`null` per gli utenti del Banco) |
-| `OperatorAccountView` | record | `id`, `username`, `displayName` (nome del profilo o username), `operatorType` (etichetta della tipologia, «Interno» senza profilo), `active`. Nessun dato contrattuale o di contatto (QS-04) |
-| `OperatorContactView` | record | `id`, `fullName`, `typeLabel`, `email`, `phone` (assente senza profilo), `active`. Usata solo dalla scheda operatore del Banco (US-06) |
+| `OperatorAccountView` | record | `id`, `username`, `displayName` (nome del profilo o username), `operatorType` (etichetta della tipologia, «Interno» senza profilo), `active`, `type` (`OperatorType` strutturato). Nessun dato contrattuale o di contatto (QS-04) |
+| `OperatorContactView` | record | `id`, `fullName`, `typeLabel`, `email`, `phone` (assente senza profilo), `active`, `username`, `operatorType`. Usata solo dalla scheda operatore del Banco (US-06) |
+| `OperatorType` | enum | `INTERNO`, `ESTERNO` |
 | `UserRole` | enum | `OPERATORE_BANCO`, `OPERATORE_OPT`, `OPERATORE_PAGATO_DAL_BANCO`, `AMMINISTRATORE_ACCOUNT` |
-
 ### 3.2 `organizations`
 
 Implementazione: livello `application` di `organizations` (**Proposta**). Usato da `identity` (US-01) e da `providers` (US-05); `requests` non lo usa (verificato il 16/11, S2-10/#39).
