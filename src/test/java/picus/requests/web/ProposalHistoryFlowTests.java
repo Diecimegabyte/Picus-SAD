@@ -14,6 +14,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.requests.domain.*;
@@ -180,6 +181,59 @@ class ProposalHistoryFlowTests {
         assertThat(all).extracting(item -> item.proposal().getResolvedAt())
             .isSortedAccordingTo(java.util.Comparator.<java.time.Instant>reverseOrder());
         assertThat(ours.apply(new ResolvedProposalPage(all, false))).hasSize(3);
+
+        // Chiamate dirette fuori intervallo o con offset in overflow non generano eccezioni.
+        assertThat(requests.findResolvedProposalsForBanco(refused, -1, 25).items()).isEmpty();
+        assertThat(requests.findResolvedProposalsForBanco(refused, 100_000_000, 25).items()).isEmpty();
+        assertThat(requests.findResolvedProposalsForBanco(refused, Integer.MAX_VALUE, 25).items()).isEmpty();
+        assertThat(requests.findResolvedProposalsTo(java.util.List.of(A), refused, 100_000_000, 25).items()).isEmpty();
+        assertThat(requests.findResolvedProposalsForBanco(refused, 0, 0).items()).isEmpty();
+    }
+
+    @Test void outOfRangeHistoryPagesReturnControlledOkAcrossAllThreeRoles() throws Exception {
+        UUID first = propose(A);
+        reply("provider-refusal", first, 302);
+        UUID second = propose(B);
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept")
+                .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        flushAndClear();
+
+        String[] endpoints = {"/banco/history", "/opt/history", "/operatore/history"};
+        RequestPostProcessor[] users = {
+            user("operatore-banco").roles("OPERATORE_BANCO"),
+            user("operatore-opt-2").roles("OPERATORE_OPT"),
+            user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")
+        };
+
+        for (int i = 0; i < endpoints.length; i++) {
+            String endpoint = endpoints[i];
+            RequestPostProcessor actor = users[i];
+
+            mvc.perform(get(endpoint).param("pagina", "-1").with(actor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Proposte")));
+
+            mvc.perform(get(endpoint).param("pagina", "abc").with(actor))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Proposte")));
+
+            for (String hugePage : new String[]{"100000000", "2147483647", "999999999999"}) {
+                mvc.perform(get(endpoint)
+                        .param("pagina", hugePage)
+                        .param("esito", "accettate")
+                        .with(actor))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Prima pagina")))
+                    .andExpect(content().string(containsString("esito=accettate")));
+            }
+        }
+
+        // L'isolamento dell'erogatore resta intatto anche su pagina valida con filtro applicato.
+        mvc.perform(get("/opt/history").param("pagina", "0").param("esito", "rifiutate")
+                .with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("Centro PICUS"))));
     }
 
     @Test void sameAttemptCannotBeAnsweredTwice() throws Exception {
