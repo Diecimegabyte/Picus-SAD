@@ -1,32 +1,32 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 28 novembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 29 novembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
 ## Riepilogo
 
-* Totale: **42 punti** su 17 issue.
-* Issue senza stima (contate 1 punto): 8.
-* Lavoro rimasto a oggi: **3 punti**.
+* Totale: **55 punti** su 30 issue.
+* Issue senza stima (contate 1 punto): 21.
+* Lavoro rimasto a oggi: **16 punti**.
 
 ## Lavoro rimasto per giorno
 
 | Data | Rimanente | Ideale |
 | --- | --- | --- |
-| 20/11 | 42 | 42 |
-| 21/11 | 42 | 38.77 |
-| 22/11 | 42 | 35.54 |
-| 23/11 | 18 | 32.31 |
-| 24/11 | 17 | 29.08 |
-| 25/11 | 12 | 25.85 |
-| 26/11 | 6 | 22.62 |
-| 27/11 | 3 | 19.38 |
-| 28/11 | 3 | 16.15 |
-| 29/11 | - | 12.92 |
-| 30/11 | - | 9.69 |
-| 01/12 | - | 6.46 |
-| 02/12 | - | 3.23 |
+| 20/11 | 55 | 55 |
+| 21/11 | 55 | 50.77 |
+| 22/11 | 55 | 46.54 |
+| 23/11 | 31 | 42.31 |
+| 24/11 | 30 | 38.08 |
+| 25/11 | 25 | 33.85 |
+| 26/11 | 19 | 29.62 |
+| 27/11 | 16 | 25.38 |
+| 28/11 | 16 | 21.15 |
+| 29/11 | 16 | 16.92 |
+| 30/11 | - | 12.69 |
+| 01/12 | - | 8.46 |
+| 02/12 | - | 4.23 |
 | 03/12 | - | 0 |
 
 ## Issue dello Sprint
@@ -48,8 +48,21 @@
 | #124 | [USER STORY] US-12a Composizione e invio della comunicazione dal Banco | 3 | Done | 23/11 |
 | #125 | [USER STORY] US-12b Area comunicazioni dei destinatari | 2 | Done | 23/11 |
 | #126 | [USER STORY] US-12c Notifica ai destinatari e promemoria trimestrale | 3 | Done | 23/11 |
+| #133 | Correggere il menu account con username lunghi e i limiti della paginazione dello storico | 1 (senza stima) | In Progress | - |
 | #147 | [USER STORY] US-12d Area comunicazioni dei destinatari: snapshot, accesso e apertura | 1 (senza stima) | Done | 24/11 |
 | #149 | [TECHNICAL TASK] Miglioramento della grafica e dell'usabilità del sito | 1 (senza stima) | In Progress | - |
+| #157 | [TECHNICAL TASK] HTTPS e rate limiting in Spring Boot | 1 (senza stima) | Todo (Ready) | - |
+| #158 | [TECHNICAL TASK] Migrazione a PostgreSQL ed eliminazione dei dati demo | 1 (senza stima) | Todo (Ready) | - |
+| #159 | [TECHNICAL TASK] Log applicativo per il fault tracking | 1 (senza stima) | Todo (Ready) | - |
+| #166 | [TECHNICAL TASK] Confermare gli aggregati per categoria del portale ministeriale (US-17) | 1 (senza stima) | Todo (Ready) | - |
+| #169 | [TECHNICAL TASK] Email reale per l'invio dal sito e account demo con email del team | 1 (senza stima) | Todo (Ready) | - |
+| #170 | [TECHNICAL TASK] Conformità GDPR, Codice privacy e politica cookie: analisi dei problemi da risolvere | 1 (senza stima) | Todo (Ready) | - |
+| #171 | [TECHNICAL TASK] Ruoli privacy, registro dei trattamenti, data breach e DPIA (GDPR) | 1 (senza stima) | Todo (Ready) | - |
+| #172 | [TECHNICAL TASK] Pagina /privacy con informativa e cookie policy | 1 (senza stima) | Todo (Ready) | - |
+| #173 | [TECHNICAL TASK] Periodi di conservazione dei dati e pulizia automatica (OQ-16) | 1 (senza stima) | Todo (Ready) | - |
+| #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 1 (senza stima) | Todo (Ready) | - |
+| #175 | [TECHNICAL TASK] Diritti degli interessati: export e cancellazione dei dati di un account | 1 (senza stima) | Todo (Ready) | - |
+| #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 1 (senza stima) | Todo (Ready) | - |
 
 ## Note e limiti
 
