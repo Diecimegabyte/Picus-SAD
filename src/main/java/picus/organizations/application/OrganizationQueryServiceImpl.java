@@ -39,6 +39,12 @@ class OrganizationQueryServiceImpl implements OrganizationQueryService {
     }
 
     @Override
+    public boolean existsOptByTaxCode(String taxCode) {
+        return taxCode != null
+            && organizations.existsByTaxCodeAndType(taxCode, OrganizationKind.OPT);
+    }
+
+    @Override
     public List<OrganizationView> findAllOpts() {
         return organizations.findAllByType(OrganizationKind.OPT).stream()
             .map(OrganizationQueryServiceImpl::view)

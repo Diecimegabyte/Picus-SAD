@@ -68,6 +68,13 @@ class AccountCsvImportFlowTests {
     }
 
     @Test
+    void nonAdministratorCannotOpenImportPage() throws Exception {
+        mvc.perform(get("/admin/accounts/import")
+                .with(user("operatore").roles("OPERATORE_BANCO")))
+            .andExpect(status().isForbidden());
+    }
+
+    @Test
     void emptyUploadShowsExplicitErrorWithoutCreatingAccounts() throws Exception {
         MockMultipartFile file = new MockMultipartFile("file", "accounts.csv", "text/csv", new byte[0]);
 

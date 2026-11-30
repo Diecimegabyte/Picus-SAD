@@ -39,7 +39,7 @@
     <p>Intestazioni richieste (l'ordine può variare):</p>
     <pre>tipo;username;email;password;ragione_sociale;codice_comune;indirizzo;codice_fiscale;referente;stato_opt;tipologia_operatore;nome_completo;telefono</pre>
     <p><code>tipo</code> accetta <code>OPT</code> o <code>OPERATORE</code>. Per le OPT, <code>stato_opt</code> deve essere <code>ATTIVA</code> o <code>CESSATA</code>; le cessate vengono scartate. Per gli operatori, <code>tipologia_operatore</code> accetta <code>INTERNO</code> o <code>ESTERNO</code>. Username, email e password iniziale sono richiesti per entrambi.</p>
-    <p>Le altre colonne vanno compilate per il rispettivo tipo: anagrafica OPT oppure nome e telefono dell'operatore. Le righe duplicate per username/email o codice fiscale OPT vengono scartate. Limite file: 5 MB.</p>
+    <p>Le altre colonne vanno compilate per il rispettivo tipo: anagrafica OPT oppure nome e telefono dell'operatore. Le righe duplicate per username/email o con codice fiscale OPT già presente nel file o in archivio vengono scartate. Limite file: 5 MB.</p>
     <p>Il formato SAP effettivo e la gestione delle OPT cessate sono da validare con il committente (OQ-05).</p>
 </details>
 <p><a th:href="@{/admin}">Torna agli account</a></p>

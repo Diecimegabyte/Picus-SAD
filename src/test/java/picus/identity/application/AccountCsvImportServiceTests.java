@@ -10,8 +10,10 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.security.test.context.support.WithMockUser;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.transaction.annotation.Transactional;
+import picus.identity.domain.OperatorType;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccountRepository;
+import picus.organizations.api.OrganizationQueryService;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:account-csv-import")
 @Transactional
@@ -24,6 +26,8 @@ class AccountCsvImportServiceTests {
 
     @Autowired AccountCsvImportService importer;
     @Autowired UserAccountRepository userAccounts;
+    @Autowired OrganizationQueryService organizations;
+    @Autowired AccountAdministrationService accounts;
     @Autowired PasswordEncoder passwordEncoder;
 
     @Test
@@ -73,5 +77,65 @@ class AccountCsvImportServiceTests {
             .isInstanceOf(IllegalArgumentException.class)
             .hasMessageContaining("campo tra virgolette non chiuso");
         assertThat(userAccounts.existsByUsername("opt-test")).isFalse();
+    }
+
+    @Test
+    void acceptsUtf8BomBeforeTheHeader() {
+        String csv = "\uFEFF" + HEADER + "\n"
+            + "OPERATORE;bom-operatore;bom@example.org;password-lungo-123;;;;;;;INTERNO;Mario Rossi;081000\n";
+
+        AccountCsvImportResult result = importer.importCsv(csv.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(result.importedRows()).isEqualTo(1);
+        assertThat(userAccounts.existsByUsername("bom-operatore")).isTrue();
+    }
+
+    @Test
+    void discardsRowsWithUsernameOrEmailAlreadyInDatabase() {
+        accounts.createOperatorAccount(new NewOperatorAccount("existing-user", "existing@example.org",
+            "password-lungo-123", OperatorType.INTERNO, "Utente Esistente", "081000"));
+        String csv = HEADER + "\n"
+            + "OPERATORE;existing-user;other@example.org;password-lungo-123;;;;;;;INTERNO;Nome;081001\n"
+            + "OPERATORE;other-user;existing@example.org;password-lungo-123;;;;;;;INTERNO;Nome;081002\n";
+
+        AccountCsvImportResult result = importer.importCsv(csv.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(result.importedRows()).isZero();
+        assertThat(result.discardedRows()).extracting(DiscardedAccountCsvRow::reason)
+            .containsExactly("Lo username è già in uso", "L'email è già in uso");
+        assertThat(userAccounts.existsByUsername("other-user")).isFalse();
+    }
+
+    @Test
+    void rejectsWrongColumnCountBeforeImportingAnyRows() {
+        String csv = HEADER + "\n"
+            + "OPERATORE;valid-operatore;valid@example.org;password-lungo-123;;;;;;;INTERNO;Mario Rossi;081000\n"
+            + "OPERATORE;wrong-columns;wrong@example.org;password-lungo-123;;;;;;;INTERNO;Nome\n";
+
+        assertThatThrownBy(() -> importer.importCsv(csv.getBytes(StandardCharsets.UTF_8)))
+            .isInstanceOf(IllegalArgumentException.class)
+            .hasMessageContaining("CSV non valido alla riga 3")
+            .hasMessageContaining("numero di colonne diverso dall'intestazione");
+
+        assertThat(userAccounts.existsByUsername("valid-operatore")).isFalse();
+        assertThat(userAccounts.existsByUsername("wrong-columns")).isFalse();
+    }
+
+    @Test
+    void discardsOptWhenTaxCodeAlreadyExistsInArchive() {
+        accounts.createOptAccount(new NewOptAccount("existing-opt", "existing-opt@example.org",
+            "password-lungo-123", "OPT Esistente", "063049", "Via Roma", "CF-ARCHIVIATO", "Mario Rossi"));
+        String csv = HEADER + "\n"
+            + "OPT;duplicate-opt;duplicate-opt@example.org;password-lungo-123;Nuova OPT;063049;Via Napoli;"
+            + "cf-archiviato;Luigi Bianchi;ATTIVA;;;\n";
+
+        AccountCsvImportResult result = importer.importCsv(csv.getBytes(StandardCharsets.UTF_8));
+
+        assertThat(organizations.existsOptByTaxCode("CF-ARCHIVIATO")).isTrue();
+        assertThat(result.importedRows()).isZero();
+        assertThat(result.discardedRows()).singleElement()
+            .extracting(DiscardedAccountCsvRow::reason)
+            .isEqualTo("Codice fiscale OPT già presente in archivio");
+        assertThat(userAccounts.existsByUsername("duplicate-opt")).isFalse();
     }
 }

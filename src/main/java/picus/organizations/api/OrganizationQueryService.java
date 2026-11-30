@@ -8,8 +8,8 @@ import java.util.UUID;
  * Contratto del modulo {@code organizations}: consultazione dell'anagrafica del Banco e delle OPT.
  *
  * <p>Implementato dal livello {@code application} di {@code organizations}. Lo usano {@code identity}
- * (US-01), {@code providers} (US-05) e {@code communications} (US-24, elenco delle OPT per i gruppi
- * di destinatari); {@code requests} non lo usa ({@code docs/architecture/09-api-dei-moduli.md} §3.2).
+ * (US-01 e US-19), {@code providers} (US-05) e {@code communications} (US-24, elenco delle OPT per i
+ * gruppi di destinatari); {@code requests} non lo usa ({@code docs/architecture/09-api-dei-moduli.md} §3.2).
  */
 public interface OrganizationQueryService {
 
@@ -31,6 +31,14 @@ public interface OrganizationQueryService {
      * @return {@code true} se l'organizzazione esiste, {@code false} altrimenti
      */
     boolean exists(UUID organizationId);
+
+    /**
+     * Verifica se esiste già una OPT con il codice fiscale indicato.
+     *
+     * @param taxCode codice fiscale da cercare
+     * @return {@code true} se esiste una OPT con il codice fiscale, {@code false} altrimenti
+     */
+    boolean existsOptByTaxCode(String taxCode);
 
     /**
      * Restituisce tutte le OPT dell'anagrafica, senza ordine garantito (US-24).

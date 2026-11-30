@@ -15,6 +15,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import picus.identity.domain.OperatorType;
+import picus.organizations.api.OrganizationQueryService;
 
 /**
  * Importa gli account dal tracciato CSV provvisorio definito per US-19.
@@ -33,6 +34,7 @@ public class AccountCsvImportService {
     private static final int MAX_FILE_BYTES = 5_000_000;
 
     private final AccountAdministrationService accounts;
+    private final OrganizationQueryService organizations;
 
     /**
      * Importa le righe valide del file e restituisce quelle scartate con il motivo.
@@ -45,6 +47,7 @@ public class AccountCsvImportService {
     public AccountCsvImportResult importCsv(byte[] content) {
         List<CsvRow> rows = parse(content);
         Map<String, Integer> headerIndexes = validateHeader(rows.get(0));
+        validateRowStructure(rows);
         List<DiscardedAccountCsvRow> discardedRows = new ArrayList<>();
         Set<String> importedUsernames = new HashSet<>();
         Set<String> importedEmails = new HashSet<>();
@@ -56,11 +59,6 @@ public class AccountCsvImportService {
             if (row.values().stream().allMatch(String::isBlank)) {
                 continue;
             }
-            if (row.values().size() != HEADERS.size()) {
-                discardedRows.add(discard(row, "Numero di colonne diverso dall'intestazione"));
-                continue;
-            }
-
             try {
                 ImportRecord record = record(row, headerIndexes);
                 String username = normalize(record.username());
@@ -77,6 +75,9 @@ public class AccountCsvImportService {
                     String taxCode = normalize(record.taxCode());
                     if (importedOptTaxCodes.contains(taxCode)) {
                         throw new IllegalArgumentException("Codice fiscale OPT duplicato nel file");
+                    }
+                    if (organizations.existsOptByTaxCode(taxCode)) {
+                        throw new IllegalArgumentException("Codice fiscale OPT già presente in archivio");
                     }
                     accounts.createOptAccount(new NewOptAccount(record.username(), record.email(), record.password(),
                         record.organizationName(), record.municipalityCode(), record.address(), record.taxCode(),
@@ -99,6 +100,15 @@ public class AccountCsvImportService {
         }
 
         return new AccountCsvImportResult(imported, discardedRows);
+    }
+
+    private static void validateRowStructure(List<CsvRow> rows) {
+        for (int index = 1; index < rows.size(); index++) {
+            CsvRow row = rows.get(index);
+            if (!row.values().stream().allMatch(String::isBlank) && row.values().size() != HEADERS.size()) {
+                throw csvError(row.lineNumber(), "numero di colonne diverso dall'intestazione");
+            }
+        }
     }
 
     private static List<CsvRow> parse(byte[] content) {
