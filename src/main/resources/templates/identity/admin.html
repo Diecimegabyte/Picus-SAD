@@ -13,7 +13,7 @@
 <p class="flash flash-ok" role="status" th:if="${revoked}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</span></p>
 <p class="flash flash-ok" role="status" th:if="${param.optUpdated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Anagrafica dell'OPT modificata.</span></p>
 
-<p><a th:href="@{/admin/accounts/new-opt}">Nuovo account OPT</a> · <a th:href="@{/admin/accounts/new-operator}">Nuovo account operatore</a></p>
+<p><a th:href="@{/admin/accounts/import}">Importa account da CSV</a> · <a th:href="@{/admin/accounts/new-opt}">Nuovo account OPT</a> · <a th:href="@{/admin/accounts/new-operator}">Nuovo account operatore</a></p>
 
 <div class="table-scroll">
 <table>

@@ -1,6 +1,7 @@
 package picus.identity.web;
 
 import jakarta.validation.Valid;
+import java.io.IOException;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
@@ -12,10 +13,13 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
+import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
+import org.springframework.web.multipart.MultipartFile;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.identity.application.AccountAdministrationService;
+import picus.identity.application.AccountCsvImportService;
 import picus.identity.application.AccountNotFoundException;
 import picus.identity.application.ManagedAccount;
 import picus.identity.application.NewOperatorAccount;
@@ -36,8 +40,10 @@ public class AdminController {
     private static final String NEW_OPT_VIEW = "identity/account-new-opt";
     private static final String NEW_OPERATOR_VIEW = "identity/account-new-operator";
     private static final String EDIT_VIEW = "identity/account-edit";
+    private static final String IMPORT_VIEW = "identity/account-import";
 
     private final AccountAdministrationService accounts;
+    private final AccountCsvImportService csvImport;
     private final MunicipalityDirectory municipalities;
 
     /**
@@ -50,6 +56,28 @@ public class AdminController {
     String dashboard(Model model) {
         model.addAttribute("accounts", accounts.listAccounts());
         return LIST_VIEW;
+    }
+
+    @GetMapping("/admin/accounts/import")
+    String importForm() {
+        return IMPORT_VIEW;
+    }
+
+    /**
+     * Importa gli account dal CSV SAP senza inviare le credenziali.
+     *
+     * @param file file CSV selezionato dall'Amministratore
+     * @param redirect attributi per il riepilogo
+     * @return la pagina di importazione con il riepilogo o l'errore strutturale
+     */
+    @PostMapping("/admin/accounts/import")
+    String importCsv(@RequestParam("file") MultipartFile file, RedirectAttributes redirect) throws IOException {
+        try {
+            redirect.addFlashAttribute("importResult", csvImport.importCsv(file.getBytes()));
+        } catch (IllegalArgumentException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
+        return "redirect:/admin/accounts/import";
     }
 
     /**

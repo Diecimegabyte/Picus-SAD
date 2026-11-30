@@ -47,6 +47,7 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 | --- | --- | --- | --- |
 | `OrganizationQueryService` | `Optional<OrganizationView> findById(UUID organizationId)` | L'organizzazione, o `Optional` vuoto se non esiste | US-07, US-03 |
 | `OrganizationQueryService` | `boolean exists(UUID organizationId)` | `true` se l'organizzazione esiste | US-07 |
+| `OrganizationQueryService` | `boolean existsOptByTaxCode(String taxCode)` | `true` se esiste una OPT con il codice fiscale indicato | US-19 |
 | `OrganizationQueryService` | `List<OrganizationView> findAllOpts()` | Tutte le OPT, senza il Banco e senza ordine garantito; lista vuota se nessuna | US-24 |
 | `OrganizationAdministrationService` | `UUID registerOpt(String name, String municipality, String address, String taxCode, String contactPerson)` | Identificativo della nuova OPT. Solo per l'Amministratore Account | US-01 |
 
@@ -207,6 +208,8 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 **Modifica registrata (US-21/#20, 26/11/2026):** nuovo contratto `reporting.api.SectionOneQueryService` con il metodo `aggregateForQuarter(int year, int quarter)` (§3.7), previsto da ADR-011 per la futura US-17. Nessun modulo lo invoca ancora e nessuna firma esistente cambia. `ApiContractsTests` e `ProductionArchitectureTests` sono aggiornati. Il gruppo deve approvare il nuovo contratto prima del merge.
 
 **Modifica registrata (US-17/#22, 26/11/2026):** nuovo contratto `requests.api.RequestStatisticsQueryService` con il metodo `countByOrganization(Instant from, Instant to)` (§3.5), che restituisce `OrganizationRequestCountView` (conteggi di richieste create e accettate per OPT, intervallo `[from, to)`). Chi lo usa: il futuro modulo `reporting` per il riepilogo trimestrale del portale; nessun modulo lo invoca ancora. Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Il gruppo deve approvare il nuovo contratto prima del merge.
+
+**Modifica registrata (US-19, 30/11/2026):** `OrganizationQueryService.existsOptByTaxCode(String)` (§3.2) consente a `identity` di scartare gli account OPT con codice fiscale già presente. `ApiContractsTests` è aggiornato; nessun metodo esistente cambia.
 
 ## 7. Punti aperti
 

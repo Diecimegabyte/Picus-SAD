@@ -14,6 +14,8 @@ public interface OrganizationRepository {
 
     boolean existsById(UUID id);
 
+    boolean existsByTaxCodeAndType(String taxCode, OrganizationKind type);
+
     List<Organization> findAllByType(OrganizationKind type);
 
     Organization save(Organization organization);
