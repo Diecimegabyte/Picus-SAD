@@ -29,6 +29,9 @@ class BancoRejectionErrorTests {
     MockMvc mockMvc;
 
     @MockBean
+    picus.organizations.api.MunicipalityDirectory directory;
+
+    @MockBean
     RequestService requests;
 
     @Test

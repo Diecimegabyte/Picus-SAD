@@ -81,6 +81,8 @@ class BancoSuggestedProviderTests {
         // Con tutti i candidati a distanza (rank 2), il Centro PICUS deve essere quello Suggerito (US-08b, criterio 3).
         mvc.perform(get("/banco/requests/" + id).with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("value=\"44444444-4444-4444-4444-444444444444\" required checked=\"checked\"")));
+            // Il radio del Centro è quello selezionato, qualunque sia l'ordine degli attributi.
+            .andExpect(content().string(org.hamcrest.Matchers.matchesPattern(
+                "(?s).*value=\"44444444-4444-4444-4444-444444444444\"[^>]*checked=\"checked\".*")));
     }
 }
