@@ -1,6 +1,6 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 29 novembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 30 novembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
@@ -24,7 +24,7 @@
 | 27/11 | 16 | 25.38 |
 | 28/11 | 16 | 21.15 |
 | 29/11 | 16 | 16.92 |
-| 30/11 | - | 12.69 |
+| 30/11 | 16 | 12.69 |
 | 01/12 | - | 8.46 |
 | 02/12 | - | 4.23 |
 | 03/12 | - | 0 |
@@ -48,7 +48,7 @@
 | #124 | [USER STORY] US-12a Composizione e invio della comunicazione dal Banco | 3 | Done | 23/11 |
 | #125 | [USER STORY] US-12b Area comunicazioni dei destinatari | 2 | Done | 23/11 |
 | #126 | [USER STORY] US-12c Notifica ai destinatari e promemoria trimestrale | 3 | Done | 23/11 |
-| #133 | Correggere il menu account con username lunghi e i limiti della paginazione dello storico | 1 (senza stima) | In Progress | - |
+| #133 | Correggere il menu account con username lunghi e i limiti della paginazione dello storico | 1 (senza stima) | In Review | - |
 | #147 | [USER STORY] US-12d Area comunicazioni dei destinatari: snapshot, accesso e apertura | 1 (senza stima) | Done | 24/11 |
 | #149 | [TECHNICAL TASK] Miglioramento della grafica e dell'usabilità del sito | 1 (senza stima) | In Progress | - |
 | #157 | [TECHNICAL TASK] HTTPS e rate limiting in Spring Boot | 1 (senza stima) | Todo (Ready) | - |
