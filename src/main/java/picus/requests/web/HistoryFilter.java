@@ -6,7 +6,6 @@ import java.util.Locale;
 import java.util.Set;
 import java.util.regex.Pattern;
 import picus.requests.application.OutcomeHistoryRow;
-import picus.requests.application.RequestService;
 import picus.requests.domain.ProposalStatus;
 import picus.requests.domain.RequestStatus;
 
@@ -22,12 +21,12 @@ final class HistoryFilter {
     private HistoryFilter() { }
 
     /**
-     * Normalizza il parametro di pagina in un intero non negativo sicuro per la query:
-     * valori assenti, negativi o non numerici tornano a {@code 0}; interi oltre {@link RequestService#MAX_HISTORY_PAGE}
-     * vengono limitati a {@code MAX_HISTORY_PAGE + 1} così il servizio restituisce subito una pagina vuota controllata.
+     * Converte il parametro di pagina in un intero non negativo:
+     * valori assenti, negativi o non numerici tornano a {@code 0}; interi positivi oltre {@link Integer#MAX_VALUE}
+     * vengono saturati a {@link Integer#MAX_VALUE}, lasciando al servizio il controllo del limite superiore.
      *
      * @param rawPage valore grezzo ricevuto dalla query string
-     * @return numero di pagina non negativo entro un intervallo sicuro
+     * @return numero di pagina non negativo
      */
     static int parsePage(String rawPage) {
         if (rawPage == null || rawPage.isBlank()) {
@@ -38,10 +37,9 @@ final class HistoryFilter {
             return 0;
         }
         try {
-            int parsed = Integer.parseInt(trimmed);
-            return Math.min(parsed, RequestService.MAX_HISTORY_PAGE + 1);
+            return Integer.parseInt(trimmed);
         } catch (NumberFormatException overflow) {
-            return RequestService.MAX_HISTORY_PAGE + 1;
+            return Integer.MAX_VALUE;
         }
     }
 

@@ -1,48 +1,112 @@
 package picus.shell.web;
 
-import static org.hamcrest.Matchers.containsString;
-import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
-import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
-import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.assertj.core.api.Assertions.assertThat;
 
+import java.nio.charset.StandardCharsets;
+import java.util.List;
+import java.util.Locale;
+import java.util.Map;
+import java.util.Set;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
-import org.springframework.beans.factory.annotation.Autowired;
-import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
-import org.springframework.boot.test.context.SpringBootTest;
-import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.beans.factory.support.StaticListableBeanFactory;
+import org.springframework.core.io.ClassPathResource;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
+import org.thymeleaf.context.Context;
+import org.thymeleaf.context.IExpressionContext;
+import org.thymeleaf.linkbuilder.StandardLinkBuilder;
+import org.thymeleaf.spring6.SpringTemplateEngine;
+import org.thymeleaf.templatemode.TemplateMode;
+import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
+import picus.communications.api.CommunicationInboxQueryService;
+import picus.requests.api.PendingWorkQueryService;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:account-menu-regression")
-@AutoConfigureMockMvc
 class AccountMenuRegressionTests {
 
-    @Autowired
-    private MockMvc mvc;
+    @Test
+    void rendersAccountMenuTemplateWithShortAndHundredCharUsernames() {
+        SpringTemplateEngine engine = templateEngine();
+        ShellModelAdvice advice = shellModelAdvice();
+
+        for (String username : List.of("operatore-banco", "u".repeat(100))) {
+            var principal = new UsernamePasswordAuthenticationToken(
+                username, "x", List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+            ShellModelAdvice.User shellUser = advice.shellUser(principal);
+
+            Context context = new Context(Locale.ITALIAN);
+            context.setVariable("shellUser", shellUser);
+            context.setVariable("trail", "La mia area");
+
+            String html = engine.process("fragments/layout", Set.of("header"), context);
+
+            assertThat(html)
+                .contains("class=\"account-name\"")
+                .contains(username)
+                .contains("class=\"account-panel\"")
+                .contains("/account/password")
+                .contains("Cambia password")
+                .contains("/logout")
+                .contains("Esci");
+        }
+    }
 
     @Test
-    void rendersAccountMenuWithShortAndHundredCharUsernamesAndOverflowSafeCss() throws Exception {
-        String longUsername = "u".repeat(100);
+    void stylesheetDefinesOverflowSafeRulesForAccountMenu() throws Exception {
+        String css = new ClassPathResource("static/css/picus.css")
+            .getContentAsString(StandardCharsets.UTF_8);
 
-        mvc.perform(get("/banco").with(user("operatore-banco").roles("OPERATORE_BANCO")))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString("account-panel")))
-            .andExpect(content().string(containsString("operatore-banco")))
-            .andExpect(content().string(containsString("/account/password")))
-            .andExpect(content().string(containsString("Cambia password")))
-            .andExpect(content().string(containsString("/logout")))
-            .andExpect(content().string(containsString("Esci")));
+        String accountName = ruleBlock(css, ".account-name");
+        assertThat(accountName)
+            .containsPattern("max-width\\s*:")
+            .containsPattern("overflow\\s*:\\s*hidden")
+            .containsPattern("text-overflow\\s*:\\s*ellipsis")
+            .containsPattern("white-space\\s*:\\s*nowrap");
 
-        mvc.perform(get("/account/password").with(user(longUsername).roles("OPERATORE_BANCO")))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString(longUsername)))
-            .andExpect(content().string(containsString("/account/password")))
-            .andExpect(content().string(containsString("Cambia password")))
-            .andExpect(content().string(containsString("/logout")))
-            .andExpect(content().string(containsString("Esci")));
+        String accountPanel = ruleBlock(css, ".account-panel");
+        assertThat(accountPanel)
+            .containsPattern("max-width\\s*:\\s*min\\([^;]*100vw[^;]*\\)");
 
-        mvc.perform(get("/css/picus.css"))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString("max-width: min(22rem, calc(100vw - 2 * var(--gutter)))")))
-            .andExpect(content().string(containsString("overflow-wrap: anywhere")));
+        assertThat(ruleBlock(css, ".account-panel p"))
+            .containsPattern("overflow-wrap\\s*:\\s*anywhere");
+        assertThat(ruleBlock(css, ".account-panel strong"))
+            .containsPattern("overflow-wrap\\s*:\\s*anywhere");
+    }
+
+    private static SpringTemplateEngine templateEngine() {
+        ClassLoaderTemplateResolver resolver = new ClassLoaderTemplateResolver();
+        resolver.setPrefix("templates/");
+        resolver.setSuffix(".html");
+        resolver.setTemplateMode(TemplateMode.HTML);
+        resolver.setCharacterEncoding(StandardCharsets.UTF_8.name());
+
+        SpringTemplateEngine engine = new SpringTemplateEngine();
+        engine.setTemplateResolver(resolver);
+        engine.setLinkBuilder(new StandardLinkBuilder() {
+            @Override
+            protected String computeContextPath(
+                    IExpressionContext context, String base, Map<String, Object> parameters) {
+                return "";
+            }
+        });
+        return engine;
+    }
+
+    private static ShellModelAdvice shellModelAdvice() {
+        var beans = new StaticListableBeanFactory();
+        return new ShellModelAdvice(
+            beans.getBeanProvider(PendingWorkQueryService.class),
+            beans.getBeanProvider(CommunicationInboxQueryService.class));
+    }
+
+    private static String ruleBlock(String css, String selector) {
+        Pattern pattern = Pattern.compile(
+            "(?m)^\\s*" + Pattern.quote(selector) + "\\s*\\{([^}]*)\\}", Pattern.DOTALL);
+        Matcher matcher = pattern.matcher(css);
+        assertThat(matcher.find())
+            .as("Blocco CSS per selettore %s", selector)
+            .isTrue();
+        return matcher.group(1);
     }
 }

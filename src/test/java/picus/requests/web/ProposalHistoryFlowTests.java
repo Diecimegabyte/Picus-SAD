@@ -181,13 +181,6 @@ class ProposalHistoryFlowTests {
         assertThat(all).extracting(item -> item.proposal().getResolvedAt())
             .isSortedAccordingTo(java.util.Comparator.<java.time.Instant>reverseOrder());
         assertThat(ours.apply(new ResolvedProposalPage(all, false))).hasSize(3);
-
-        // Chiamate dirette fuori intervallo o con offset in overflow non generano eccezioni.
-        assertThat(requests.findResolvedProposalsForBanco(refused, -1, 25).items()).isEmpty();
-        assertThat(requests.findResolvedProposalsForBanco(refused, 100_000_000, 25).items()).isEmpty();
-        assertThat(requests.findResolvedProposalsForBanco(refused, Integer.MAX_VALUE, 25).items()).isEmpty();
-        assertThat(requests.findResolvedProposalsTo(java.util.List.of(A), refused, 100_000_000, 25).items()).isEmpty();
-        assertThat(requests.findResolvedProposalsForBanco(refused, 0, 0).items()).isEmpty();
     }
 
     @Test void outOfRangeHistoryPagesReturnControlledOkAcrossAllThreeRoles() throws Exception {

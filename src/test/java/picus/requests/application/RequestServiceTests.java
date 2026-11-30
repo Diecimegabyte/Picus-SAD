@@ -293,6 +293,14 @@ class RequestServiceTests {
         verify(repository, never()).findResolvedProposalsForBanco(
             any(), eq(RequestService.MAX_HISTORY_PAGE + 1), anyInt());
 
+        ProposalHistoryPage maxIntBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), Integer.MAX_VALUE);
+        assertThat(maxIntBanco.rows()).isEmpty();
+        assertThat(maxIntBanco.hasNext()).isFalse();
+        assertThat(maxIntBanco.page()).isEqualTo(Integer.MAX_VALUE);
+        verify(repository, never()).findResolvedProposalsForBanco(
+            any(), eq(Integer.MAX_VALUE), anyInt());
+
         as(UserRole.OPERATORE_OPT, org);
         UUID mine = UUID.randomUUID();
         when(providers.findProviderIdsAnsweredBy(null, org)).thenReturn(List.of(mine));
@@ -309,6 +317,14 @@ class RequestServiceTests {
         assertThat(tooHighCandidate.hasNext()).isFalse();
         verify(repository, never()).findResolvedProposalsTo(
             any(), any(), eq(RequestService.MAX_HISTORY_PAGE + 1), anyInt());
+
+        ProposalHistoryPage maxIntCandidate = service.listProposalHistoryForCandidate(
+            List.of(ProposalStatus.REFUSED), Integer.MAX_VALUE);
+        assertThat(maxIntCandidate.rows()).isEmpty();
+        assertThat(maxIntCandidate.hasNext()).isFalse();
+        assertThat(maxIntCandidate.page()).isEqualTo(Integer.MAX_VALUE);
+        verify(repository, never()).findResolvedProposalsTo(
+            any(), any(), eq(Integer.MAX_VALUE), anyInt());
     }
 
     @Test void optOutcomeHistoryShowsDecisionsAndDatesWithoutProviderNames() {

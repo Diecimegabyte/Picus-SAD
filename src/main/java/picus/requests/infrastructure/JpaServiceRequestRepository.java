@@ -58,15 +58,8 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Query("select count(r) from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA")
     long countSubmittedForBanco();
 
-    static boolean isValidPage(int page, int size) {
-        return page >= 0 && size > 0 && (long) page * size <= Integer.MAX_VALUE - size;
-    }
-
     @Override
     default ResolvedProposalPage findResolvedProposalsForBanco(Collection<ProposalStatus> outcomes, int page, int size) {
-        if (!isValidPage(page, size)) {
-            return new ResolvedProposalPage(List.of(), false);
-        }
         Slice<ResolvedProposalPage.Item> slice = resolvedProposals(outcomes, PageRequest.of(page, size));
         return new ResolvedProposalPage(slice.getContent(), slice.hasNext());
     }
@@ -74,9 +67,6 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Override
     default ResolvedProposalPage findResolvedProposalsTo(Collection<UUID> providerIds, Collection<ProposalStatus> outcomes,
                                                         int page, int size) {
-        if (!isValidPage(page, size)) {
-            return new ResolvedProposalPage(List.of(), false);
-        }
         Slice<ResolvedProposalPage.Item> slice = resolvedProposalsTo(providerIds, outcomes, PageRequest.of(page, size));
         return new ResolvedProposalPage(slice.getContent(), slice.hasNext());
     }
