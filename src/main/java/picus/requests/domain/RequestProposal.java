@@ -5,6 +5,7 @@ import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -16,7 +17,9 @@ import lombok.NoArgsConstructor;
 
 /** Tentativo di proposta: l'identità resta distinta anche riproponendo lo stesso erogatore. */
 @Entity
-@Table(name = "request_proposals")
+@Table(name = "request_proposals", indexes = {
+    @Index(name = "ix_request_proposals_request", columnList = "request_id"),
+    @Index(name = "ix_request_proposals_provider", columnList = "provider_id")})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class RequestProposal {

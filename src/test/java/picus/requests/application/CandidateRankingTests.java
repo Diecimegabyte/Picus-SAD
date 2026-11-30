@@ -77,7 +77,6 @@ class CandidateRankingTests {
         UUID optId = UUID.randomUUID();
         UUID operatoreId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Entrambi rank 0 (stesso comune): l'OPT è lista prima ma il Banco deve mettere l'Operatore per primo.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
@@ -97,7 +96,6 @@ class CandidateRankingTests {
         UUID optSameId = UUID.randomUUID();
         UUID operatoreAdjId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
             pv(optSameId, ProviderType.OPT_EROGATRICE, 0),
@@ -117,7 +115,6 @@ class CandidateRankingTests {
         UUID busyId = UUID.randomUUID();
         UUID freeId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Entrambi OPT, rank 1: busy ha 5 accettazioni, free ne ha 1.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
@@ -138,7 +135,6 @@ class CandidateRankingTests {
         UUID loadedId = UUID.randomUUID();
         UUID freshId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
             pv(loadedId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0),
@@ -161,7 +157,6 @@ class CandidateRankingTests {
         UUID optDistantId = UUID.randomUUID();
         UUID centroId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Tutti rank 2: il Centro PICUS deve finire primo.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
@@ -180,7 +175,6 @@ class CandidateRankingTests {
         UUID optSameId = UUID.randomUUID();
         UUID centroId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // OPT è rank 0, Centro è rank 2: Centro deve stare dopo.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
@@ -200,7 +194,6 @@ class CandidateRankingTests {
         UUID centroId = UUID.randomUUID();
         UUID distantOptId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Il Centro rimane un fallback remoto anche se è nello stesso comune.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
@@ -222,7 +215,6 @@ class CandidateRankingTests {
         UUID operatoreId = UUID.randomUUID();
         UUID optId = UUID.randomUUID();
         ServiceRequest request = inProgressRequest();
-        when(repository.findAllForBanco()).thenReturn(List.of(request));
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
             pv(optId, ProviderType.OPT_EROGATRICE, 0),

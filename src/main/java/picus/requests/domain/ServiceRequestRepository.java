@@ -15,6 +15,8 @@ public interface ServiceRequestRepository {
     Optional<ServiceRequest> findByIdForBanco(UUID id);
     /** Ordine FIFO: createdAt, poi UUID nel medesimo ordine del database. */
     List<ServiceRequest> findAllForBanco();
+    /** Identificativo della prima pratica Inviata, senza lock: lettura per il dettaglio Banco. */
+    Optional<UUID> findOldestSubmittedIdForBanco();
     /** Prima pratica Inviata, bloccata fino al termine della transazione Banco. */
     Optional<ServiceRequest> findOldestSubmittedForBanco();
     /** Pratica con almeno una proposta verso uno degli erogatori indicati: letture del candidato che risponde. */

@@ -108,8 +108,7 @@ public class RequestService {
 
     public Optional<BancoRequestDetails> findForBanco(UUID id) {
         requireRole(UserRole.OPERATORE_BANCO);
-        List<ServiceRequest> ordered = requests.findAllForBanco();
-        UUID nextInQueue = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
+        UUID nextInQueue = requests.findOldestSubmittedIdForBanco().orElse(null);
         return requests.findByIdForBanco(id).map(request -> {
             List<ProposalDetails> proposals = request.getProposals().stream()
                 .map(p -> new ProposalDetails(p.getId(), p.getProviderId(), providerNameOf(p.getProviderId()),
@@ -182,7 +181,6 @@ public class RequestService {
             inProgress);
     }
 
-    // shortcut: legge tutta la coda a ogni dettaglio e a ogni elenco, sostituire con una query dedicata (senza lock) se la coda cresce.
     /** La prima richiesta Inviata in ordine di arrivo: è la sola che la presa in carico accetta. */
     private static Optional<ServiceRequest> firstSubmitted(List<ServiceRequest> ordered) {
         return ordered.stream().filter(r -> r.getStatus() == RequestStatus.INVIATA).findFirst();

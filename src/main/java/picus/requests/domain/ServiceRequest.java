@@ -11,6 +11,7 @@ import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.OneToMany;
 import jakarta.persistence.OrderColumn;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
 import java.time.Instant;
@@ -24,7 +25,9 @@ import lombok.NoArgsConstructor;
 
 /** Richiesta di sostegno priva di dati identificativi dell'assistito (QS-03). */
 @Entity
-@Table(name = "service_requests")
+@Table(name = "service_requests", indexes = {
+    @Index(name = "ix_service_requests_org", columnList = "organization_id"),
+    @Index(name = "ix_service_requests_status", columnList = "status, created_at")})
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class ServiceRequest {
