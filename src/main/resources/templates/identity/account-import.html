@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Import account da CSV — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Import account da CSV')}"></header>
+<main id="contenuto">
+<h1>Importa account da CSV</h1>
+<p>Carica il CSV esportato da SAP. Il file deve essere UTF-8, separato da punto e virgola e rispettare il tracciato provvisorio documentato sotto.</p>
+<p>Le password iniziali vengono usate per creare gli account e salvate solo come hash. Il sistema non invia le credenziali; al primo accesso è richiesto il cambio password.</p>
+
+<div th:replace="~{fragments/layout :: flash}"></div>
+<section th:if="${importResult}" aria-labelledby="import-result-title">
+    <h2 id="import-result-title">Esito importazione</h2>
+    <p role="status">
+        Righe importate: <strong th:text="${importResult.importedRows}">0</strong>.
+        Righe scartate: <strong th:text="${#lists.size(importResult.discardedRows)}">0</strong>.
+    </p>
+    <div class="table-scroll" th:if="${!#lists.isEmpty(importResult.discardedRows)}">
+        <table>
+            <thead><tr><th>Riga</th><th>Motivo dello scarto</th></tr></thead>
+            <tbody>
+            <tr th:each="row : ${importResult.discardedRows}">
+                <td th:text="${row.lineNumber}"></td>
+                <td th:text="${row.reason}"></td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
+</section>
+
+<form th:action="@{/admin/accounts/import}" method="post" enctype="multipart/form-data">
+    <label for="file">File CSV</label>
+    <input id="file" name="file" type="file" accept=".csv,text/csv" required>
+    <button type="submit">Importa account</button>
+</form>
+
+<details>
+    <summary>Tracciato CSV provvisorio</summary>
+    <p>Intestazioni richieste (l'ordine può variare):</p>
+    <pre>tipo;username;email;password;ragione_sociale;codice_comune;indirizzo;codice_fiscale;referente;stato_opt;tipologia_operatore;nome_completo;telefono</pre>
+    <p><code>tipo</code> accetta <code>OPT</code> o <code>OPERATORE</code>. Per le OPT, <code>stato_opt</code> deve essere <code>ATTIVA</code> o <code>CESSATA</code>; le cessate vengono scartate. Per gli operatori, <code>tipologia_operatore</code> accetta <code>INTERNO</code> o <code>ESTERNO</code>. Username, email e password iniziale sono richiesti per entrambi.</p>
+    <p>Le altre colonne vanno compilate per il rispettivo tipo: anagrafica OPT oppure nome e telefono dell'operatore. Le righe duplicate per username/email o codice fiscale OPT vengono scartate. Limite file: 5 MB.</p>
+    <p>Il formato SAP effettivo e la gestione delle OPT cessate sono da validare con il committente (OQ-05).</p>
+</details>
+<p><a th:href="@{/admin}">Torna agli account</a></p>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

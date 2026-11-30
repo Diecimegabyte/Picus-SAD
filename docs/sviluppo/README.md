@@ -36,6 +36,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [23-us-15-scheda-trimestrale.md](23-us-15-scheda-trimestrale.md) | Modulo `reporting`: scheda trimestrale degli operatori pagati dal Banco (6 sezioni Appendice B, firma, consultazione Banco) | Mentre sviluppi o verifichi US-15 / US-16 / US-17 / US-18 |
 | [24-us-17-export-portale.md](24-us-17-export-portale.md) | Design di US-17: riepilogo trimestrale Banco (schede, attività per OPT, Sezione 1), anteprima e CSV per il portale, nuovo contratto `requests.api` | Per rivedere o validare US-17 (#22) con il committente |
 | [25-us-18-dashboard-scadenze.md](25-us-18-dashboard-scadenze.md) | Dashboard delle schede con filtro per stato e sollecito a chi non ha inviato tramite il form comunicazioni («Operatori scelti uno per uno») | Mentre sviluppi o verifichi US-18 (#23) o tocchi i destinatari delle comunicazioni |
+| [26-us-19-import-csv.md](26-us-19-import-csv.md) | Tracciato tecnico provvisorio SAP, validazione strutturale e regole di importazione degli account | Mentre sviluppi o verifichi US-19; da validare con il committente (OQ-05) |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 
