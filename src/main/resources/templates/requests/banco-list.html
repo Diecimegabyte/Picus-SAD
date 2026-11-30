@@ -9,14 +9,17 @@
 <nav class="request-status-nav" aria-label="Richieste per stato">
     <a href="#sez-inviate" th:text="${'Inviate (' + #lists.size(list.submitted) + ')'}"></a>
     <a href="#sez-lavorazione" th:text="${'In lavorazione (' + #lists.size(list.inProgress) + ')'}"></a>
-    <a href="#sez-accettate" th:text="${'Accettate (' + #lists.size(list.accepted) + ')'}"></a>
-    <a href="#sez-rifiutate" th:text="${'Rifiutate (' + #lists.size(list.rejected) + ')'}"></a>
+    <a href="#sez-accettate" th:text="${'Accettate (' + list.acceptedTotal + ')'}"></a>
+    <a href="#sez-rifiutate" th:text="${'Rifiutate (' + list.rejectedTotal + ')'}"></a>
 </nav>
 
 <th:block th:replace="~{requests/banco-list :: sezione('sez-inviate', 'Inviate (in coda)', ${list.submitted})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-lavorazione', 'In lavorazione', ${list.inProgress})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-accettate', 'Accettate', ${list.accepted})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-rifiutate', 'Rifiutate', ${list.rejected})}"></th:block>
+<p th:if="${list.acceptedTotal > #lists.size(list.accepted) or list.rejectedTotal > #lists.size(list.rejected)}">
+    Accettate e Rifiutate mostrano solo le richieste più recenti. Le precedenti sono nello <a th:href="@{/banco/history}">storico</a>.
+</p>
 
 <a th:href="@{/banco}">Torna alla mia area</a>
 </main>

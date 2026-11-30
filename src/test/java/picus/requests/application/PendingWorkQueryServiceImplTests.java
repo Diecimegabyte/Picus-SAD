@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.Mockito.verifyNoInteractions;
 import static org.mockito.Mockito.when;
 
-import java.util.Collections;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
@@ -35,7 +34,7 @@ class PendingWorkQueryServiceImplTests {
     @Test
     void optCountsOpenProposalsAndUnseenOutcomes() {
         as(UserRole.OPERATORE_OPT);
-        when(requests.listPendingProposalsForCandidate()).thenReturn(Collections.nCopies(3, null));
+        when(requests.countPendingProposalsForCandidate()).thenReturn(3L);
         when(notifications.unseenCountForOpt()).thenReturn(4L);
 
         assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(0, 3, 4));
@@ -44,7 +43,7 @@ class PendingWorkQueryServiceImplTests {
     @Test
     void operatorePagatoDalBancoCountsOnlyOpenProposals() {
         as(UserRole.OPERATORE_PAGATO_DAL_BANCO);
-        when(requests.listPendingProposalsForCandidate()).thenReturn(Collections.nCopies(1, null));
+        when(requests.countPendingProposalsForCandidate()).thenReturn(1L);
 
         assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(0, 1, 0));
     }

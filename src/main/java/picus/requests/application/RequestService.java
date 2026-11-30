@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -73,10 +74,19 @@ public class RequestService {
             .map(this::details).toList();
     }
 
+    /** Pratiche chiuse (Accettate, Rifiutate) mostrate per sezione nell'elenco Banco. */
+    static final int CLOSED_SHOWN = 50;
+
     /** Elenco Banco in quattro sezioni, FIFO in ciascuna; solo la prima Inviata si apre. */
     public BancoRequestList listGroupedForBanco() {
         requireRole(UserRole.OPERATORE_BANCO);
-        List<ServiceRequest> ordered = requests.findAllForBanco();
+        List<ServiceRequest> ordered = new ArrayList<>(requests.findOpenForBanco());
+        // Le chiuse crescono per sempre: solo le più recenti, riportate in ordine di arrivo.
+        for (RequestStatus closed : List.of(RequestStatus.ACCETTATA, RequestStatus.RIFIUTATA)) {
+            List<ServiceRequest> latest = new ArrayList<>(requests.findLatestForBanco(closed, CLOSED_SHOWN));
+            Collections.reverse(latest);
+            ordered.addAll(latest);
+        }
         UUID head = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
         List<BancoRequestRow> rows = new ArrayList<>();
         Instant now = Instant.now();
@@ -94,7 +104,8 @@ public class RequestService {
         }
         return new BancoRequestList(
             ofStatus(rows, RequestStatus.INVIATA), ofStatus(rows, RequestStatus.IN_LAVORAZIONE),
-            ofStatus(rows, RequestStatus.ACCETTATA), ofStatus(rows, RequestStatus.RIFIUTATA));
+            ofStatus(rows, RequestStatus.ACCETTATA), ofStatus(rows, RequestStatus.RIFIUTATA),
+            requests.countByStatusForBanco(RequestStatus.ACCETTATA), requests.countByStatusForBanco(RequestStatus.RIFIUTATA));
     }
 
     private static List<BancoRequestRow> ofStatus(List<BancoRequestRow> rows, RequestStatus status) {
@@ -233,6 +244,12 @@ public class RequestService {
     }
 
     /** Proposte aperte verso gli erogatori che l'utente risponde (OPT erogatrice o Operatore pagato dal Banco). */
+    /** Quante proposte aperte attendono l'utente, senza leggerle: contatore del menu. */
+    public long countPendingProposalsForCandidate() {
+        List<UUID> providerIds = answerableProviderIds(currentCandidate());
+        return providerIds.isEmpty() ? 0 : requests.countWithOpenProposalTo(providerIds);
+    }
+
     public List<CandidateProposalView> listPendingProposalsForCandidate() {
         List<UUID> providerIds = answerableProviderIds(currentCandidate());
         if (providerIds.isEmpty()) { return List.of(); }

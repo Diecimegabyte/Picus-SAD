@@ -27,8 +27,8 @@ public class BancoController {
         model.addAttribute("next", list.submitted().stream().filter(BancoRequestRow::canOpen).findFirst().orElse(null));
         model.addAttribute("queueSize", list.submitted().size());
         model.addAttribute("inProgress", list.inProgress());
-        model.addAttribute("acceptedCount", list.accepted().size());
-        model.addAttribute("rejectedCount", list.rejected().size());
+        model.addAttribute("acceptedCount", list.acceptedTotal());
+        model.addAttribute("rejectedCount", list.rejectedTotal());
         return "requests/banco";
     }
 

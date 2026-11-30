@@ -7,6 +7,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import jakarta.persistence.UniqueConstraint;
 import java.time.Instant;
 import java.util.Objects;
@@ -42,6 +43,10 @@ public class CommunicationRecipient {
 
     @Id
     private UUID id;
+
+    /** Nullo finché la riga non è salvata: Spring Data la riconosce come nuova e fa INSERT senza la SELECT di merge. */
+    @Version
+    private Long version;
 
     @Column(name = "communication_id", nullable = false, updatable = false)
     private UUID communicationId;

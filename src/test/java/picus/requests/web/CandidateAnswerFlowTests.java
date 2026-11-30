@@ -63,6 +63,8 @@ class CandidateAnswerFlowTests {
         UUID proposal = propose(OPT_BETA_PROVIDER);
         mvc.perform(get("/opt/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())
+            // Il contatore del menu ora viene da una query di conteggio: deve vedere la proposta aperta.
+            .andExpect(content().string(containsString("class=\"badge\"")))
             .andExpect(content().string(containsString(proposal.toString())))
             .andExpect(content().string(containsString("Altro da definire")));
 

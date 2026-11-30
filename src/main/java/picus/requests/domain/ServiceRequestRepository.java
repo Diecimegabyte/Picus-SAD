@@ -15,6 +15,14 @@ public interface ServiceRequestRepository {
     Optional<ServiceRequest> findByIdForBanco(UUID id);
     /** Ordine FIFO: createdAt, poi UUID nel medesimo ordine del database. */
     List<ServiceRequest> findAllForBanco();
+    /** Pratiche Inviate e In lavorazione, in ordine FIFO: la parte dell'elenco Banco che va mostrata tutta. */
+    List<ServiceRequest> findOpenForBanco();
+    /** Le {@code limit} pratiche più recenti nello stato indicato, dalla più nuova. */
+    List<ServiceRequest> findLatestForBanco(RequestStatus status, int limit);
+    /** Numero di pratiche nello stato indicato, senza leggerle. */
+    long countByStatusForBanco(RequestStatus status);
+    /** Numero di pratiche con una proposta aperta verso uno degli erogatori indicati: contatore del menu. */
+    long countWithOpenProposalTo(Collection<UUID> providerIds);
     /** Identificativo della prima pratica Inviata, senza lock: lettura per il dettaglio Banco. */
     Optional<UUID> findOldestSubmittedIdForBanco();
     /** Prima pratica Inviata, bloccata fino al termine della transazione Banco. */

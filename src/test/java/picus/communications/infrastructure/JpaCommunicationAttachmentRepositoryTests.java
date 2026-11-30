@@ -42,16 +42,20 @@ class JpaCommunicationAttachmentRepositoryTests {
         // Ricerca con communicationId diverso restituisce vuoto (ADR-010 §6)
         assertThat(repository.findByIdAndCommunicationId(first.getId(), otherCommunicationId)).isEmpty();
 
+        // Due salvataggi nello stesso istante pareggiano su uploadedAt: decide l'id, come nella query.
+        List<CommunicationAttachment> expected = new java.util.ArrayList<>(List.of(first, second));
+        expected.sort(java.util.Comparator.comparing(CommunicationAttachment::getUploadedAt)
+                .thenComparing(CommunicationAttachment::getId));
         List<CommunicationAttachmentRepository.Summary> singleList =
                 repository.findByCommunicationIdOrderByUploadedAtAscIdAsc(communicationId);
         assertThat(singleList).extracting(CommunicationAttachmentRepository.Summary::getId)
-                .containsExactly(first.getId(), second.getId());
+                .containsExactly(expected.get(0).getId(), expected.get(1).getId());
 
         List<CommunicationAttachmentRepository.Summary> batchList =
                 repository.findByCommunicationIdInOrderByUploadedAtAscIdAsc(List.of(communicationId));
         assertThat(batchList).extracting(CommunicationAttachmentRepository.Summary::getFileName)
-                .containsExactly("guida.pdf", "modulo.docx");
+                .containsExactly(expected.get(0).getFileName(), expected.get(1).getFileName());
         assertThat(batchList).extracting(CommunicationAttachmentRepository.Summary::getSizeBytes)
-                .containsExactly((long) pdfBytes.length, (long) docxBytes.length);
+                .containsExactly(expected.get(0).getSizeBytes(), expected.get(1).getSizeBytes());
     }
 }
