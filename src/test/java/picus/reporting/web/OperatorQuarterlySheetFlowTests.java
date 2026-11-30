@@ -216,6 +216,10 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("60.00")))
                 .andExpect(content().string(containsString("1500.00")))
+                .andExpect(content().string(not(containsString("RSSMRA85M01F839K"))))
+                .andExpect(content().string(not(containsString("Co.co.co."))))
+                .andExpect(content().string(not(containsString("Livello D1"))))
+                .andExpect(content().string(not(containsString("25.00"))))
                 .andExpect(content().string(containsString("Apri scheda")));
 
         mvc.perform(get("/banco/reporting/sheets/{id}", draftSheet.getId()).with(banco()))
