@@ -8,13 +8,11 @@ import java.util.UUID;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorSheetContent;
 
-/**
- * Vista completa della scheda trimestrale per l'Operatore pagato dal Banco (US-15).
- */
 public record OperatorQuarterlySheetView(
         UUID sheetId,
         String operatorUsername,
         String operatorDisplayName,
+        String operatorEmail,
         String operatorRoleTypeLabel,
         String quarterCode,
         String quarterLabel,
@@ -32,12 +30,6 @@ public record OperatorQuarterlySheetView(
         boolean submittable,
         boolean futureQuarter) {
 
-    /**
-     * Verifica se il contenuto della scheda caricata coincide con quello proposto secondo le regole del dominio.
-     *
-     * @param candidate contenuto da confrontare
-     * @return {@code true} se tutti i campi coincidono
-     */
     public boolean matchesContent(OperatorSheetContent candidate) {
         return OperatorQuarterlySheet.contentMatches(content, candidate);
     }
