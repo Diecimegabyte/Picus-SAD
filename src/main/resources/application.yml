@@ -13,6 +13,9 @@ spring:
     hibernate:
       ddl-auto: create-drop
     open-in-view: false
+    properties:
+      # Carica le collezioni lazy (es. proposte delle pratiche in elenco) a gruppi, non con una query per riga.
+      hibernate.default_batch_fetch_size: 50
   h2:
     console:
       enabled: false

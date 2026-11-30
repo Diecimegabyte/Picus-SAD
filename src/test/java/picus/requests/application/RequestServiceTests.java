@@ -100,7 +100,7 @@ class RequestServiceTests {
         ServiceRequest second = request();
         ReflectionTestUtils.setField(first, "id", UUID.randomUUID());
         ReflectionTestUtils.setField(second, "id", UUID.randomUUID());
-        when(repository.findAllForBanco()).thenReturn(List.of(first, second));
+        when(repository.findOldestSubmittedIdForBanco()).thenReturn(Optional.of(first.getId()));
         when(repository.findByIdForBanco(first.getId())).thenReturn(Optional.of(first));
         ReflectionTestUtils.setField(second, "number", 35L);
         when(repository.findByIdForBanco(second.getId())).thenReturn(Optional.of(second));
@@ -149,7 +149,7 @@ class RequestServiceTests {
         as(UserRole.OPERATORE_BANCO,null);
         ServiceRequest head = withStatus(RequestStatus.INVIATA);
         ServiceRequest second = withStatus(RequestStatus.INVIATA);
-        when(repository.findAllForBanco()).thenReturn(List.of(head, second));
+        when(repository.findOldestSubmittedIdForBanco()).thenReturn(Optional.of(head.getId()));
         ReflectionTestUtils.setField(second, "number", 35L);
         when(repository.findByIdForBanco(second.getId())).thenReturn(Optional.of(second));
 

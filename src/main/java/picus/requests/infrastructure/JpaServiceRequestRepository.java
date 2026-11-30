@@ -31,6 +31,11 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     List<ServiceRequest> findAllForBanco();
 
     @Override
+    default Optional<UUID> findOldestSubmittedIdForBanco() {
+        return submittedIdsForBanco(PageRequest.of(0, 1)).stream().findFirst();
+    }
+
+    @Override
     @Query("select r from ServiceRequest r where r.organizationId = :organizationId order by r.createdAt, r.id")
     List<ServiceRequest> findByOrganizationId(@Param("organizationId") UUID organizationId);
 
@@ -79,6 +84,9 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
         + "where p.status in :outcomes and p.providerId in :providerIds order by p.resolvedAt desc nulls last, p.id")
     Slice<ResolvedProposalPage.Item> resolvedProposalsTo(@Param("providerIds") Collection<UUID> providerIds,
                                                          @Param("outcomes") Collection<ProposalStatus> outcomes, Pageable page);
+
+    @Query("select r.id from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA order by r.createdAt, r.id")
+    List<UUID> submittedIdsForBanco(Pageable limit);
 
     @Lock(LockModeType.PESSIMISTIC_WRITE)
     @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA order by r.createdAt, r.id")

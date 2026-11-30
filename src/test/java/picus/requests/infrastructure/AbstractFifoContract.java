@@ -64,6 +64,8 @@ public abstract class AbstractFifoContract {
         UUID high = fixture(CREATED, UUID.fromString("80000000-0000-0000-0000-000000000001"));
         assertThat(service.listForBanco().stream().filter(r -> r.status() == RequestStatus.INVIATA).map(r -> r.id()))
             .containsExactly(low, high);
+        // La lettura senza lock del dettaglio Banco vede la stessa testa della presa in carico.
+        assertThat(repository.findOldestSubmittedIdForBanco()).contains(low);
         assertThatThrownBy(() -> service.takeCharge(high)).isInstanceOf(IllegalStateException.class);
         assertThat(state(high)).isEqualTo(RequestStatus.INVIATA);
         service.takeCharge(low); service.takeCharge(high);

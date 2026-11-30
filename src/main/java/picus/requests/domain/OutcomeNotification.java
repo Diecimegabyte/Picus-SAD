@@ -9,6 +9,7 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.JoinColumn;
 import jakarta.persistence.MapKeyColumn;
+import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
@@ -24,7 +25,8 @@ import org.hibernate.annotations.OptimisticLock;
 
 /** Esito interno per l'OPT richiedente; una notifica per pratica, nessun candidato o nota. */
 @Entity
-@Table(name = "request_outcome_notifications")
+@Table(name = "request_outcome_notifications",
+    indexes = @Index(name = "ix_outcome_notifications_org", columnList = "organization_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class OutcomeNotification {
