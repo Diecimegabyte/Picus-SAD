@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <!-- Pagina di benvenuto pubblica (GET / per chi non ha fatto l'accesso, GET /benvenuto per tutti), rivolta alle OPT.
-     Statica e minimale: nessun dato, nessuna animazione, nessun JavaScript. Stile in static/css/benvenuto.css. -->
+     Minimale e senza dati. Solo l'apertura è animata (static/js/benvenuto.js, static/css/benvenuto.css); il resto è statico. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,7 @@
     <link rel="preload" th:href="@{/fonts/poppins-latin-800-normal.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <link rel="stylesheet" th:href="@{/css/benvenuto.css}">
+    <script defer th:src="@{/js/benvenuto.js}"></script>
 </head>
 <body class="lp">
 <svg th:replace="~{fragments/icone :: simboli}"></svg>
@@ -29,22 +30,23 @@
 
 <main id="contenuto">
     <section class="hero" id="top" aria-labelledby="hero-title">
+        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span><span class="orb c" aria-hidden="true"></span>
         <div class="lp-wrap">
             <div>
-                <p class="eyebrow">Programma Integrativo Contro Urgenze Sociali</p>
-                <h1 id="hero-title">Una rete per chi ha <span class="hl">bisogno</span>, in tutta la Campania.</h1>
-                <p class="lp-lead">Siete una parrocchia, un comune, una protezione civile o un'associazione e ogni giorno incontrate persone in difficoltà. Con PICUS segnalate il bisogno al Banco, e la rete del territorio trova chi può aiutare.</p>
-                <div class="ctas">
+                <p class="eyebrow fade-in d0">Programma Integrativo Contro Urgenze Sociali</p>
+                <h1 id="hero-title" data-split>Una rete per chi ha <span class="hl">bisogno<svg viewBox="0 0 200 20" aria-hidden="true" preserveAspectRatio="none"><path d="M2 14 C 50 4, 120 4, 198 12"/></svg></span>, in tutta la Campania.</h1>
+                <p class="lp-lead fade-in d1">Siete una parrocchia, un comune, una protezione civile o un'associazione e ogni giorno incontrate persone in difficoltà. Con PICUS segnalate il bisogno al Banco, e la rete del territorio trova chi può aiutare.</p>
+                <div class="ctas fade-in d2">
                     <a class="btn btn-primary btn-lg" th:href="@{/login}" href="/login">Accedi a PICUS <svg th:replace="~{fragments/icone :: icona('chevron')}"></svg></a>
                     <a class="btn btn-secondary btn-lg" href="#perche">Perché PICUS</a>
                 </div>
-                <ul class="trust">
+                <ul class="trust fade-in d3">
                     <li><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Coda uguale per tutti</li>
                     <li><svg th:replace="~{fragments/icone :: icona('shield')}"></svg> Nessun dato degli assistiti</li>
                     <li><svg th:replace="~{fragments/icone :: icona('eye')}"></svg> Ogni passaggio visibile</li>
                 </ul>
             </div>
-            <div class="map-stage" aria-hidden="true">
+            <div class="map-stage" id="map-stage" aria-hidden="true">
                 <svg th:replace="~{fragments/mappa-campania :: mappa}"></svg>
             </div>
         </div>

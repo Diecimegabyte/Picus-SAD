@@ -30,7 +30,7 @@
     </div>
 </section>
 <th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
-<a th:href="@{/opt}">Torna alla mia area</a>
+<a class="button button-ghost" th:href="@{/opt}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body></html>

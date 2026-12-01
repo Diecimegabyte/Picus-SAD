@@ -58,7 +58,7 @@ class HomeControllerTests {
                 // Pagina minimale per le OPT: mappa decorativa senza conteggi né collegamenti, nessuno script, nessun dato.
                 .andExpect(content().string(containsString("class=\"t2\"")))
                 .andExpect(content().string(not(containsString(" OPT</title>"))))
-                .andExpect(content().string(not(containsString("<script"))))
+                .andExpect(content().string(not(containsString("data-count"))))
                 .andExpect(content().string(containsString("Nessuno deve restare indietro")));
     }
 

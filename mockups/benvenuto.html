@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it">
 <!-- Mockup generato da shell/benvenuto.html. Pagina di benvenuto pubblica (GET / per chi non ha fatto l'accesso, GET /benvenuto per tutti), rivolta alle OPT.
-     Statica e minimale: nessun dato, nessuna animazione, nessun JavaScript. Stile in static/css/benvenuto.css. -->
+     Minimale e senza dati. Solo l'apertura è animata (static/js/benvenuto.js, static/css/benvenuto.css); il resto è statico. -->
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
@@ -10,6 +10,7 @@
     <link rel="preload" href="assets/fonts/poppins-latin-800-normal.woff2" as="font" type="font/woff2" crossorigin>
     <link rel="stylesheet" href="assets/mockup.css">
     <link rel="stylesheet" href="assets/benvenuto.css">
+    <script defer src="assets/benvenuto.js"></script>
 </head>
 <body class="lp">
 <svg xmlns="http://www.w3.org/2000/svg" class="icone-simboli" aria-hidden="true" focusable="false">
@@ -67,22 +68,23 @@
 
 <main id="contenuto">
     <section class="hero" id="top" aria-labelledby="hero-title">
+        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span><span class="orb c" aria-hidden="true"></span>
         <div class="lp-wrap">
             <div>
-                <p class="eyebrow">Programma Integrativo Contro Urgenze Sociali</p>
-                <h1 id="hero-title">Una rete per chi ha <span class="hl">bisogno</span>, in tutta la Campania.</h1>
-                <p class="lp-lead">Siete una parrocchia, un comune, una protezione civile o un'associazione e ogni giorno incontrate persone in difficoltà. Con PICUS segnalate il bisogno al Banco, e la rete del territorio trova chi può aiutare.</p>
-                <div class="ctas">
+                <p class="eyebrow fade-in d0">Programma Integrativo Contro Urgenze Sociali</p>
+                <h1 id="hero-title" data-split>Una rete per chi ha <span class="hl">bisogno<svg viewBox="0 0 200 20" aria-hidden="true" preserveAspectRatio="none"><path d="M2 14 C 50 4, 120 4, 198 12"/></svg></span>, in tutta la Campania.</h1>
+                <p class="lp-lead fade-in d1">Siete una parrocchia, un comune, una protezione civile o un'associazione e ogni giorno incontrate persone in difficoltà. Con PICUS segnalate il bisogno al Banco, e la rete del territorio trova chi può aiutare.</p>
+                <div class="ctas fade-in d2">
                     <a class="btn btn-primary btn-lg" href="login.html">Accedi a PICUS <svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-chevron"/></svg></a>
                     <a class="btn btn-secondary btn-lg" href="#perche">Perché PICUS</a>
                 </div>
-                <ul class="trust">
+                <ul class="trust fade-in d3">
                     <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-clock"/></svg> Coda uguale per tutti</li>
                     <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-shield"/></svg> Nessun dato degli assistiti</li>
                     <li><svg class="ico" viewBox="0 0 24 24" aria-hidden="true" focusable="false"><use href="#i-eye"/></svg> Ogni passaggio visibile</li>
                 </ul>
             </div>
-            <div class="map-stage" aria-hidden="true">
+            <div class="map-stage" id="map-stage" aria-hidden="true">
                 <svg class="mappa" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 784" role="group" aria-label="Mappa dei comuni della Campania">
 <g class="provincia" data-provincia="061" aria-label="Provincia di Caserta">
 <a href="" class="t4"><title></title><path d="M183.1,57.9L184.3,62L175,66.1L170.5,69.4L169,73.5L164.6,73.9L161.8,70.7L149.2,77.4L148.9,74.1L155.1,68.3L166.3,55.3L169.1,54.2Z"/></a>

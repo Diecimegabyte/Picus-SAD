@@ -42,7 +42,7 @@
     <p>Le altre colonne vanno compilate per il rispettivo tipo: anagrafica OPT oppure nome e telefono dell'operatore. Le righe duplicate per username/email o con codice fiscale OPT già presente nel file o in archivio vengono scartate. Limite file: 5 MB.</p>
     <p>Il formato SAP effettivo e la gestione delle OPT cessate sono da validare con il committente (OQ-05).</p>
 </details>
-<p><a th:href="@{/admin}">Torna agli account</a></p>
+<p><a class="button button-ghost" th:href="@{/admin}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna agli account</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

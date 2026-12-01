@@ -83,7 +83,7 @@
     <a th:if="${history.hasNext}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page + 1})}">Meno recenti</a>
 </nav>
 
-<a th:href="@{/{area}(area=${view})}">Torna alla mia area</a>
+<a class="button button-ghost" th:href="@{/{area}(area=${view})}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

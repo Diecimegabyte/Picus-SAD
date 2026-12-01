@@ -301,12 +301,12 @@ L'illustrazione **Campania solidale** (`campania-solidale.webp`, 1200×496) è n
 
 ### Pagina di benvenuto pubblica
 Visibile prima dell'accesso (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto` per tutti), rivolta alle OPT, che sono le principali utenti. Sobria e minimale, su richiesta del capogruppo del 01/12/2026:
-- apertura chiara (dal beige all'arancio tenue) con il titolo grande, la parola «bisogno» in arancio sottolineata, due pulsanti (Accedi a PICUS, Perché PICUS) e la mappa dei comuni ferma, in più tonalità decorative fisse calcolate dal server (`MappaBenvenuto`);
+- apertura chiara (dal beige all'arancio tenue) con il titolo grande, la parola «bisogno» in arancio sottolineata, due pulsanti (Accedi a PICUS, Perché PICUS) e la mappa dei comuni in più tonalità decorative fisse calcolate dal server (`MappaBenvenuto`);
 - «Perché esiste»: la finalità morale del progetto, con tre valori (Dignità, Equità, Rete);
 - «Come funziona per voi»: i quattro passi dal punto di vista dell'OPT;
 - domande frequenti e invito ad accedere.
 
-Niente animazioni, niente JavaScript, niente dati a schermo (contatori, segnali, attività «in diretta»). Le etichette sopra i titoli sono ammesse solo qui.
+Solo l'apertura è animata, una volta al caricamento (`static/js/benvenuto.js`): il titolo entra parola per parola, testo e pulsanti salgono in dissolvenza, la mappa si accende da ovest a est; tre sfere di colore sfumate si muovono lente sullo sfondo. Il resto della pagina è statico. Senza JavaScript o con «riduci movimento» tutto compare subito. Niente dati a schermo (contatori, segnali, attività «in diretta»). Le etichette sopra i titoli sono ammesse solo qui.
 
 ### Nomi nell'interfaccia
 I nomi dicono cosa c'è dentro, non come lo chiama il codice o il portale:
@@ -340,6 +340,8 @@ Classi e tabelle del codice non cambiano nome.
 - **Do** scrivere lo stato vuoto come istruzione: cosa succede e dove comparirà il lavoro.
 - **Do** accompagnare ogni testo libero con l'avviso privacy e il controllo del codice fiscale lato server.
 - **Do** provare ogni pagina da 320px e con «riduci movimento».
+- **Do** mettere la ricerca anche negli elenchi da spuntare lunghi (`data-list-search`: solo ricerca, senza ordinamento né schede).
+- **Do** dare ai campi numerici di una griglia la stessa larghezza, qualunque sia l'intestazione della colonna.
 - **Do** tenere lo stile in `static/css/picus.css` e il JavaScript in `static/js/`, come miglioramento progressivo.
 
 ### Don't:
@@ -348,7 +350,8 @@ Classi e tabelle del codice non cambiano nome.
 - **Don't** mettere `<style>`, `<script>` o attributi `style` nei template.
 - **Don't** nascondere voci di menu o schede fuori dallo schermo: vanno a capo o stanno nella barra in basso.
 - **Don't** usare il rosso per azioni normali: è per errori e rimozioni.
-- **Don't** aggiungere animazioni decorative, né nelle aree di lavoro né nella pagina di benvenuto.
+- **Don't** aggiungere animazioni decorative nelle aree di lavoro; nella pagina di benvenuto è animata solo l'apertura.
+- **Don't** usare testo sottolineato come azione: «Torna…», «Elenco…» e le azioni in fondo alle righe sono pulsanti (`.button-ghost`, `.button-secondary`). Il link sottolineato resta solo dentro le frasi e nelle briciole di pane.
 - **Don't** usare icone a font, caratteri-icona o i loghi del riferimento.
 - **Don't** cambiare un testo visibile senza aggiornare i test delle pagine che lo verificano.
 - **Don't** usare una ricerca globale nella testata: ogni elenco ha la sua (una ricerca su tutti i moduli violerebbe i confini di ADR-001).

@@ -49,7 +49,7 @@
                 <p class="field-hint">Facoltativo. Spunta chi non deve ricevere questa comunicazione, per esempio chi è già stato avvisato. La lista non cambia.</p>
                 <p class="empty" th:if="${#lists.isEmpty(entry.value)}">Oggi questa scelta non ha destinatari.</p>
                 <div class="candidates" tabindex="0" role="region" aria-label="Destinatari da escludere" th:unless="${#lists.isEmpty(entry.value)}">
-                    <table data-no-tools>
+                    <table data-list-search>
                         <thead><tr><th scope="col">Escludi</th><th scope="col">Destinatario</th><th scope="col" th:text="${entry.value[0].recipientType().name() == 'OPT' ? 'Comune' : 'Tipologia'}">Comune</th></tr></thead>
                         <tbody>
                         <tr th:each="r : ${entry.value}">
@@ -73,7 +73,7 @@
                 <p class="error" th:if="${#fields.hasErrors('selectedIds')}" th:errors="*{selectedIds}"></p>
                 <p class="empty" th:if="${#lists.isEmpty(selectableOperators)}">Oggi non ci sono operatori attivi.</p>
                 <div class="candidates" tabindex="0" role="region" aria-label="Operatori da scegliere" th:unless="${#lists.isEmpty(selectableOperators)}">
-                    <table data-no-tools>
+                    <table data-list-search>
                         <thead><tr><th scope="col">Invia</th><th scope="col">Operatore</th><th scope="col">Tipologia</th></tr></thead>
                         <tbody>
                         <tr th:each="r : ${selectableOperators}">

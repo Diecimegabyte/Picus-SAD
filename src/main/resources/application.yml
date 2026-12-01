@@ -35,3 +35,6 @@ picus:
   demo:
     # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
     many-opts: true
+    # Solo demo locale: decine di richieste in tutti gli stati e comunicazioni con stato di lettura (#149).
+    many-requests: true
+    many-communications: true

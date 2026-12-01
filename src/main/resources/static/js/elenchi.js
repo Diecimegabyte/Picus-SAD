@@ -5,6 +5,8 @@
 // Miglioramento progressivo: senza JavaScript la tabella resta nell'ordine del server. Lavora solo sulle righe
 // presenti nella pagina: sugli elenchi paginati dal server ricerca e ordinamento valgono per la pagina mostrata.
 // Esclusioni: tabelle con campi da compilare (griglie, candidati) e tabelle con data-no-tools.
+// Le liste di caselle da spuntare (destinatari da escludere o da scegliere) usano data-list-search: solo la ricerca,
+// senza ordinamento e senza schede, così le caselle restano dove sono.
 (function () {
     'use strict';
 
@@ -30,13 +32,14 @@
     function enhance(table, index) {
         var thead = table.tHead, body = table.tBodies[0];
         if (!thead || !body || table.hasAttribute('data-no-tools')) { return; }
-        if (body.querySelector('input:not([type="hidden"]), select, textarea')) { return; }
+        var searchOnly = table.hasAttribute('data-list-search');
+        if (!searchOnly && body.querySelector('input:not([type="hidden"]), select, textarea')) { return; }
         var headers = Array.prototype.slice.call(thead.rows[0].cells);
         var rows = Array.prototype.slice.call(body.rows).filter(function (r) { return r.cells.length === headers.length; });
         if (!rows.length) { return; }
 
         // Schede su telefono: ogni cella sa a quale colonna appartiene.
-        table.classList.add('stack');
+        if (!searchOnly) { table.classList.add('stack'); }
         rows.forEach(function (row, i) {
             row.dataset.listIndex = i;
             Array.prototype.forEach.call(row.cells, function (cell, c) {
@@ -46,7 +49,7 @@
         if (rows.length < 3) { return; }
 
         var state = { q: '', col: -1, dir: 1 };
-        var anchor = table.closest('.table-scroll, .history, .table-wrap') || table;
+        var anchor = table.closest('.candidates, .table-scroll, .history, .table-wrap') || table;
         var tools = document.createElement('div');
         tools.className = 'list-tools';
         var id = 'elenco-' + index;
@@ -66,7 +69,9 @@
 
         // Intestazioni ordinabili: solo le colonne con un nome.
         var buttons = [];
+        if (searchOnly) { tools.querySelector('input').placeholder = 'Cerca per nome o comune'; }
         headers.forEach(function (th, c) {
+            if (searchOnly) { return; }
             var name = cellText(th);
             if (!name || th.querySelector('.visually-hidden') && th.textContent.trim() === th.querySelector('.visually-hidden').textContent.trim()) { return; }
             // Colonne di sole azioni (pulsanti, form): non si ordinano.

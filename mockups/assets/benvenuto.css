@@ -1,4 +1,4 @@
-/* Pagina di benvenuto pubblica (shell/benvenuto.html, DESIGN.md). Minimale: nessuna animazione, nessun dato.
+/* Pagina di benvenuto pubblica (shell/benvenuto.html, DESIGN.md). Minimale e senza dati; solo l'apertura è animata.
    Usa i token di picus.css. */
 
 html:has(> body.lp) { overflow-x: clip; scroll-behavior: smooth; }
@@ -34,14 +34,40 @@ body.lp { display: block; background: var(--beige-soft); }
 .hero { padding: clamp(3rem, 8vw, 6rem) 0; background: linear-gradient(155deg, #FBF8F1 0%, var(--beige-soft) 50%, #FCE6CF 100%); }
 .hero .lp-wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
 .hero h1 { margin: 0 0 1.25rem; font: 800 clamp(2.4rem, 1.2rem + 5vw, 4.6rem)/1.04 var(--display); letter-spacing: -.045em; color: var(--olive-deep); }
-.hero h1 .hl { color: var(--orange-ink); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: .12em; text-underline-offset: .12em; }
+.hero h1 .hl { position: relative; color: var(--orange-ink); white-space: nowrap; }
+.hero h1 .hl svg { position: absolute; left: -2%; bottom: -.18em; width: 104%; height: .35em; overflow: visible; }
+.hero h1 .hl path { fill: none; stroke: var(--orange); stroke-width: 6; stroke-linecap: round; }
+
+/* Animazioni dell'apertura (solo qui): parole che salgono, sottolineatura disegnata, testi in sequenza,
+   macchie di colore lente, mappa che si accende da ovest a est. Si spengono con «riduci movimento»;
+   senza JavaScript (nessuna classe js) tutto è già visibile. */
+.hero { position: relative; isolation: isolate; overflow: hidden; }
+.orb { position: absolute; z-index: -1; border-radius: 50%; filter: blur(60px); opacity: .5; pointer-events: none; }
+.orb.a { width: 30rem; height: 30rem; right: -8rem; bottom: -12rem; background: radial-gradient(circle, rgba(242,140,40,.55), transparent 65%); }
+.orb.b { width: 24rem; height: 24rem; left: -8rem; top: -6rem; background: radial-gradient(circle, rgba(139,163,74,.5), transparent 65%); }
+.orb.c { width: 18rem; height: 18rem; right: 30%; top: -6rem; background: radial-gradient(circle, rgba(255,195,122,.6), transparent 65%); }
+@keyframes drift { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(3rem, -2rem) scale(1.1); } 66% { transform: translate(-2rem, 2rem) scale(.95); } }
+@keyframes word { to { opacity: 1; transform: none; } }
+@keyframes draw { to { stroke-dashoffset: 0; } }
+@keyframes fadeup { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+@media (prefers-reduced-motion: no-preference) {
+    .js .orb.a { animation: drift 18s ease-in-out infinite; }
+    .js .orb.b { animation: drift 22s ease-in-out -6s infinite reverse; }
+    .js .orb.c { animation: drift 26s ease-in-out -10s infinite; }
+    .js .hero h1 .w { display: inline-block; opacity: 0; transform: translateY(.5em) rotate(4deg); animation: word .9s var(--ease) forwards; animation-delay: calc(.15s + var(--i) * .07s); }
+    .js .hero h1 .hl path { stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.1s 1.2s var(--ease) forwards; }
+    .js .hero .fade-in { opacity: 0; animation: fadeup .9s var(--ease) forwards; }
+    .js .hero .d0 { animation-delay: .05s; } .js .hero .d1 { animation-delay: .9s; } .js .hero .d2 { animation-delay: 1.1s; } .js .hero .d3 { animation-delay: 1.3s; }
+    .js .map-stage:not(.lit) .mappa a path { fill: #E9E3D5; }
+    .js .map-stage .mappa a path { transition: fill .9s var(--ease); transition-delay: var(--d, 0s); }
+}
 .hero .ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
 .hero .trust { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 2rem 0 0; padding: 0; list-style: none; color: var(--olive-deep); }
 .hero .trust li { display: flex; align-items: center; gap: .5rem; }
 .hero .trust .ico { color: var(--orange-ink); }
 .map-stage { width: 100%; max-width: 34rem; justify-self: center; }
 .map-stage .mappa { max-height: none; }
-.map-stage .mappa path { fill: #E9E3D5; stroke: #fff; stroke-width: .7; transition: none; }
+.map-stage .mappa path { fill: #E9E3D5; stroke: #fff; stroke-width: .7; }
 .map-stage .mappa a { pointer-events: none; }
 .map-stage .mappa a.t1 path { fill: #C9D99A; } .map-stage .mappa a.t2 path { fill: #8BA34A; }
 .map-stage .mappa a.t3 path { fill: #56701F; } .map-stage .mappa a.t4 path { fill: #F4B36A; }
@@ -78,7 +104,3 @@ body.lp { display: block; background: var(--beige-soft); }
 .lp-foot { padding: 2rem 0 2.5rem; color: var(--muted); font-size: .9rem; }
 .lp-foot .lp-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
 .lp-foot .wordmark { color: var(--olive-deep); font-size: 1.25rem; }
-
-/* Solo mockup: le card dei valori (nell app le dà picus.css su article). */
-.value { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
-.wordmark { text-decoration: none; }

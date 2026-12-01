@@ -130,7 +130,7 @@
         </table>
     </div>
 </section>
-<a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a>
+<a class="button button-ghost" th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Elenco richieste</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:if="${banco}" defer th:src="@{/js/mappa-candidati.js}"></script>

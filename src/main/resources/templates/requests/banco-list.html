@@ -24,7 +24,7 @@
     Rifiutate mostra solo le richieste più recenti. <a th:href="@{/banco/requests/closed(esito='rifiutate')}">Tutte le richieste rifiutate</a>
 </p>
 
-<a th:href="@{/banco}">Torna alla mia area</a>
+<a class="button button-ghost" th:href="@{/banco}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <section th:fragment="sezione(id, titolo, righe)" th:aria-labelledby="${id}">

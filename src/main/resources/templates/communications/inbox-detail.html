@@ -36,7 +36,7 @@
         <button type="submit">Confermo di aver letto</button>
     </form>
 </section>
-<p><a th:href="@{/communications}">Torna alle comunicazioni</a></p>
+<p><a class="button button-ghost" th:href="@{/communications}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alle comunicazioni</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

@@ -47,7 +47,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 | Allineamento del testo nell'editor | Richiederebbe attributi `style` o `align`, esclusi da ADR-012 |
 | Salvataggio automatico delle bozze | Peso sul picco di fine trimestre (QS-06): al suo posto l'avviso «modifiche non salvate» all'uscita |
 | Storico unico dell'operatore (proposte e schede) | Dati di due moduli: lo storico rimanda alla Scheda trimestrale |
-| Animazioni e dati dinamici nella pagina di benvenuto | Tolti su richiesta del capogruppo (01/12/2026) |
+| Dati dinamici nella pagina di benvenuto e animazioni oltre l'apertura | Tolti su richiesta del capogruppo (01/12/2026); le animazioni dell'apertura sono tornate su richiesta del 01/12/2026 |
 
 ## 5. Prova manuale
 
@@ -55,4 +55,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 2. Entra come `operatore-banco` (`picus-demo`): menu laterale con le sezioni, badge sulla coda e sulle schede da sollecitare. Restringi la finestra sotto 960 px: compare la barra in basso.
 3. Coda richieste: cerca, ordina una colonna, clicca il numero di una richiesta: si apre il pannello con le azioni.
 4. Comunicazioni › Scrivi: scegli i destinatari, scrivi un testo con titolo, grassetto e un colore, invia. In Inviate apri la comunicazione e scarica il registro in CSV.
-5. Entra come `operatore-opt`: apri la comunicazione e verifica il testo formattato; nelle notifiche usa «Segna tutte come viste».
+5. Entra come `operatore-opt`: apri la comunicazione e verifica il testo formattato; nelle notifiche usa «Visualizza la richiesta» e «Segna tutte come viste».
+6. In Comunicazioni › Scrivi scegli «Tutte le OPT» e cerca un comune nell'elenco delle esclusioni.
+
+Dati demo: con `picus.demo.many-requests` e `picus.demo.many-communications` (attivi in `application.yml`, spenti nei test) l'avvio crea decine di richieste in tutti gli stati, tra OPT Alpha e Beta, e nove comunicazioni con aperture e conferme di lettura. Passano dai casi d'uso veri; le letture delle OPT demo senza utente sono registrate senza account.
