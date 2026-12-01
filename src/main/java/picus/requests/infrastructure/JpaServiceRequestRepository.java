@@ -37,12 +37,12 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     List<ServiceRequest> findOpenForBanco();
 
     @Override
-    default List<ServiceRequest> findLatestForBanco(RequestStatus status, int limit) {
-        return latestByStatus(status, PageRequest.of(0, limit));
+    default List<ServiceRequest> findLatestForBanco(RequestStatus status, int page, int size) {
+        return latestByStatus(status, PageRequest.of(page, size));
     }
 
     @Query("select r from ServiceRequest r where r.status = :status order by r.createdAt desc, r.id desc")
-    List<ServiceRequest> latestByStatus(@Param("status") RequestStatus status, Pageable limit);
+    List<ServiceRequest> latestByStatus(@Param("status") RequestStatus status, Pageable page);
 
     @Override
     @Query("select count(r) from ServiceRequest r where r.status = :status")

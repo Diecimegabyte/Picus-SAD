@@ -134,8 +134,8 @@ class RequestServiceTests {
         ReflectionTestUtils.setField(second, "number", 35L);
         when(repository.findOpenForBanco()).thenReturn(List.of(head, working, second));
         // Il repository restituisce le chiuse dalla più recente; l'elenco le riporta in ordine di arrivo.
-        when(repository.findLatestForBanco(RequestStatus.ACCETTATA, RequestService.CLOSED_SHOWN)).thenReturn(List.of(accepted, olderAccepted));
-        when(repository.findLatestForBanco(RequestStatus.RIFIUTATA, RequestService.CLOSED_SHOWN)).thenReturn(List.of(rejected));
+        when(repository.findLatestForBanco(RequestStatus.ACCETTATA, 0, RequestService.CLOSED_SHOWN)).thenReturn(List.of(accepted, olderAccepted));
+        when(repository.findLatestForBanco(RequestStatus.RIFIUTATA, 0, RequestService.CLOSED_SHOWN)).thenReturn(List.of(rejected));
         when(repository.countByStatusForBanco(RequestStatus.ACCETTATA)).thenReturn(120L);
         when(repository.countByStatusForBanco(RequestStatus.RIFIUTATA)).thenReturn(1L);
 
@@ -151,6 +151,20 @@ class RequestServiceTests {
         assertThat(list.rejectedTotal()).isEqualTo(1L);
         assertThat(list.rejected()).extracting(BancoRequestRow::id).containsExactly(rejected.getId());
         assertThat(list.accepted()).allMatch(BancoRequestRow::canOpen);
+    }
+
+    @Test void closedPagesAreReservedToBancoAndStopAtTheLastOne() {
+        as(UserRole.OPERATORE_OPT,org);
+        assertThatThrownBy(() -> service.listClosedForBanco(RequestStatus.RIFIUTATA, 0)).isInstanceOf(RuntimeException.class);
+        verifyNoInteractions(repository);
+        as(UserRole.OPERATORE_BANCO,null);
+        assertThatThrownBy(() -> service.listClosedForBanco(RequestStatus.INVIATA, 0)).isInstanceOf(IllegalArgumentException.class);
+        when(repository.countByStatusForBanco(RequestStatus.RIFIUTATA)).thenReturn((long) RequestService.CLOSED_SHOWN);
+
+        assertThat(service.listClosedForBanco(RequestStatus.RIFIUTATA, Integer.MAX_VALUE).rows()).isEmpty();
+        assertThat(service.listClosedForBanco(RequestStatus.RIFIUTATA, 1).hasNext()).isFalse();
+        verify(repository, never()).findLatestForBanco(any(),
+            anyInt(), anyInt());
     }
 
     @Test void bancoDetailCarriesArrivalNumberAndQueueWait() {

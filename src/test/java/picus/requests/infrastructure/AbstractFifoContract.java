@@ -94,8 +94,10 @@ public abstract class AbstractFifoContract {
         tx.executeWithoutResult(status -> ids.forEach(id -> {
             var r = em.find(ServiceRequest.class, id); r.takeCharge(); r.reject("Chiusura fittizia");
         }));
-        assertThat(repository.findLatestForBanco(RequestStatus.RIFIUTATA, 2)).extracting(ServiceRequest::getId)
+        assertThat(repository.findLatestForBanco(RequestStatus.RIFIUTATA, 0, 2)).extracting(ServiceRequest::getId)
             .containsExactly(ids.get(2), ids.get(1));
+        assertThat(repository.findLatestForBanco(RequestStatus.RIFIUTATA, 1, 2)).extracting(ServiceRequest::getId)
+            .startsWith(ids.get(0));
         assertThat(repository.countByStatusForBanco(RequestStatus.RIFIUTATA)).isEqualTo(before + 3);
         assertThat(repository.findOpenForBanco()).extracting(ServiceRequest::getId).doesNotContainAnyElementsOf(ids);
     }

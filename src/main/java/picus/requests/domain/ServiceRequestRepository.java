@@ -17,8 +17,8 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findAllForBanco();
     /** Pratiche Inviate e In lavorazione, in ordine FIFO: la parte dell'elenco Banco che va mostrata tutta. */
     List<ServiceRequest> findOpenForBanco();
-    /** Le {@code limit} pratiche più recenti nello stato indicato, dalla più nuova. */
-    List<ServiceRequest> findLatestForBanco(RequestStatus status, int limit);
+    /** Una pagina (da 0) delle pratiche nello stato indicato, dalla più nuova: createdAt, poi id, decrescenti. */
+    List<ServiceRequest> findLatestForBanco(RequestStatus status, int page, int size);
     /** Numero di pratiche nello stato indicato, senza leggerle. */
     long countByStatusForBanco(RequestStatus status);
     /** Numero di pratiche con una proposta aperta verso uno degli erogatori indicati: contatore del menu. */

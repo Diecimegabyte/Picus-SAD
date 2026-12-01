@@ -83,7 +83,7 @@ public class RequestService {
         List<ServiceRequest> ordered = new ArrayList<>(requests.findOpenForBanco());
         // Le chiuse crescono per sempre: solo le più recenti, riportate in ordine di arrivo.
         for (RequestStatus closed : List.of(RequestStatus.ACCETTATA, RequestStatus.RIFIUTATA)) {
-            List<ServiceRequest> latest = new ArrayList<>(requests.findLatestForBanco(closed, CLOSED_SHOWN));
+            List<ServiceRequest> latest = new ArrayList<>(requests.findLatestForBanco(closed, 0, CLOSED_SHOWN));
             Collections.reverse(latest);
             ordered.addAll(latest);
         }
@@ -106,6 +106,28 @@ public class RequestService {
             ofStatus(rows, RequestStatus.INVIATA), ofStatus(rows, RequestStatus.IN_LAVORAZIONE),
             ofStatus(rows, RequestStatus.ACCETTATA), ofStatus(rows, RequestStatus.RIFIUTATA),
             requests.countByStatusForBanco(RequestStatus.ACCETTATA), requests.countByStatusForBanco(RequestStatus.RIFIUTATA));
+    }
+
+    /**
+     * Tutte le pratiche chiuse con lo stato indicato, dalla più recente, una pagina alla volta. Comprende le
+     * rifiutate senza proposte, che lo storico delle proposte non può mostrare.
+     *
+     * @param status {@link RequestStatus#ACCETTATA} oppure {@link RequestStatus#RIFIUTATA}
+     * @param page pagina richiesta, da 0; oltre l'ultima la pagina è vuota
+     */
+    public BancoClosedPage listClosedForBanco(RequestStatus status, int page) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        if (status != RequestStatus.ACCETTATA && status != RequestStatus.RIFIUTATA) {
+            throw new IllegalArgumentException("Stato non chiuso: " + status);
+        }
+        long total = requests.countByStatusForBanco(status);
+        // Il confronto precede la query: un numero di pagina enorme non arriva all'offset del database.
+        List<BancoRequestRow> rows = (long) page * CLOSED_SHOWN >= total ? List.of()
+            : requests.findLatestForBanco(status, page, CLOSED_SHOWN).stream()
+                .map(request -> new BancoRequestRow(request.getId(), request.getNumber(), measureNameOf(request),
+                    request.getRecipientType(), request.getCreatedAt(), request.getStatus(), true, null, 0))
+                .toList();
+        return new BancoClosedPage(status, rows, page, (page + 1L) * CLOSED_SHOWN < total);
     }
 
     private static List<BancoRequestRow> ofStatus(List<BancoRequestRow> rows, RequestStatus status) {

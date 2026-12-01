@@ -17,8 +17,11 @@
 <th:block th:replace="~{requests/banco-list :: sezione('sez-lavorazione', 'In lavorazione', ${list.inProgress})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-accettate', 'Accettate', ${list.accepted})}"></th:block>
 <th:block th:replace="~{requests/banco-list :: sezione('sez-rifiutate', 'Rifiutate', ${list.rejected})}"></th:block>
-<p th:if="${list.acceptedTotal > #lists.size(list.accepted) or list.rejectedTotal > #lists.size(list.rejected)}">
-    Accettate e Rifiutate mostrano solo le richieste più recenti. Le precedenti sono nello <a th:href="@{/banco/history}">storico</a>.
+<p th:if="${list.acceptedTotal > #lists.size(list.accepted)}">
+    Accettate mostra solo le richieste più recenti. <a th:href="@{/banco/requests/closed(esito='accettate')}">Tutte le richieste accettate</a>
+</p>
+<p th:if="${list.rejectedTotal > #lists.size(list.rejected)}">
+    Rifiutate mostra solo le richieste più recenti. <a th:href="@{/banco/requests/closed(esito='rifiutate')}">Tutte le richieste rifiutate</a>
 </p>
 
 <a th:href="@{/banco}">Torna alla mia area</a>
