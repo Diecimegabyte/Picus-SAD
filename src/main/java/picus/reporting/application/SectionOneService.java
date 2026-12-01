@@ -103,7 +103,7 @@ public class SectionOneService {
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
         this.organizations = Objects.requireNonNull(organizations, "OrganizationQueryService obbligatorio");
         this.catalog = Objects.requireNonNull(catalog, "CatalogQueryService obbligatorio");
-        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio").withZone(ROME_ZONE);
     }
 
     /**

@@ -78,7 +78,7 @@ public class OperatorQuarterlySheetService {
             int submissionGraceDays) {
         this.sheets = Objects.requireNonNull(sheets, "Repository obbligatorio");
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
-        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio").withZone(ROME_ZONE);
         if (submissionGraceDays < 0) {
             throw new IllegalArgumentException("I giorni di tolleranza non possono essere negativi.");
         }

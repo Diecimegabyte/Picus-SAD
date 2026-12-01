@@ -11,12 +11,15 @@ import static org.mockito.Mockito.when;
 import java.time.Clock;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.time.ZoneOffset;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.security.access.AccessDeniedException;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
@@ -202,29 +205,34 @@ class SectionOneServiceTests {
                 .hasMessageContaining("non è ancora chiuso");
     }
 
-    @Test
-    void notSubmittedReportsBecomeExpiredOnlyAfterTheDeadlineAndLateSubmissionsAreFlagged() {
-        // Scadenza indicativa del 3° trimestre 2026 con 7 giorni di tolleranza: 07/10/2026.
+    @ParameterizedTest
+    @CsvSource({"2026-Q3, 2026-10-07T22:00:00Z", "2026-Q4, 2027-01-07T23:00:00Z"})
+    void notSubmittedReportsBecomeExpiredOnlyAfterTheDeadlineAndLateSubmissionsAreFlagged(
+            String quarterCode, String expiredAt) {
+        ReportingQuarter quarter = ReportingQuarter.parse(quarterCode);
+        Instant afterMidnight = Instant.parse(expiredAt);
+        Instant beforeMidnight = afterMidnight.minusSeconds(1);
+        // Il Clock dell'app è UTC: la scadenza segue la mezzanotte italiana, sia in ora legale sia in ora solare.
         SectionOneService beforeDeadline = new SectionOneService(reports, identity, organizations, catalog,
-                Clock.fixed(Instant.parse("2026-10-07T10:00:00Z"), ZoneId.of("Europe/Rome")), 7);
+                Clock.fixed(beforeMidnight, ZoneOffset.UTC), 7);
         SectionOneService afterDeadline = new SectionOneService(reports, identity, organizations, catalog,
-                Clock.fixed(Instant.parse("2026-10-08T10:00:00Z"), ZoneId.of("Europe/Rome")), 7);
+                Clock.fixed(afterMidnight, ZoneOffset.UTC), 7);
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
         when(organizations.findAllOpts()).thenReturn(List.of(
                 new OrganizationView(OPT_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049"),
                 new OrganizationView(OPT_BETA, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060")));
         SectionOneReport alphaDraft = SectionOneReport.draft(
-                OPT_ALPHA, Q3, Map.of(), OPT_USER, Instant.parse("2026-10-02T10:00:00Z"));
-        when(reports.findByQuarter(Q3)).thenReturn(List.of(alphaDraft));
+                OPT_ALPHA, quarter, Map.of(), OPT_USER, beforeMidnight);
+        when(reports.findByQuarter(quarter)).thenReturn(List.of(alphaDraft));
 
-        SectionOneBancoOverview before = beforeDeadline.overviewForBanco(Q3);
-        assertThat(before.submissionDeadline()).isEqualTo(java.time.LocalDate.of(2026, 10, 7));
+        SectionOneBancoOverview before = beforeDeadline.overviewForBanco(quarter);
+        assertThat(before.submissionDeadline()).isEqualTo(quarter.submissionDeadline(7));
         assertThat(before.draftCount()).isEqualTo(1);
         assertThat(before.missingCount()).isEqualTo(1);
         assertThat(before.expiredCount()).isZero();
 
-        SectionOneBancoOverview after = afterDeadline.overviewForBanco(Q3);
+        SectionOneBancoOverview after = afterDeadline.overviewForBanco(quarter);
         assertThat(after.draftCount()).isZero();
         assertThat(after.missingCount()).isZero();
         assertThat(after.expiredCount()).isEqualTo(2);
@@ -233,12 +241,20 @@ class SectionOneServiceTests {
 
         // L'invio resta possibile dopo la scadenza: torna «Inviata» ed è marcato oltre scadenza.
         alphaDraft.submit(Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 3),
-                OPT_USER, Instant.parse("2026-10-08T10:00:00Z"));
-        SectionOneBancoOverview submitted = afterDeadline.overviewForBanco(Q3);
+                OPT_USER, afterMidnight);
+        SectionOneBancoOverview submitted = afterDeadline.overviewForBanco(quarter);
         assertThat(submitted.submittedCount()).isEqualTo(1);
         assertThat(submitted.lateSubmittedCount()).isEqualTo(1);
         assertThat(submitted.expiredCount()).isEqualTo(1);
         assertThat(submitted.optStatuses()).filteredOn(o -> o.organizationId().equals(OPT_ALPHA))
                 .singleElement().satisfies(o -> assertThat(o.submittedLate()).isTrue());
+    }
+
+    @Test
+    void currentQuarterUsesRomeDateWhenTheClockIsUtc() {
+        SectionOneService service = new SectionOneService(reports, identity, organizations, catalog,
+                Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneOffset.UTC), 7);
+
+        assertThat(service.currentQuarter()).isEqualTo(new ReportingQuarter(2027, 1));
     }
 }
