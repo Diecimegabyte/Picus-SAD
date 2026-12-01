@@ -1,0 +1,48 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Registro delle modifiche — Amministrazione — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="admin" data-page="registro" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Account e accessi</a><span aria-hidden="true">/</span><span>Registro</span></p>
+            <h1>Registro delle modifiche</h1>
+            <p>Ogni creazione, modifica e revoca di un account, con chi l'ha fatta e quando. Anche i tentativi rifiutati di accedere a dati non propri. Nessuno può modificarlo.</p>
+        </div>
+        <span class="qs-badge"><i data-icon="shield"></i> QS-02 · US-35</span>
+    </div>
+
+    <div class="alert alert-warn"><i data-icon="alert"></i><p><strong>Anteprima, non ancora sviluppata.</strong> Questa pagina è la US-35 (#197), aperta. Oggi l'app conserva per ogni account solo l'ultima modifica e la revoca; gli accessi negati restano nel log del server.</p></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#log" role="group" aria-label="Filtra per tipo di evento">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutto <span class="n">7</span></button>
+        <button class="chip" type="button" data-value="account" aria-pressed="false">Account <span class="n">5</span></button>
+        <button class="chip" type="button" data-value="negato" aria-pressed="false">Accessi negati <span class="n">2</span></button>
+    </div>
+
+    <section class="card" aria-label="Eventi registrati">
+        <div class="list-tools" data-for="#log" data-default="quando:desc" data-placeholder="Cerca per account, autore o evento"></div>
+        <div class="table-wrap"><table class="table stack audit" id="log">
+            <thead><tr><th scope="col" data-sort-key="quando" data-sort-type="date">Quando</th><th scope="col" data-sort-key="evento">Evento</th><th scope="col" data-sort-key="oggetto">Su</th><th scope="col" data-sort-key="autore">Da</th></tr></thead>
+            <tbody>
+            <tr data-status="negato" data-sort-quando="2026-11-26T15:02"><td><time>26/11/2026 15:02</time></td><td><span class="state state-rifiutata">Accesso negato</span><br><span class="small muted">richiesta R-00118 di un'altra OPT</span></td><td>Parrocchia Santa Lucia</td><td>operatore-opt-2</td></tr>
+            <tr data-status="account" data-sort-quando="2026-11-21T10:15"><td><time>21/11/2026 10:15</time></td><td><span class="state state-inviata">Modifica</span><br><span class="small muted">tipologia: «—» → «Parrocchia»</span></td><td>santalucia-operatore</td><td>Giulia Ferrara</td></tr>
+            <tr data-status="account" data-sort-quando="2026-11-05T09:40"><td><time>05/11/2026 09:40</time></td><td><span class="state state-rifiutata">Revoca</span></td><td>sara-romano</td><td>Giulia Ferrara</td></tr>
+            <tr data-status="negato" data-sort-quando="2026-11-04T18:22"><td><time>04/11/2026 18:22</time></td><td><span class="state state-rifiutata">Accesso negato</span><br><span class="small muted">scheda trimestrale di un altro operatore</span></td><td>Luca Esposito</td><td>anna-russo</td></tr>
+            <tr data-status="account" data-sort-quando="2026-11-02T11:00"><td><time>02/11/2026 11:00</time></td><td><span class="state state-accettata">Creazione</span></td><td>operatore-opt-2</td><td>Giulia Ferrara</td></tr>
+            <tr data-status="account" data-sort-quando="2026-11-02T10:55"><td><time>02/11/2026 10:55</time></td><td><span class="state state-accettata">Creazione</span></td><td>operatore-opt</td><td>Giulia Ferrara</td></tr>
+            <tr data-status="account" data-sort-quando="2026-10-15T16:30"><td><time>15/10/2026 16:30</time></td><td><span class="state state-accettata">Creazione</span></td><td>operatore-pagato-dal-banco</td><td>Giulia Ferrara</td></tr>
+            </tbody>
+        </table></div>
+    </section>
+</div>
+</main>
+</body>
+</html>

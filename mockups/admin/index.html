@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Account e accessi — Amministrazione — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="admin" data-page="home" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <h1>Account e accessi</h1>
+            <p>Chi può entrare in PICUS e con quale ruolo. Un account revocato non entra più, ma resta nello storico con tutto quello che ha fatto.</p>
+        </div>
+        <a class="btn btn-primary" href="nuovo-account.html"><i data-icon="plus"></i> Nuovo account</a>
+    </div>
+
+    <section class="grid grid-4" aria-label="Account per ruolo">
+        <div class="card kpi accent"><span class="label"><i data-icon="heart"></i> OPT</span><span class="value" data-count="8">8</span><span class="trend">attive</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="briefcase"></i> Operatori</span><span class="value" data-count="3">3</span><span class="trend">1 revocato</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="queue"></i> Banco</span><span class="value" data-count="2">2</span><span class="trend">operatrici e operatori</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="shield"></i> Amministrazione</span><span class="value" data-count="1">1</span><span class="trend">solo questo ruolo gestisce gli account</span></div>
+    </section>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#accounts" role="group" aria-label="Filtra per ruolo o stato">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutti <span class="n">7</span></button>
+        <button class="chip" type="button" data-value="opt" aria-pressed="false">OPT <span class="n">3</span></button>
+        <button class="chip" type="button" data-value="operatore" aria-pressed="false">Operatori <span class="n">3</span></button>
+        <button class="chip" type="button" data-value="banco" aria-pressed="false">Banco <span class="n">1</span></button>
+        <button class="chip" type="button" data-value="revocato" aria-pressed="false">Revocati <span class="n" id="n-rev">1</span></button>
+    </div>
+
+    <section class="card" aria-label="Account">
+        <div class="list-tools" data-for="#accounts" data-default="nome:asc" data-placeholder="Cerca per nome, username o email"></div>
+        <div class="table-wrap"><table class="table stack" id="accounts">
+            <thead><tr><th scope="col" data-sort-key="nome">Nome</th><th scope="col" data-sort-key="username">Username</th><th scope="col" data-sort-key="ruolo">Ruolo</th><th scope="col" data-sort-key="stato">Stato</th><th scope="col" data-sort-key="modifica" data-sort-type="date">Ultima modifica</th><th scope="col"><span class="visually-hidden">Azioni</span></th></tr></thead>
+            <tbody>
+            <tr data-status="opt" data-sort-modifica="2026-11-21"><td><strong>Parrocchia Santa Lucia</strong><br><span class="small muted">santalucia@example.org</span></td><td>santalucia-operatore</td><td>OPT · Parrocchia</td><td><span class="state state-accettata">Attivo</span></td><td>21/11/2026<br><span class="small muted">Giulia Ferrara</span></td><td><a class="btn btn-ghost" href="nuovo-account.html?modifica=santalucia">Modifica</a> <button class="btn btn-ghost" type="button" data-ask="Revocare l'accesso di Parrocchia Santa Lucia?" data-ask-text="Non potrà più entrare. Richieste, consegne e conferme di lettura restano nello storico. L'operazione resta nel registro." data-ask-ok="Revoca l'accesso" data-ask-danger data-revoke>Revoca</button></td></tr>
+            <tr data-status="opt" data-sort-modifica="2026-11-02"><td><strong>OPT Alpha</strong><br><span class="small muted">alpha@example.org</span></td><td>operatore-opt</td><td>OPT · Associazione</td><td><span class="state state-accettata">Attivo</span></td><td>02/11/2026<br><span class="small muted">Giulia Ferrara</span></td><td><a class="btn btn-ghost" href="nuovo-account.html?modifica=alpha">Modifica</a> <button class="btn btn-ghost" type="button" data-ask="Revocare l'accesso di OPT Alpha?" data-ask-text="Non potrà più entrare. Lo storico resta. L'operazione resta nel registro." data-ask-ok="Revoca l'accesso" data-ask-danger data-revoke>Revoca</button></td></tr>
+            <tr data-status="opt" data-sort-modifica="2026-11-02"><td><strong>OPT Beta</strong><br><span class="small muted">beta@example.org</span></td><td>operatore-opt-2</td><td>OPT · Comune</td><td><span class="state state-accettata">Attivo</span></td><td>02/11/2026<br><span class="small muted">Giulia Ferrara</span></td><td><a class="btn btn-ghost" href="nuovo-account.html?modifica=beta">Modifica</a> <button class="btn btn-ghost" type="button" data-ask="Revocare l'accesso di OPT Beta?" data-ask-text="Non potrà più entrare. Lo storico resta. L'operazione resta nel registro." data-ask-ok="Revoca l'accesso" data-ask-danger data-revoke>Revoca</button></td></tr>
+            <tr data-status="operatore" data-sort-modifica="2026-10-15"><td><strong>Luca Esposito</strong><br><span class="small muted">l.esposito@example.org</span></td><td>operatore-pagato-dal-banco</td><td>Operatore · Interno</td><td><span class="state state-accettata">Attivo</span></td><td>15/10/2026<br><span class="small muted">Giulia Ferrara</span></td><td><a class="btn btn-ghost" href="nuovo-account.html?modifica=esposito">Modifica</a> <button class="btn btn-ghost" type="button" data-ask="Revocare l'accesso di Luca Esposito?" data-ask-text="Non potrà più entrare né ricevere solleciti. Le schede inviate restano. L'operazione resta nel registro." data-ask-ok="Revoca l'accesso" data-ask-danger data-revoke>Revoca</button></td></tr>
+            <tr data-status="operatore" data-sort-modifica="2026-10-15"><td><strong>Anna Russo</strong><br><span class="small muted">a.russo@example.org</span></td><td>anna-russo</td><td>Operatore · Interno</td><td><span class="state state-accettata">Attivo</span></td><td>15/10/2026<br><span class="small muted">Giulia Ferrara</span></td><td><a class="btn btn-ghost" href="nuovo-account.html?modifica=russo">Modifica</a> <button class="btn btn-ghost" type="button" data-ask="Revocare l'accesso di Anna Russo?" data-ask-text="Non potrà più entrare né ricevere solleciti. Le schede inviate restano. L'operazione resta nel registro." data-ask-ok="Revoca l'accesso" data-ask-danger data-revoke>Revoca</button></td></tr>
+            <tr data-status="operatore revocato" data-sort-modifica="2026-11-05" style="opacity:.65"><td><strong>Sara Romano</strong><br><span class="small muted">s.romano@example.org</span></td><td>sara-romano</td><td>Operatore · Esterno</td><td><span class="state state-revocato">Revocato</span></td><td>05/11/2026<br><span class="small muted">Giulia Ferrara</span></td><td class="small muted">Revocato il 05/11</td></tr>
+            <tr data-status="banco" data-sort-modifica="2026-09-30"><td><strong>Maria Rossi</strong><br><span class="small muted">m.rossi@bancoalimentare.example</span></td><td>operatore-banco</td><td>Banco</td><td><span class="state state-accettata">Attivo</span></td><td>30/09/2026<br><span class="small muted">Giulia Ferrara</span></td><td><button class="btn btn-ghost" type="button" data-toast="Gli account del Banco si gestiscono come gli altri: qui solo dimostrativo.">Modifica</button></td></tr>
+            </tbody>
+        </table></div>
+    </section>
+    <p class="lock-note"><i data-icon="shield"></i> Le password non si vedono mai. L'utente le cambia da solo, o si recuperano con il link via email (QS-02).</p>
+</div>
+</main>
+<script>
+    document.addEventListener('ask:yes', function (e) {
+        if (!e.target.hasAttribute('data-revoke')) { return; }
+        var tr = e.target.closest('tr');
+        tr.cells[3].innerHTML = '<span class="state state-revocato">Revocato</span>';
+        tr.cells[4].innerHTML = new Date().toLocaleDateString('it-IT') + '<br><span class="small muted">Giulia Ferrara</span>';
+        tr.cells[5].innerHTML = '<span class="small muted">Revocato adesso</span>';
+        tr.dataset.status += ' revocato'; tr.style.opacity = '.65'; tr.classList.add('row-updated');
+        document.getElementById('n-rev').textContent = document.querySelectorAll('#accounts tr[data-status~=revocato]').length;
+        window.picusToast('Accesso revocato e registrato nel registro delle modifiche.');
+    });
+</script>
+</body>
+</html>

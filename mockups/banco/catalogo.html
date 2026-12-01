@@ -1,0 +1,123 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Catalogo misure — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        dialog.form-dialog { width: min(36rem, calc(100vw - 2rem)); }
+        tr.off td { color: var(--muted); }
+    </style>
+</head>
+<body data-role="banco" data-page="catalogo" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Catalogo misure</span></p>
+            <h1>Catalogo misure</h1>
+            <p>Le misure che le OPT possono chiedere. Una misura nuova è subito nelle richieste delle OPT, senza riavviare nulla. Le misure non si cancellano: si disattivano, così lo storico resta leggibile.</p>
+        </div>
+        <button class="btn btn-primary" type="button" id="add"><i data-icon="plus"></i> Nuova misura</button>
+    </div>
+
+    <div class="alert alert-info"><i data-icon="sparkle"></i><p><strong>QS-08:</strong> aggiungere una misura richiede meno di 3 minuti, zero modifiche al codice e zero installazioni.</p></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#measures" role="group" aria-label="Filtra per stato">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n" id="n-all">7</span></button>
+        <button class="chip" type="button" data-value="attiva" aria-pressed="false">Attive <span class="n" id="n-on">6</span></button>
+        <button class="chip" type="button" data-value="disattivata" aria-pressed="false">Disattivate <span class="n" id="n-off">1</span></button>
+    </div>
+
+    <section class="card" aria-label="Misure del catalogo">
+        <div class="list-tools" data-for="#measures" data-default="nome:asc" data-placeholder="Cerca per nome, descrizione o tipologia"></div>
+        <div class="table-wrap"><table class="table stack" id="measures">
+            <thead><tr><th scope="col" data-sort-key="nome">Misura</th><th scope="col" data-sort-key="tipologia">Tipologia</th><th scope="col" data-sort-key="stato">Stato</th><th scope="col" data-sort-key="modifica" data-sort-type="date">Ultima modifica</th><th scope="col"><span class="visually-hidden">Azioni</span></th></tr></thead>
+            <tbody>
+            <tr data-status="attiva" data-sort-modifica="2026-11-18T10:00"><td><strong>Sostegno educativo agli adulti</strong><br><span class="small muted">Alfabetizzazione e competenze digitali di base.</span></td><td>Educativa</td><td><span class="state state-accettata">Attiva</span></td><td><time>18/11/2026</time><br><span class="small muted">Maria Rossi</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Disattiva</button></td></tr>
+            <tr data-status="attiva" data-sort-modifica="2026-10-02T09:00"><td><strong>Sostegno scolastico</strong><br><span class="small muted">Aiuto nei compiti per bambini e ragazzi.</span></td><td>Educativa</td><td><span class="state state-accettata">Attiva</span></td><td><time>02/10/2026</time><br><span class="small muted">Maria Rossi</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Disattiva</button></td></tr>
+            <tr data-status="attiva" data-sort-modifica="2026-10-02T09:05"><td><strong>Accompagnamento ai servizi</strong><br><span class="small muted">Accompagnare la persona a uffici e servizi del territorio.</span></td><td>Sociale</td><td><span class="state state-accettata">Attiva</span></td><td><time>02/10/2026</time><br><span class="small muted">Maria Rossi</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Disattiva</button></td></tr>
+            <tr data-status="attiva" data-sort-modifica="2026-10-03T11:20"><td><strong>Educativa alimentare</strong><br><span class="small muted">Laboratori su pasti equilibrati con i prodotti del pacco.</span></td><td>Educativa</td><td><span class="state state-accettata">Attiva</span></td><td><time>03/10/2026</time><br><span class="small muted">Paolo Greco</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Disattiva</button></td></tr>
+            <tr data-status="attiva" data-sort-modifica="2026-10-03T11:30"><td><strong>Tutela legale</strong><br><span class="small muted">Prima consulenza su casa, lavoro e debiti.</span></td><td>Legale</td><td><span class="state state-accettata">Attiva</span></td><td><time>03/10/2026</time><br><span class="small muted">Paolo Greco</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Disattiva</button></td></tr>
+            <tr data-status="attiva" data-sort-modifica="2026-10-04T15:00"><td><strong>Sostegno psicologico</strong><br><span class="small muted">Colloqui di supporto individuali.</span></td><td>Sanitaria</td><td><span class="state state-accettata">Attiva</span></td><td><time>04/10/2026</time><br><span class="small muted">Maria Rossi</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Disattiva</button></td></tr>
+            <tr class="off" data-status="disattivata" data-sort-modifica="2026-09-12T08:00"><td><strong>Distribuzione buoni carburante</strong><br><span class="small muted">Misura sperimentale del 2025.</span></td><td>Economica</td><td><span class="state state-revocato">Disattivata</span></td><td><time>12/09/2026</time><br><span class="small muted">Paolo Greco</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>Riattiva</button></td></tr>
+            </tbody>
+        </table></div>
+    </section>
+</div>
+</main>
+
+<dialog class="confirm form-dialog" id="measure-dialog" aria-labelledby="md-title">
+    <form class="in" id="measure-form" method="dialog" novalidate>
+        <h2 id="md-title">Nuova misura</h2>
+        <div class="field"><label for="m-name">Nome</label><input class="input" id="m-name" maxlength="120" required placeholder="Es. Orientamento al lavoro"></div>
+        <div class="field"><label for="m-desc">Descrizione</label><textarea class="textarea" id="m-desc" rows="3" maxlength="500" placeholder="Cosa riceve la persona, in una o due frasi."></textarea></div>
+        <div class="field"><label for="m-type">Tipologia</label><input class="input" id="m-type" list="types" placeholder="Es. Educativa"><datalist id="types"><option>Educativa</option><option>Sociale</option><option>Legale</option><option>Sanitaria</option><option>Economica</option></datalist></div>
+        <p class="small muted">Dopo il salvataggio la misura compare subito nella «Nuova richiesta» di tutte le OPT.</p>
+        <footer><button class="btn btn-ghost" type="button" value="no">Annulla</button><button class="btn btn-primary" type="submit" value="yes"><i data-icon="check"></i> Salva</button></footer>
+    </form>
+</dialog>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var dialog = document.getElementById('measure-dialog');
+        var form = document.getElementById('measure-form');
+        var tbody = document.querySelector('#measures tbody');
+        var editing = null;
+        function today() { var d = new Date(); return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit', year: 'numeric' }); }
+        function counts() {
+            var rows = tbody.querySelectorAll('tr');
+            var on = tbody.querySelectorAll('tr[data-status=attiva]').length;
+            document.getElementById('n-all').textContent = rows.length;
+            document.getElementById('n-on').textContent = on;
+            document.getElementById('n-off').textContent = rows.length - on;
+        }
+        document.getElementById('add').addEventListener('click', function () {
+            editing = null; form.reset();
+            document.getElementById('md-title').textContent = 'Nuova misura';
+            dialog.showModal(); document.getElementById('m-name').focus();
+        });
+        tbody.addEventListener('click', function (e) {
+            var row = e.target.closest('tr');
+            if (e.target.closest('[data-edit]')) {
+                editing = row;
+                document.getElementById('md-title').textContent = 'Modifica misura';
+                document.getElementById('m-name').value = row.cells[0].querySelector('strong').textContent;
+                document.getElementById('m-desc').value = row.cells[0].querySelector('.small').textContent;
+                document.getElementById('m-type').value = row.cells[1].textContent;
+                dialog.showModal();
+            }
+            if (e.target.closest('[data-toggle]')) {
+                var on = row.dataset.status === 'attiva';
+                row.dataset.status = on ? 'disattivata' : 'attiva';
+                row.classList.toggle('off', on);
+                row.cells[2].innerHTML = on ? '<span class="state state-revocato">Disattivata</span>' : '<span class="state state-accettata">Attiva</span>';
+                e.target.closest('[data-toggle]').textContent = on ? 'Riattiva' : 'Disattiva';
+                row.cells[3].innerHTML = '<time>' + today() + '</time><br><span class="small muted">Maria Rossi</span>';
+                row.classList.remove('row-updated'); void row.offsetWidth; row.classList.add('row-updated');
+                window.picusToast(on ? 'Misura disattivata: le OPT non possono più chiederla, lo storico resta.' : 'Misura riattivata: di nuovo selezionabile dalle OPT.');
+                counts();
+            }
+        });
+        dialog.addEventListener('click', function (e) { if (e.target.closest('[value=no]')) { dialog.close(); } });
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var name = document.getElementById('m-name').value.trim();
+            if (!name) { window.picusToast('Scrivi il nome della misura.'); document.getElementById('m-name').focus(); return; }
+            var desc = document.getElementById('m-desc').value.trim(), type = document.getElementById('m-type').value.trim() || '—';
+            var row = editing || document.createElement('tr');
+            if (!editing) { row.dataset.status = 'attiva'; tbody.prepend(row); }
+            row.dataset.sortModifica = new Date().toISOString();
+            row.innerHTML = '<td><strong></strong><br><span class="small muted"></span></td><td></td><td>' + (row.dataset.status === 'attiva' ? '<span class="state state-accettata">Attiva</span>' : '<span class="state state-revocato">Disattivata</span>') + '</td><td><time>' + today() + '</time><br><span class="small muted">Maria Rossi</span></td><td><button class="btn btn-ghost" type="button" data-edit>Modifica</button> <button class="btn btn-ghost" type="button" data-toggle>' + (row.dataset.status === 'attiva' ? 'Disattiva' : 'Riattiva') + '</button></td>';
+            row.querySelector('strong').textContent = name; row.querySelector('.small').textContent = desc; row.cells[1].textContent = type;
+            row.classList.add('row-updated');
+            dialog.close();
+            window.picusToast(editing ? '«' + name + '» aggiornata.' : '«' + name + '» aggiunta: è già nella «Nuova richiesta» delle OPT.');
+            counts(); window.picusList.refresh('#measures');
+        });
+    });
+</script>
+</body>
+</html>

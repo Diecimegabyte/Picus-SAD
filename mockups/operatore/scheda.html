@@ -1,0 +1,210 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scheda trimestrale — Operatore — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .sheet-section { display: grid; gap: 1rem; padding: 1.5rem; }
+        .sheet-section h2 { display: flex; gap: .625rem; align-items: center; font-size: 1.15rem; }
+        .sheet-section h2 .n { display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--olive-soft); color: var(--olive-deep); font: 700 .85rem var(--display); }
+        .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .5rem .75rem; }
+        .checks label { display: flex; gap: .5rem; align-items: flex-start; font-size: .94rem; }
+        .cats { display: grid; grid-template-columns: repeat(auto-fit, minmax(11rem, 1fr)); gap: .75rem 1rem; }
+        .sticky-bar { position: sticky; bottom: 0; z-index: 5; display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; padding: .875rem 1.25rem; background: var(--surface); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(47,61,12,.06); border-radius: var(--radius-lg) var(--radius-lg) 0 0; }
+        @media (max-width: 960px) { .sticky-bar { bottom: 4.25rem; } }
+        .calc { font: 700 1.3rem var(--display); color: var(--olive-deep); }
+        form[data-sent] input, form[data-sent] select, form[data-sent] textarea { background: var(--beige-soft); }
+    </style>
+</head>
+<body data-role="operatore" data-page="scheda" data-root="../">
+<main>
+<div class="page">
+    <div class="page-head reveal">
+        <div>
+            <p class="crumbs"><a href="index.html">La mia area</a><span aria-hidden="true">/</span><span>Scheda trimestrale</span></p>
+            <h1>Scheda trimestrale</h1>
+            <p>Le sei sezioni dell'Appendice B. Puoi salvare quando vuoi e riprendere da qualsiasi dispositivo: la bozza la vedi solo tu.</p>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <label class="visually-hidden" for="quarter">Trimestre</label>
+            <select class="select" id="quarter" style="width:auto"><option>4° trimestre 2026</option><option>3° trimestre 2026 (inviata)</option></select>
+        </div>
+    </div>
+
+    <div class="alert alert-warn" id="reminder"><i data-icon="bell"></i><p><strong>Il Banco ti ha mandato un sollecito:</strong> la scadenza indicativa è il 07/01/2027. <a href="comunicazioni.html">Leggi la comunicazione</a></p></div>
+
+    <div class="sheet-layout">
+        <ol class="section-nav" aria-label="Sezioni della scheda" id="nav">
+            <li><a href="#s1" data-sec="s1"><span class="n">1</span><span>Dati anagrafici</span><span class="flag"></span></a></li>
+            <li><a href="#s2" data-sec="s2"><span class="n">2</span><span>Tipologia e contratto</span><span class="flag"></span></a></li>
+            <li><a href="#s3" data-sec="s3"><span class="n">3</span><span>Impegno e costo</span><span class="flag"></span></a></li>
+            <li><a href="#s4" data-sec="s4"><span class="n">4</span><span>Destinatari</span><span class="flag"></span></a></li>
+            <li><a href="#s5" data-sec="s5"><span class="n">5</span><span>Rete dei servizi</span><span class="flag"></span></a></li>
+            <li><a href="#s6" data-sec="s6"><span class="n">6</span><span>Firma e invio</span><span class="flag"></span></a></li>
+        </ol>
+
+        <form id="sheet" style="display:grid;gap:1.25rem" novalidate data-privacy-form>
+            <section class="card sheet-section" id="s1" aria-labelledby="h1">
+                <h2 id="h1"><span class="n">1</span> Dati anagrafici dell'operatore</h2>
+                <div class="form-grid">
+                    <div class="field"><label for="f-nome">Nome</label><input class="input" id="f-nome" required value="Luca"></div>
+                    <div class="field"><label for="f-cognome">Cognome</label><input class="input" id="f-cognome" required value="Esposito"></div>
+                    <div class="field"><label for="f-luogo">Luogo di nascita</label><input class="input" id="f-luogo" required value="Napoli"></div>
+                    <div class="field"><label for="f-data">Data di nascita</label><input class="input" id="f-data" type="date" required value="1988-03-14"></div>
+                    <div class="field"><label for="f-cf">Codice fiscale</label><input class="input" id="f-cf" required maxlength="16" value="SPSLCU88C14F839X" style="text-transform:uppercase"><p class="hint">Il tuo, non quello degli assistiti.</p></div>
+                </div>
+            </section>
+
+            <section class="card sheet-section" id="s2" aria-labelledby="h2">
+                <h2 id="h2"><span class="n">2</span> Tipologia di operatore e inquadramento</h2>
+                <div class="form-grid">
+                    <div class="field"><label for="f-tipo">Tipologia</label><select class="select" id="f-tipo" required><option>Interno</option><option>Esterno sul territorio</option></select></div>
+                    <div class="field"><label for="f-contratto">Tipologia contrattuale</label><select class="select" id="f-contratto" required><option value="">Scegli</option><option selected>Collaborazione coordinata e continuativa (Co.co.co.)</option><option>Lavoro dipendente</option><option>Prestazione occasionale</option></select></div>
+                    <div class="field"><label for="f-livello">Area o livello</label><input class="input" id="f-livello" required value="Area sociale / Livello D1"></div>
+                </div>
+            </section>
+
+            <section class="card sheet-section" id="s3" aria-labelledby="h3">
+                <h2 id="h3"><span class="n">3</span> Impegno e costo nel trimestre</h2>
+                <div class="form-grid">
+                    <div class="field"><label for="f-ore">Ore prestate</label><input class="input" id="f-ore" type="number" min="0" step="0.5" required value="96"></div>
+                    <div class="field"><label for="f-costo">Costo orario lordo (€)</label><input class="input" id="f-costo" type="number" min="0" step="0.01" required value="25.00"></div>
+                    <div class="field"><span class="label">Costo stimato</span><span class="calc" id="calc" aria-live="polite">€ 2.400,00</span><p class="hint">Calcolato: ore × costo orario.</p></div>
+                </div>
+            </section>
+
+            <section class="card sheet-section" id="s4" aria-labelledby="h4">
+                <h2 id="h4"><span class="n">4</span> Destinatari aggregati</h2>
+                <p class="small muted">Solo numeri. Comprendi anche chi è arrivato senza una richiesta PICUS.</p>
+                <div class="form-grid">
+                    <div class="field"><label for="f-nuclei">Nuclei familiari raggiunti</label><input class="input" id="f-nuclei" type="number" min="0" required value="18"></div>
+                    <div class="field"><label for="f-tot">Totale destinatari finali (persone distinte)</label><input class="input" id="f-tot" type="number" min="0" required value="41"></div>
+                    <div class="field"><label for="f-dir">Di cui accessi diretti</label><input class="input" id="f-dir" type="number" min="0" required value="6"></div>
+                </div>
+                <fieldset style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:.5rem">Ripartizione per genere, età e condizione <span class="muted small" style="font-family:var(--text);font-weight:400">categorie sovrapponibili</span></legend>
+                    <div class="cats" id="cats"></div>
+                </fieldset>
+                <p class="privacy-msg" id="cat-msg" hidden></p>
+            </section>
+
+            <section class="card sheet-section" id="s5" aria-labelledby="h5">
+                <h2 id="h5"><span class="n">5</span> Rete dei servizi</h2>
+                <fieldset style="border:0;padding:0;margin:0"><legend class="label" style="margin-bottom:.5rem">Con chi hai collaborato nel trimestre</legend>
+                    <div class="checks" id="net">
+                        <label><input type="checkbox" checked> Servizi Sociali comunali</label><label><input type="checkbox" checked> ASL / Distretto sanitario / Consultori</label><label><input type="checkbox"> Centri per l'Impiego e formazione</label><label><input type="checkbox"> Istituti scolastici e servizi educativi</label><label><input type="checkbox"> Enti del Terzo Settore, parrocchie e volontariato</label><label><input type="checkbox"> Sportelli legali / Centri antiviolenza</label><label><input type="checkbox"> Altra rete territoriale</label><label><input type="checkbox" id="none"> Nessun raccordo esterno nel trimestre</label>
+                    </div>
+                </fieldset>
+                <div class="field"><label for="f-note">Dettagli sui raccordi <span class="muted small" style="font-family:var(--text);font-weight:400">facoltativo</span></label><textarea class="textarea" id="f-note" rows="3" data-privacy placeholder="Come avete lavorato insieme. Niente nomi o dati degli assistiti.">Raccordo con i servizi sociali per tre nuclei con minori.</textarea></div>
+            </section>
+
+            <section class="card sheet-section" id="s6" aria-labelledby="h6">
+                <h2 id="h6"><span class="n">6</span> Dichiarazione e firma</h2>
+                <div class="sign-box">
+                    <label style="display:flex;gap:.625rem;align-items:flex-start"><input type="checkbox" id="f-ok" style="margin-top:.2rem"> <span>Dichiaro che i dati sono veri e riferiti al trimestre indicato. Dopo l'invio la scheda non si modifica.</span></label>
+                    <div class="field"><label for="f-firma">Firma: nome e cognome per esteso</label><input class="input" id="f-firma" placeholder="Luca Esposito" autocomplete="off"></div>
+                    <p class="lock-note"><i data-icon="shield"></i> Firma con il tuo accesso personale: il sistema registra data e ora dell'invio.</p>
+                </div>
+            </section>
+
+            <div class="sticky-bar">
+                <span class="saved" id="saved"><i data-icon="check"></i> Bozza salvata ieri alle 18:20</span>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap" id="actions">
+                    <button class="btn btn-ghost" type="button" id="draft"><i data-icon="file"></i> Salva bozza</button>
+                    <button class="btn btn-primary" type="submit" id="send"><i data-icon="send"></i> Firma e invia</button>
+                </div>
+            </div>
+        </form>
+    </div>
+</div>
+</main>
+
+<dialog class="confirm" id="sign-dialog" aria-labelledby="sd-title">
+    <div class="in">
+        <h2 id="sd-title">Firmare e inviare la scheda?</h2>
+        <dl class="dl" id="sd-summary"></dl>
+        <p class="small muted">Dopo l'invio non potrai più modificarla. Il Banco la vedrà subito e riceverai la ricevuta con data e ora.</p>
+        <footer><button class="btn btn-ghost" type="button" value="no">Torna alla scheda</button><button class="btn btn-primary" type="button" value="yes"><i data-icon="send"></i> Firma e invia</button></footer>
+    </div>
+</dialog>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var CATS = [['Donne', 22], ['Uomini', 19], ['Minori (under 18)', 9], ['Anziani (over 65)', 7], ['Persone con disabilità', 3], ['Cittadini stranieri / migranti', 11], ['Persone senza dimora', 2], ['Persone accompagnate ai servizi', 14]];
+        document.getElementById('cats').innerHTML = CATS.map(function (c, i) { return '<div class="field"><label for="c' + i + '">' + c[0] + '</label><input class="input" id="c' + i + '" type="number" min="0" required value="' + c[1] + '"></div>'; }).join('');
+        var form = document.getElementById('sheet');
+        function filled(sec) { return Array.prototype.every.call(document.querySelectorAll('#' + sec + ' [required]'), function (f) { return f.value !== '' && (f.type !== 'number' || Number(f.value) >= 0); }); }
+        function complete(sec) {
+            if (sec === 's5') { return document.querySelectorAll('#net input:checked').length > 0 && window.picusPrivacyOk(document.getElementById('f-note').value); }
+            if (sec === 's4') {
+                var tot = Number(document.getElementById('f-tot').value), dir = Number(document.getElementById('f-dir').value);
+                var msg = document.getElementById('cat-msg');
+                var bad = dir > tot;
+                msg.hidden = !bad; msg.innerHTML = bad ? window.picusIcon('alert') + '<span>Gli accessi diretti non possono superare il totale dei destinatari.</span>' : '';
+                return filled(sec) && !bad;
+            }
+            if (sec === 's6') { return document.getElementById('f-ok').checked && document.getElementById('f-firma').value.trim().length > 3; }
+            return filled(sec);
+        }
+        function paint() {
+            var done = 0;
+            ['s1', 's2', 's3', 's4', 's5', 's6'].forEach(function (s) {
+                var ok = complete(s);
+                var li = document.querySelector('[data-sec="' + s + '"]').parentNode;
+                li.dataset.state = ok ? 'done' : 'todo';
+                li.querySelector('.n').innerHTML = ok ? window.picusIcon('check') : s.slice(1);
+                li.querySelector('.flag').textContent = ok ? '' : 'da completare';
+                if (ok && s !== 's6') { done++; }
+            });
+            var h = Number(document.getElementById('f-ore').value) || 0, c = Number(document.getElementById('f-costo').value) || 0;
+            document.getElementById('calc').textContent = '€ ' + (h * c).toLocaleString('it-IT', { minimumFractionDigits: 2, maximumFractionDigits: 2 });
+            return done;
+        }
+        var timer;
+        form.addEventListener('input', function () {
+            paint();
+            document.getElementById('saved').innerHTML = window.picusIcon('clock') + ' Modifiche non salvate';
+            clearTimeout(timer);
+            timer = setTimeout(function () { document.getElementById('saved').innerHTML = window.picusIcon('check') + ' Bozza salvata in automatico alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }, 1500);
+        });
+        form.addEventListener('change', function (e) {
+            if (e.target.id === 'none' && e.target.checked) { document.querySelectorAll('#net input:not(#none)').forEach(function (c) { c.checked = false; }); }
+            else if (e.target.closest('#net') && e.target.checked) { document.getElementById('none').checked = false; }
+            paint();
+        });
+        document.getElementById('draft').addEventListener('click', function () {
+            document.getElementById('saved').innerHTML = window.picusIcon('check') + ' Bozza salvata alle ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            window.picusToast('Bozza salvata. La vedi solo tu.');
+        });
+        var dialog = document.getElementById('sign-dialog');
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            paint();
+            var missing = ['s1', 's2', 's3', 's4', 's5', 's6'].filter(function (s) { return !complete(s); });
+            if (missing.length) {
+                document.getElementById(missing[0]).scrollIntoView({ behavior: 'smooth', block: 'start' });
+                window.picusToast('Completa la sezione ' + missing[0].slice(1) + (missing.length > 1 ? ' e le altre segnate' : '') + ' prima di inviare.');
+                return;
+            }
+            document.getElementById('sd-summary').innerHTML = '<dt>Trimestre</dt><dd>4° trimestre 2026</dd><dt>Ore</dt><dd>' + document.getElementById('f-ore').value + '</dd><dt>Destinatari</dt><dd>' + document.getElementById('f-tot').value + '</dd><dt>Firma</dt><dd></dd>';
+            document.querySelector('#sd-summary dd:last-child').textContent = document.getElementById('f-firma').value;
+            dialog.showModal();
+        });
+        dialog.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) { return; }
+            dialog.close(); if (b.value !== 'yes') { return; }
+            form.dataset.sent = '';
+            form.querySelectorAll('input, select, textarea').forEach(function (f) { f.disabled = true; });
+            var now = new Date();
+            document.getElementById('saved').innerHTML = window.picusIcon('shield') + ' Inviata e firmata il ' + now.toLocaleDateString('it-IT') + ' alle ' + now.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            document.getElementById('actions').innerHTML = '<a class="btn btn-secondary" href="#" data-toast="Si scaricherebbe la ricevuta di invio in PDF.">' + window.picusIcon('arrowDown') + ' Ricevuta</a>';
+            document.getElementById('reminder').hidden = true;
+            window.picusToast('Scheda inviata al Banco. Grazie!');
+        });
+        paint();
+    });
+</script>
+</body>
+</html>

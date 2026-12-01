@@ -1,0 +1,312 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scrivi una comunicazione — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .audiences { display: grid; gap: .75rem; grid-template-columns: repeat(auto-fit, minmax(min(100%, 12rem), 1fr)); }
+        .pick-list { max-height: 15rem; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+        .pick-list label { display: flex; align-items: center; gap: .75rem; padding: .55rem .875rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+        .pick-list label:last-child { border-bottom: 0; }
+        .pick-list label:hover { background: var(--beige-soft); }
+        .pick-list input { width: 1.15rem; height: 1.15rem; flex: none; }
+        .pick-list .mini { margin-left: auto; font-size: .8rem; color: var(--muted); text-align: right; }
+        .pick-list.exclude input { accent-color: var(--danger); }
+        .pick-list.exclude label:has(input:checked) { background: var(--danger-soft); }
+        .pick-list.exclude label:has(input:checked) .who { text-decoration: line-through; color: var(--muted); }
+        .pick-list.include input { accent-color: var(--olive); }
+        .pick-list.include label:has(input:checked) { background: var(--olive-soft); }
+        .reach { display: flex; align-items: center; gap: 1rem; padding: .875rem 1rem; border-radius: var(--radius); background: var(--olive-soft); border: 1px solid #C9D3AE; }
+        .reach .big { font: 800 1.75rem/1 var(--display); color: var(--olive-deep); min-width: 3ch; text-align: center; }
+        .files { display: grid; gap: .375rem; list-style: none; margin: 0; padding: 0; }
+        .files li { display: flex; gap: .5rem; align-items: center; padding: .4rem .75rem; border: 1px solid var(--line); border-radius: var(--radius); font-size: .9rem; min-width: 0; }
+        .files li span:first-of-type { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .files li .mini { margin-left: auto; color: var(--muted); font-size: .8rem; flex: none; }
+        .drop { position: relative; display: grid; justify-items: center; gap: .25rem; padding: 1rem; border: 2px dashed var(--line-strong); border-radius: var(--radius); color: var(--muted); text-align: center; cursor: pointer; }
+        .drop:hover, .drop:focus-within { border-color: var(--olive); background: var(--olive-soft); }
+        .drop input { position: absolute; opacity: 0; width: 1px; height: 1px; }
+        .two { display: grid; gap: 1rem; grid-template-columns: minmax(0, 2fr) minmax(0, 1fr); }
+        @media (max-width: 720px) { .two { grid-template-columns: 1fr; } }
+        .send-bar .who { font-size: .95rem; }
+        .send-bar .who strong { font-family: var(--display); color: var(--olive-deep); }
+        .prefill { animation: rise .5s var(--ease); }
+        dialog.confirm .rte-preview { max-height: 14rem; overflow: auto; padding: .75rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--beige-soft); }
+    </style>
+</head>
+<body data-role="banco" data-page="comunicazioni" data-root="../">
+<!-- Nell'app: GET/POST /banco/communications (communications/banco-list.html). Oggi form e storico stanno nella
+     stessa pagina: qui diventano tre schede, Scrivi / Inviate / Liste di destinatari. -->
+<main>
+<div class="page">
+    <div class="page-head reveal">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Comunicazioni</span></p>
+            <h1>Comunicazioni</h1>
+            <p>Scegli a chi scrivere, poi scrivi il messaggio. Arriva nell'area comunicazioni di ogni destinatario, con la conferma di lettura.</p>
+        </div>
+    </div>
+
+    <nav class="subnav" aria-label="Sezioni delle comunicazioni">
+        <a href="comunicazioni.html" aria-current="page"><i data-icon="send"></i> Scrivi</a>
+        <a href="inviate.html"><i data-icon="chat"></i> Inviate <span class="n">3</span></a>
+        <a href="gruppi.html"><i data-icon="users"></i> Liste di destinatari <span class="n">5</span></a>
+    </nav>
+
+    <div class="alert alert-info prefill" id="prefill-note" hidden><i data-icon="bell"></i><p><strong>Sollecito preparato dalle schede trimestrali.</strong> Sono già spuntati gli operatori che non hanno inviato. Rileggi il testo e premi «Invia»: nulla parte senza la tua conferma.</p></div>
+
+    <form id="composer" style="display:grid;gap:1.25rem" novalidate>
+        <!-- 1. Destinatari -->
+        <section class="card card-pad step-card" aria-labelledby="s1-title">
+            <h2 id="s1-title"><span class="num-badge">1</span> A chi la mandi</h2>
+            <div class="audiences" role="radiogroup" aria-labelledby="s1-title">
+                <label class="choice"><input type="radio" name="audience" value="opt" checked><span class="ic"><i data-icon="heart"></i></span><strong>Tutte le OPT</strong><span class="desc">8 organizzazioni</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice"><input type="radio" name="audience" value="op"><span class="ic"><i data-icon="users"></i></span><strong>Tutti gli operatori</strong><span class="desc">3 operatori pagati dal Banco</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice"><input type="radio" name="audience" value="group"><span class="ic"><i data-icon="sparkle"></i></span><strong>Una lista salvata</strong><span class="desc">Parrocchie, Comuni, …</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice"><input type="radio" name="audience" value="chosen"><span class="ic"><i data-icon="hand"></i></span><strong>Operatori scelti</strong><span class="desc">spunti tu chi la riceve</span><span class="tick"><i data-icon="check"></i></span></label>
+            </div>
+            <div class="field" id="group-field" hidden>
+                <label for="group">Lista di destinatari</label>
+                <select class="select" id="group"></select>
+                <p class="hint">Tra parentesi quanti destinatari ha oggi la lista. Le liste per tipologia si aggiornano da sole. <a href="gruppi.html">Gestisci le liste</a></p>
+            </div>
+            <div class="field">
+                <span class="label" id="pick-label">Escludi qualcuno da questo invio</span>
+                <p class="hint" id="pick-hint">Per esempio chi hai già avvisato per telefono. La lista resta com'è.</p>
+                <div class="list-tools compact" data-for="#pick-list" data-fields="nome:Nome,luogo:Comune o tipologia" data-default="nome:asc" data-placeholder="Cerca un destinatario"></div>
+                <div class="pick-list exclude" id="pick-list" role="group" aria-labelledby="pick-label"></div>
+            </div>
+            <div class="reach" aria-live="polite"><span class="big" id="reach-n">8</span><div style="flex:1;display:grid;gap:.375rem;min-width:0"><span id="reach-text">riceveranno la comunicazione, su 8</span><div class="bar"><span id="reach-bar" style="--w:100%"></span></div></div></div>
+        </section>
+
+        <!-- 2. Testo -->
+        <section class="card card-pad step-card" aria-labelledby="s2-title">
+            <h2 id="s2-title"><span class="num-badge">2</span> Cosa scrivi</h2>
+            <div class="two">
+                <div class="field"><label for="subject">Oggetto</label><input class="input" id="subject" maxlength="200" placeholder="Es. Raccolta alimentare di dicembre"></div>
+                <div class="field"><label for="kind">Tipologia</label>
+                    <select class="select" id="kind"><option>Comunicazione</option><option>Promemoria scheda trimestrale</option><option>Promemoria persone raggiunte</option></select>
+                </div>
+            </div>
+            <div class="field">
+                <span class="label" id="body-label">Testo</span>
+                <div class="rte">
+                    <div class="rte-bar" role="toolbar" aria-label="Formattazione del testo" aria-controls="body">
+                        <label class="visually-hidden" for="block">Stile del paragrafo</label>
+                        <select id="block" title="Stile del paragrafo"><option value="p">Testo</option><option value="h3">Titolo</option><option value="h4">Sottotitolo</option></select>
+                        <span class="sep" aria-hidden="true"></span>
+                        <button type="button" class="b" data-cmd="bold" aria-pressed="false" title="Grassetto (Ctrl+B)" aria-label="Grassetto">G</button>
+                        <button type="button" class="i" data-cmd="italic" aria-pressed="false" title="Corsivo (Ctrl+I)" aria-label="Corsivo">C</button>
+                        <button type="button" class="u" data-cmd="underline" aria-pressed="false" title="Sottolineato (Ctrl+U)" aria-label="Sottolineato">S</button>
+                        <button type="button" class="s" data-cmd="strikeThrough" aria-pressed="false" title="Barrato" aria-label="Barrato">ab</button>
+                        <span class="sep" aria-hidden="true"></span>
+                        <span class="rte-colors">
+                            <button type="button" class="swatch-btn" id="color-btn" aria-haspopup="true" aria-expanded="false" title="Colore del testo" aria-label="Colore del testo">A<i id="color-now"></i></button>
+                            <span class="rte-palette" id="palette" role="group" aria-label="Colori" hidden>
+                                <button type="button" style="--c:#1F2A12" data-color="#1F2A12" aria-label="Nero"></button>
+                                <button type="button" style="--c:#4F6A1A" data-color="#4F6A1A" aria-label="Verde oliva"></button>
+                                <button type="button" style="--c:#A84E00" data-color="#A84E00" aria-label="Arancio scuro"></button>
+                                <button type="button" style="--c:#A6211A" data-color="#A6211A" aria-label="Rosso"></button>
+                                <button type="button" style="--c:#1F5C8A" data-color="#1F5C8A" aria-label="Blu"></button>
+                                <button type="button" style="--c:#5B4B8A" data-color="#5B4B8A" aria-label="Viola"></button>
+                            </span>
+                        </span>
+                        <button type="button" data-cmd="hiliteColor" data-value="#FFF1B8" aria-pressed="false" title="Evidenzia" aria-label="Evidenzia"><span style="background:#FFF1B8;padding:0 .25rem;border-radius:3px">ab</span></button>
+                        <span class="sep" aria-hidden="true"></span>
+                        <button type="button" data-cmd="insertUnorderedList" aria-pressed="false" title="Elenco puntato" aria-label="Elenco puntato">• ≡</button>
+                        <button type="button" data-cmd="insertOrderedList" aria-pressed="false" title="Elenco numerato" aria-label="Elenco numerato">1. ≡</button>
+                        <button type="button" data-cmd="justifyLeft" aria-pressed="false" title="Allinea a sinistra" aria-label="Allinea a sinistra">⇤</button>
+                        <button type="button" data-cmd="justifyCenter" aria-pressed="false" title="Centra" aria-label="Centra">↔</button>
+                        <button type="button" data-cmd="createLink" title="Collegamento" aria-label="Inserisci un collegamento">🔗</button>
+                        <span class="sep" aria-hidden="true"></span>
+                        <button type="button" data-cmd="removeFormat" title="Togli la formattazione" aria-label="Togli la formattazione">⌫</button>
+                        <button type="button" data-cmd="undo" title="Annulla (Ctrl+Z)" aria-label="Annulla">↶</button>
+                        <button type="button" data-cmd="redo" title="Ripeti (Ctrl+Y)" aria-label="Ripeti">↷</button>
+                    </div>
+                    <div class="rte-area" id="body" contenteditable="true" role="textbox" aria-multiline="true" aria-labelledby="body-label" data-privacy data-placeholder="Scrivi il messaggio. Non inserire dati personali degli assistiti."></div>
+                    <div class="rte-foot"><span id="chars">0 caratteri</span><span>Ctrl+B grassetto · Ctrl+I corsivo · Ctrl+U sottolineato</span></div>
+                </div>
+                <p class="hint">Dopo l'invio la comunicazione non si modifica: per correggerla se ne manda una nuova. I colori sono solo quelli leggibili su sfondo chiaro.</p>
+            </div>
+        </section>
+
+        <!-- 3. Allegati -->
+        <section class="card card-pad step-card" aria-labelledby="s3-title">
+            <h2 id="s3-title"><span class="num-badge">3</span> Allegati <span class="muted small" style="font-family:var(--text);font-weight:400">facoltativo · PDF, DOCX, XLSX fino a 10 MB</span></h2>
+            <label class="drop"><i data-icon="file"></i><span><strong>Scegli i file</strong> o trascinali qui</span><input type="file" id="files" multiple accept=".pdf,.docx,.xlsx"></label>
+            <ul class="files" id="file-list"></ul>
+        </section>
+
+        <div class="send-bar">
+            <span class="who" aria-live="polite">Riceveranno <strong id="bar-n">8</strong> · <span id="bar-label">Tutte le OPT</span></span>
+            <button class="btn btn-primary btn-lg" type="submit"><i data-icon="send"></i> Rivedi e invia</button>
+        </div>
+    </form>
+</div>
+</main>
+
+<dialog class="confirm" id="confirm" aria-labelledby="confirm-title">
+    <div class="in">
+        <h2 id="confirm-title">Inviare la comunicazione?</h2>
+        <dl class="dl" id="confirm-summary"></dl>
+        <div class="rte-preview" id="confirm-preview"></div>
+        <p class="small muted">Arriva subito nell'area comunicazioni dei destinatari e non si potrà modificare. Un secondo clic su «Invia» non crea un doppione.</p>
+        <footer><button class="btn btn-ghost" type="button" value="no">Torna a modificare</button><button class="btn btn-primary" type="button" value="yes"><i data-icon="send"></i> Invia</button></footer>
+    </div>
+</dialog>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var OPT = [['OPT Alpha', 'Napoli'], ['OPT Beta', 'Pozzuoli'], ['Parrocchia Santa Lucia', 'Napoli'], ['Parrocchia San Vito', 'Pozzuoli'],
+            ['Comune di Casalnuovo', 'Casalnuovo di Napoli'], ['Protezione Civile Pozzuoli', 'Pozzuoli'], ['Protezione Civile Portici', 'Portici'], ['Associazione Mensa Solidale', 'Napoli']];
+        var OP = [['Luca Esposito', 'Interno', 'le'], ['Anna Russo', 'Interno', 'ar'], ['Marco De Luca', 'Esterno sul territorio', 'md']];
+        var GROUPS = {
+            'Parrocchie': [OPT[0], OPT[2], OPT[3]], 'Comuni': [OPT[1], OPT[4]], 'Protezioni Civili': [OPT[5], OPT[6]],
+            'Napoli e Pozzuoli': [OPT[2], OPT[3], OPT[5]], 'Operatori interni': [OP[0], OP[1]]
+        };
+        var QUARTERS = { '2026-Q4': ['4° trimestre 2026', '07/01/2027'], '2026-Q3': ['3° trimestre 2026', '07/10/2026'] };
+        var $ = function (id) { return document.getElementById(id); };
+        var group = $('group');
+        Object.keys(GROUPS).forEach(function (g) {
+            var n = GROUPS[g].length, ops = g === 'Operatori interni';
+            group.insertAdjacentHTML('beforeend', '<option value="' + g + '">' + g + ' (' + n + (ops ? (n === 1 ? ' operatore' : ' operatori') : ' OPT') + ')</option>');
+        });
+        var list = $('pick-list');
+        var preselected = [];
+
+        // --- Destinatari ---
+        function audience() { return document.querySelector('input[name=audience]:checked').value; }
+        function choosing() { return audience() === 'chosen'; }
+        function recipients() { var a = audience(); return a === 'opt' ? OPT : a === 'op' || a === 'chosen' ? OP : GROUPS[group.value]; }
+        function kept() { var c = list.querySelectorAll('input:checked').length; return choosing() ? c : recipients().length - c; }
+        function label() {
+            var a = audience(), n = list.querySelectorAll('input:checked').length;
+            if (a === 'chosen') { return n + (n === 1 ? ' operatore scelto' : ' operatori scelti'); }
+            var base = a === 'opt' ? 'Tutte le OPT' : a === 'op' ? 'Tutti gli operatori' : 'Lista «' + group.value + '»';
+            return base + (n ? ', tranne ' + n : '');
+        }
+        function render() {
+            var chosen = choosing();
+            $('group-field').hidden = audience() !== 'group';
+            list.className = 'pick-list ' + (chosen ? 'include' : 'exclude');
+            $('pick-label').innerHTML = chosen ? 'Spunta chi deve riceverla' : 'Escludi qualcuno da questo invio <span class="muted small" style="font-family:var(--text);font-weight:400">facoltativo</span>';
+            $('pick-hint').textContent = chosen ? 'Solo gli operatori attivi. Dalle schede trimestrali arrivano già spuntati quelli da sollecitare.' : 'Per esempio chi hai già avvisato per telefono. La lista resta com\'è.';
+            list.innerHTML = recipients().map(function (r, i) {
+                var on = chosen && preselected.indexOf(r[2]) >= 0;
+                return '<label data-sort-nome="' + r[0] + '" data-sort-luogo="' + r[1] + '"><input type="checkbox" value="' + i + '"' + (on ? ' checked' : '') + '><span class="who">' + r[0] + '</span><span class="mini">' + r[1] + '</span></label>';
+            }).join('');
+            window.picusList.refresh('#pick-list');
+            count();
+        }
+        function count() {
+            var total = recipients().length, k = kept();
+            $('reach-n').textContent = k; $('bar-n').textContent = k; $('bar-label').textContent = label();
+            $('reach-text').textContent = (k === 1 ? 'riceverà' : 'riceveranno') + ' la comunicazione, su ' + total;
+            $('reach-bar').style.setProperty('--w', Math.round(k / total * 100) + '%');
+            document.querySelector('.reach').style.background = k === 0 ? 'var(--danger-soft)' : '';
+        }
+        document.querySelectorAll('input[name=audience]').forEach(function (r) { r.addEventListener('change', render); });
+        group.addEventListener('change', render);
+        list.addEventListener('change', count);
+
+        // --- Editor ---
+        // Mockup con execCommand. Nell'app: stesso markup, e il server tiene solo i tag ammessi (vedi revisione).
+        var body = $('body'), bar = document.querySelector('.rte-bar');
+        // Tag semplici per grassetto, corsivo, elenchi; stile solo per colore ed evidenziato (span con colore della tavolozza).
+        function css(on) { try { document.execCommand('styleWithCSS', false, on); } catch (e) { /* non tutti i browser */ } }
+        function exec(cmd, value) { body.focus(); css(cmd === 'foreColor' || cmd === 'hiliteColor'); document.execCommand(cmd, false, value || null); refreshBar(); body.dispatchEvent(new Event('input', { bubbles: true })); }
+        function refreshBar() {
+            bar.querySelectorAll('button[data-cmd][aria-pressed]').forEach(function (b) {
+                var on = false; try { on = document.queryCommandState(b.dataset.cmd); } catch (e) { on = false; }
+                b.setAttribute('aria-pressed', String(!!on));
+            });
+            var block = ''; try { block = (document.queryCommandValue('formatBlock') || '').toLowerCase(); } catch (e) { block = ''; }
+            $('block').value = block === 'h3' || block === 'h4' ? block : 'p';
+        }
+        bar.addEventListener('mousedown', function (e) { if (e.target.closest('button')) { e.preventDefault(); } });
+        bar.addEventListener('click', function (e) {
+            var b = e.target.closest('button[data-cmd]'); if (!b) { return; }
+            if (b.dataset.cmd === 'createLink') {
+                var url = window.prompt('Indirizzo del collegamento (https://…)', 'https://');
+                if (url && /^https:\/\/\S+$/.test(url)) { exec('createLink', url); } else if (url) { window.picusToast('Solo collegamenti che iniziano con https://'); }
+                return;
+            }
+            exec(b.dataset.cmd, b.dataset.value);
+        });
+        $('block').addEventListener('change', function (e) { exec('formatBlock', '<' + e.target.value + '>'); });
+        var palette = $('palette'), colorBtn = $('color-btn');
+        colorBtn.addEventListener('click', function () { palette.hidden = !palette.hidden; colorBtn.setAttribute('aria-expanded', String(!palette.hidden)); if (!palette.hidden) { palette.querySelector('button').focus(); } });
+        palette.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-color]'); if (!b) { return; }
+            exec('foreColor', b.dataset.color); $('color-now').style.setProperty('--c', b.dataset.color);
+            palette.hidden = true; colorBtn.setAttribute('aria-expanded', 'false');
+        });
+        document.addEventListener('click', function (e) { if (!e.target.closest('.rte-colors')) { palette.hidden = true; colorBtn.setAttribute('aria-expanded', 'false'); } });
+        document.addEventListener('selectionchange', function () { if (document.activeElement === body) { refreshBar(); } });
+        body.addEventListener('input', function () { var n = body.innerText.trim().length; $('chars').textContent = n + (n === 1 ? ' carattere' : ' caratteri'); });
+        // Incolla da Word: arriva solo il testo, senza stili estranei.
+        body.addEventListener('paste', function (e) { e.preventDefault(); exec('insertText', (e.clipboardData || window.clipboardData).getData('text/plain')); });
+
+        // --- Allegati ---
+        var files = [];
+        $('files').addEventListener('change', function (e) {
+            Array.prototype.forEach.call(e.target.files, function (f) {
+                if (!/\.(pdf|docx|xlsx)$/i.test(f.name)) { window.picusToast('«' + f.name + '» non è ammesso: solo PDF, DOCX o XLSX.'); return; }
+                if (f.size > 10 * 1024 * 1024) { window.picusToast('«' + f.name + '» supera 10 MB.'); return; }
+                files.push(f.name + '|' + Math.max(1, Math.round(f.size / 1024)) + ' KB');
+            });
+            e.target.value = ''; paintFiles();
+        });
+        function paintFiles() {
+            $('file-list').innerHTML = files.map(function (f, i) { var p = f.split('|'); return '<li>' + window.picusIcon('file') + '<span>' + p[0] + '</span><span class="mini">' + p[1] + '</span><button class="icon-btn" type="button" data-rm="' + i + '" aria-label="Togli ' + p[0] + '">' + window.picusIcon('x') + '</button></li>'; }).join('');
+        }
+        $('file-list').addEventListener('click', function (e) { var b = e.target.closest('[data-rm]'); if (b) { files.splice(Number(b.dataset.rm), 1); paintFiles(); } });
+
+        // --- Sollecito dalle schede trimestrali (US-18): ?sollecito=2026-Q4&chi=ar,md ---
+        var params = new URLSearchParams(location.search);
+        if (params.get('sollecito') && QUARTERS[params.get('sollecito')]) {
+            var q = QUARTERS[params.get('sollecito')];
+            preselected = (params.get('chi') || '').split(',');
+            document.querySelector('input[name=audience][value=chosen]').checked = true;
+            $('kind').value = 'Promemoria scheda trimestrale';
+            $('subject').value = 'Sollecito: scheda trimestrale del ' + q[0];
+            body.innerHTML = '<p>Non risulta ancora inviata la tua <strong>scheda trimestrale del ' + q[0] + '</strong>.</p><p>La scadenza indicativa è il <strong>' + q[1] + '</strong>. Puoi completarla e inviarla dalla voce «Scheda trimestrale» della tua area.</p><p><em>Se l\'hai già inviata, ignora questo messaggio.</em></p>';
+            body.dispatchEvent(new Event('input', { bubbles: true }));
+            $('prefill-note').hidden = false;
+        }
+
+        // --- Invio ---
+        var dialog = $('confirm');
+        $('composer').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var subject = $('subject');
+            if (kept() === 0) { window.picusToast(choosing() ? 'Spunta almeno un operatore.' : 'Hai escluso tutti: togline almeno uno dagli esclusi.'); document.getElementById('s1-title').scrollIntoView({ behavior: 'smooth' }); return; }
+            if (!subject.value.trim()) { window.picusToast('Scrivi l’oggetto.'); subject.focus(); return; }
+            if (!body.innerText.trim()) { window.picusToast('Scrivi il testo.'); body.focus(); return; }
+            if (!body.picusPrivacyOk()) { window.picusToast('Togli il codice fiscale prima di continuare.'); body.focus(); return; }
+            $('confirm-summary').innerHTML = '<dt>Oggetto</dt><dd></dd><dt>Tipologia</dt><dd>' + $('kind').value + '</dd><dt>A chi</dt><dd>' + label() + '</dd><dt>Destinatari</dt><dd>' + kept() + '</dd><dt>Allegati</dt><dd>' + (files.length || 'nessuno') + '</dd>';
+            $('confirm-summary').querySelector('dd').textContent = subject.value;
+            $('confirm-preview').innerHTML = body.innerHTML;
+            dialog.showModal();
+        });
+        dialog.addEventListener('click', function (e) {
+            var b = e.target.closest('button'); if (!b) { return; }
+            dialog.close();
+            if (b.value !== 'yes') { return; }
+            var subject = $('subject').value;
+            // Solo nel browser di chi prova il mockup: la scheda «Inviate» mostra l'ultimo invio.
+            try { localStorage.setItem('picus-mockup-last-sent', JSON.stringify({ subject: subject, kind: $('kind').value, label: label(), files: files.length })); } catch (err) { /* storage non disponibile */ }
+            window.picusToast('«' + subject + '» inviata a ' + kept() + (kept() === 1 ? ' destinatario.' : ' destinatari.') + ' La trovi in «Inviate».');
+            $('composer').reset(); body.innerHTML = ''; body.dispatchEvent(new Event('input', { bubbles: true }));
+            preselected = []; files = []; paintFiles();
+            $('prefill-note').hidden = true;
+            render();
+            setTimeout(function () { location.href = 'inviate.html?nuova=1'; }, 1600);
+        });
+        render();
+    });
+</script>
+</body>
+</html>

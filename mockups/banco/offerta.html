@@ -1,0 +1,68 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Offerta delle OPT — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <script defer src="../assets/mappa-dati.js"></script>
+    <script defer src="../assets/offerta.js"></script>
+</head>
+<body data-role="banco" data-page="offerta" data-root="../">
+<main>
+<div class="page">
+    <div class="page-head reveal">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Offerta delle OPT</span></p>
+            <h1>Offerta delle OPT</h1>
+            <p>Dove le OPT erogano le misure e in quali giorni. Scegli una misura, poi tocca una provincia o un comune.</p>
+        </div>
+        <div class="summary-chips" aria-live="polite">
+            <span><strong id="sum-opt">0</strong> OPT con offerta</span>
+            <span><strong id="sum-comuni">0</strong> comuni serviti</span>
+        </div>
+    </div>
+
+    <form class="card filters" onsubmit="return false" aria-label="Filtri della mappa">
+        <div class="field">
+            <label for="misura">Misura</label>
+            <select class="select" id="misura"><option value="">Tutte le misure</option></select>
+        </div>
+        <div class="field">
+            <label for="provincia">Provincia</label>
+            <select class="select" id="provincia"><option value="">Tutta la Campania</option></select>
+        </div>
+        <div class="field">
+            <label for="comune-input">Comune</label>
+            <input class="input" id="comune-input" list="comuni-lista" placeholder="Scrivi il nome, es. Pozzuoli" autocomplete="off">
+            <datalist id="comuni-lista"></datalist>
+        </div>
+        <div class="actions"><button class="btn btn-secondary" type="button" id="reset">Azzera</button></div>
+    </form>
+
+    <div class="map-layout">
+        <figure class="card map-card" style="margin:0">
+            <div class="map-wrap">
+                <div id="mappa" role="group" aria-label="Mappa dei comuni della Campania: tocca un comune per vedere le OPT"></div>
+                <div class="map-tip" id="map-tip" aria-hidden="true"></div>
+                <div class="map-zoom"><button type="button" id="zoom-in" aria-label="Avvicina">+</button><button type="button" id="zoom-out" aria-label="Allontana">−</button></div>
+            </div>
+            <figcaption style="display:grid;gap:.5rem">
+                <p class="small" style="font-weight:600" id="legend-title">OPT con almeno una misura dichiarata</p>
+                <ul class="legend">
+                    <li><span class="swatch" style="background:var(--map-l0)"></span>Nessuna</li>
+                    <li><span class="swatch" style="background:var(--map-l1)"></span>1</li>
+                    <li><span class="swatch" style="background:var(--map-l2)"></span>2–4</li>
+                    <li><span class="swatch" style="background:var(--map-l3)"></span>5–9</li>
+                    <li><span class="swatch" style="background:var(--map-l4)"></span>10 o più</li>
+                </ul>
+                <p class="credits">Confini comunali: ISTAT, 1° gennaio 2026, licenza CC-BY 4.0. Offerta di prova, solo per il mockup.</p>
+            </figcaption>
+        </figure>
+        <section class="card card-pad" id="panel" aria-live="polite" aria-label="Dettaglio della zona scelta"></section>
+    </div>
+</div>
+</main>
+</body>
+</html>

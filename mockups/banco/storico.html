@@ -1,0 +1,45 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Storico — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="banco" data-page="storico" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Storico</span></p>
+            <h1>Storico delle richieste</h1>
+            <p>Le richieste chiuse, con chi le ha erogate e ogni passaggio. Sola lettura.</p>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#history" role="group" aria-label="Filtra per esito">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">6</span></button>
+        <button class="chip" type="button" data-value="accettata" aria-pressed="false">Accettate <span class="n">4</span></button>
+        <button class="chip" type="button" data-value="rifiutata" aria-pressed="false">Rifiutate da tutti <span class="n">2</span></button>
+    </div>
+
+    <section class="card" aria-label="Richieste chiuse">
+        <div class="list-tools" data-for="#history" data-default="chiusa:desc" data-placeholder="Cerca per numero, misura, OPT o erogatore"></div>
+        <div class="table-wrap"><table class="table stack" id="history">
+            <thead><tr><th scope="col" data-sort-key="ref">Richiesta</th><th scope="col" data-sort-key="opt">OPT richiedente</th><th scope="col" data-sort-key="erogatore">Erogatore</th><th scope="col" data-sort-key="esito">Esito</th><th scope="col" data-sort-key="tentativi" data-sort-type="num" class="num">Proposte</th><th scope="col" data-sort-key="chiusa" data-sort-type="date">Chiusa il</th></tr></thead>
+            <tbody>
+            <tr data-status="accettata" data-sort-chiusa="2026-11-23"><td><span class="ref">R-00109</span><br><span class="small muted">Prima assistenza medica</span></td><td>OPT Beta</td><td>Anna Russo</td><td><span class="state state-accettata">Accettata</span></td><td class="num">1</td><td>23/11/2026</td></tr>
+            <tr data-status="rifiutata" data-sort-chiusa="2026-11-22"><td><span class="ref">R-00104</span><br><span class="small muted">Gestione del bilancio familiare</span></td><td>Protezione Civile Pozzuoli</td><td class="muted">—</td><td><span class="state state-rifiutata">Rifiutata da tutti</span></td><td class="num">3</td><td>22/11/2026</td></tr>
+            <tr data-status="accettata" data-sort-chiusa="2026-11-19"><td><span class="ref">R-00101</span><br><span class="small muted">Sostegno scolastico</span></td><td>Parrocchia Santa Lucia</td><td>Luca Esposito</td><td><span class="state state-accettata">Accettata</span></td><td class="num">1</td><td>19/11/2026</td></tr>
+            <tr data-status="accettata" data-sort-chiusa="2026-11-14"><td><span class="ref">R-00097</span><br><span class="small muted">Tutela legale</span></td><td>Comune di Casalnuovo</td><td>Marco De Luca</td><td><span class="state state-accettata">Accettata</span></td><td class="num">2</td><td>14/11/2026</td></tr>
+            <tr data-status="accettata" data-sort-chiusa="2026-11-10"><td><span class="ref">R-00093</span><br><span class="small muted">Orientamento al lavoro</span></td><td>OPT Alpha</td><td>Associazione Mensa Solidale</td><td><span class="state state-accettata">Accettata</span></td><td class="num">1</td><td>10/11/2026</td></tr>
+            <tr data-status="rifiutata" data-sort-chiusa="2026-11-06"><td><span class="ref">R-00090</span><br><span class="small muted">Sostegno psicologico</span></td><td>Parrocchia San Vito</td><td class="muted">—</td><td><span class="state state-rifiutata">Rifiutata da tutti</span></td><td class="num">2</td><td>06/11/2026</td></tr>
+            </tbody>
+        </table></div>
+        <nav class="pager" data-for="#history" data-total="132" aria-label="Pagine dello storico"></nav>
+    </section>
+</div>
+</main>
+</body>
+</html>

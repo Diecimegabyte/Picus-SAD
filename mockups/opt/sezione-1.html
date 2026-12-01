@@ -1,0 +1,129 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Persone raggiunte — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .grid-input { border-collapse: separate; border-spacing: 0; width: 100%; min-width: 52rem; }
+        .grid-input th, .grid-input td { padding: .4rem .5rem; border-bottom: 1px solid var(--line); text-align: center; font-size: .88rem; }
+        .grid-input th[scope=row] { text-align: left; font-weight: 600; position: sticky; left: 0; background: var(--surface); min-width: 12rem; }
+        .grid-input thead th { font: 700 .78rem var(--display); color: var(--muted); vertical-align: bottom; }
+        .grid-input input { width: 4.2rem; text-align: right; }
+        .grid-input tfoot td, .grid-input tfoot th { font-weight: 700; background: var(--beige-soft); }
+        .bar-top { display: flex; justify-content: space-between; align-items: center; gap: 1rem; flex-wrap: wrap; }
+        fieldset[disabled] .grid-input input { background: var(--beige-soft); border-color: transparent; }
+    </style>
+</head>
+<body data-role="opt" data-page="sezione1" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Persone raggiunte</span></p>
+            <h1>Persone raggiunte nel trimestre</h1>
+            <p class="small muted" style="margin:0">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
+            <p>Per ogni misura, quante persone avete raggiunto nel trimestre in ogni categoria. Solo numeri: nessun nome, nessun codice fiscale.</p>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <label class="visually-hidden" for="quarter">Trimestre</label>
+            <select class="select" id="quarter" style="width:auto"><option>4° trimestre 2026</option><option>3° trimestre 2026 (inviata)</option></select>
+        </div>
+    </div>
+
+    <div class="card card-pad bar-top">
+        <div style="display:flex;gap:.75rem;align-items:center;flex-wrap:wrap"><span class="state state-bozza" id="state">Bozza</span><span class="saved" id="saved"><i data-icon="check"></i> Salvata alle 10:42</span></div>
+        <span class="small muted">Scadenza indicativa <strong>07/01/2027</strong> · tra 41 giorni</span>
+    </div>
+
+    <div class="alert alert-info"><i data-icon="info"></i><p><strong>Le categorie si sovrappongono.</strong> Una donna anziana conta sia in «Donne» sia in «Anziani». Includete anche chi è arrivato da voi senza una richiesta PICUS.</p></div>
+
+    <form class="card card-pad" id="s1-form" style="display:grid;gap:1rem" novalidate>
+        <fieldset id="fs" style="border:0;padding:0;margin:0">
+            <legend class="visually-hidden">Conteggi per misura e categoria</legend>
+            <div class="table-wrap" tabindex="0" role="region" aria-label="Tabella dei conteggi, scorre in orizzontale">
+                <table class="grid-input">
+                    <thead><tr><th scope="col" style="text-align:left">Misura</th><th scope="col">Donne</th><th scope="col">Uomini</th><th scope="col">Minori</th><th scope="col">Anziani</th><th scope="col">Con disabilità</th><th scope="col">Stranieri</th><th scope="col">Senza dimora</th><th scope="col">Accompagnati ai servizi</th></tr></thead>
+                    <tbody id="rows"></tbody>
+                    <tfoot><tr><th scope="row">Totale</th></tr></tfoot>
+                </table>
+            </div>
+        </fieldset>
+        <p class="small muted" id="check-msg">Donne + Uomini: <strong id="dw">0</strong> persone dichiarate.</p>
+        <div class="wizard-actions">
+            <button class="btn btn-ghost" type="button" id="save-draft"><i data-icon="file"></i> Salva bozza</button>
+            <button class="btn btn-primary btn-lg" type="button" id="submit" data-ask="Inviare le persone raggiunte al Banco?" data-ask-text="Dopo l'invio non si modifica. Il Banco la usa per il riepilogo ministeriale del trimestre." data-ask-ok="Invia"><i data-icon="send"></i> Invia al Banco</button>
+        </div>
+    </form>
+
+    <section class="card" aria-labelledby="past-title">
+        <div class="card-head"><h2 id="past-title">Trimestri precedenti</h2></div>
+        <div class="list-tools compact" data-for="#past" data-default="trimestre:desc" data-placeholder="Cerca un trimestre"></div>
+        <div class="table-wrap"><table class="table stack" id="past">
+            <thead><tr><th scope="col" data-sort-key="trimestre" data-sort-type="date">Trimestre</th><th scope="col" data-sort-key="stato">Stato</th><th scope="col" data-sort-key="persone" data-sort-type="num" class="num">Donne + Uomini</th><th scope="col" data-sort-key="inviata" data-sort-type="date">Inviata il</th></tr></thead>
+            <tbody>
+            <tr data-sort-trimestre="2026-Q3" data-sort-inviata="2026-10-03"><td>3° trimestre 2026</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">71</td><td>03/10/2026</td></tr>
+            <tr data-sort-trimestre="2026-Q2" data-sort-inviata="2026-07-05"><td>2° trimestre 2026</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">58</td><td>05/07/2026</td></tr>
+            </tbody>
+        </table></div>
+    </section>
+</div>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var MEASURES = [['Educativa alimentare', [14, 9, 6, 3, 1, 4, 0, 5]], ['Orientamento al lavoro', [6, 8, 0, 1, 0, 5, 2, 7]], ['Accessi diretti senza richiesta PICUS', [11, 9, 4, 6, 1, 3, 2, 0]]];
+        var rows = document.getElementById('rows');
+        rows.innerHTML = MEASURES.map(function (m, r) {
+            return '<tr><th scope="row">' + m[0] + '</th>' + m[1].map(function (v, c) {
+                return '<td><input class="input" type="number" min="0" step="1" inputmode="numeric" value="' + v + '" aria-label="' + m[0] + ', ' + document.querySelectorAll('.grid-input thead th')[c + 1].textContent + '"></td>';
+            }).join('') + '</tr>';
+        }).join('');
+        var foot = document.querySelector('.grid-input tfoot tr');
+        for (var i = 0; i < 8; i++) { foot.insertAdjacentHTML('beforeend', '<td class="num" data-col="' + i + '">0</td>'); }
+        function totals() {
+            var t = [0, 0, 0, 0, 0, 0, 0, 0], bad = false;
+            rows.querySelectorAll('tr').forEach(function (tr) {
+                tr.querySelectorAll('input').forEach(function (inp, c) {
+                    var v = Number(inp.value);
+                    var ok = inp.value !== '' && v >= 0 && Number.isInteger(v);
+                    inp.setAttribute('aria-invalid', String(!ok)); if (!ok) { bad = true; }
+                    t[c] += ok ? v : 0;
+                });
+            });
+            t.forEach(function (v, c) { foot.querySelector('[data-col="' + c + '"]').textContent = v; });
+            document.getElementById('dw').textContent = t[0] + t[1];
+            return !bad;
+        }
+        var timer;
+        function savedNow(label) {
+            var d = new Date();
+            document.getElementById('saved').innerHTML = window.picusIcon('check') + ' ' + label + ' alle ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+        }
+        rows.addEventListener('input', function () {
+            totals();
+            document.getElementById('saved').innerHTML = window.picusIcon('clock') + ' Modifiche non salvate';
+            clearTimeout(timer);
+            timer = setTimeout(function () { if (totals()) { savedNow('Bozza salvata in automatico'); } }, 1500);
+        });
+        document.getElementById('save-draft').addEventListener('click', function () {
+            if (!totals()) { window.picusToast('Ci sono valori non validi: solo numeri interi da 0 in su.'); return; }
+            savedNow('Salvata'); window.picusToast('Bozza salvata. La vedete solo voi finché non la inviate.');
+        });
+        document.getElementById('submit').addEventListener('click', function (e) {
+            if (!totals()) { e.stopImmediatePropagation(); window.picusToast('Correggi i valori evidenziati prima di inviare.'); }
+        }, true);
+        document.addEventListener('ask:yes', function (e) {
+            if (e.target.id !== 'submit') { return; }
+            document.getElementById('fs').disabled = true;
+            document.getElementById('state').className = 'state state-inviata-ok'; document.getElementById('state').textContent = 'Inviata';
+            savedNow('Inviata');
+            document.querySelector('.wizard-actions').innerHTML = '<p class="lock-note">' + window.picusIcon('shield') + ' Inviata al Banco. Per correggere un errore scrivete al Banco.</p>';
+            window.picusToast('Persone raggiunte inviate al Banco.');
+        });
+        totals();
+    });
+</script>
+</body>
+</html>

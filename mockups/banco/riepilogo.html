@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Riepilogo per il portale — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .steps-inline { display: grid; grid-template-columns: repeat(3, 1fr); gap: 1rem; }
+        .steps-inline li { display: flex; gap: .75rem; align-items: flex-start; }
+        .steps-inline .n { flex: none; display: grid; place-items: center; width: 1.8rem; height: 1.8rem; border-radius: 50%; background: var(--olive-soft); color: var(--olive-deep); font: 700 .85rem var(--display); }
+        @media (max-width: 860px) { .steps-inline { grid-template-columns: 1fr; } }
+        .tab-panel { display: grid; gap: 1rem; padding-top: 1rem; }
+        tfoot td { font-weight: 700; background: var(--beige-soft); }
+    </style>
+</head>
+<body data-role="banco" data-page="riepilogo" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Riepilogo per il portale</span></p>
+            <h1>Riepilogo trimestrale per il portale</h1>
+            <p>Tutto quello che serve per compilare a mano il portale del Ministero, calcolato solo sulle consegne <strong>inviate</strong>. Il portale non accetta caricamenti: qui copi o scarichi in CSV.</p>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <label class="visually-hidden" for="quarter">Trimestre</label>
+            <select class="select" id="quarter" style="width:auto"><option>3° trimestre 2026</option><option>2° trimestre 2026</option></select>
+        </div>
+    </div>
+
+    <ol class="card card-pad steps-inline" style="list-style:none;margin:0">
+        <li><span class="n">1</span><span><strong>Controlla le consegne</strong><br><span class="small muted">3 schede operatore e 6 Sezioni 1 su 8 OPT inviate.</span></span></li>
+        <li><span class="n">2</span><span><strong>Scarica o copia</strong><br><span class="small muted">Un CSV per sezione, separatore «;», si apre in Excel.</span></span></li>
+        <li><span class="n">3</span><span><strong>Compila il portale</strong><br><span class="small muted">I totali sono già sommati come li chiede il Ministero.</span></span></li>
+    </ol>
+
+    <div class="alert alert-warn"><i data-icon="alert"></i><p><strong>2 OPT non hanno inviato le persone raggiunte</strong> del 3° trimestre: Comune di Casalnuovo e Associazione Mensa Solidale. Il riepilogo le mostra con «—». <a href="sezione-1.html">Vedi chi manca</a></p></div>
+
+    <section class="card card-pad">
+        <div class="tabs" data-tabs role="tablist" aria-label="Sezioni del riepilogo">
+            <button role="tab" type="button" id="t1" aria-controls="p1" aria-selected="true">Schede degli operatori</button>
+            <button role="tab" type="button" id="t2" aria-controls="p2" aria-selected="false">OPT: persone raggiunte e richieste</button>
+            <button role="tab" type="button" id="t3" aria-controls="p3" aria-selected="false">Persone raggiunte per misura e categoria</button>
+        </div>
+
+        <div class="tab-panel" id="p1" role="tabpanel" aria-labelledby="t1">
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center"><p class="small muted">Una riga per scheda inviata. Senza codice fiscale e dati di nascita (in sospeso su OQ-15).</p><a class="btn btn-primary" href="#" data-toast="Download di operatori.csv (UTF-8 con BOM, separatore «;»)."><i data-icon="arrowDown"></i> Scarica CSV</a></div>
+            <div class="list-tools compact" data-for="#tab-op" data-default="nome:asc" data-placeholder="Cerca un operatore"></div>
+            <div class="table-wrap"><table class="table stack" id="tab-op">
+                <thead><tr><th scope="col" data-sort-key="nome">Operatore</th><th scope="col" data-sort-key="tipo">Tipo</th><th scope="col" data-sort-key="contratto">Contratto</th><th scope="col" data-sort-key="ore" data-sort-type="num" class="num">Ore</th><th scope="col" data-sort-key="costo" data-sort-type="num" class="num">Costo stimato</th><th scope="col" data-sort-key="nuclei" data-sort-type="num" class="num">Nuclei</th><th scope="col" data-sort-key="persone" data-sort-type="num" class="num">Beneficiari</th></tr></thead>
+                <tbody>
+                <tr data-sort-costo="2750"><td>Luca Esposito</td><td>Interno</td><td>Co.co.co.</td><td class="num">110</td><td class="num">€ 2.750,00</td><td class="num">21</td><td class="num">52</td></tr>
+                <tr data-sort-costo="1892"><td>Anna Russo</td><td>Interno</td><td>Dipendente</td><td class="num">88</td><td class="num">€ 1.892,00</td><td class="num">15</td><td class="num">37</td></tr>
+                <tr data-sort-costo="1280"><td>Marco De Luca</td><td>Esterno sul territorio</td><td>Prestazione occasionale</td><td class="num">64</td><td class="num">€ 1.280,00</td><td class="num">12</td><td class="num">30</td></tr>
+                </tbody>
+                <tfoot><tr><td colspan="3">Totale</td><td class="num">262</td><td class="num">€ 5.922,00</td><td class="num">48</td><td class="num">119</td></tr></tfoot>
+            </table></div>
+        </div>
+
+        <div class="tab-panel" id="p2" role="tabpanel" aria-labelledby="t2" hidden>
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center"><p class="small muted">Persone dal rendiconto inviato; richieste fatte e accettate dall'erogatore nel trimestre.</p><a class="btn btn-primary" href="#" data-toast="Download di opt.csv."><i data-icon="arrowDown"></i> Scarica CSV</a></div>
+            <div class="list-tools compact" data-for="#tab-opt" data-default="opt:asc" data-placeholder="Cerca un'OPT"></div>
+            <div class="table-wrap"><table class="table stack" id="tab-opt">
+                <thead><tr><th scope="col" data-sort-key="opt">OPT</th><th scope="col" data-sort-key="s1">Persone raggiunte</th><th scope="col" data-sort-key="persone" data-sort-type="num" class="num">Persone</th><th scope="col" data-sort-key="fatte" data-sort-type="num" class="num">Richieste fatte</th><th scope="col" data-sort-key="accettate" data-sort-type="num" class="num">Accettate</th></tr></thead>
+                <tbody>
+                <tr><td>OPT Alpha</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">64</td><td class="num">9</td><td class="num">7</td></tr>
+                <tr><td>OPT Beta</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">38</td><td class="num">5</td><td class="num">4</td></tr>
+                <tr><td>Parrocchia Santa Lucia</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">71</td><td class="num">12</td><td class="num">10</td></tr>
+                <tr><td>Parrocchia San Vito</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">29</td><td class="num">4</td><td class="num">3</td></tr>
+                <tr><td>Protezione Civile Pozzuoli</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">17</td><td class="num">2</td><td class="num">2</td></tr>
+                <tr><td>Protezione Civile Portici</td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">22</td><td class="num">3</td><td class="num">1</td></tr>
+                <tr data-sort-persone="-1"><td>Comune di Casalnuovo</td><td><span class="state state-mancante">Non inviata</span></td><td class="num">—</td><td class="num">6</td><td class="num">5</td></tr>
+                <tr data-sort-persone="-1"><td>Associazione Mensa Solidale</td><td><span class="state state-bozza">Bozza</span></td><td class="num">—</td><td class="num">1</td><td class="num">0</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+
+        <div class="tab-panel" id="p3" role="tabpanel" aria-labelledby="t3" hidden>
+            <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap;align-items:center"><p class="small muted">Categorie sovrapponibili: una persona può contare in più categorie. Il subtotale Donne + Uomini è quello dichiarato.</p><a class="btn btn-primary" href="#" data-toast="Download di sezione-1.csv."><i data-icon="arrowDown"></i> Scarica CSV</a></div>
+            <div class="list-tools compact" data-for="#tab-cat" data-default="misura:asc" data-placeholder="Cerca una misura"></div>
+            <div class="table-wrap"><table class="table stack" id="tab-cat">
+                <thead><tr><th scope="col" data-sort-key="misura">Misura</th><th scope="col" data-sort-key="donne" data-sort-type="num" class="num">Donne</th><th scope="col" data-sort-key="uomini" data-sort-type="num" class="num">Uomini</th><th scope="col" data-sort-key="minori" data-sort-type="num" class="num">Minori</th><th scope="col" data-sort-key="anziani" data-sort-type="num" class="num">Anziani</th><th scope="col" data-sort-key="stranieri" data-sort-type="num" class="num">Stranieri</th><th scope="col" data-sort-key="senza" data-sort-type="num" class="num">Senza dimora</th></tr></thead>
+                <tbody>
+                <tr><td>Sostegno scolastico</td><td class="num">31</td><td class="num">27</td><td class="num">44</td><td class="num">0</td><td class="num">12</td><td class="num">1</td></tr>
+                <tr><td>Accompagnamento ai servizi</td><td class="num">40</td><td class="num">33</td><td class="num">6</td><td class="num">25</td><td class="num">19</td><td class="num">4</td></tr>
+                <tr><td>Educativa alimentare</td><td class="num">29</td><td class="num">18</td><td class="num">9</td><td class="num">8</td><td class="num">7</td><td class="num">0</td></tr>
+                <tr><td>Tutela legale</td><td class="num">12</td><td class="num">15</td><td class="num">0</td><td class="num">6</td><td class="num">9</td><td class="num">3</td></tr>
+                <tr><td>Sostegno psicologico</td><td class="num">23</td><td class="num">13</td><td class="num">5</td><td class="num">7</td><td class="num">4</td><td class="num">2</td></tr>
+                </tbody>
+            </table></div>
+        </div>
+    </section>
+    <p class="lock-note"><i data-icon="info"></i> Il riepilogo si ricalcola ogni volta dalle consegne inviate: se una scheda viene riaperta e rinviata, i numeri cambiano di conseguenza (OQ-15).</p>
+</div>
+</main>
+</body>
+</html>

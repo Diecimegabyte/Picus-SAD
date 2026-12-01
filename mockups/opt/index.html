@@ -1,0 +1,77 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Home — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="opt" data-page="home" data-root="../">
+<main>
+<div class="page reveal">
+    <section class="hello">
+        <h1>Ciao, Parrocchia Santa Lucia</h1>
+        <p>Hai 2 richieste in corso e una novità: il Banco ha trovato chi può aiutare per R-00112.</p>
+        <div class="actions">
+            <a class="btn btn-accent btn-lg" href="nuova-richiesta.html"><i data-icon="plus"></i> Nuova richiesta</a>
+            <a class="btn btn-secondary btn-lg" href="richieste.html">Le mie richieste</a>
+        </div>
+    </section>
+
+    <div class="alert alert-ok" role="status"><i data-icon="check"></i><div><strong>R-00112 è stata accettata.</strong> Associazione Mensa Solidale si occuperà dell'educativa alimentare: vi contatterà per fissare il primo incontro. <a href="richieste.html">Vedi la richiesta</a></div></div>
+
+    <div class="split">
+        <section style="display:grid;gap:1rem" aria-labelledby="ongoing-title">
+            <h2 id="ongoing-title">A che punto sono le tue richieste</h2>
+            <div class="list-tools compact" data-for="#ongoing" data-fields="data:Data:date,misura:Misura,stato:Stato:num" data-default="data:desc" data-placeholder="Cerca tra le richieste in corso"></div>
+            <div id="ongoing" style="display:grid;gap:1rem">
+            <article class="card card-pad lift" data-sort-data="2026-11-21" data-sort-misura="Sostegno scolastico" data-sort-stato="1" style="display:grid;gap:1.25rem">
+                <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+                    <div><p class="small muted">R-00118 · inviata il 21/11</p><h3 style="font-size:1.1rem">Sostegno scolastico</h3></div>
+                    <span class="state state-inviata">Inviata</span>
+                </div>
+                <ol class="tracker" aria-label="Avanzamento di R-00118">
+                    <li data-state="current"><span class="node"></span>Inviata</li>
+                    <li><span class="node"></span>Presa in carico</li>
+                    <li><span class="node"></span>Proposta</li>
+                    <li><span class="node"></span>Esito</li>
+                </ol>
+                <p class="small muted">È la prima della coda del Banco: verrà presa in carico a breve.</p>
+            </article>
+            <article class="card card-pad lift" data-sort-data="2026-11-19" data-sort-misura="Sostegno psicologico" data-sort-stato="2" style="display:grid;gap:1.25rem">
+                <div style="display:flex;justify-content:space-between;gap:1rem;flex-wrap:wrap">
+                    <div><p class="small muted">R-00115 · inviata il 19/11</p><h3 style="font-size:1.1rem">Sostegno psicologico</h3></div>
+                    <span class="state state-lavorazione">In lavorazione</span>
+                </div>
+                <ol class="tracker" aria-label="Avanzamento di R-00115">
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Inviata</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Presa in carico</li>
+                    <li data-state="current"><span class="node"></span>Proposta</li>
+                    <li><span class="node"></span>Esito</li>
+                </ol>
+                <p class="small muted">Il Banco l'ha proposta a un erogatore e aspetta la sua risposta.</p>
+            </article>
+            </div>
+        </section>
+
+        <div class="grid">
+            <section class="card" aria-labelledby="news-title">
+                <div class="card-head"><h2 id="news-title">Dal Banco</h2><a class="small" href="comunicazioni.html">2 non lette</a></div>
+                <div class="list-tools compact" data-for="#news" data-fields="data:Data:date,titolo:Titolo" data-default="data:desc" data-placeholder="Cerca nelle comunicazioni"></div>
+                <ul class="rows" id="news">
+                    <li data-sort-data="2026-11-22T16:10" data-sort-titolo="Scheda trimestrale entro il 15/12"><span class="ic-round orange"><i data-icon="clock"></i></span><div class="grow"><p class="title"><a href="comunicazioni.html" style="color:inherit">Scheda trimestrale entro il 15/12</a></p><p class="sub">Promemoria · Gruppo «Parrocchie» · scade tra 22 giorni</p></div></li>
+                    <li data-sort-data="2026-11-23T09:30" data-sort-titolo="Raccolta alimentare di dicembre"><span class="ic-round orange"><i data-icon="chat"></i></span><div class="grow"><p class="title"><a href="comunicazioni.html" style="color:inherit">Raccolta alimentare di dicembre</a></p><p class="sub">Tutte le OPT · oggi</p></div></li>
+                    <li data-sort-data="2026-11-18T10:00" data-sort-titolo="Nuova misura nel catalogo"><span class="ic-round"><i data-icon="book"></i></span><div class="grow"><p class="title">Nuova misura nel catalogo</p><p class="sub">Letta · 18/11</p></div></li>
+                </ul>
+            </section>
+            <section class="card card-pad" style="display:grid;gap:.75rem" aria-labelledby="privacy-title">
+                <h2 id="privacy-title" style="display:flex;gap:.5rem;align-items:center"><i data-icon="shield"></i> Ricorda</h2>
+                <p class="muted">Nelle richieste descrivi il bisogno, mai la persona: niente nome, cognome, codice fiscale o indirizzo.</p>
+            </section>
+        </div>
+    </div>
+</div>
+</main>
+</body>
+</html>

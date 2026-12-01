@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Lista di destinatari — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .pick { max-height: 16rem; overflow-y: auto; border: 1px solid var(--line); border-radius: var(--radius); }
+        .pick label { display: flex; gap: .75rem; align-items: center; padding: .55rem .875rem; border-bottom: 1px solid var(--line); cursor: pointer; }
+        .pick label:last-child { border-bottom: 0; }
+        .pick label:has(input:checked) { background: var(--olive-soft); }
+        .pick .mini { margin-left: auto; color: var(--muted); font-size: .8rem; }
+        .members { display: flex; flex-wrap: wrap; gap: .375rem; min-height: 2rem; }
+    </style>
+</head>
+<body data-role="banco" data-page="comunicazioni" data-root="../">
+<main>
+<div class="page reveal" style="max-width:62rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><a href="comunicazioni.html">Comunicazioni</a><span aria-hidden="true">/</span><a href="gruppi.html">Liste di destinatari</a><span aria-hidden="true">/</span><span id="crumb">Nuova lista</span></p>
+            <h1 id="page-title">Nuova lista di destinatari</h1>
+            <p>Una lista ti fa scegliere i destinatari con un clic. Quella per tipologia segue l'anagrafica; quella scelta a mano resta com'è finché non la modifichi.</p>
+        </div>
+    </div>
+
+    <form class="card card-pad" id="group-form" style="display:grid;gap:1.5rem" novalidate>
+        <div class="form-grid">
+            <div class="field"><label for="g-name">Nome della lista</label><input class="input" id="g-name" maxlength="80" placeholder="Es. Parrocchie di Pozzuoli"><p class="hint">Deve essere diverso dalle altre liste.</p></div>
+            <div class="field"><span class="label" id="target-label">Destinatari</span><div class="seg" role="radiogroup" aria-labelledby="target-label"><label><input type="radio" name="target" value="opt" checked>OPT</label><label><input type="radio" name="target" value="op">Operatori</label></div></div>
+        </div>
+        <fieldset style="border:0;padding:0;margin:0;display:grid;gap:.75rem">
+            <legend class="label" style="margin-bottom:.75rem">Come si compone</legend>
+            <div class="grid grid-2">
+                <label class="choice"><input type="radio" name="how" value="type" checked><span class="ic"><i data-icon="sparkle"></i></span><strong>Per tipologia</strong><span class="desc">Si aggiorna da solo quando cambia l'anagrafica</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice"><input type="radio" name="how" value="hand"><span class="ic"><i data-icon="hand"></i></span><strong>Scelti a mano</strong><span class="desc">Spunti tu chi ne fa parte</span><span class="tick"><i data-icon="check"></i></span></label>
+            </div>
+        </fieldset>
+        <div class="field" id="type-field"><label for="g-type">Tipologia</label><select class="select" id="g-type"></select></div>
+        <div class="field" id="hand-field" hidden>
+            <span class="label">Chi ne fa parte</span>
+            <div class="list-tools compact" data-for="#pick" data-fields="nome:Nome,luogo:Comune o tipologia" data-default="nome:asc" data-placeholder="Cerca"></div>
+            <div class="pick" id="pick" role="group" aria-label="Membri della lista"></div>
+        </div>
+        <div class="field" aria-live="polite"><span class="label">Oggi la lista comprende <strong id="count">3</strong></span><div class="members" id="members"></div></div>
+        <div class="wizard-actions">
+            <!-- Nell'app: POST /banco/recipient-groups/{id}/delete. Le comunicazioni già inviate restano com'erano. -->
+            <button class="btn btn-danger" type="button" id="delete" hidden data-ask="Eliminare la lista «Parrocchie»?" data-ask-text="Le comunicazioni già inviate a questa lista non cambiano: restano con i loro destinatari e il registro di lettura." data-ask-ok="Elimina" data-ask-danger><i data-icon="x"></i> Elimina la lista</button>
+            <span style="display:flex;gap:.5rem;flex-wrap:wrap;margin-left:auto"><a class="btn btn-ghost" href="gruppi.html">Annulla</a><button class="btn btn-primary btn-lg" type="submit"><i data-icon="check"></i> Salva la lista</button></span>
+        </div>
+    </form>
+</div>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var OPT = [['OPT Alpha', 'Napoli', 'Parrocchia'], ['OPT Beta', 'Pozzuoli', 'Comune'], ['Parrocchia Santa Lucia', 'Napoli', 'Parrocchia'], ['Parrocchia San Vito', 'Pozzuoli', 'Parrocchia'],
+            ['Comune di Casalnuovo', 'Casalnuovo di Napoli', 'Comune'], ['Protezione Civile Pozzuoli', 'Pozzuoli', 'Protezione Civile'], ['Protezione Civile Portici', 'Portici', 'Protezione Civile'], ['Associazione Mensa Solidale', 'Napoli', 'Associazione']];
+        var OP = [['Luca Esposito', 'Interno', 'Interno'], ['Anna Russo', 'Interno', 'Interno'], ['Marco De Luca', 'Esterno sul territorio', 'Esterno sul territorio']];
+        var EXISTING = ['parrocchie', 'comuni', 'protezioni civili', 'napoli e pozzuoli', 'operatori interni'];
+        var form = document.getElementById('group-form');
+        function list() { return form.target.value === 'opt' ? OPT : OP; }
+        function paint() {
+            var how = form.how.value, items = list();
+            document.getElementById('type-field').hidden = how !== 'type';
+            document.getElementById('hand-field').hidden = how !== 'hand';
+            var sel = document.getElementById('g-type'), keep = sel.value;
+            var types = items.map(function (i) { return i[2]; }).filter(function (v, i, a) { return a.indexOf(v) === i; });
+            sel.innerHTML = types.map(function (t) { return '<option' + (t === keep ? ' selected' : '') + '>' + t + '</option>'; }).join('');
+            var pick = document.getElementById('pick');
+            if (pick.dataset.target !== form.target.value) {
+                pick.dataset.target = form.target.value;
+                pick.innerHTML = items.map(function (r) { return '<label data-sort-nome="' + r[0] + '" data-sort-luogo="' + r[1] + '"><input type="checkbox" value="' + r[0] + '"><span>' + r[0] + '</span><span class="mini">' + r[1] + '</span></label>'; }).join('');
+                window.picusList.refresh('#pick');
+            }
+            members();
+        }
+        function members() {
+            var how = form.how.value, items = list();
+            var names = how === 'type'
+                ? items.filter(function (i) { return i[2] === document.getElementById('g-type').value; }).map(function (i) { return i[0]; })
+                : Array.prototype.map.call(document.querySelectorAll('#pick input:checked'), function (c) { return c.value; });
+            document.getElementById('count').textContent = names.length + (form.target.value === 'opt' ? ' OPT' : names.length === 1 ? ' operatore' : ' operatori');
+            document.getElementById('members').innerHTML = names.length ? names.map(function (n) { return '<span class="tag-soft">' + n + '</span>'; }).join('') : '<span class="small muted">Ancora nessuno.</span>';
+        }
+        form.addEventListener('change', function (e) { if (e.target.id === 'g-type' || e.target.closest('#pick')) { members(); } else { paint(); } });
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var name = document.getElementById('g-name');
+            if (!name.value.trim()) { window.picusToast('Scrivi il nome della lista.'); name.focus(); return; }
+            if (EXISTING.indexOf(name.value.trim().toLowerCase()) >= 0) { window.picusToast('Esiste già una lista «' + name.value.trim() + '»: scegli un altro nome.'); name.focus(); return; }
+            if (document.getElementById('count').textContent.indexOf('0 ') === 0) { window.picusToast('La lista oggi è vuota: scegli almeno un destinatario.'); return; }
+            window.picusToast('Lista «' + name.value.trim() + '» salvata. La trovi già in «Scrivi».');
+            setTimeout(function () { location.href = 'gruppi.html'; }, 1400);
+        });
+        if (new URLSearchParams(location.search).get('id') === 'parrocchie') {
+            document.getElementById('page-title').textContent = 'Modifica «Parrocchie»';
+            document.getElementById('crumb').textContent = 'Parrocchie';
+            document.getElementById('g-name').value = 'Parrocchie';
+            EXISTING.splice(0, 1);
+            document.getElementById('delete').hidden = false;
+        }
+        document.addEventListener('ask:yes', function (e) {
+            if (e.target.id !== 'delete') { return; }
+            window.picusToast('Lista «Parrocchie» eliminata.');
+            setTimeout(function () { location.href = 'gruppi.html'; }, 1400);
+        });
+        paint();
+    });
+</script>
+</body>
+</html>

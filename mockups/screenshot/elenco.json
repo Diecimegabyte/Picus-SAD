@@ -1,0 +1,476 @@
+[
+  {
+    "file": "desktop/comune/00-benvenuto.webp",
+    "caption": "Pagina di benvenuto pubblica: mappa viva della Campania e invito ad accedere",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/00b-benvenuto-intera.webp",
+    "caption": "Pagina di benvenuto intera: perché esiste, come funziona, numeri, ruoli, principi, domande",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/00c-benvenuto-come-funziona.webp",
+    "caption": "Come funziona: la scheda cambia stato mentre si scorre (qui: accettata)",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/01-indice.webp",
+    "caption": "Indice dei mockup",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/02-accesso.webp",
+    "caption": "Accesso unico: l’area si sceglie dal ruolo dell’account",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/03-accesso-errore.webp",
+    "caption": "Errore di accesso che guida al recupero della password",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/01-scrivania.webp",
+    "caption": "Scrivania del Banco: numeri del giorno, prossima in coda, attività",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/02-coda-richieste.webp",
+    "caption": "Coda richieste: filtri per stato, ricerca, ordinamento per colonna",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/03-coda-ordinata-e-filtrata.webp",
+    "caption": "Coda ordinata per attesa (↓) e filtrata con la ricerca «napoli»",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/04-coda-dettaglio.webp",
+    "caption": "Dettaglio in pannello laterale: avanzamento, nota, candidati nell’ordine suggerito (US-08b)",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/05-mappa-campania.webp",
+    "caption": "Offerta delle OPT: mappa dei 550 comuni con filtri e riepilogo per provincia",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/06-mappa-provincia.webp",
+    "caption": "Zoom sulla provincia di Napoli, comuni dal più servito",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/07-mappa-comune.webp",
+    "caption": "Comune scelto (Pozzuoli): zoom, OPT, misure e fasce settimanali",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/08-mappa-filtro-misura.webp",
+    "caption": "Filtro per misura: la mappa colora solo chi offre «Sostegno scolastico»",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/09-comunicazioni-scrivi.webp",
+    "caption": "Scrivi: prima i destinatari (una lista con un’esclusione), poi il testo formattato",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/10-comunicazioni-editor.webp",
+    "caption": "Editor del testo: titoli, grassetto, corsivo, colori leggibili, elenchi, collegamenti",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/10b-comunicazioni-conferma.webp",
+    "caption": "Conferma prima dell’invio, con l’anteprima del testo formattato",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/10c-comunicazioni-inviate.webp",
+    "caption": "Inviate: storico con stato di lettura, filtri per tipologia e lettura incompleta",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/11-liste-destinatari.webp",
+    "caption": "Liste di destinatari (oggi «Gruppi destinatari»): terza scheda delle comunicazioni",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/12-lista-form.webp",
+    "caption": "Nuova lista: per tipologia o scelta a mano, con anteprima dei membri",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/13-schede-sollecito.webp",
+    "caption": "Schede trimestrali (US-18): stato per operatore, totali e sollecito a chi non ha inviato",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/14-sollecito-precompilato.webp",
+    "caption": "Il sollecito apre il form già pronto: operatori scelti spuntati, testo con trimestre e scadenza",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/15-stato-di-lettura.webp",
+    "caption": "Stato di lettura (US-14, QS-09): percentuale, chi non ha confermato, registro",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/16-riepilogo-portale.webp",
+    "caption": "Riepilogo per il portale ministeriale (US-17): tre sezioni e CSV",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/17-sezione-1-opt.webp",
+    "caption": "Persone raggiunte dalle OPT: chi ha consegnato e totali per categoria",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/18-catalogo.webp",
+    "caption": "Catalogo misure (QS-08): nuova misura da una finestra, disattivazione al posto della cancellazione",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/19-operatori.webp",
+    "caption": "Schede operatore (US-06): comuni coperti e misure erogabili",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/20-storico.webp",
+    "caption": "Storico delle richieste chiuse, 25 per pagina",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/23-storico-pagina-inesistente.webp",
+    "caption": "Pagina dello storico che non esiste: nessun errore, «Prima pagina» (PR #177)",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/21-richieste-chiuse.webp",
+    "caption": "Richieste accettate (#189): 50 per pagina dalla più recente, con Più recenti / Meno recenti",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/04b-presa-in-carico.webp",
+    "caption": "Richiesta più vecchia della coda: si può prendere in carico (coda equa)",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/04c-proposta-in-attesa.webp",
+    "caption": "Proposta in attesa: il Banco registra la risposta di chi non ha un account, storico delle proposte",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/banco/22-candidati-mappa.webp",
+    "caption": "Mappa dei candidati (#190): zoom sul comune del candidato scelto (Pozzuoli)",
+    "folder": "banco",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/01-home.webp",
+    "caption": "Home dell’OPT: richieste in corso e comunicazioni del Banco",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/02-nuova-richiesta-misura.webp",
+    "caption": "Nuova richiesta, passo 1: misure a schede con ricerca",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/03-nuova-richiesta-privacy.webp",
+    "caption": "Passo 2: il controllo blocca un codice fiscale nella nota",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/04-nuova-richiesta-riepilogo.webp",
+    "caption": "Passo 3: riepilogo e cosa succede dopo",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/05-nuova-richiesta-inviata.webp",
+    "caption": "Richiesta inviata",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/06-le-mie-richieste.webp",
+    "caption": "Le mie richieste: stato e prossimo passo di ogni pratica",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/06b-dettaglio-richiesta.webp",
+    "caption": "Dettaglio della richiesta in un pannello, come per il Banco: erogatore che ha accettato e passaggi",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/07-comunicazioni.webp",
+    "caption": "Comunicazioni dal Banco: non lette, promemoria con scadenza, conferma di lettura",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/08-proposte.webp",
+    "caption": "Proposte ricevute: accetta o rifiuta, con conferma",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/09-misure.webp",
+    "caption": "Misure e capacità (US-05): fasce orarie per misura",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/10-sezione-1.webp",
+    "caption": "Persone raggiunte (US-21): griglia con totali e salvataggio della bozza",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/11-notifiche.webp",
+    "caption": "Notifiche dei cambi di stato",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/opt/12-storico.webp",
+    "caption": "Storico: richieste fatte e proposte ricevute",
+    "folder": "opt",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/operatore/01-home.webp",
+    "caption": "La mia area dell’operatore: proposte, scheda, comunicazioni",
+    "folder": "operatore",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/operatore/02-scheda.webp",
+    "caption": "Scheda trimestrale (US-15, QS-04): sei sezioni con avanzamento, salvataggio, firma",
+    "folder": "operatore",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/operatore/03-scheda-firma.webp",
+    "caption": "Firma e invio con riepilogo",
+    "folder": "operatore",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/operatore/04-comunicazioni.webp",
+    "caption": "Il sollecito ricevuto, con il collegamento alla scheda",
+    "folder": "operatore",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/operatore/05-proposte.webp",
+    "caption": "Proposte ricevute dall2019operatore",
+    "folder": "operatore",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/admin/01-account.webp",
+    "caption": "Account e accessi (QS-02): filtri per ruolo, revoca con conferma",
+    "folder": "admin",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/admin/02-nuovo-account.webp",
+    "caption": "Nuovo account con regole della password in vista",
+    "folder": "admin",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/admin/03-registro.webp",
+    "caption": "Registro delle modifiche: chi, cosa, quando (anteprima di US-35)",
+    "folder": "admin",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/admin/04-importa-csv.webp",
+    "caption": "Import account da CSV (US-19): esito con le righe scartate e il motivo",
+    "folder": "admin",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/admin/05-menu-account.webp",
+    "caption": "Menu account: cambia password ed esci",
+    "folder": "admin",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/06-cambio-password.webp",
+    "caption": "Cambio password obbligatorio al primo accesso, con le regole in vista",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/04-recupero-password.webp",
+    "caption": "Recupero password: stesso messaggio per ogni email",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "desktop/comune/05-revisione.webp",
+    "caption": "Revisione di fattibilità e quality scenarios",
+    "folder": "comune",
+    "device": "desktop"
+  },
+  {
+    "file": "telefono/comune/00-benvenuto.webp",
+    "caption": "Benvenuto su telefono",
+    "folder": "comune",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/comune/00b-benvenuto-intera.jpg",
+    "caption": "Benvenuto su telefono, pagina intera",
+    "folder": "comune",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/comune/02-accesso.webp",
+    "caption": "Accesso su telefono",
+    "folder": "comune",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/01-home.webp",
+    "caption": "Home dell’OPT su telefono, con la barra in basso",
+    "folder": "opt",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/02-nuova-richiesta-misura.webp",
+    "caption": "Nuova richiesta su telefono",
+    "folder": "opt",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/06-le-mie-richieste.webp",
+    "caption": "Le mie richieste su telefono",
+    "folder": "opt",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/06b-dettaglio-richiesta.webp",
+    "caption": "Dettaglio della richiesta su telefono",
+    "folder": "opt",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/banco/09-comunicazioni-scrivi.webp",
+    "caption": "Comunicazioni su telefono: schede a pillola, destinatari prima del testo",
+    "folder": "banco",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/07-comunicazioni.webp",
+    "caption": "Comunicazioni su telefono",
+    "folder": "opt",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/banco/01-scrivania.webp",
+    "caption": "Scrivania del Banco su telefono",
+    "folder": "banco",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/banco/02-coda-richieste.webp",
+    "caption": "Coda su telefono: la barra «Ordina» sostituisce le intestazioni",
+    "folder": "banco",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/banco/07-mappa-comune.webp",
+    "caption": "Mappa su telefono, comune scelto",
+    "folder": "banco",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/banco/13-schede-sollecito.webp",
+    "caption": "Schede e sollecito su telefono",
+    "folder": "banco",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/10-sezione-1.webp",
+    "caption": "Persone raggiunte su telefono: la griglia scorre dentro il suo riquadro",
+    "folder": "opt",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/operatore/01-home.webp",
+    "caption": "Area operatore su telefono",
+    "folder": "operatore",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/operatore/02-scheda.webp",
+    "caption": "Scheda trimestrale su telefono: sezioni in alto, barra di salvataggio in basso",
+    "folder": "operatore",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/admin/01-account.webp",
+    "caption": "Account su telefono",
+    "folder": "admin",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/admin/04-importa-csv.webp",
+    "caption": "Import da CSV su telefono",
+    "folder": "admin",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/banco/21-richieste-chiuse.webp",
+    "caption": "Richieste chiuse su telefono",
+    "folder": "banco",
+    "device": "telefono"
+  },
+  {
+    "file": "telefono/opt/13-menu-account.webp",
+    "caption": "Menu account su telefono: cambia password ed esci",
+    "folder": "opt",
+    "device": "telefono"
+  }
+]

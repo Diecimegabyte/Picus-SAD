@@ -1,0 +1,595 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PICUS — Una rete per chi ha bisogno, in tutta la Campania</title>
+    <meta name="description" content="PICUS collega le organizzazioni del territorio campano al Banco: chi incontra un bisogno lo segnala, il Banco lo prende in carico in ordine di arrivo e trova chi può aiutare.">
+    <link rel="stylesheet" href="assets/mockup.css">
+    <script defer src="assets/mappa-dati.js"></script>
+    <script defer src="assets/mockup.js"></script>
+    <style>
+        /* Pagina pubblica, prima dell'accesso. Nell'app: GET / (o /benvenuto) con permitAll, template statico. */
+        html { scroll-behavior: smooth; }
+        body { background: var(--beige-soft); overflow-x: hidden; }
+        .lp-wrap { width: min(72rem, 100% - 2rem); margin: 0 auto; }
+        .lp-section { padding: clamp(3.5rem, 8vw, 7rem) 0; }
+        .eyebrow { display: inline-flex; align-items: center; gap: .5rem; font: 700 .78rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--orange-ink); }
+        .eyebrow::before { content: ""; width: 1.5rem; height: 2px; border-radius: 2px; background: currentColor; }
+        .lp-h2 { font: 800 clamp(1.9rem, 1.2rem + 2.6vw, 3.2rem)/1.08 var(--display); letter-spacing: -.035em; color: var(--olive-deep); margin: .75rem 0 1rem; max-width: 20ch; }
+        .lp-lead { font-size: clamp(1.05rem, 1rem + .3vw, 1.25rem); color: var(--muted); max-width: 56ch; line-height: 1.6; }
+
+        /* Barra di avanzamento della lettura */
+        .progress { position: fixed; inset: 0 0 auto 0; height: 3px; z-index: 60; background: linear-gradient(90deg, var(--orange), #FFC37A); transform-origin: 0 50%; transform: scaleX(0); }
+
+        /* Navigazione */
+        .lp-nav { position: fixed; inset: 0 0 auto 0; z-index: 50; transition: background .35s, box-shadow .35s, backdrop-filter .35s; }
+        .lp-nav .lp-wrap { display: flex; align-items: center; gap: 1.5rem; height: 4.25rem; }
+        .lp-nav .links { display: flex; gap: .25rem; margin-left: auto; }
+        .lp-nav .links a { padding: .5rem .875rem; border-radius: 999px; color: #E9EDDC; text-decoration: none; font-weight: 600; transition: background .2s, color .2s; }
+        .lp-nav .links a:hover { background: rgba(255,255,255,.12); color: #fff; }
+        .lp-nav.scrolled { background: rgba(47, 61, 12, .86); backdrop-filter: blur(12px) saturate(1.3); box-shadow: 0 8px 30px rgba(0,0,0,.18); }
+        .btn-glow { position: relative; overflow: hidden; background: var(--orange); color: var(--ink); border: 0; box-shadow: 0 10px 30px rgba(242, 140, 40, .35); }
+        .btn-glow:hover { background: #F69A3E; color: var(--ink); transform: translateY(-1px); box-shadow: 0 14px 36px rgba(242, 140, 40, .45); }
+        .btn-glow::after { content: ""; position: absolute; inset: -50% auto -50% -60%; width: 40%; background: linear-gradient(100deg, transparent, rgba(255,255,255,.6), transparent); transform: skewX(-20deg); animation: shine 4.5s 1.5s ease-in-out infinite; }
+        @keyframes shine { 0%, 70% { left: -60%; } 100% { left: 130%; } }
+        .btn-ghost-light { background: rgba(255,255,255,.08); color: #fff; border: 1px solid rgba(255,255,255,.3); }
+        .btn-ghost-light:hover { background: rgba(255,255,255,.16); color: #fff; }
+        @media (max-width: 760px) { .lp-nav .links { display: none; } .lp-nav .wordmark { margin-right: auto; } }
+
+        /* Apertura */
+        .hero { position: relative; isolation: isolate; overflow: hidden; color: #fff; background: radial-gradient(120% 90% at 85% 10%, #4B5F1C 0%, var(--olive-deep) 55%, #1E2707 100%); padding: 7.5rem 0 4rem; min-height: min(100svh, 62rem); display: flex; align-items: center; }
+        .hero .lp-wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+        .hero .spot { position: absolute; inset: 0; z-index: -1; background: radial-gradient(28rem 28rem at var(--mx, 70%) var(--my, 30%), rgba(242, 140, 40, .16), transparent 60%); transition: background .2s; }
+        .orb { position: absolute; z-index: -1; border-radius: 50%; filter: blur(50px); opacity: .55; }
+        .orb.a { width: 30rem; height: 30rem; right: -8rem; bottom: -12rem; background: radial-gradient(circle, rgba(242,140,40,.55), transparent 65%); animation: drift 18s ease-in-out infinite; }
+        .orb.b { width: 24rem; height: 24rem; left: -8rem; top: -6rem; background: radial-gradient(circle, rgba(139,163,74,.6), transparent 65%); animation: drift 22s ease-in-out -6s infinite reverse; }
+        @keyframes drift { 0%, 100% { transform: translate(0, 0) scale(1); } 33% { transform: translate(3rem, -2rem) scale(1.1); } 66% { transform: translate(-2rem, 2rem) scale(.95); } }
+        .hero h1 { font: 800 clamp(2.4rem, 1.2rem + 5vw, 4.8rem)/1.02 var(--display); letter-spacing: -.045em; margin: 1rem 0 1.25rem; color: #fff; }
+        .hero h1 .w { display: inline-block; opacity: 0; transform: translateY(.5em) rotate(4deg); animation: word .9s var(--ease) forwards; animation-delay: calc(.15s + var(--i) * .07s); }
+        @keyframes word { to { opacity: 1; transform: none; } }
+        .hero h1 .hl { position: relative; color: var(--orange); white-space: nowrap; }
+        .hero h1 .hl svg { position: absolute; left: -2%; bottom: -.18em; width: 104%; height: .35em; overflow: visible; }
+        .hero h1 .hl path { fill: none; stroke: var(--orange); stroke-width: 6; stroke-linecap: round; stroke-dasharray: 300; stroke-dashoffset: 300; animation: draw 1.1s 1.2s var(--ease) forwards; }
+        @keyframes draw { to { stroke-dashoffset: 0; } }
+        .hero .lp-lead { color: #D9DEC8; }
+        .hero .eyebrow { color: #FFC37A; }
+        .hero .ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+        .hero .fade-in { opacity: 0; animation: fadeup .9s var(--ease) forwards; }
+        @keyframes fadeup { from { opacity: 0; transform: translateY(14px); } to { opacity: 1; transform: none; } }
+        .hero .trust { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin-top: 2rem; list-style: none; padding: 0; color: #D9DEC8; font-size: .95rem; }
+        .hero .trust li { display: flex; align-items: center; gap: .5rem; }
+        .hero .trust .ico { color: #FFC37A; }
+        .map-stage { position: relative; aspect-ratio: 800 / 784; width: 100%; max-width: 36rem; justify-self: center; }
+        .map-stage::before { content: ""; position: absolute; inset: 8%; border-radius: 50%; background: radial-gradient(circle, rgba(191,208,138,.18), transparent 70%); animation: breathe 6s ease-in-out infinite; }
+        @keyframes breathe { 50% { transform: scale(1.08); opacity: .7; } }
+        .map-stage svg { position: relative; width: 100%; height: 100%; overflow: visible; filter: drop-shadow(0 20px 40px rgba(0,0,0,.35)); }
+        .map-stage path { fill: #3A4A12; stroke: rgba(255,255,255,.14); stroke-width: .5; vector-effect: non-scaling-stroke; transition: fill .9s var(--ease); transition-delay: var(--d, 0s); }
+        .map-stage a { cursor: default; }
+        .map-stage.lit a.t1 path { fill: #56701F; } .map-stage.lit a.t2 path { fill: #6B8424; } .map-stage.lit a.t3 path { fill: #8BA34A; } .map-stage.lit a.t4 path { fill: #BFD08A; }
+        .map-stage a.flash path { fill: var(--orange) !important; transition-delay: 0s; transition-duration: .2s; }
+        .map-stage .confine-provincia { stroke: rgba(255,255,255,.45); stroke-width: 1; fill: none; }
+        .map-stage .ripple { fill: none; stroke: var(--orange); stroke-width: 2; vector-effect: non-scaling-stroke; animation: ripple 2.2s var(--ease) forwards; transform-box: fill-box; transform-origin: center; }
+        @keyframes ripple { from { r: 2; opacity: 1; } to { r: 26; opacity: 0; } }
+        .map-stage .dot { fill: #FFC37A; animation: pop .4s var(--ease-spring) both; transform-box: fill-box; transform-origin: center; }
+        @keyframes pop { from { transform: scale(0); } }
+        .map-stage .trail { fill: none; stroke: #FFC37A; stroke-width: 1.6; stroke-linecap: round; vector-effect: non-scaling-stroke; stroke-dasharray: 6 8; animation: travel 1.6s linear forwards, fadeout 2.4s ease-in forwards; }
+        @keyframes travel { from { stroke-dashoffset: 200; } to { stroke-dashoffset: 0; } }
+        @keyframes fadeout { 0%, 60% { opacity: 1; } 100% { opacity: 0; } }
+        .map-stage .hub-dot { fill: var(--orange); }
+        .map-stage .hub-ring { fill: none; stroke: var(--orange); stroke-width: 1.5; vector-effect: non-scaling-stroke; animation: hubpulse 2s ease-out infinite; transform-box: fill-box; transform-origin: center; }
+        @keyframes hubpulse { from { transform: scale(1); opacity: .9; } to { transform: scale(3.2); opacity: 0; } }
+        .map-label { position: absolute; left: var(--x); top: var(--y); transform: translate(-50%, -150%); padding: .3rem .6rem; border-radius: 999px; background: #fff; color: var(--olive-deep); font: 700 .75rem var(--display); white-space: nowrap; box-shadow: var(--shadow-2); pointer-events: none; }
+        .map-label::after { content: ""; position: absolute; left: 50%; bottom: -5px; width: 10px; height: 10px; background: #fff; transform: translateX(-50%) rotate(45deg); }
+        .feed { position: absolute; left: 50%; bottom: -1rem; transform: translateX(-50%); width: min(22rem, 92%); display: flex; align-items: center; gap: .75rem; padding: .7rem 1rem; border-radius: 999px; background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.18); backdrop-filter: blur(8px); font-size: .9rem; color: #F2F4EA; }
+        .feed .live { flex: none; width: .55rem; height: .55rem; border-radius: 50%; background: var(--orange); box-shadow: 0 0 0 0 rgba(242,140,40,.7); animation: live 1.6s infinite; }
+        @keyframes live { 70% { box-shadow: 0 0 0 .6rem rgba(242,140,40,0); } 100% { box-shadow: 0 0 0 0 rgba(242,140,40,0); } }
+        .feed span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+        .feed .swap { animation: swapin .5s var(--ease); }
+        @keyframes swapin { from { opacity: 0; transform: translateY(.5rem); } }
+        .scroll-cue { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: 1.5rem; height: 2.4rem; border: 2px solid rgba(255,255,255,.4); border-radius: 999px; }
+        .scroll-cue::after { content: ""; position: absolute; left: 50%; top: .4rem; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: #fff; animation: cue 1.8s ease-in-out infinite; }
+        @keyframes cue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+        @media (max-width: 900px) {
+            .hero { padding-top: 6rem; min-height: auto; }
+            .hero .lp-wrap { grid-template-columns: 1fr; }
+            .map-stage { max-width: 26rem; margin-top: 1rem; margin-bottom: 1.5rem; }
+            .scroll-cue { display: none; }
+        }
+
+        /* Nastro delle misure */
+        .marquee { overflow: hidden; background: var(--olive-deep); color: #E9EDDC; padding: .9rem 0; border-top: 1px solid rgba(255,255,255,.08); mask-image: linear-gradient(90deg, transparent, #000 8%, #000 92%, transparent); }
+        .marquee .row { display: flex; gap: 2.5rem; width: max-content; animation: marquee 40s linear infinite; }
+        .marquee .row.rev { animation-direction: reverse; animation-duration: 48s; margin-top: .6rem; opacity: .6; }
+        .marquee span { display: inline-flex; align-items: center; gap: .75rem; font: 700 1rem var(--display); white-space: nowrap; }
+        .marquee span::after { content: "✦"; color: var(--orange); font-size: .8rem; }
+        @keyframes marquee { to { transform: translateX(-50%); } }
+
+        /* Rivelazione allo scorrimento */
+        [data-reveal] { opacity: 0; transform: translateY(28px); transition: opacity .8s var(--ease), transform .8s var(--ease); transition-delay: calc(var(--i, 0) * 90ms); }
+        [data-reveal].in { opacity: 1; transform: none; }
+        [data-reveal="left"] { transform: translateX(-36px); } [data-reveal="right"] { transform: translateX(36px); } [data-reveal="zoom"] { transform: scale(.92); }
+
+        /* Problema → soluzione */
+        .split2 { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 2.5rem; }
+        .panel-before, .panel-after { position: relative; padding: clamp(1.5rem, 3vw, 2.25rem); border-radius: 20px; overflow: hidden; }
+        .panel-before { background: var(--surface); border: 1px solid var(--line); }
+        .panel-after { background: linear-gradient(140deg, var(--olive) 0%, var(--olive-deep) 100%); color: #fff; }
+        .panel-after::after { content: ""; position: absolute; right: -4rem; top: -4rem; width: 14rem; height: 14rem; border-radius: 50%; background: radial-gradient(circle, rgba(242,140,40,.45), transparent 70%); }
+        .panel-before h3, .panel-after h3 { font: 800 1.3rem var(--display); margin: 0 0 1rem; }
+        .panel-before h3 { color: var(--muted); } .panel-after h3 { color: #fff; }
+        .panel-before ul, .panel-after ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .75rem; }
+        .panel-before li, .panel-after li { display: flex; gap: .75rem; align-items: flex-start; line-height: 1.45; }
+        .panel-before li .ico { color: var(--danger); flex: none; margin-top: .15rem; }
+        .panel-after li .ico { color: #FFC37A; flex: none; margin-top: .15rem; }
+        @media (max-width: 760px) { .split2 { grid-template-columns: 1fr; } }
+
+        /* Come funziona: scheda che cambia stato mentre si scorre */
+        .how { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1.1fr); gap: clamp(2rem, 5vw, 5rem); margin-top: 3rem; }
+        .how-sticky { position: sticky; top: 6.5rem; align-self: start; }
+        .req-card { position: relative; padding: 1.5rem; border-radius: 22px; background: var(--surface); box-shadow: 0 30px 60px rgba(47,61,12,.18), 0 2px 6px rgba(47,61,12,.08); border: 1px solid var(--line); transition: transform .6s var(--ease); }
+        .req-card .top { display: flex; justify-content: space-between; align-items: flex-start; gap: 1rem; }
+        .req-card .ref { font: 700 .85rem var(--display); color: var(--muted); }
+        .req-card h3 { font: 800 1.45rem var(--display); color: var(--olive-deep); margin: .25rem 0 0; }
+        .req-card .chip-state { transition: background .4s, color .4s; }
+        .req-card .bar5 { display: grid; grid-template-columns: repeat(4, 1fr); gap: .375rem; margin: 1.5rem 0 1rem; }
+        .req-card .bar5 i { height: 6px; border-radius: 999px; background: var(--beige); position: relative; overflow: hidden; }
+        .req-card .bar5 i::after { content: ""; position: absolute; inset: 0; background: linear-gradient(90deg, var(--olive), #8BA34A); transform: scaleX(0); transform-origin: left; transition: transform .7s var(--ease); }
+        .req-card .bar5 i.on::after { transform: scaleX(1); }
+        .req-card .msg { min-height: 4.5rem; display: flex; gap: .75rem; align-items: flex-start; padding: 1rem; border-radius: 14px; background: var(--beige-soft); }
+        .req-card .msg .ic-round { background: var(--orange-soft); color: var(--orange-ink); }
+        .req-card .msg p { margin: 0; line-height: 1.45; }
+        .req-card .who { display: flex; align-items: center; gap: .625rem; margin-top: 1rem; font-size: .9rem; color: var(--muted); }
+        .req-card .avatar { width: 2rem; height: 2rem; font-size: .72rem; }
+        .req-card .confetti { position: absolute; inset: 0; pointer-events: none; overflow: hidden; border-radius: 22px; }
+        .req-card .confetti i { position: absolute; top: -10px; width: 8px; height: 12px; border-radius: 2px; animation: fall 1.6s var(--ease) forwards; }
+        @keyframes fall { to { transform: translateY(26rem) rotate(540deg); opacity: 0; } }
+        .steps-list { list-style: none; margin: 0; padding: 0; display: grid; gap: clamp(3rem, 18vh, 10rem); padding-bottom: 8vh; }
+        .steps-list li { display: grid; grid-template-columns: 3.25rem 1fr; gap: 1.25rem; opacity: .35; transition: opacity .5s var(--ease); }
+        .steps-list li.active { opacity: 1; }
+        .steps-list .n { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 16px; background: var(--surface); border: 2px solid var(--line); color: var(--olive); font: 800 1.2rem var(--display); transition: background .4s, color .4s, border-color .4s, transform .4s var(--ease-spring); }
+        .steps-list li.active .n { background: var(--olive-deep); color: #fff; border-color: var(--olive-deep); transform: scale(1.08) rotate(-4deg); }
+        .steps-list h3 { font: 800 1.35rem var(--display); color: var(--olive-deep); margin: .35rem 0 .5rem; }
+        .steps-list p { color: var(--muted); line-height: 1.6; margin: 0; }
+        .steps-list .who-tag { display: inline-flex; margin-top: .75rem; padding: .25rem .7rem; border-radius: 999px; background: var(--orange-soft); color: var(--orange-ink); font: 700 .78rem var(--display); }
+        @media (max-width: 860px) { .how { grid-template-columns: 1fr; } .how-sticky { position: sticky; top: 4.75rem; z-index: 2; } .req-card { padding: 1rem; } .req-card .msg { min-height: 0; } .steps-list { gap: 4rem; padding-bottom: 0; } }
+
+        /* Numeri */
+        .stats { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 3rem; }
+        .stat { position: relative; padding: 1.75rem 1.5rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; }
+        .stat .big { font: 800 clamp(2.6rem, 2rem + 2vw, 3.6rem)/1 var(--display); letter-spacing: -.04em; color: var(--olive-deep); }
+        .stat .big .u { color: var(--orange); }
+        .stat p { margin: .75rem 0 0; color: var(--muted); line-height: 1.45; }
+        .stat::before { content: ""; position: absolute; left: 0; right: 0; bottom: 0; height: 4px; background: linear-gradient(90deg, var(--olive), var(--orange)); transform: scaleX(0); transform-origin: left; transition: transform 1.2s .3s var(--ease); }
+        .stat.in::before { transform: scaleX(1); }
+        @media (max-width: 900px) { .stats { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 420px) { .stats { grid-template-columns: 1fr; } }
+
+        /* Per chi */
+        .roles { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); gap: 1rem; margin-top: 3rem; }
+        .role { position: relative; padding: 1.75rem 1.5rem; border-radius: 22px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; transition: transform .25s ease-out, box-shadow .3s, opacity .8s var(--ease); will-change: transform; }
+        .role:hover { box-shadow: 0 30px 50px rgba(47,61,12,.16); }
+        .role .ic { display: grid; place-items: center; width: 3.25rem; height: 3.25rem; border-radius: 16px; background: var(--olive-soft); color: var(--olive); }
+        .role .ic .ico { width: 1.6rem; height: 1.6rem; }
+        .role.accent .ic { background: var(--orange-soft); color: var(--orange-ink); }
+        .role h3 { font: 800 1.2rem var(--display); color: var(--olive-deep); margin: 1.25rem 0 .5rem; }
+        .role p { color: var(--muted); margin: 0 0 1rem; line-height: 1.5; }
+        .role ul { list-style: none; margin: 0; padding: 0; display: grid; gap: .5rem; font-size: .93rem; }
+        .role li { display: flex; gap: .5rem; align-items: flex-start; }
+        .role li .ico { color: var(--olive); width: 1rem; height: 1rem; flex: none; margin-top: .2rem; }
+        .role .glare { position: absolute; inset: 0; border-radius: inherit; pointer-events: none; background: radial-gradient(18rem 18rem at var(--gx, 50%) var(--gy, 0%), rgba(255,255,255,.55), transparent 50%); opacity: 0; transition: opacity .3s; }
+        .role:hover .glare { opacity: 1; }
+        @media (max-width: 1000px) { .roles { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
+        @media (max-width: 560px) { .roles { grid-template-columns: 1fr; } }
+
+        /* Principi */
+        .principles { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 1.25rem; margin-top: 3rem; }
+        .principle { display: grid; grid-template-columns: auto 1fr; gap: 1.25rem; align-items: start; padding: 1.5rem; border-radius: 20px; background: var(--surface); border: 1px solid var(--line); }
+        .principle .ring { position: relative; width: 3.5rem; height: 3.5rem; display: grid; place-items: center; color: var(--olive-deep); }
+        .principle .ring svg.r { position: absolute; inset: 0; width: 100%; height: 100%; transform: rotate(-90deg); }
+        .principle .ring circle { fill: none; stroke-width: 3; }
+        .principle .ring .bg { stroke: var(--beige); }
+        .principle .ring .fg { stroke: var(--orange); stroke-linecap: round; stroke-dasharray: 151; stroke-dashoffset: 151; transition: stroke-dashoffset 1.4s var(--ease); transition-delay: calc(var(--i, 0) * 150ms + 200ms); }
+        .principle.in .ring .fg { stroke-dashoffset: 0; }
+        .principle h3 { font: 800 1.15rem var(--display); color: var(--olive-deep); margin: .25rem 0 .4rem; }
+        .principle p { margin: 0; color: var(--muted); line-height: 1.55; }
+        @media (max-width: 760px) { .principles { grid-template-columns: 1fr; } }
+
+        /* Domande */
+        .faq { display: grid; gap: .75rem; margin-top: 2.5rem; max-width: 52rem; }
+        .faq details { border-radius: 16px; background: var(--surface); border: 1px solid var(--line); overflow: hidden; transition: box-shadow .3s; }
+        .faq details[open] { box-shadow: var(--shadow-2); }
+        .faq summary { list-style: none; display: flex; justify-content: space-between; align-items: center; gap: 1rem; padding: 1.1rem 1.25rem; cursor: pointer; font: 700 1.05rem var(--display); color: var(--olive-deep); }
+        .faq summary::-webkit-details-marker { display: none; }
+        .faq summary .pm { position: relative; flex: none; width: 1.75rem; height: 1.75rem; border-radius: 50%; background: var(--olive-soft); transition: background .3s, transform .4s var(--ease); }
+        .faq summary .pm::before, .faq summary .pm::after { content: ""; position: absolute; left: 50%; top: 50%; width: 10px; height: 2px; margin: -1px 0 0 -5px; background: var(--olive-deep); border-radius: 2px; transition: transform .3s var(--ease); }
+        .faq summary .pm::after { transform: rotate(90deg); }
+        .faq details[open] .pm { background: var(--orange); transform: rotate(180deg); }
+        .faq details[open] .pm::after { transform: rotate(0); }
+        .faq .ans { padding: 0 1.25rem 1.25rem; color: var(--muted); line-height: 1.6; animation: rise .4s var(--ease); }
+
+        /* Invito finale */
+        .cta { position: relative; isolation: isolate; overflow: hidden; border-radius: 28px; padding: clamp(2rem, 5vw, 4rem); color: #fff; background: linear-gradient(130deg, var(--olive-deep), var(--olive) 60%, #6B7F2A); display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr); gap: 2rem; align-items: center; }
+        .cta::before { content: ""; position: absolute; inset: -40%; z-index: -1; background: conic-gradient(from 0deg, transparent, rgba(242,140,40,.35), transparent 30%); animation: spin 14s linear infinite; }
+        @keyframes spin { to { transform: rotate(360deg); } }
+        .cta h2 { font: 800 clamp(1.8rem, 1.2rem + 2vw, 2.8rem)/1.1 var(--display); letter-spacing: -.03em; margin: 0 0 1rem; color: #fff; }
+        .cta p { color: #E1E6D2; margin: 0 0 1.75rem; line-height: 1.6; max-width: 46ch; }
+        .cta img { width: 100%; height: auto; border-radius: 18px; box-shadow: 0 20px 50px rgba(0,0,0,.3); animation: bob 6s ease-in-out infinite; }
+        @keyframes bob { 50% { transform: translateY(-10px) rotate(-.6deg); } }
+        @media (max-width: 860px) { .cta { grid-template-columns: 1fr; } }
+
+        .lp-foot { padding: 2.5rem 0 3rem; color: var(--muted); font-size: .9rem; }
+        .lp-foot .lp-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; gap: 1rem; align-items: center; }
+        .lp-foot .wordmark { color: var(--olive-deep); }
+        .lp-foot nav { display: flex; flex-wrap: wrap; gap: 1rem; }
+        .lp-foot a { color: var(--olive); }
+
+        @media (prefers-reduced-motion: reduce) {
+            html { scroll-behavior: auto; }
+            *, *::before, *::after { animation: none !important; transition: none !important; }
+            .hero h1 .w, .hero .fade-in { opacity: 1; transform: none; }
+            .hero h1 .hl path { stroke-dashoffset: 0; }
+            [data-reveal] { opacity: 1; transform: none; }
+            .principle .ring .fg { stroke-dashoffset: 0; }
+            .marquee .row { flex-wrap: wrap; width: auto; }
+            .marquee .row.rev { display: none; }
+        }
+    </style>
+</head>
+<body>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="lp-nav" id="nav">
+    <div class="lp-wrap">
+        <a class="wordmark" href="#top" aria-label="PICUS, inizio pagina">PIC<span>US</span></a>
+        <nav class="links" aria-label="Sezioni della pagina">
+            <a href="#come-funziona">Come funziona</a>
+            <a href="#per-chi">Per chi</a>
+            <a href="#principi">Principi</a>
+            <a href="#domande">Domande</a>
+        </nav>
+        <a class="btn btn-glow" href="login.html">Accedi <i data-icon="chevron"></i></a>
+    </div>
+</header>
+
+<main id="contenuto">
+    <!-- Apertura -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+        <span class="spot" id="spot" aria-hidden="true"></span>
+        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span>
+        <div class="lp-wrap">
+            <div>
+                <span class="eyebrow fade-in" style="animation-delay:.05s">Programma Integrativo Contro Urgenze Sociali</span>
+                <h1 id="hero-title" data-split>Una rete per chi ha <span class="hl">bisogno<svg viewBox="0 0 200 20" aria-hidden="true" preserveAspectRatio="none"><path d="M2 14 C 50 4, 120 4, 198 12"/></svg></span>, in tutta la Campania.</h1>
+                <p class="lp-lead fade-in" style="animation-delay:.9s">Una parrocchia, un comune o un'associazione incontra una persona in difficoltà. Con PICUS lo segnala al Banco in un minuto. Il Banco prende in carico la richiesta in ordine di arrivo e trova chi, sul territorio, può aiutare.</p>
+                <div class="ctas fade-in" style="animation-delay:1.1s">
+                    <a class="btn btn-glow btn-lg" href="login.html">Accedi a PICUS <i data-icon="chevron"></i></a>
+                    <a class="btn btn-ghost-light btn-lg" href="#come-funziona">Scopri come funziona</a>
+                </div>
+                <ul class="trust fade-in" style="animation-delay:1.3s">
+                    <li><i data-icon="clock"></i> Coda uguale per tutti</li>
+                    <li><i data-icon="shield"></i> Nessun dato degli assistiti</li>
+                    <li><i data-icon="eye"></i> Ogni passaggio visibile</li>
+                </ul>
+            </div>
+            <div class="map-stage" id="map-stage" role="img" aria-label="Mappa dei 550 comuni della Campania: le richieste partono dai comuni e arrivano al Banco a Napoli">
+                <div class="feed" aria-hidden="true"><span class="live"></span><span id="feed">Pozzuoli · Sostegno scolastico → al Banco</span></div>
+            </div>
+        </div>
+        <span class="scroll-cue" aria-hidden="true"></span>
+    </section>
+
+    <div class="marquee" aria-label="Alcune misure del catalogo">
+        <div class="row" id="mq1"></div>
+        <div class="row rev" id="mq2" aria-hidden="true"></div>
+    </div>
+
+    <!-- Il problema -->
+    <section class="lp-section" aria-labelledby="perche-title">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Perché esiste</span>
+            <h2 class="lp-h2" id="perche-title" data-reveal style="--i:1">Il bisogno c'è. Il difficile è farlo arrivare a chi può aiutare.</h2>
+            <p class="lp-lead" data-reveal style="--i:2">Sul territorio ci sono centinaia di organizzazioni che incontrano le persone, e altrettante che offrono un servizio: un doposcuola, uno psicologo, una consulenza legale. PICUS le mette in contatto, con il Banco al centro.</p>
+            <div class="split2">
+                <div class="panel-before" data-reveal="left">
+                    <h3>Senza PICUS</h3>
+                    <ul>
+                        <li><i data-icon="x"></i><span>Telefonate e messaggi sparsi: le richieste si perdono o arrivano due volte.</span></li>
+                        <li><i data-icon="x"></i><span>Passa avanti chi conosce qualcuno, non chi aspetta da più tempo.</span></li>
+                        <li><i data-icon="x"></i><span>Chi ha segnalato non sa più nulla finché non richiama.</span></li>
+                        <li><i data-icon="x"></i><span>Nomi e dati delle persone girano in chat e fogli di calcolo.</span></li>
+                    </ul>
+                </div>
+                <div class="panel-after" data-reveal="right">
+                    <h3>Con PICUS</h3>
+                    <ul>
+                        <li><i data-icon="check"></i><span>Ogni richiesta ha un numero e una storia, dal primo minuto all'esito.</span></li>
+                        <li><i data-icon="check"></i><span>Una sola coda, in ordine di arrivo: la più vecchia si prende per prima.</span></li>
+                        <li><i data-icon="check"></i><span>Chi segnala vede a che punto è e riceve l'esito.</span></li>
+                        <li><i data-icon="check"></i><span>Si descrive il bisogno, mai la persona: il sistema blocca anche i codici fiscali.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Come funziona -->
+    <section class="lp-section" id="come-funziona" aria-labelledby="come-title" style="background:var(--surface);border-block:1px solid var(--line)">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Come funziona</span>
+            <h2 class="lp-h2" id="come-title" data-reveal style="--i:1">Dalla segnalazione all'aiuto, in quattro passi.</h2>
+            <p class="lp-lead" data-reveal style="--i:2">Segui una richiesta vera, dall'invio all'esito. Scorri: la scheda a fianco cambia con te.</p>
+            <div class="how">
+                <div class="how-sticky">
+                    <article class="req-card" id="req-card" aria-live="polite">
+                        <div class="confetti" id="confetti" aria-hidden="true"></div>
+                        <div class="top">
+                            <div><span class="ref">R-00118 · Pozzuoli</span><h3>Sostegno scolastico</h3></div>
+                            <span class="state state-inviata chip-state" id="rc-state">Inviata</span>
+                        </div>
+                        <div class="bar5" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+                        <div class="msg"><span class="ic-round" id="rc-ic"><i data-icon="send"></i></span><p id="rc-msg">La parrocchia descrive il bisogno: due ragazzi delle medie, aiuto con i compiti di matematica.</p></div>
+                        <div class="who"><span class="avatar" id="rc-av">SL</span><span id="rc-who">Parrocchia Santa Lucia · adesso</span></div>
+                    </article>
+                </div>
+                <ol class="steps-list" id="steps">
+                    <li data-step="0" class="active">
+                        <span class="n">1</span>
+                        <div><h3>L'organizzazione segnala</h3><p>Una parrocchia, un comune, la protezione civile o un'associazione sceglie la misura dal catalogo e descrive il bisogno in poche righe, anche dal telefono. Niente nomi, niente codici fiscali: descrive la situazione, non la persona.</p><span class="who-tag">OPT · Organizzazione partner territoriale</span></div>
+                    </li>
+                    <li data-step="1">
+                        <span class="n">2</span>
+                        <div><h3>Il Banco la prende in carico</h3><p>Tutte le richieste arrivano in una sola coda, in ordine di arrivo. Il Banco prende sempre la più vecchia: nessuno passa avanti, e chi ha segnalato vede subito che la sua è in lavorazione.</p><span class="who-tag">Banco</span></div>
+                    </li>
+                    <li data-step="2">
+                        <span class="n">3</span>
+                        <div><h3>Trova chi può aiutare</h3><p>PICUS suggerisce chi offre quella misura più vicino: prima nello stesso comune, poi nei comuni confinanti, su una mappa. Il sistema suggerisce, il Banco decide e propone.</p><span class="who-tag">Banco → erogatore</span></div>
+                    </li>
+                    <li data-step="3">
+                        <span class="n">4</span>
+                        <div><h3>L'aiuto parte</h3><p>L'erogatore accetta dalla sua area, oppure il Banco registra la risposta. Chi aveva segnalato riceve l'esito con il nome di chi se ne occupa. Se nessuno è disponibile, lo sa subito, con una spiegazione.</p><span class="who-tag">Erogatore → OPT</span></div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <!-- Numeri -->
+    <section class="lp-section" aria-labelledby="numeri-title">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>In numeri</span>
+            <h2 class="lp-h2" id="numeri-title" data-reveal style="--i:1">Pensato per un territorio intero.</h2>
+            <div class="stats">
+                <div class="stat" data-reveal style="--i:0"><div class="big"><span data-count="550">0</span></div><p>comuni della Campania sulla mappa, dalla costa alle aree interne.</p></div>
+                <div class="stat" data-reveal style="--i:1"><div class="big"><span data-count="1">0</span> <span class="u">coda</span></div><p>uguale per tutti: si prende in carico prima la richiesta che aspetta da più tempo.</p></div>
+                <div class="stat" data-reveal style="--i:2"><div class="big"><span data-count="0">0</span> <span class="u">nomi</span></div><p>di persone assistite nel sistema. Si descrive il bisogno, non chi lo ha.</p></div>
+                <div class="stat" data-reveal style="--i:3"><div class="big"><span data-count="4">0</span> <span class="u">ruoli</span></div><p>con un solo accesso: ognuno vede solo quello che gli serve.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Per chi -->
+    <section class="lp-section" id="per-chi" aria-labelledby="chi-title" style="padding-top:0">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Per chi</span>
+            <h2 class="lp-h2" id="chi-title" data-reveal style="--i:1">Ognuno ha la sua area, pensata per quello che fa.</h2>
+            <div class="roles">
+                <article class="role accent" data-tilt data-reveal style="--i:0"><span class="glare"></span><span class="ic"><i data-icon="heart"></i></span><h3>Organizzazioni del territorio</h3><p>Parrocchie, comuni, protezione civile, associazioni.</p><ul><li><i data-icon="check"></i>Segnalano un bisogno in tre passi</li><li><i data-icon="check"></i>Seguono ogni richiesta fino all'esito</li><li><i data-icon="check"></i>Dichiarano cosa offrono e quando</li></ul></article>
+                <article class="role" data-tilt data-reveal style="--i:1"><span class="glare"></span><span class="ic"><i data-icon="home"></i></span><h3>Banco</h3><p>Coordina la rete tutto il giorno, da scrivania.</p><ul><li><i data-icon="check"></i>Coda equa e candidati suggeriti</li><li><i data-icon="check"></i>Mappa dell'offerta in Campania</li><li><i data-icon="check"></i>Comunicazioni con conferma di lettura</li></ul></article>
+                <article class="role" data-tilt data-reveal style="--i:2"><span class="glare"></span><span class="ic"><i data-icon="users"></i></span><h3>Operatori del programma</h3><p>Professionisti pagati dal Banco.</p><ul><li><i data-icon="check"></i>Accettano le proposte dalla loro area</li><li><i data-icon="check"></i>Compilano la scheda del trimestre</li><li><i data-icon="check"></i>I loro dati li vede solo il Banco</li></ul></article>
+                <article class="role" data-tilt data-reveal style="--i:3"><span class="glare"></span><span class="ic"><i data-icon="key"></i></span><h3>Amministrazione</h3><p>Chi gestisce gli accessi.</p><ul><li><i data-icon="check"></i>Crea e revoca gli account</li><li><i data-icon="check"></i>Importa gli account da un file</li><li><i data-icon="check"></i>Ogni modifica resta tracciata</li></ul></article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Principi -->
+    <section class="lp-section" id="principi" aria-labelledby="principi-title" style="background:var(--olive-soft)">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>I nostri principi</span>
+            <h2 class="lp-h2" id="principi-title" data-reveal style="--i:1">Regole semplici, che il sistema fa rispettare da solo.</h2>
+            <div class="principles">
+                <div class="principle" data-reveal style="--i:0"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><i data-icon="clock"></i></span><div><h3>Prima chi aspetta da più tempo</h3><p>Nessuna corsia preferenziale. La coda è la stessa per tutte le organizzazioni, grandi o piccole, vicine o lontane.</p></div></div>
+                <div class="principle" data-reveal style="--i:1"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><i data-icon="shield"></i></span><div><h3>Il bisogno, mai la persona</h3><p>Nessun nome, indirizzo o codice fiscale delle persone aiutate. Se qualcuno lo scrive per errore, PICUS lo blocca prima dell'invio.</p></div></div>
+                <div class="principle" data-reveal style="--i:2"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><i data-icon="eye"></i></span><div><h3>Ogni passaggio è visibile</h3><p>Chi segnala vede a che punto è la sua richiesta. Ogni organizzazione vede solo le proprie: mai quelle degli altri.</p></div></div>
+                <div class="principle" data-reveal style="--i:3"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><i data-icon="chat"></i></span><div><h3>Comunicazioni con la prova di lettura</h3><p>Gli avvisi del Banco arrivano a tutti nella loro area. Chi li legge lo conferma, e il Banco sa chi deve ancora farlo.</p></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Domande -->
+    <section class="lp-section" id="domande" aria-labelledby="domande-title">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Domande frequenti</span>
+            <h2 class="lp-h2" id="domande-title" data-reveal style="--i:1">Prima di iniziare.</h2>
+            <div class="faq">
+                <details data-reveal style="--i:0"><summary>Come ottengo un account?<span class="pm" aria-hidden="true"></span></summary><div class="ans">Gli account li crea l'amministrazione del Banco per le organizzazioni della rete e per gli operatori del programma. Al primo accesso scegli una password tua. Non c'è una registrazione libera: la rete è fatta di organizzazioni conosciute.</div></details>
+                <details data-reveal style="--i:1"><summary>Posso scrivere il nome della persona che aiutiamo?<span class="pm" aria-hidden="true"></span></summary><div class="ans">No. In PICUS si descrive il bisogno («due ragazzi delle medie, aiuto con matematica»), mai chi lo ha. I dati delle persone restano a chi le segue di persona. Se nel testo compare un codice fiscale, l'invio viene bloccato.</div></details>
+                <details data-reveal style="--i:2"><summary>Chi vede le richieste della mia organizzazione?<span class="pm" aria-hidden="true"></span></summary><div class="ans">La tua organizzazione e il Banco. Le altre organizzazioni non le vedono. L'erogatore a cui viene proposta vede la misura e il bisogno descritto, non chi l'ha segnalata finché non accetta.</div></details>
+                <details data-reveal style="--i:3"><summary>Funziona dal telefono?<span class="pm" aria-hidden="true"></span></summary><div class="ans">Sì. Le organizzazioni del territorio usano spesso il telefono: menu in basso, pagine leggibili da 375 pixel, tutto usabile anche da tastiera e con i lettori di schermo.</div></details>
+                <details data-reveal style="--i:4"><summary>Ho dimenticato la password.<span class="pm" aria-hidden="true"></span></summary><div class="ans">Dalla pagina di accesso scegli «Hai dimenticato la password?»: ti arriva un link valido per 30 minuti. <a href="recupero-password.html">Recupera la password</a>.</div></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Invito -->
+    <section class="lp-section" style="padding-top:0" aria-labelledby="cta-title">
+        <div class="lp-wrap">
+            <div class="cta" data-reveal="zoom">
+                <div>
+                    <h2 id="cta-title">Fai già parte della rete?</h2>
+                    <p>Accedi con le credenziali ricevute dal Banco: entri direttamente nella tua area. Se la tua organizzazione vuole unirsi, contatta il Banco: penserà lui a creare l'account.</p>
+                    <a class="btn btn-glow btn-lg" href="login.html">Accedi a PICUS <i data-icon="chevron"></i></a>
+                </div>
+                <img src="assets/img/campania-solidale.webp" alt="" width="1200" height="496" loading="lazy" decoding="async">
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lp-foot">
+    <div class="lp-wrap">
+        <span class="wordmark">PIC<span>US</span></span>
+        <span>Programma Integrativo Contro Urgenze Sociali · Campania</span>
+        <nav aria-label="Collegamenti"><a href="login.html">Accedi</a><a href="recupero-password.html">Recupera la password</a><a href="#top">Torna su</a></nav>
+    </div>
+</footer>
+
+<script>
+document.addEventListener('DOMContentLoaded', function () {
+    var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+    var $ = function (s) { return document.querySelector(s); };
+
+    // Titolo diviso in parole che salgono una alla volta (la parola evidenziata resta intera).
+    var h1 = $('[data-split]'), i = 0;
+    Array.prototype.slice.call(h1.childNodes).forEach(function (node) {
+        if (node.nodeType === 3) {
+            var frag = document.createDocumentFragment();
+            node.textContent.split(/(\s+)/).forEach(function (part) {
+                if (!part) { return; }
+                if (/^\s+$/.test(part)) { frag.appendChild(document.createTextNode(part)); return; }
+                var s = document.createElement('span'); s.className = 'w'; s.style.setProperty('--i', i++); s.textContent = part; frag.appendChild(s);
+            });
+            h1.replaceChild(frag, node);
+        } else { node.classList.add('w'); node.style.setProperty('--i', i++); }
+    });
+
+    // Barra di lettura e testata che diventa piena.
+    var nav = $('#nav'), bar = $('#progress');
+    function onScroll() {
+        var h = document.documentElement, max = h.scrollHeight - h.clientHeight;
+        bar.style.transform = 'scaleX(' + (max > 0 ? h.scrollTop / max : 0) + ')';
+        nav.classList.toggle('scrolled', h.scrollTop > 40);
+    }
+    window.addEventListener('scroll', onScroll, { passive: true }); onScroll();
+
+    // Luce che segue il puntatore nell'apertura.
+    var hero = $('.hero'), spot = $('#spot');
+    if (!reduce) {
+        hero.addEventListener('pointermove', function (e) {
+            var r = hero.getBoundingClientRect();
+            spot.style.setProperty('--mx', ((e.clientX - r.left) / r.width * 100) + '%');
+            spot.style.setProperty('--my', ((e.clientY - r.top) / r.height * 100) + '%');
+        });
+    }
+
+    // Nastro delle misure (duplicato per lo scorrimento continuo).
+    var MISURE = ['Sostegno scolastico', 'Educativa alimentare', 'Sostegno psicologico', 'Orientamento al lavoro', 'Tutela legale', 'Prima assistenza medica', 'Accompagnamento ai servizi', 'Gestione del bilancio familiare', 'Mediazione culturale', 'Supporto alla genitorialità'];
+    function fill(el, list) { var html = list.map(function (m) { return '<span>' + m + '</span>'; }).join(''); el.innerHTML = html + (reduce ? '' : html); }
+    fill($('#mq1'), MISURE); fill($('#mq2'), MISURE.slice().reverse());
+
+    // Mappa: i comuni si accendono da ovest a est, poi le richieste viaggiano verso il Banco.
+    var D = window.PICUS_MAPPA, stage = $('#map-stage');
+    if (D) {
+        stage.insertAdjacentHTML('afterbegin', D.svg);
+        var svg = stage.querySelector('svg');
+        svg.setAttribute('aria-hidden', 'true'); svg.removeAttribute('role');
+        svg.querySelectorAll('title').forEach(function (t) { t.remove(); });
+        var comuni = Array.prototype.slice.call(svg.querySelectorAll('a[data-comune]'));
+        var NAPOLI = '063049', centers = {};
+        var seed = 7; function rnd() { seed = (seed * 1664525 + 1013904223) % 4294967296; return seed / 4294967296; }
+        comuni.forEach(function (a) {
+            a.removeAttribute('href'); a.setAttribute('tabindex', '-1');
+            var b = a.querySelector('path').getBBox();
+            centers[a.dataset.comune] = [b.x + b.width / 2, b.y + b.height / 2];
+            var t = rnd(); a.classList.add(t < .35 ? 't1' : t < .65 ? 't2' : t < .88 ? 't3' : 't4');
+            a.querySelector('path').style.setProperty('--d', ((b.x + b.y * .6) / 1100 * 1.8 + rnd() * .25).toFixed(2) + 's');
+        });
+        requestAnimationFrame(function () { setTimeout(function () { stage.classList.add('lit'); }, 250); });
+        var ns = 'http://www.w3.org/2000/svg';
+        var layer = document.createElementNS(ns, 'g'); svg.appendChild(layer);
+        var hub = centers[NAPOLI];
+        if (hub) {
+            var ring = document.createElementNS(ns, 'circle'); ring.setAttribute('class', 'hub-ring'); ring.setAttribute('cx', hub[0]); ring.setAttribute('cy', hub[1]); ring.setAttribute('r', 7); svg.appendChild(ring);
+            var dot = document.createElementNS(ns, 'circle'); dot.setAttribute('class', 'hub-dot'); dot.setAttribute('cx', hub[0]); dot.setAttribute('cy', hub[1]); dot.setAttribute('r', 6); svg.appendChild(dot);
+            var vb = svg.viewBox.baseVal, lab = document.createElement('span');
+            lab.className = 'map-label'; lab.textContent = 'Banco';
+            lab.style.setProperty('--x', (hub[0] - vb.x) / vb.width * 100 + '%'); lab.style.setProperty('--y', (hub[1] - vb.y) / vb.height * 100 + '%');
+            stage.appendChild(lab);
+        }
+        var PLACES = [['063060', 'Sostegno scolastico'], ['063059', 'Accompagnamento ai servizi'], ['065116', 'Educativa alimentare'], ['061022', 'Tutela legale'], ['064008', 'Sostegno psicologico'], ['062008', 'Orientamento al lavoro'], ['063017', 'Prima assistenza medica'], ['065158', 'Supporto alla genitorialità'], ['061083', 'Mediazione culturale'], ['064033', 'Gestione del bilancio']];
+        var feed = $('#feed'), k = 0;
+        function signal() {
+            var p = PLACES[k++ % PLACES.length], code = centers[p[0]] ? p[0] : comuni[Math.floor(rnd() * comuni.length)].dataset.comune, c = centers[code];
+            if (!c || !hub) { return; }
+            var a = svg.querySelector('a[data-comune="' + code + '"]'); a.classList.add('flash'); setTimeout(function () { a.classList.remove('flash'); }, 700);
+            var r = document.createElementNS(ns, 'circle'); r.setAttribute('class', 'ripple'); r.setAttribute('cx', c[0]); r.setAttribute('cy', c[1]); r.setAttribute('r', 2); layer.appendChild(r);
+            var d = document.createElementNS(ns, 'circle'); d.setAttribute('class', 'dot'); d.setAttribute('cx', c[0]); d.setAttribute('cy', c[1]); d.setAttribute('r', 3.5); layer.appendChild(d);
+            var mx = (c[0] + hub[0]) / 2, my = Math.min(c[1], hub[1]) - Math.abs(c[0] - hub[0]) * .35 - 20;
+            var t = document.createElementNS(ns, 'path'); t.setAttribute('class', 'trail'); t.setAttribute('d', 'M' + c[0] + ' ' + c[1] + ' Q' + mx + ' ' + my + ' ' + hub[0] + ' ' + hub[1]); layer.appendChild(t);
+            setTimeout(function () { r.remove(); d.remove(); t.remove(); }, 2600);
+            feed.textContent = D.comuni[code][0] + ' · ' + p[1] + ' → al Banco';
+            feed.classList.remove('swap'); void feed.offsetWidth; feed.classList.add('swap');
+        }
+        if (!reduce) {
+            var timer = null;
+            var heroObs = new IntersectionObserver(function (es) {
+                es.forEach(function (e) { clearInterval(timer); if (e.isIntersecting) { timer = setInterval(signal, 1400); } });
+            });
+            setTimeout(function () { signal(); heroObs.observe(stage); }, 2200);
+        }
+    }
+
+    // Rivelazione allo scorrimento, contatori e anelli.
+    function countUp(el) {
+        var to = Number(el.dataset.count), t0 = performance.now(), dur = to > 10 ? 1600 : 700;
+        if (reduce || to === 0) { el.textContent = to; return; }
+        (function step(now) { var p = Math.min(1, (now - t0) / dur), e = 1 - Math.pow(1 - p, 4); el.textContent = Math.round(to * e); if (p < 1) { requestAnimationFrame(step); } })(t0);
+    }
+    var seen = new IntersectionObserver(function (es) {
+        es.forEach(function (e) {
+            if (!e.isIntersecting) { return; }
+            e.target.classList.add('in');
+            e.target.querySelectorAll('[data-count]').forEach(countUp);
+            seen.unobserve(e.target);
+        });
+    }, { threshold: .18, rootMargin: '0px 0px -40px 0px' });
+    document.querySelectorAll('[data-reveal], .principle').forEach(function (el) { seen.observe(el); });
+
+    // Come funziona: la scheda cambia stato con il passo visibile.
+    var STATES = [
+        { cls: 'state-inviata', label: 'Inviata', icon: 'send', bars: 1, msg: 'La parrocchia descrive il bisogno: due ragazzi delle medie, aiuto con i compiti di matematica.', av: 'SL', who: 'Parrocchia Santa Lucia · adesso' },
+        { cls: 'state-lavorazione', label: 'In lavorazione', icon: 'hand', bars: 2, msg: 'Era la più vecchia della coda: il Banco l\'ha presa in carico. La parrocchia lo vede subito.', av: 'MR', who: 'Maria Rossi, Banco · 9:40' },
+        { cls: 'state-lavorazione', label: 'Proposta', icon: 'map', bars: 3, msg: 'Candidato suggerito nello stesso comune, sulla mappa: Associazione Mensa Solidale, lun e mer 15–18.', av: 'MR', who: 'Maria Rossi, Banco · 10:05' },
+        { cls: 'state-accettata', label: 'Accettata', icon: 'check', bars: 4, msg: 'L\'associazione ha accettato. La parrocchia riceve l\'esito: verranno contattati per il primo incontro.', av: 'AM', who: 'Associazione Mensa Solidale · 14:10' }
+    ];
+    var card = $('#req-card'), last = 0;
+    function setStep(n) {
+        if (n === last) { return; } last = n;
+        var s = STATES[n];
+        var chip = $('#rc-state'); chip.className = 'state chip-state ' + s.cls; chip.textContent = s.label;
+        card.querySelectorAll('.bar5 i').forEach(function (b, j) { b.classList.toggle('on', j < s.bars); });
+        $('#rc-ic').innerHTML = window.picusIcon(s.icon); $('#rc-msg').textContent = s.msg; $('#rc-av').textContent = s.av; $('#rc-who').textContent = s.who;
+        if (!reduce) { card.animate([{ transform: 'scale(.97) rotate(-1deg)' }, { transform: 'scale(1.02) rotate(.4deg)' }, { transform: 'none' }], { duration: 550, easing: 'cubic-bezier(.34,1.56,.64,1)' }); }
+        if (n === 3 && !reduce) { confetti(); }
+        document.querySelectorAll('#steps li').forEach(function (li) { li.classList.toggle('active', Number(li.dataset.step) === n); });
+    }
+    function confetti() {
+        var box = $('#confetti'), colors = ['#F28C28', '#4B5F1C', '#BFD08A', '#FFC37A', '#2F3D0C'];
+        for (var c = 0; c < 26; c++) {
+            var p = document.createElement('i');
+            p.style.left = (Math.random() * 100) + '%'; p.style.background = colors[c % colors.length];
+            p.style.animationDelay = (Math.random() * .3) + 's'; p.style.transform = 'rotate(' + (Math.random() * 180) + 'deg)';
+            box.appendChild(p); setTimeout(function (el) { el.remove(); }.bind(null, p), 2200);
+        }
+    }
+    var stepObs = new IntersectionObserver(function (es) {
+        es.forEach(function (e) { if (e.isIntersecting) { setStep(Number(e.target.dataset.step)); } });
+    }, { rootMargin: '-45% 0px -45% 0px' });
+    document.querySelectorAll('#steps li').forEach(function (li) { stepObs.observe(li); });
+
+    // Schede dei ruoli: inclinazione 3D e riflesso che seguono il puntatore.
+    if (!reduce && window.matchMedia('(hover: hover)').matches) {
+        document.querySelectorAll('[data-tilt]').forEach(function (el) {
+            el.addEventListener('pointermove', function (e) {
+                var r = el.getBoundingClientRect(), x = (e.clientX - r.left) / r.width, y = (e.clientY - r.top) / r.height;
+                el.style.transform = 'perspective(900px) rotateY(' + ((x - .5) * 10) + 'deg) rotateX(' + ((.5 - y) * 8) + 'deg) translateY(-4px)';
+                el.style.setProperty('--gx', x * 100 + '%'); el.style.setProperty('--gy', y * 100 + '%');
+            });
+            el.addEventListener('pointerleave', function () { el.style.transform = ''; });
+        });
+    }
+});
+</script>
+</body>
+</html>
