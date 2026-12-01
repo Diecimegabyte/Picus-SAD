@@ -69,6 +69,8 @@
         headers.forEach(function (th, c) {
             var name = cellText(th);
             if (!name || th.querySelector('.visually-hidden') && th.textContent.trim() === th.querySelector('.visually-hidden').textContent.trim()) { return; }
+            // Colonne di sole azioni (pulsanti, form): non si ordinano.
+            if (rows.every(function (r) { var cell = r.cells[c]; return !cell || cell.querySelector('form, button') || !cellText(cell); })) { return; }
             [th, null].forEach(function (host) {
                 var b = document.createElement('button');
                 b.type = 'button';

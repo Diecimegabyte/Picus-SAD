@@ -153,6 +153,7 @@ caption { text-align: left; padding: 0 0 .5rem; color: var(--muted); caption-sid
 th { padding: .7rem .875rem; text-align: left; vertical-align: bottom; background: var(--beige-soft); border-bottom: 1px solid var(--line); font: 700 .72rem var(--display); letter-spacing: .06em; text-transform: uppercase; color: var(--muted); }
 thead th:first-child { border-top-left-radius: var(--radius-lg); }
 thead th:last-child { border-top-right-radius: var(--radius-lg); }
+tbody th, tbody td { vertical-align: middle; }
 th[scope="row"] { text-transform: none; letter-spacing: 0; font: 600 .975rem var(--text); color: var(--ink); background: transparent; }
 td { padding: .75rem .875rem; vertical-align: top; border-bottom: 1px solid var(--line); }
 tbody tr:last-child td, tbody tr:last-child th { border-bottom: 0; }
@@ -190,7 +191,7 @@ td a + form { margin-left: .75rem; }
 .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-bottom: 1rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .list-search { flex: 1 1 16rem; display: flex; align-items: center; gap: .5rem; min-width: 0; padding: 0 .875rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--muted); }
 .list-search:focus-within { border-color: var(--olive); box-shadow: 0 0 0 4px rgba(75, 95, 28, .15); }
-.list-search input:not([type="checkbox"]):not([type="radio"]) { flex: 1; min-width: 0; max-width: none; min-height: 2.5rem; border: 0; background: transparent; box-shadow: none; padding: 0; }
+.list-tools .list-search input[type="search"] { flex: 1; min-width: 0; max-width: none; min-height: 2.5rem; border: 0; background: transparent; box-shadow: none; padding: 0; }
 .list-search input:focus { outline: none; box-shadow: none; }
 .sort-group { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; font-size: .875rem; color: var(--muted); }
 .sort-btn { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.25rem; padding: .25rem .625rem; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); font: 600 .875rem var(--text); cursor: pointer; }
@@ -245,7 +246,11 @@ input:focus, select:focus, textarea:focus { outline: none; border-color: var(--o
 input[type="checkbox"], input[type="radio"] { width: 1.2rem; height: 1.2rem; accent-color: var(--olive); }
 input[type="file"] { display: block; max-width: 100%; padding: .75rem; border: 2px dashed var(--line-strong); border-radius: var(--radius); background: var(--surface); }
 input[aria-invalid="true"], select[aria-invalid="true"], textarea[aria-invalid="true"] { border-color: var(--danger); box-shadow: 0 0 0 4px rgba(166, 33, 26, .12); }
-fieldset { padding: 1rem 1.25rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+fieldset { min-width: 0; padding: 1rem 1.25rem 1.25rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+/* I form principali stanno in una card bianca; i fieldset dentro diventano gruppi leggeri. */
+main > form:not(.filter):not(.reporting-quarter-form):not(.communication-form), main > section > form:not(.filter):not(.reporting-quarter-form), main > div > form.section-one-form { padding: clamp(1rem, 2.5vw, 1.5rem); background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
+main > form fieldset, main > section > form fieldset { background: var(--beige-soft); }
+main > form > :first-child, main > section > form > :first-child { margin-top: 0; }
 legend { padding: 0 .5rem; font: 700 1rem var(--display); color: var(--olive-deep); }
 .field-hint { color: var(--muted); font-size: .875rem; margin: .25rem 0 0; }
 .form-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-top: 1.5rem; }
@@ -469,7 +474,9 @@ body.drawer-open .drawer { transform: none; }
 .drawer-body { flex: 1; overflow-y: auto; padding: 1rem 1.25rem 2rem; }
 .drawer-body h1 { font-size: 1.4rem; }
 .drawer-body .crumbs, .drawer-body .page-head .actions { display: none; }
-.drawer-full { font-weight: 600; }
+.drawer-full { font-weight: 600; font-size: .9rem; }
+.drawer-head p { margin: 0 0 .25rem; font: 700 .8rem var(--display); letter-spacing: .04em; color: var(--muted); }
+.drawer-body > h1:first-of-type { margin-top: 0; }
 
 /* ---- Telefono e tablet ---- */
 @media (max-width: 59.99rem) {
