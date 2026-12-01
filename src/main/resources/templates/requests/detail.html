@@ -53,6 +53,7 @@
             </form>
             <p class="count" th:text="${#lists.size(providers) + ' erogatori su ' + providersTotal}"></p>
             <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
+            <div class="offerta">
             <form th:unless="${#lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post" data-confirm="La richiesta sarà proposta all'erogatore selezionato." data-confirm-ok="Registra proposta">
                 <div class="candidates" tabindex="0" role="region" aria-label="Erogatori candidati">
                     <table>
@@ -60,7 +61,7 @@
                         <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col">Erogatore</th><th scope="col">Tipo</th><th scope="col">Comune</th></tr></thead>
                         <tbody>
                             <tr th:each="p : ${providers}">
-                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${p.id == suggestedProviderId}" required></td>
+                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${p.id == suggestedProviderId}" required th:data-comune="${p.municipality}"></td>
                                 <td>
                                     <label th:for="${'p-' + p.id}" th:text="${p.displayName}"></label>
                                     <strong th:if="${p.id == suggestedProviderId}">Suggerito</strong>
@@ -78,6 +79,17 @@
                 </div>
                 <button>Registra proposta</button>
             </form>
+            <figure class="offerta-mappa mappa-candidati" th:attr="data-regione=${mappa.viewBoxRegione}">
+                <svg th:replace="~{fragments/mappa-campania :: mappa}"></svg>
+                <figcaption>
+                    <ul class="legenda">
+                        <li><span class="campione l2" aria-hidden="true"></span>Comuni con erogatori candidati</li>
+                    </ul>
+                    <p id="mappa-comune" aria-live="polite" th:text="${mappa.scelto == null ? '' : 'Comune del candidato scelto: ' + mappa.scelto.name}"></p>
+                    <p class="crediti">Scegli un comune sulla mappa per filtrare i candidati. Confini comunali: ISTAT, 1° gennaio 2026, licenza CC-BY 4.0.</p>
+                </figcaption>
+            </figure>
+            </div>
         </th:block>
         <div th:if="${actions.canResolveProposal}">
             <h3>Proposta in attesa di risposta</h3>
@@ -121,5 +133,6 @@
 <a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:if="${banco}" defer th:src="@{/js/mappa-candidati.js}"></script>
 </body>
 </html>

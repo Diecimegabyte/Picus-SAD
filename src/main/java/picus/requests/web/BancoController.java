@@ -8,6 +8,7 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import picus.organizations.api.MunicipalityDirectory;
 import picus.providers.api.ProviderView;
 import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
@@ -19,6 +20,7 @@ import picus.requests.application.RequestService;
 @RequestMapping("/banco")
 public class BancoController {
     private final RequestService requests;
+    private final MunicipalityDirectory directory;
 
     @GetMapping
     String dashboard(Model model) {
@@ -55,6 +57,8 @@ public class BancoController {
         model.addAttribute("providersTotal", details.candidates().size());
         model.addAttribute("providers", filtra(details.candidates(), q, tipo));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.suggestedProviderId(), directory,
+            "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
         model.addAttribute("actions", details.actions());

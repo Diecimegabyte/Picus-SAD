@@ -59,6 +59,16 @@ class CandidateAnswerFlowTests {
         return reload().getPendingProposalId();
     }
 
+    @Test void bancoDetailShowsTheMapOfCandidatesFocusedOnTheSuggestedOne() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestId).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"offerta-mappa mappa-candidati\"")))
+            .andExpect(content().string(containsString("aria-current=\"true\"")))
+            .andExpect(content().string(containsString("Comune del candidato scelto: ")))
+            .andExpect(content().string(containsString("data-comune=")))
+            .andExpect(content().string(containsString("/js/mappa-candidati.js")));
+    }
+
     @Test void optBetaAnswersFromItsAreaAndTheBancoSeesAcceptance() throws Exception {
         UUID proposal = propose(OPT_BETA_PROVIDER);
         mvc.perform(get("/opt/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
