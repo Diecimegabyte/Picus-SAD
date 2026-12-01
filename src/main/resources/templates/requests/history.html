@@ -6,6 +6,7 @@
 <main id="contenuto">
 <h1>Storico</h1>
 <p>Le proposte già accettate o rifiutate, con la data dell'esito.<th:block th:if="${view == 'opt'}"> Il filtro vale per entrambe le tabelle.</th:block></p>
+<p class="scheda-nota" th:if="${view == 'operatore'}">Le schede trimestrali che hai inviato le trovi in <a th:href="@{/operatore/reporting/sheet}">Scheda trimestrale</a>, scegliendo il trimestre.</p>
 
 <form method="get" class="filter" th:action="@{/{area}/history(area=${view})}">
     <label for="esito">Esito</label>

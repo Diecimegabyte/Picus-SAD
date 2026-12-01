@@ -19,6 +19,17 @@
     </li>
 </ul>
 <p class="empty" th:if="${#lists.isEmpty(pendingProposals)}">Nessuna proposta in attesa. Quando il Banco ti indirizza una richiesta, la trovi qui.</p>
+<!-- Dalle comunicazioni e dalla rendicontazione, tramite il contatore del menu e un collegamento: nessun nuovo arco tra moduli. -->
+<ul class="todo" th:with="unread=${shellBadges != null ? shellBadges.get('/communications') : null}">
+    <li th:if="${unread != null}">
+        <span class="todo-text"><strong th:text="${unread}">1</strong> <span th:text="${unread == 1 ? 'comunicazione del Banco da leggere' : 'comunicazioni del Banco da leggere'}">comunicazioni da leggere</span></span>
+        <a class="todo-action" th:href="@{/communications}">Leggi</a>
+    </li>
+    <li>
+        <span class="todo-text">Scheda trimestrale: compila la bozza durante il trimestre, firmala e inviala quando si chiude.</span>
+        <a class="todo-action" th:href="@{/operatore/reporting/sheet}">Apri la scheda</a>
+    </li>
+</ul>
 </section>
 
 <section aria-labelledby="assigned-title">

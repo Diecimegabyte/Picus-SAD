@@ -31,6 +31,8 @@ import picus.communications.application.AttachmentUpload;
 import picus.communications.application.CommunicationIdConflictException;
 import picus.communications.application.CommunicationService;
 import picus.communications.application.CommunicationSummaryView;
+import picus.communications.application.ReadReceiptCsv;
+import picus.communications.application.BancoCommunicationDetailView;
 import picus.communications.application.CreateCommunicationCommand;
 import picus.communications.domain.AudienceType;
 import picus.communications.domain.CommunicationCategory;
@@ -130,6 +132,23 @@ public class BancoCommunicationController {
         model.addAttribute("readingStats", communicationService.readingStats(
                 communications.stream().map(CommunicationSummaryView::id).toList()));
         return "communications/banco-sent";
+    }
+
+    /**
+     * Registro di lettura in CSV (US-14, #149): stesse righe della tabella del dettaglio, solo per il Banco.
+     *
+     * @param id comunicazione
+     * @return il file CSV da scaricare
+     */
+    @GetMapping("/{id}/receipts.csv")
+    public org.springframework.http.ResponseEntity<byte[]> receiptsCsv(@PathVariable UUID id) {
+        BancoCommunicationDetailView detail = communicationService.detailForBanco(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comunicazione non trovata."));
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename("registro-lettura.csv").build().toString())
+                .body(ReadReceiptCsv.of(detail.receipts()));
     }
 
     @GetMapping("/{id}")

@@ -22,6 +22,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import picus.communications.api.CommunicationInboxQueryService;
 import picus.requests.api.PendingWork;
+import picus.reporting.api.QuarterlySheetReminderQueryService;
 import picus.requests.api.PendingWorkQueryService;
 
 /**
@@ -35,17 +36,21 @@ public class ShellModelAdvice {
 
     private final ObjectProvider<PendingWorkQueryService> pendingWork;
     private final ObjectProvider<CommunicationInboxQueryService> inbox;
+    private final ObjectProvider<QuarterlySheetReminderQueryService> sheetReminders;
 
     /**
      * I servizi dei conteggi sono opzionali: le slice di test web che non li caricano ottengono menu senza contatori.
      *
      * @param pendingWork fornitore del servizio dei conteggi delle richieste, se presente
      * @param inbox fornitore del conteggio delle comunicazioni non lette (ADR-010 §5), se presente
+     * @param sheetReminders fornitore del conteggio delle schede da sollecitare (#149, US-18), se presente
      */
     ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
-            ObjectProvider<CommunicationInboxQueryService> inbox) {
+            ObjectProvider<CommunicationInboxQueryService> inbox,
+            ObjectProvider<QuarterlySheetReminderQueryService> sheetReminders) {
         this.pendingWork = pendingWork;
         this.inbox = inbox;
+        this.sheetReminders = sheetReminders;
     }
 
     /**
@@ -275,7 +280,18 @@ public class ShellModelAdvice {
         } catch (AuthenticationCredentialsNotFoundException absent) {
             unreadCommunications = 0;
         }
+        long toRemind = 0;
+        QuarterlySheetReminderQueryService reminders = sheetReminders.getIfAvailable();
+        if (reminders != null && "/banco".equals(area.path())) {
+            try {
+                toRemind = reminders.operatorsToRemind();
+            } catch (RuntimeException unavailable) {
+                // Il contatore è accessorio: se reporting non risponde la pagina si apre senza badge.
+                toRemind = 0;
+            }
+        }
         Map<String, Long> counts = Map.of(
+            "/banco/reporting/sheets", toRemind,
             "/banco/requests", work.submittedInQueue(),
             "/opt/proposals", work.pendingProposals(),
             "/operatore/proposals", work.pendingProposals(),

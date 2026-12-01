@@ -51,6 +51,26 @@ public class OutcomeNotificationService {
         notifications.save(notification);
     }
 
+    /**
+     * Segna come viste tutte le notifiche della propria organizzazione per l'utente corrente (#149).
+     * Come {@link #markSeen(UUID)}, ognuno vede le notifiche della sola OPT di appartenenza.
+     *
+     * @return quante notifiche erano nuove
+     */
+    @Transactional
+    public int markAllSeen() {
+        CurrentUser user = currentOpt();
+        int changed = 0;
+        for (var notification : notifications.findByOrganizationId(user.organizationId())) {
+            if (notification.isUnseenBy(user.userId())) {
+                notification.markSeenBy(user.userId());
+                notifications.save(notification);
+                changed++;
+            }
+        }
+        return changed;
+    }
+
     private CurrentUser currentOpt() {
         CurrentUser user = identity.currentUser();
         if (user.role() != UserRole.OPERATORE_OPT || user.organizationId() == null) {

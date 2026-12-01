@@ -6,6 +6,7 @@
 <main id="contenuto">
 <h1>Notifiche degli esiti</h1>
 <p th:text="${unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche'}"></p>
+<form th:if="${unseenCount > 1}" th:action="@{/opt/notifications/seen}" method="post"><button class="button-secondary" type="submit">Segna tutte come viste</button></form>
 <p th:if="${#lists.isEmpty(notifications)}" class="empty">Nessun esito da leggere. Quando il Banco chiude una tua richiesta, l'esito arriva qui.</p>
 <article th:each="notification : ${notifications}">
     <p class="new" th:if="${notification.unseen}">Nuova</p>
