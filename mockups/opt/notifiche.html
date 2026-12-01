@@ -1,0 +1,55 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Notifiche — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .note { display: grid; grid-template-columns: auto 1fr auto; gap: 1rem; align-items: center; padding: 1rem 1.25rem; }
+        .note.new { border-left: 4px solid var(--orange); }
+        .note p { margin: 0; }
+        @media (max-width: 560px) { .note { grid-template-columns: auto 1fr; } .note .act { grid-column: 1 / -1; } }
+    </style>
+</head>
+<body data-role="opt" data-page="notifiche" data-root="../">
+<main>
+<div class="page reveal" style="max-width:56rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Notifiche</span></p>
+            <h1>Notifiche</h1>
+            <p>Ogni volta che una vostra richiesta cambia stato. Le comunicazioni del Banco sono in <a href="comunicazioni.html">Comunicazioni</a>.</p>
+        </div>
+        <button class="btn btn-secondary" type="button" id="all-seen"><i data-icon="check"></i> Segna tutte come viste</button>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#notes" role="group" aria-label="Filtra le notifiche">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">4</span></button>
+        <button class="chip" type="button" data-value="new" aria-pressed="false">Nuove <span class="n" id="n-new">2</span></button>
+    </div>
+    <div class="list-tools" data-for="#notes" data-fields="data:Data:date,richiesta:Richiesta" data-default="data:desc" data-placeholder="Cerca per numero o misura"></div>
+
+    <div class="grid" id="notes" style="gap:.75rem">
+        <article class="card note new" data-status="new seen-able" data-sort-data="2026-11-27T09:20" data-sort-richiesta="R-00118"><span class="ic-round"><i data-icon="hand"></i></span><div><p><strong>R-00118 · Sostegno scolastico</strong> è in lavorazione: il Banco l'ha proposta a un erogatore.</p><p class="small muted">oggi, 9:20</p></div><div class="act"><a class="btn btn-ghost" href="richieste.html">Apri</a> <button class="btn btn-ghost" type="button" data-seen>Vista</button></div></article>
+        <article class="card note new" data-status="new seen-able" data-sort-data="2026-11-26T17:05" data-sort-richiesta="R-00112"><span class="ic-round"><i data-icon="check"></i></span><div><p><strong>R-00112 · Educativa alimentare</strong> è stata accettata da Associazione Mensa Solidale.</p><p class="small muted">ieri, 17:05</p></div><div class="act"><a class="btn btn-ghost" href="richieste.html">Apri</a> <button class="btn btn-ghost" type="button" data-seen>Vista</button></div></article>
+        <article class="card note" data-status="seen" data-sort-data="2026-11-24T10:00" data-sort-richiesta="R-00118"><span class="ic-round"><i data-icon="queue"></i></span><div><p><strong>R-00118 · Sostegno scolastico</strong> è stata presa in carico dal Banco.</p><p class="small muted">24/11, 10:00 · vista</p></div><div class="act"><a class="btn btn-ghost" href="richieste.html">Apri</a></div></article>
+        <article class="card note" data-status="seen" data-sort-data="2026-10-30T12:00" data-sort-richiesta="R-00084"><span class="ic-round"><i data-icon="x"></i></span><div><p><strong>R-00084 · Tutela legale</strong> non ha trovato un erogatore: nessuno dei candidati ha accettato.</p><p class="small muted">30/10, 12:00 · vista</p></div><div class="act"><a class="btn btn-ghost" href="storico.html">Apri</a></div></article>
+    </div>
+</div>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        function seen(card) {
+            card.classList.remove('new'); card.dataset.status = 'seen';
+            var b = card.querySelector('[data-seen]'); if (b) { b.remove(); }
+            card.querySelector('.small').textContent += ' · vista';
+            document.getElementById('n-new').textContent = document.querySelectorAll('.note.new').length;
+        }
+        document.getElementById('notes').addEventListener('click', function (e) { var b = e.target.closest('[data-seen]'); if (b) { seen(b.closest('.note')); } });
+        document.getElementById('all-seen').addEventListener('click', function () { document.querySelectorAll('.note.new').forEach(seen); window.picusToast('Tutte le notifiche segnate come viste.'); });
+    });
+</script>
+</body>
+</html>

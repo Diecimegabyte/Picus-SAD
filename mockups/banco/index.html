@@ -1,0 +1,120 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Scrivania — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="banco" data-page="home" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><span>Area Banco</span></p>
+            <h1>Buongiorno, Maria</h1>
+            <p>Lunedì 23 novembre. In coda ci sono 4 richieste: la più vecchia aspetta da 2 giorni.</p>
+        </div>
+        <a class="btn btn-secondary" href="richieste.html"><i data-icon="queue"></i> Apri la coda</a>
+    </div>
+
+    <section class="grid grid-4" aria-label="Numeri di oggi">
+        <a class="card kpi lift accent" href="richieste.html"><span class="label"><i data-icon="queue"></i> In coda</span><span class="value" data-count="4">4</span><span class="trend">da prendere in carico</span></a>
+        <a class="card kpi lift" href="richieste.html"><span class="label"><i data-icon="clock"></i> In lavorazione</span><span class="value" data-count="3">3</span><span class="trend">tue: 2</span></a>
+        <a class="card kpi lift" href="richieste.html"><span class="label"><i data-icon="hand"></i> Proposte aperte</span><span class="value" data-count="2">2</span><span class="trend">in attesa della risposta</span></a>
+        <a class="card kpi lift" href="storico.html"><span class="label"><i data-icon="check"></i> Esiti in settimana</span><span class="value" data-count="7">7</span><span class="trend">5 accettate, 2 rifiutate</span></a>
+    </section>
+
+    <section class="card next-up" id="next-up" aria-labelledby="next-title">
+        <span class="big" aria-hidden="true">1°</span>
+        <div style="display:grid;gap:.25rem">
+            <p class="small muted" id="next-title">Prossima in coda</p>
+            <h2 id="next-name">R-00118 · Sostegno scolastico</h2>
+            <p class="muted" id="next-meta">Parrocchia Santa Lucia, Napoli · arrivata il 21/11 alle 9:14 · <strong style="color:var(--orange-ink)">in attesa da 2 giorni</strong></p>
+        </div>
+        <button class="btn btn-primary btn-lg" type="button" id="take">Prendi in carico <i data-icon="chevron"></i></button>
+    </section>
+
+    <div class="split">
+        <section class="card" aria-labelledby="queue-title">
+            <div class="card-head"><h2 id="queue-title">Coda di oggi</h2><a class="small" href="richieste.html">Vedi tutte</a></div>
+            <div class="list-tools compact" data-for="#queue" data-fields="pos:Posizione:num,misura:Misura,opt:OPT,attesa:Attesa:num" data-default="pos:asc" data-placeholder="Cerca nella coda"></div>
+            <ul class="rows" id="queue">
+                <li data-sort-pos="1" data-sort-misura="Sostegno scolastico" data-sort-opt="Parrocchia Santa Lucia" data-sort-attesa="2880"><span class="pos" aria-label="Posizione 1">1</span><div class="grow"><p class="title">R-00118 · Sostegno scolastico</p><p class="sub">Parrocchia Santa Lucia · da 2 giorni</p></div><span class="state state-inviata">Inviata</span></li>
+                <li data-sort-pos="2" data-sort-misura="Accompagnamento ai servizi" data-sort-opt="Protezione Civile Portici" data-sort-attesa="1440"><span class="pos" aria-label="Posizione 2">2</span><div class="grow"><p class="title">R-00121 · Accompagnamento ai servizi</p><p class="sub">Protezione Civile Portici · da 1 giorno</p></div><span class="state state-inviata">Inviata</span></li>
+                <li data-sort-pos="3" data-sort-misura="Educativa alimentare" data-sort-opt="OPT Alpha" data-sort-attesa="360"><span class="pos" aria-label="Posizione 3">3</span><div class="grow"><p class="title">R-00122 · Educativa alimentare</p><p class="sub">OPT Alpha · da 6 ore</p></div><span class="state state-inviata">Inviata</span></li>
+                <li data-sort-pos="4" data-sort-misura="Tutela legale" data-sort-opt="Comune di Casalnuovo" data-sort-attesa="40"><span class="pos" aria-label="Posizione 4">4</span><div class="grow"><p class="title">R-00123 · Tutela legale</p><p class="sub">Comune di Casalnuovo · da 40 minuti</p></div><span class="state state-inviata">Inviata</span></li>
+            </ul>
+        </section>
+
+        <div class="grid">
+            <section class="card" aria-labelledby="activity-title">
+                <div class="card-head"><h2 id="activity-title">Attività recenti</h2></div>
+                <div class="list-tools compact" data-for="#activity" data-fields="data:Data:date,evento:Evento" data-default="data:desc" data-placeholder="Cerca un evento"></div>
+                <div class="card-pad">
+                    <ol class="timeline" id="activity">
+                        <li data-sort-data="2026-11-23T10:02" data-sort-evento="R-00109 accettata"><span class="bullet"><i data-icon="check"></i></span><div><strong>R-00109 accettata</strong> da Associazione Mensa Solidale<time>oggi, 10:02</time></div></li>
+                        <li data-sort-data="2026-11-23T09:40" data-sort-evento="Proposta inviata"><span class="bullet"><i data-icon="send"></i></span><div><strong>Proposta inviata</strong> per R-00115 a Luca Esposito<time>oggi, 9:40</time></div></li>
+                        <li data-sort-data="2026-11-22T17:15" data-sort-evento="R-00104 rifiutata"><span class="bullet"><i data-icon="x"></i></span><div><strong>R-00104 rifiutata</strong>: nessun erogatore disponibile<time>ieri, 17:15</time></div></li>
+                        <li data-sort-data="2026-11-22T16:51" data-sort-evento="Nuova richiesta"><span class="bullet"><i data-icon="plus"></i></span><div><strong>Nuova richiesta</strong> R-00123 da Comune di Casalnuovo<time>ieri, 16:51</time></div></li>
+                    </ol>
+                </div>
+            </section>
+            <section class="card" aria-labelledby="measures-title">
+                <div class="card-head"><h2 id="measures-title">Misure più richieste nel mese</h2></div>
+                <div class="list-tools compact" data-for="#top-measures" data-fields="misura:Misura,richieste:Richieste:num" data-default="richieste:desc" data-placeholder="Cerca una misura"></div>
+                <div class="card-pad" id="top-measures" style="display:grid;gap:.875rem">
+                    <div data-sort-misura="Sostegno scolastico" data-sort-richieste="14" style="display:grid;gap:.25rem"><div style="display:flex;justify-content:space-between" class="small"><span>Sostegno scolastico</span><strong>14</strong></div><div class="bar"><span style="--w:88%"></span></div></div>
+                    <div data-sort-misura="Accompagnamento ai servizi" data-sort-richieste="11" style="display:grid;gap:.25rem"><div style="display:flex;justify-content:space-between" class="small"><span>Accompagnamento ai servizi</span><strong>11</strong></div><div class="bar"><span style="--w:69%"></span></div></div>
+                    <div data-sort-misura="Educativa alimentare" data-sort-richieste="8" style="display:grid;gap:.25rem"><div style="display:flex;justify-content:space-between" class="small"><span>Educativa alimentare</span><strong>8</strong></div><div class="bar"><span style="--w:50%"></span></div></div>
+                    <div data-sort-misura="Tutela legale" data-sort-richieste="5" style="display:grid;gap:.25rem"><div style="display:flex;justify-content:space-between" class="small"><span>Tutela legale</span><strong>5</strong></div><div class="bar"><span style="--w:31%"></span></div></div>
+                </div>
+            </section>
+        </div>
+    </div>
+</div>
+</main>
+<script>
+    // Mockup: la presa in carico fa scorrere la coda e mostra la prossima.
+    document.addEventListener('DOMContentLoaded', function () {
+        var queue = [
+            ['R-00121 · Accompagnamento ai servizi', 'Protezione Civile Portici, Portici · arrivata il 22/11 alle 11:30 · in attesa da 1 giorno'],
+            ['R-00122 · Educativa alimentare', 'OPT Alpha · arrivata oggi alle 8:05 · in attesa da 6 ore'],
+            ['R-00123 · Tutela legale', 'Comune di Casalnuovo, Casalnuovo · arrivata ieri alle 16:51 · in attesa da 40 minuti']
+        ];
+        var card = document.getElementById('next-up');
+        document.getElementById('take').addEventListener('click', function () {
+            var taken = document.getElementById('next-name').textContent.split(' · ')[0];
+            // La prima della coda è quella in posizione 1, qualunque sia l'ordinamento scelto nell'elenco.
+            var first = document.querySelector('#queue li[data-sort-pos="1"]');
+            if (first) {
+                first.style.transition = 'opacity .35s, transform .35s';
+                first.style.opacity = '0'; first.style.transform = 'translateX(24px)';
+                setTimeout(function () {
+                    first.remove();
+                    document.querySelectorAll('#queue li').forEach(function (li) {
+                        var n = Number(li.dataset.sortPos) - 1;
+                        li.dataset.sortPos = n;
+                        li.querySelector('.pos').textContent = n;
+                        li.querySelector('.pos').setAttribute('aria-label', 'Posizione ' + n);
+                    });
+                    window.picusList.refresh('#queue');
+                }, 350);
+            }
+            window.picusToast(taken + ' è in lavorazione. Ora puoi proporla a un erogatore.');
+            var next = queue.shift();
+            if (!next) {
+                card.innerHTML = '<div class="empty" style="grid-column:1/-1"><p><strong>La coda è vuota.</strong> Ottimo lavoro!</p></div>';
+                return;
+            }
+            card.animate([{ opacity: 1, transform: 'none' }, { opacity: 0, transform: 'translateY(-8px)' }, { opacity: 1, transform: 'none' }], { duration: 500, easing: 'ease-out' });
+            setTimeout(function () {
+                document.getElementById('next-name').textContent = next[0];
+                document.getElementById('next-meta').textContent = next[1];
+            }, 250);
+        });
+    });
+</script>
+</body>
+</html>

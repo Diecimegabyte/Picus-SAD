@@ -9,6 +9,7 @@ import org.springframework.beans.factory.support.StaticListableBeanFactory;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import picus.communications.api.CommunicationInboxQueryService;
+import picus.reporting.api.QuarterlySheetReminderQueryService;
 import picus.requests.api.PendingWork;
 import picus.requests.api.PendingWorkQueryService;
 
@@ -64,15 +65,33 @@ class ShellUserTests {
         beans.addBean("inbox", inbox);
 
         Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
-                beans.getBeanProvider(CommunicationInboxQueryService.class))
+                beans.getBeanProvider(CommunicationInboxQueryService.class),
+                beans.getBeanProvider(QuarterlySheetReminderQueryService.class))
             .shellBadges(principal);
 
         assertThat(badges).containsOnly(Map.entry("/opt/notifications", 2L), Map.entry("/communications", 3L));
     }
 
+    @Test
+    void bancoMenuCountsTheOperatorsToRemind() {
+        var principal = new UsernamePasswordAuthenticationToken("operatore-banco", "x",
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+        var beans = new StaticListableBeanFactory();
+        beans.addBean("pendingWork", (PendingWorkQueryService) () -> new PendingWork(1, 0, 0));
+        beans.addBean("reminders", (QuarterlySheetReminderQueryService) () -> 3);
+
+        Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
+                beans.getBeanProvider(CommunicationInboxQueryService.class),
+                beans.getBeanProvider(QuarterlySheetReminderQueryService.class))
+            .shellBadges(principal);
+
+        assertThat(badges).containsOnly(Map.entry("/banco/requests", 1L), Map.entry("/banco/reporting/sheets", 3L));
+    }
+
     private static ShellModelAdvice advice() {
         var beans = new StaticListableBeanFactory();
         return new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
-            beans.getBeanProvider(CommunicationInboxQueryService.class));
+            beans.getBeanProvider(CommunicationInboxQueryService.class),
+            beans.getBeanProvider(QuarterlySheetReminderQueryService.class));
     }
 }

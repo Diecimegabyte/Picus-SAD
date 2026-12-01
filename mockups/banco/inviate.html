@@ -1,0 +1,83 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comunicazioni inviate — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .sent { display: grid; grid-template-columns: minmax(0, 1fr) minmax(8rem, 14rem); gap: .5rem 1.5rem; align-items: center; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); color: inherit; text-decoration: none; }
+        .sent:hover { background: var(--beige-soft); }
+        .sent:last-child { border-bottom: 0; }
+        .sent h3 { font-size: 1rem; margin: .125rem 0 .25rem; }
+        .sent .read { display: grid; gap: .25rem; font-size: .85rem; color: var(--muted); }
+        @media (max-width: 640px) { .sent { grid-template-columns: 1fr; } }
+    </style>
+</head>
+<body data-role="banco" data-page="comunicazioni" data-root="../">
+<!-- Nell'app: lo storico di GET /banco/communications; il dettaglio è GET /banco/communications/{id} (US-14). -->
+<main>
+<div class="page">
+    <div class="page-head reveal">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><a href="comunicazioni.html">Comunicazioni</a><span aria-hidden="true">/</span><span>Inviate</span></p>
+            <h1>Comunicazioni</h1>
+            <p>Tutto quello che il Banco ha inviato, con quanti hanno confermato la lettura. Apri una comunicazione per vedere chi manca.</p>
+        </div>
+        <a class="btn btn-primary" href="comunicazioni.html"><i data-icon="plus"></i> Nuova comunicazione</a>
+    </div>
+
+    <nav class="subnav" aria-label="Sezioni delle comunicazioni">
+        <a href="comunicazioni.html"><i data-icon="send"></i> Scrivi</a>
+        <a href="inviate.html" aria-current="page"><i data-icon="chat"></i> Inviate <span class="n" id="n-sent">3</span></a>
+        <a href="gruppi.html"><i data-icon="users"></i> Liste di destinatari <span class="n">5</span></a>
+    </nav>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#sent-list" role="group" aria-label="Filtra per tipologia">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte</button>
+        <button class="chip" type="button" data-value="comunicazione" aria-pressed="false">Comunicazioni</button>
+        <button class="chip" type="button" data-value="promemoria" aria-pressed="false">Promemoria</button>
+        <button class="chip" type="button" data-value="incomplete" aria-pressed="false">Lettura incompleta</button>
+    </div>
+
+    <section class="card" aria-label="Comunicazioni inviate">
+        <div class="list-tools" data-for="#sent-list" data-fields="data:Data:date,oggetto:Oggetto,conferme:Conferme:num" data-default="data:desc" data-placeholder="Cerca per oggetto o destinatari"></div>
+        <div id="sent-list">
+            <a class="sent" href="comunicazione.html" data-status="promemoria incomplete" data-sort-data="2026-11-22T16:10" data-sort-oggetto="Scheda trimestrale entro il 15/12" data-sort-conferme="67">
+                <div><p class="small muted">22/11, 16:10 · Promemoria scheda trimestrale · 1 allegato</p><h3>Scheda trimestrale entro il 15/12</h3><span class="tag-soft">Lista «Parrocchie»</span></div>
+                <div class="read"><div class="bar"><span style="--w:67%"></span></div>Lettura confermata da 2 su 3</div>
+            </a>
+            <a class="sent" href="comunicazione.html" data-status="comunicazione incomplete" data-sort-data="2026-11-18T10:00" data-sort-oggetto="Nuova misura nel catalogo" data-sort-conferme="88">
+                <div><p class="small muted">18/11, 10:00 · Comunicazione</p><h3>Nuova misura nel catalogo</h3><span class="tag-soft">Tutte le OPT</span></div>
+                <div class="read"><div class="bar"><span style="--w:88%"></span></div>Lettura confermata da 7 su 8</div>
+            </a>
+            <a class="sent" href="comunicazione.html" data-status="comunicazione" data-sort-data="2026-11-15T10:00" data-sort-oggetto="Allerta meteo: centri di raccolta chiusi" data-sort-conferme="100">
+                <div><p class="small muted">15/11, 10:00 · Comunicazione</p><h3>Allerta meteo: centri di raccolta chiusi</h3><span class="tag-soft">Lista «Protezioni Civili»</span></div>
+                <div class="read"><div class="bar"><span style="--w:100%"></span></div>Lettura confermata da tutti e 2</div>
+            </a>
+        </div>
+    </section>
+</div>
+</main>
+<script>
+    // Mostra in cima l'invio appena fatto dalla scheda «Scrivi» (solo nel browser di chi prova il mockup).
+    (function () {
+        if (!/[?&]nuova\b/.test(location.search)) { return; }
+        var last = null;
+        try { last = JSON.parse(localStorage.getItem('picus-mockup-last-sent') || 'null'); } catch (e) { last = null; }
+        if (!last) { return; }
+        var a = document.createElement('a');
+        a.className = 'sent row-updated'; a.href = 'comunicazione.html';
+        a.dataset.status = (/Promemoria/.test(last.kind) ? 'promemoria' : 'comunicazione') + ' incomplete';
+        a.dataset.sortData = new Date().toISOString(); a.dataset.sortOggetto = last.subject; a.dataset.sortConferme = '0';
+        a.innerHTML = '<div><p class="small muted"></p><h3></h3><span class="tag-soft"></span></div><div class="read"><div class="bar"><span style="--w:0%"></span></div>Nessuna conferma di lettura ancora</div>';
+        a.querySelector('p').textContent = 'adesso · ' + last.kind + (last.files ? ' · ' + last.files + (last.files === 1 ? ' allegato' : ' allegati') : '');
+        a.querySelector('h3').textContent = last.subject;
+        a.querySelector('.tag-soft').textContent = last.label;
+        document.getElementById('sent-list').prepend(a);
+        document.getElementById('n-sent').textContent = '4';
+    })();
+</script>
+</body>
+</html>

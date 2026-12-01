@@ -1,0 +1,130 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Pagina di benvenuto pubblica (GET / per chi non ha fatto l'accesso, GET /benvenuto per tutti), rivolta alle OPT.
+     Minimale e senza dati. Solo l'apertura è animata (static/js/benvenuto.js, static/css/benvenuto.css); il resto è statico. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PICUS — Una rete per chi ha bisogno, in tutta la Campania</title>
+    <meta name="description" content="PICUS aiuta le organizzazioni del territorio campano a far arrivare l'aiuto giusto a chi ne ha bisogno, in modo equo e rispettoso.">
+    <link rel="preload" th:href="@{/fonts/poppins-latin-800-normal.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/benvenuto.css}">
+    <script defer th:src="@{/js/benvenuto.js}"></script>
+</head>
+<body class="lp">
+<svg th:replace="~{fragments/icone :: simboli}"></svg>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+
+<header class="lp-nav">
+    <div class="lp-wrap">
+        <a class="wordmark" href="#top" aria-label="PICUS, inizio pagina">PIC<span>US</span></a>
+        <nav class="links" aria-label="Sezioni della pagina">
+            <a href="#perche">Perché PICUS</a>
+            <a href="#come-funziona">Come funziona</a>
+            <a href="#domande">Domande</a>
+        </nav>
+        <a class="btn btn-primary" th:href="@{/login}" href="/login">Accedi</a>
+    </div>
+</header>
+
+<main id="contenuto">
+    <section class="hero" id="top" aria-labelledby="hero-title">
+        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span><span class="orb c" aria-hidden="true"></span>
+        <div class="lp-wrap">
+            <div>
+                <p class="eyebrow fade-in d0">Programma Integrativo Contro Urgenze Sociali</p>
+                <h1 id="hero-title" data-split>Una rete per chi ha <span class="hl">bisogno<svg viewBox="0 0 200 20" aria-hidden="true" preserveAspectRatio="none"><path d="M2 14 C 50 4, 120 4, 198 12"/></svg></span>, in tutta la Campania.</h1>
+                <p class="lp-lead fade-in d1">Siete una parrocchia, un comune, una protezione civile o un'associazione e ogni giorno incontrate persone in difficoltà. Con PICUS segnalate il bisogno al Banco, e la rete del territorio trova chi può aiutare.</p>
+                <div class="ctas fade-in d2">
+                    <a class="btn btn-primary btn-lg" th:href="@{/login}" href="/login">Accedi a PICUS <svg th:replace="~{fragments/icone :: icona('chevron')}"></svg></a>
+                    <a class="btn btn-secondary btn-lg" href="#perche">Perché PICUS</a>
+                </div>
+                <ul class="trust fade-in d3">
+                    <li><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Coda uguale per tutti</li>
+                    <li><svg th:replace="~{fragments/icone :: icona('shield')}"></svg> Nessun dato degli assistiti</li>
+                    <li><svg th:replace="~{fragments/icone :: icona('eye')}"></svg> Ogni passaggio visibile</li>
+                </ul>
+            </div>
+            <div class="map-stage" id="map-stage" aria-hidden="true">
+                <svg th:replace="~{fragments/mappa-campania :: mappa}"></svg>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section" id="perche" aria-labelledby="perche-title">
+        <div class="lp-wrap narrow">
+            <p class="eyebrow">Perché esiste</p>
+            <h2 class="lp-h2" id="perche-title">Nessuno deve restare indietro perché non sa a chi chiedere.</h2>
+            <p class="lp-lead">Chi è in difficoltà spesso si rivolge a chi ha vicino: la parrocchia, il comune, un'associazione. Voi siete il primo volto della rete. Ma un bisogno, da solo, non basta: serve qualcuno che sappia offrire l'aiuto giusto, nel posto giusto. PICUS esiste per non lasciare cadere nel vuoto quello che vi viene affidato.</p>
+            <div class="values">
+                <article class="value">
+                    <span class="ic-round"><svg th:replace="~{fragments/icone :: icona('heart')}"></svg></span>
+                    <h3>Dignità</h3>
+                    <p>Si racconta il bisogno, mai la persona. Nessun nome, nessun codice fiscale: chi chiede aiuto resta protetto.</p>
+                </article>
+                <article class="value">
+                    <span class="ic-round"><svg th:replace="~{fragments/icone :: icona('scale')}"></svg></span>
+                    <h3>Equità</h3>
+                    <p>Ogni richiesta entra nella stessa coda e si prende in carico in ordine di arrivo. Non passa avanti chi conosce qualcuno.</p>
+                </article>
+                <article class="value">
+                    <span class="ic-round"><svg th:replace="~{fragments/icone :: icona('users')}"></svg></span>
+                    <h3>Rete</h3>
+                    <p>Le forze del territorio lavorano insieme: chi incontra il bisogno, chi lo coordina, chi offre un servizio. Nessuno deve fare tutto da solo.</p>
+                </article>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section alt" id="come-funziona" aria-labelledby="come-title">
+        <div class="lp-wrap narrow">
+            <p class="eyebrow">Come funziona per voi</p>
+            <h2 class="lp-h2" id="come-title">Dalla vostra segnalazione all'aiuto.</h2>
+            <ol class="steps">
+                <li><span class="n">1</span><div><h3>Segnalate il bisogno</h3><p>Scegliete la misura e descrivete la situazione in poche righe, anche dal telefono.</p></div></li>
+                <li><span class="n">2</span><div><h3>Il Banco la prende in carico</h3><p>In ordine di arrivo. Vedete subito che la vostra richiesta è in lavorazione.</p></div></li>
+                <li><span class="n">3</span><div><h3>La rete trova chi può aiutare</h3><p>Il Banco la propone a chi offre quel servizio, il più vicino possibile.</p></div></li>
+                <li><span class="n">4</span><div><h3>Ricevete l'esito</h3><p>Sapete chi se ne occupa, oppure perché per ora non è stato possibile, con una spiegazione.</p></div></li>
+            </ol>
+            <p class="note">Potete anche offrire voi un servizio alla rete: nella vostra area dichiarate le misure che erogate e in quali giorni.</p>
+        </div>
+    </section>
+
+    <section class="lp-section" id="domande" aria-labelledby="domande-title">
+        <div class="lp-wrap narrow">
+            <p class="eyebrow">Domande frequenti</p>
+            <h2 class="lp-h2" id="domande-title">Prima di iniziare.</h2>
+            <div class="faq">
+                <details><summary>Come ottiene un account la nostra organizzazione?</summary><p>Gli account li crea l'amministrazione del Banco per le organizzazioni della rete. Al primo accesso scegliete una password vostra.</p></details>
+                <details><summary>Possiamo scrivere il nome della persona che aiutiamo?</summary><p>No. In PICUS si descrive il bisogno, mai chi lo ha. Se nel testo compare un codice fiscale, l'invio viene bloccato.</p></details>
+                <details><summary>Chi vede le nostre richieste?</summary><p>La vostra organizzazione e il Banco. Le altre organizzazioni non le vedono.</p></details>
+                <details><summary>Funziona dal telefono?</summary><p>Sì: le pagine sono pensate anche per il telefono e si usano anche da tastiera.</p></details>
+                <details><summary>Abbiamo dimenticato la password.</summary><p>Dalla pagina di accesso scegliete «Password dimenticata?»: vi arriva un link valido per 30 minuti. <a th:href="@{/password-reset/request}" href="/password-reset/request">Recupera la password</a>.</p></details>
+            </div>
+        </div>
+    </section>
+
+    <section class="lp-section" aria-labelledby="cta-title">
+        <div class="lp-wrap narrow">
+            <div class="cta">
+                <div>
+                    <h2 id="cta-title">Fate già parte della rete?</h2>
+                    <p>Accedete con le credenziali ricevute dal Banco. Se la vostra organizzazione vuole unirsi, contattate il Banco.</p>
+                </div>
+                <a class="btn btn-primary btn-lg" th:href="@{/login}" href="/login">Accedi a PICUS <svg th:replace="~{fragments/icone :: icona('chevron')}"></svg></a>
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lp-foot">
+    <div class="lp-wrap">
+        <span class="wordmark">PIC<span>US</span></span>
+        <span>Programma Integrativo Contro Urgenze Sociali · Campania</span>
+        <a th:href="@{/login}" href="/login">Accedi</a>
+    </div>
+</footer>
+</body>
+</html>

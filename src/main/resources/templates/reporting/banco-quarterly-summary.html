@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Riepilogo trimestrale — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Riepilogo per il portale — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Riepilogo trimestrale')}"></header>
+<header th:replace="~{fragments/layout :: header('Riepilogo per il portale')}"></header>
 <main id="contenuto">
-<h1>Riepilogo trimestrale per il portale</h1>
+<h1>Riepilogo per il portale</h1>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <p>Totali calcolati esclusivamente sulle consegne <strong>Inviate</strong> dagli operatori del Banco, dalle OPT
@@ -144,7 +144,7 @@
     </div>
 </section>
 
-<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+<p><a class="button button-ghost" th:href="@{/banco}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

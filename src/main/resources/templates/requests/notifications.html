@@ -5,20 +5,27 @@
 <header th:replace="~{fragments/layout :: header('Notifiche degli esiti')}"></header>
 <main id="contenuto">
 <h1>Notifiche degli esiti</h1>
-<p th:text="${unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche'}"></p>
+<div class="notices-bar">
+    <p th:text="${unseenCount == 0 ? 'Nessuna notifica nuova' : (unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche')}">2 nuove notifiche</p>
+    <form th:if="${unseenCount > 1}" th:action="@{/opt/notifications/seen}" method="post"><button class="button-secondary" type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> Segna tutte come viste</button></form>
+</div>
 <p th:if="${#lists.isEmpty(notifications)}" class="empty">Nessun esito da leggere. Quando il Banco chiude una tua richiesta, l'esito arriva qui.</p>
-<article th:each="notification : ${notifications}">
-    <p class="new" th:if="${notification.unseen}">Nuova</p>
-    <h2 th:text="${notification.outcome.label}"></h2>
-    <p>Pratica <a th:href="@{/opt/requests/{id}(id=${notification.requestId})}" th:text="${notification.reference}"></a></p>
-    <p>Esito registrato: <time th:text="${@dates.format(notification.createdAt)}"></time></p>
-    <p th:if="${notification.rejectionReason}" th:text="${notification.rejectionReason}"></p>
-    <form th:if="${notification.unseen}" th:action="@{/opt/notifications/{id}/seen(id=${notification.requestId})}" method="post">
-        <button type="submit">Segna come vista</button>
-    </form>
-    <p th:unless="${notification.unseen}">Già vista</p>
+<article class="notice" th:each="notification : ${notifications}" th:classappend="${notification.unseen} ? 'is-new' : ''">
+    <div class="notice-head">
+        <h2 th:text="${notification.outcome.label}">Accettata</h2>
+        <span class="new" th:if="${notification.unseen}">Nuova</span>
+        <span class="state" th:unless="${notification.unseen}">Già vista</span>
+    </div>
+    <p class="notice-meta"><strong th:text="${notification.reference}">Richiesta 00001</strong> · esito registrato il <time th:text="${@dates.format(notification.createdAt)}">01/12/2026 18:18</time></p>
+    <p class="notice-reason" th:if="${notification.rejectionReason}" th:text="${notification.rejectionReason}"></p>
+    <div class="notice-actions">
+        <a class="button button-secondary" th:href="@{/opt/requests/{id}(id=${notification.requestId})}"><svg th:replace="~{fragments/icone :: icona('eye')}"></svg> Visualizza la richiesta</a>
+        <form th:if="${notification.unseen}" th:action="@{/opt/notifications/{id}/seen(id=${notification.requestId})}" method="post">
+            <button type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> Segna come vista</button>
+        </form>
+    </div>
 </article>
-<a th:href="@{/opt/requests}">Le mie richieste</a> <a th:href="@{/opt}">Torna alla mia area</a>
+<a class="button button-secondary" th:href="@{/opt/requests}">Le mie richieste</a> <a class="button button-ghost" th:href="@{/opt}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body></html>

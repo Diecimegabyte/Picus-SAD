@@ -4,13 +4,16 @@ import jakarta.servlet.http.HttpServletRequest;
 import java.security.Principal;
 import java.time.LocalTime;
 import java.time.ZoneId;
+import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
 import java.util.Set;
 import java.util.stream.Collectors;
+import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -19,6 +22,7 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import picus.communications.api.CommunicationInboxQueryService;
 import picus.requests.api.PendingWork;
+import picus.reporting.api.QuarterlySheetReminderQueryService;
 import picus.requests.api.PendingWorkQueryService;
 
 /**
@@ -32,21 +36,67 @@ public class ShellModelAdvice {
 
     private final ObjectProvider<PendingWorkQueryService> pendingWork;
     private final ObjectProvider<CommunicationInboxQueryService> inbox;
+    private final ObjectProvider<QuarterlySheetReminderQueryService> sheetReminders;
 
     /**
      * I servizi dei conteggi sono opzionali: le slice di test web che non li caricano ottengono menu senza contatori.
      *
      * @param pendingWork fornitore del servizio dei conteggi delle richieste, se presente
      * @param inbox fornitore del conteggio delle comunicazioni non lette (ADR-010 §5), se presente
+     * @param sheetReminders fornitore del conteggio delle schede da sollecitare (#149, US-18), se presente
      */
     ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
-            ObjectProvider<CommunicationInboxQueryService> inbox) {
+            ObjectProvider<CommunicationInboxQueryService> inbox,
+            ObjectProvider<QuarterlySheetReminderQueryService> sheetReminders) {
         this.pendingWork = pendingWork;
         this.inbox = inbox;
+        this.sheetReminders = sheetReminders;
     }
 
-    /** Una voce di menu: percorso ed etichetta. */
-    public record Link(String path, String label) { }
+    /**
+     * Una voce di menu (DESIGN.md, Guscio delle aree).
+     *
+     * @param path percorso della pagina
+     * @param label nome nel menu laterale
+     * @param icon nome dell'icona in {@code fragments/icone.html}
+     * @param shortLabel nome breve nella barra in basso del telefono
+     * @param section titolo del gruppo nel menu laterale, vuoto per il primo gruppo
+     * @param tab true se la voce compare nella barra in basso
+     * @param also altri percorsi che accendono questa voce (es. le liste di destinatari dentro Comunicazioni)
+     */
+    public record Link(String path, String label, String icon, String shortLabel, String section, boolean tab,
+            List<String> also) {
+
+        /**
+         * Voce semplice, senza icona né sezione.
+         *
+         * @param path percorso
+         * @param label nome
+         */
+        public Link(String path, String label) {
+            this(path, label, "dots", label, "", false, List.of());
+        }
+
+        /**
+         * Lunghezza del percorso della voce (o di uno dei suoi alias) che contiene la pagina aperta.
+         *
+         * @param requestPath percorso aperto
+         * @return lunghezza del prefisso più lungo, -1 se la voce non contiene la pagina
+         */
+        int matchLength(String requestPath) {
+            return Stream.concat(Stream.of(path), also.stream())
+                .filter(p -> requestPath.equals(p) || requestPath.startsWith(p + "/"))
+                .mapToInt(String::length).max().orElse(-1);
+        }
+    }
+
+    /**
+     * Un gruppo di voci del menu laterale.
+     *
+     * @param title titolo del gruppo, vuoto per il primo
+     * @param links voci del gruppo
+     */
+    public record Section(String title, List<Link> links) { }
 
     /** L'area del ruolo corrente, con le voci del menu e quella che contiene la pagina aperta. */
     public record Area(String path, String label, List<Link> links, String currentPath) {
@@ -59,6 +109,65 @@ public class ShellModelAdvice {
          */
         public boolean isCurrent(Link link) {
             return link.path().equals(currentPath);
+        }
+
+        /**
+         * Voci raggruppate per sezione, nell'ordine del menu.
+         *
+         * @return gruppi del menu laterale
+         */
+        public List<Section> sections() {
+            Map<String, List<Link>> grouped = new LinkedHashMap<>();
+            links.forEach(l -> grouped.computeIfAbsent(l.section(), k -> new ArrayList<>()).add(l));
+            return grouped.entrySet().stream().map(e -> new Section(e.getKey(), List.copyOf(e.getValue()))).toList();
+        }
+
+        /**
+         * Voci della barra in basso del telefono.
+         *
+         * @return le voci principali dell'area
+         */
+        public List<Link> tabs() {
+            return links.stream().filter(Link::tab).toList();
+        }
+
+        /**
+         * Voci che sul telefono non stanno nella barra in basso: si raggiungono da «Altro» (#149, revisione della PR #207).
+         *
+         * @return le voci dell'area senza posto nella barra
+         */
+        public List<Link> more() {
+            return links.stream().filter(l -> !l.tab()).toList();
+        }
+
+        /**
+         * Dice se la pagina aperta è una delle voci di «Altro», per evidenziare «Altro» nella barra.
+         *
+         * @return true se la voce corrente non è nella barra in basso
+         */
+        public boolean currentInMore() {
+            return more().stream().anyMatch(this::isCurrent);
+        }
+
+        /**
+         * Somma dei contatori delle voci di «Altro», mostrata sul pulsante «Altro».
+         *
+         * @param badges contatori per percorso, anche {@code null}
+         * @return quante cose attendono nelle voci fuori dalla barra
+         */
+        public long moreBadgeTotal(Map<String, Long> badges) {
+            return badges == null ? 0 : more().stream().mapToLong(l -> badges.getOrDefault(l.path(), 0L)).sum();
+        }
+
+        /**
+         * Pagina della campanella nella testata: le notifiche degli esiti per l'OPT, le comunicazioni per l'operatore.
+         *
+         * @return percorso, o {@code null} se l'area non ha avvisi da mostrare (Banco, amministrazione)
+         */
+        public String noticesPath() {
+            return links.stream().map(Link::path)
+                .filter(p -> p.equals("/opt/notifications") || p.equals("/communications"))
+                .findFirst().orElse(null);
         }
     }
 
@@ -78,38 +187,45 @@ public class ShellModelAdvice {
         return hour >= 14 && hour < 18 ? "Buon pomeriggio" : "Buonasera";
     }
 
+    private static Link link(String path, String label, String icon, String shortLabel, String section, boolean tab,
+            String... also) {
+        return new Link(path, label, icon, shortLabel, section, tab, List.of(also));
+    }
+
     private static final Map<String, Area> AREAS = Map.of(
-        "ROLE_OPERATORE_OPT", new Area("/opt", "La mia area", List.of(
-            new Link("/opt", "La mia area"),
-            new Link("/opt/requests", "Le mie richieste"),
-            new Link("/opt/requests/new", "Nuova richiesta"),
-            new Link("/opt/proposals", "Proposte ricevute"),
-            new Link("/opt/history", "Storico"),
-            new Link("/opt/measures", "Misure e capacità"),
-            new Link("/opt/reporting/section-one", "Dati quantitativi"),
-            new Link("/opt/notifications", "Notifiche"),
-            new Link("/communications", "Comunicazioni")), null),
-        "ROLE_OPERATORE_BANCO", new Area("/banco", "La mia area", List.of(
-            new Link("/banco", "La mia area"),
-            new Link("/banco/requests", "Richieste"),
-            new Link("/banco/history", "Storico"),
-            new Link("/banco/offered-measures", "Offerta delle OPT"),
-            new Link("/banco/operators", "Operatori"),
-            new Link("/banco/reporting/section-one", "Dati quantitativi OPT"),
-            new Link("/banco/reporting/sheets", "Schede operatori"),
-            new Link("/banco/catalog", "Catalogo misure"),
-            new Link("/banco/communications", "Comunicazioni"),
-            new Link("/banco/recipient-groups", "Gruppi destinatari")), null),
+        "ROLE_OPERATORE_OPT", new Area("/opt", "Home", List.of(
+            link("/opt", "Home", "home", "Home", "", true),
+            link("/opt/requests/new", "Nuova richiesta", "plus", "Nuova", "", true),
+            link("/opt/requests", "Le mie richieste", "file", "Richieste", "", true),
+            link("/opt/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+            link("/opt/history", "Storico", "clock", "Storico", "", false),
+            link("/opt/measures", "Misure e capacità", "apple", "Misure", "La mia organizzazione", false),
+            link("/opt/reporting/section-one", "Dati quantitativi", "scale", "Dati", "La mia organizzazione", false),
+            link("/opt/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
+            link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
+        "ROLE_OPERATORE_BANCO", new Area("/banco", "Scrivania", List.of(
+            link("/banco", "Scrivania", "home", "Scrivania", "", true),
+            link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
+            link("/banco/history", "Storico", "clock", "Storico", "", false),
+            link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
+            link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
+            link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
+            link("/banco/reporting/sheets", "Schede operatori", "file", "Schede", "Rendicontazione", true),
+            link("/banco/reporting/section-one", "Dati quantitativi OPT", "scale", "Dati", "Rendicontazione", false),
+            link("/banco/reporting/summary", "Riepilogo per il portale", "arrowDown", "Riepilogo", "Rendicontazione", false),
+            link("/banco/communications", "Comunicazioni", "send", "Invia", "Comunicazioni", true,
+                "/banco/recipient-groups")), null),
         "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
-            new Link("/operatore", "La mia area"),
-            new Link("/operatore/proposals", "Proposte ricevute"),
-            new Link("/operatore/reporting/sheet", "Scheda trimestrale"),
-            new Link("/operatore/history", "Storico"),
-            new Link("/communications", "Comunicazioni")), null),
-        "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "La mia area", List.of(
-            new Link("/admin", "Account e accessi"),
-            new Link("/admin/accounts/new-opt", "Nuovo account OPT"),
-            new Link("/admin/accounts/new-operator", "Nuovo account operatore")), null));
+            link("/operatore", "La mia area", "home", "Home", "", true),
+            link("/operatore/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+            link("/operatore/history", "Storico", "clock", "Storico", "", false),
+            link("/operatore/reporting/sheet", "Scheda trimestrale", "file", "Scheda", "Rendicontazione", true),
+            link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
+        "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Account e accessi", List.of(
+            link("/admin", "Account e accessi", "users", "Account", "", true),
+            link("/admin/accounts/new-opt", "Nuovo account OPT", "heart", "OPT", "Nuovo account", true),
+            link("/admin/accounts/new-operator", "Nuovo account operatore", "briefcase", "Operatore", "Nuovo account", true),
+            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true)), null));
 
     private static final Map<String, String> ROLE_LABELS = Map.of(
         "ROLE_OPERATORE_OPT", "OPT",
@@ -160,9 +276,8 @@ public class ShellModelAdvice {
             return null;
         }
         String path = request.getRequestURI().substring(request.getContextPath().length());
-        String current = area.links().stream().map(Link::path)
-            .filter(p -> path.equals(p) || path.startsWith(p + "/"))
-            .max(Comparator.comparingInt(String::length)).orElse(null);
+        String current = area.links().stream().filter(l -> l.matchLength(path) >= 0)
+            .max(Comparator.comparingInt(l -> l.matchLength(path))).map(Link::path).orElse(null);
         return new Area(area.path(), area.label(), area.links(), current);
     }
 
@@ -193,7 +308,18 @@ public class ShellModelAdvice {
         } catch (AuthenticationCredentialsNotFoundException absent) {
             unreadCommunications = 0;
         }
+        long toRemind = 0;
+        QuarterlySheetReminderQueryService reminders = sheetReminders.getIfAvailable();
+        if (reminders != null && "/banco".equals(area.path())) {
+            try {
+                toRemind = reminders.operatorsToRemind();
+            } catch (RuntimeException unavailable) {
+                // Il contatore è accessorio: se reporting non risponde la pagina si apre senza badge.
+                toRemind = 0;
+            }
+        }
         Map<String, Long> counts = Map.of(
+            "/banco/reporting/sheets", toRemind,
             "/banco/requests", work.submittedInQueue(),
             "/opt/proposals", work.pendingProposals(),
             "/operatore/proposals", work.pendingProposals(),

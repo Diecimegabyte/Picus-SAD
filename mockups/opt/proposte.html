@@ -1,0 +1,70 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Proposte ricevute — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .proposal { display: grid; gap: .875rem; padding: 1.25rem 1.5rem; }
+        .proposal header { display: flex; justify-content: space-between; gap: 1rem; flex-wrap: wrap; align-items: flex-start; }
+        .proposal .need { padding: .875rem 1rem; border-radius: var(--radius); background: var(--beige-soft); }
+        .proposal footer { display: flex; gap: .5rem; flex-wrap: wrap; align-items: center; }
+        .proposal.answered { opacity: .75; }
+    </style>
+</head>
+<body data-role="opt" data-page="proposte" data-root="../">
+<main>
+<div class="page reveal" style="max-width:62rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Proposte ricevute</span></p>
+            <h1>Proposte ricevute</h1>
+            <p>Il Banco vi chiede se potete erogare una misura, direttamente o con un vostro operatore. Rispondete sì o no: se dite no, la proposta passa al candidato successivo.</p>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#proposals" role="group" aria-label="Filtra le proposte">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">3</span></button>
+        <button class="chip" type="button" data-value="open" aria-pressed="false">Da rispondere <span class="n" id="n-open">1</span></button>
+        <button class="chip" type="button" data-value="done" aria-pressed="false">Risposte <span class="n" id="n-done">2</span></button>
+    </div>
+    <div class="list-tools" data-for="#proposals" data-fields="data:Proposta il:date,misura:Misura" data-default="data:desc" data-placeholder="Cerca per misura o operatore"></div>
+
+    <div class="grid" id="proposals" style="gap:1rem">
+        <article class="card proposal" data-status="open" data-sort-data="2026-11-27T09:20" data-sort-misura="Orientamento al lavoro">
+            <header><div><p class="small muted">R-00117 · proposta oggi alle 9:20 · per <strong>Teresa Gallo</strong>, vostra operatrice</p><h2 style="font-size:1.15rem">Orientamento al lavoro</h2></div><span class="state state-lavorazione">Da rispondere</span></header>
+            <div class="need"><p class="small muted" style="margin-bottom:.25rem">Bisogno descritto dall'OPT richiedente</p><p>Aiuto a preparare un curriculum e a cercare offerte nella zona.</p></div>
+            <p class="kv-inline"><span>Destinatario <strong>Adulto</strong></span><span>Comune <strong>Napoli</strong></span><span>Richiedente <strong>Associazione Mensa Solidale</strong></span></p>
+            <footer>
+                <button class="btn btn-primary" type="button" data-ask="Accettare la proposta?" data-ask-text="L'OPT richiedente vedrà che avete accettato. La richiesta passa a «Accettata»." data-ask-ok="Accetto" data-answer="yes"><i data-icon="check"></i> Accetto</button>
+                <button class="btn btn-ghost" type="button" data-ask="Rifiutare la proposta?" data-ask-text="Il Banco la proporrà al candidato successivo. Non serve una motivazione." data-ask-ok="Rifiuto" data-ask-danger data-answer="no"><i data-icon="x"></i> Non possiamo</button>
+            </footer>
+        </article>
+        <article class="card proposal answered" data-status="done" data-sort-data="2026-11-20T15:00" data-sort-misura="Educativa alimentare">
+            <header><div><p class="small muted">R-00112 · proposta il 20/11 · per l'OPT</p><h2 style="font-size:1.15rem">Educativa alimentare</h2></div><span class="state state-accettata">Accettata il 20/11</span></header>
+            <p class="kv-inline"><span>Comune <strong>Napoli</strong></span><span>Richiedente <strong>Parrocchia Santa Lucia</strong></span></p>
+        </article>
+        <article class="card proposal answered" data-status="done" data-sort-data="2026-11-12T11:00" data-sort-misura="Sostegno psicologico">
+            <header><div><p class="small muted">R-00099 · proposta il 12/11 · per l'OPT</p><h2 style="font-size:1.15rem">Sostegno psicologico</h2></div><span class="state state-rifiutata">Rifiutata il 13/11</span></header>
+            <p class="kv-inline"><span>Comune <strong>Pozzuoli</strong></span><span>Richiedente <strong>Parrocchia San Vito</strong></span></p>
+        </article>
+    </div>
+</div>
+</main>
+<script>
+    document.addEventListener('ask:yes', function (e) {
+        var card = e.target.closest('.proposal'); if (!card) { return; }
+        var yes = e.target.dataset.answer === 'yes';
+        card.querySelector('.state').className = 'state ' + (yes ? 'state-accettata' : 'state-rifiutata');
+        card.querySelector('.state').textContent = (yes ? 'Accettata' : 'Rifiutata') + ' adesso';
+        card.querySelector('footer').remove();
+        card.dataset.status = 'done';
+        card.classList.add('answered', 'row-updated');
+        window.picusToast(yes ? 'Proposta accettata: l\'OPT richiedente lo vede subito.' : 'Proposta rifiutata: il Banco passa al candidato successivo.');
+        document.getElementById('n-open').textContent = '0'; document.getElementById('n-done').textContent = '3';
+    });
+</script>
+</body>
+</html>

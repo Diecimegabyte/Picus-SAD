@@ -1,0 +1,214 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Schede operatori — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .remind { display: grid; grid-template-columns: auto 1fr auto; gap: 1.25rem; align-items: center; padding: 1.25rem 1.5rem; border-left: 6px solid var(--orange); }
+        .remind.done { border-left-color: var(--olive); }
+        .remind .who { display: flex; flex-wrap: wrap; gap: .375rem; margin-top: .375rem; }
+        .remind .who span { padding: .1rem .55rem; border-radius: 999px; background: var(--orange-soft); color: var(--orange-ink); font-size: .82rem; font-weight: 600; }
+        @media (max-width: 720px) { .remind { grid-template-columns: 1fr; } }
+        .quarter { display: flex; gap: .5rem; align-items: center; flex-wrap: wrap; }
+    </style>
+</head>
+<body data-role="banco" data-page="schede" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Schede operatori</span></p>
+            <h1>Schede trimestrali degli operatori</h1>
+            <p>Chi ha inviato, chi è in bozza e chi manca. Le bozze restano private: vedi i dati solo delle schede firmate e inviate.</p>
+        </div>
+        <div class="quarter">
+            <label class="visually-hidden" for="quarter">Trimestre</label>
+            <select class="select" id="quarter" style="width:auto">
+                <option value="2026-Q4" selected>4° trimestre 2026</option>
+                <option value="2026-Q3">3° trimestre 2026</option>
+            </select>
+            <a class="btn btn-secondary" href="riepilogo.html"><i data-icon="arrowDown"></i> Riepilogo per il portale</a>
+        </div>
+    </div>
+
+    <section class="grid grid-4" aria-label="Consegne del trimestre">
+        <div class="card kpi accent"><span class="label"><i data-icon="check"></i> Inviate</span><span class="value" id="k-sent">1 / 3</span><span class="trend" id="k-late">nessuna oltre scadenza</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="file"></i> In bozza</span><span class="value" id="k-draft">1</span><span class="trend">salvate, non ancora firmate</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="alert"></i> Mancanti</span><span class="value" id="k-missing">1</span><span class="trend">nessun salvataggio</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="clock"></i> Scadenza indicativa</span><span class="value" id="k-deadline" style="font-size:1.6rem">07/01/2027</span><span class="trend" id="k-days">tra 41 giorni</span></div>
+    </section>
+
+    <section class="card remind" id="remind" aria-labelledby="remind-title">
+        <span class="ic-round orange" id="remind-ic"><i data-icon="bell"></i></span>
+        <div>
+            <h2 id="remind-title" style="font-size:1.15rem">2 operatori non hanno ancora inviato</h2>
+            <p class="small muted" id="remind-text">Il sollecito è una comunicazione già pronta: la rileggi, la correggi se serve e la invii. Arriva nella loro area Comunicazioni con la conferma di lettura.</p>
+            <div class="who" id="remind-who"></div>
+        </div>
+        <a class="btn btn-primary" id="remind-btn" href="comunicazioni.html?sollecito=2026-Q4"><i data-icon="send"></i> <span>Prepara il sollecito (2)</span></a>
+    </section>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#sheets" role="group" aria-label="Filtra per stato della scheda">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutti <span class="n" id="c-all">4</span></button>
+        <button class="chip" type="button" data-value="remind" aria-pressed="false">Da sollecitare <span class="n" id="c-remind">2</span></button>
+        <button class="chip" type="button" data-value="mancante" aria-pressed="false">Mancante <span class="n" id="c-mancante">1</span></button>
+        <button class="chip" type="button" data-value="bozza" aria-pressed="false">Bozza <span class="n" id="c-bozza">1</span></button>
+        <button class="chip" type="button" data-value="inviata" aria-pressed="false">Inviata <span class="n" id="c-inviata">1</span></button>
+    </div>
+
+    <section class="card" aria-label="Stato delle schede per operatore">
+        <div class="list-tools" data-for="#sheets" data-default="operatore:asc" data-placeholder="Cerca un operatore o una tipologia"></div>
+        <div class="table-wrap">
+            <table class="table stack" id="sheets">
+                <thead><tr>
+                    <th scope="col" data-sort-key="operatore">Operatore</th>
+                    <th scope="col" data-sort-key="tipologia">Tipologia</th>
+                    <th scope="col" data-sort-key="stato" data-sort-type="num">Stato</th>
+                    <th scope="col" data-sort-key="ore" data-sort-type="num" class="num">Ore</th>
+                    <th scope="col" data-sort-key="destinatari" data-sort-type="num" class="num">Destinatari</th>
+                    <th scope="col" data-sort-key="salvata" data-sort-type="date">Ultimo salvataggio</th>
+                    <th scope="col" data-sort-key="inviata" data-sort-type="date">Inviata il</th>
+                    <th scope="col"><span class="visually-hidden">Apri</span></th>
+                </tr></thead>
+                <tbody></tbody>
+            </table>
+        </div>
+    </section>
+
+    <section class="card card-pad" aria-labelledby="totals-title" style="display:grid;gap:1rem">
+        <div class="card-head" style="padding:0"><h2 id="totals-title">Totali delle schede inviate</h2><span class="lock-note"><i data-icon="shield"></i> Solo schede firmate e inviate (US-16)</span></div>
+        <div class="kv-inline" id="totals"></div>
+        <div id="cats" style="display:grid;gap:.5rem"></div>
+    </section>
+</div>
+</main>
+
+<div class="scrim" data-close-drawer></div>
+<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+    <header>
+        <div style="display:grid;gap:.375rem">
+            <p class="small muted" data-fill="quarterLabel">Trimestre</p>
+            <h2 id="drawer-title" data-fill="name">Operatore</h2>
+            <span class="state state-inviata-ok">Inviata e firmata</span>
+        </div>
+        <button class="icon-btn" type="button" data-close-drawer aria-label="Chiudi il dettaglio"><i data-icon="x"></i></button>
+    </header>
+    <div class="body">
+        <dl class="dl">
+            <dt>Tipologia</dt><dd data-fill="type"></dd>
+            <dt>Contratto</dt><dd data-fill="contract"></dd>
+            <dt>Ore nel trimestre</dt><dd data-fill="hours"></dd>
+            <dt>Costo orario lordo</dt><dd data-fill="cost"></dd>
+            <dt>Nuclei raggiunti</dt><dd data-fill="households"></dd>
+            <dt>Destinatari finali</dt><dd data-fill="people"></dd>
+            <dt>Rete dei servizi</dt><dd data-fill="network"></dd>
+            <dt>Firmata da</dt><dd data-fill="signed"></dd>
+        </dl>
+        <p class="lock-note"><i data-icon="shield"></i> Codice fiscale e dati di nascita sono nella scheda completa, visibile solo al Banco e all'operatore (QS-04). Ogni consultazione è registrata.</p>
+    </div>
+    <footer><a class="btn btn-primary" href="#" data-toast="Si aprirebbe la scheda completa in sola lettura, con le 6 sezioni dell'Appendice B.">Apri la scheda completa</a><button class="btn btn-ghost" type="button" data-close-drawer>Chiudi</button></footer>
+</aside>
+
+<script>
+    // Mockup: due trimestri di prova. Il conteggio «Da sollecitare» = account attivo con scheda in bozza o mancante.
+    document.addEventListener('DOMContentLoaded', function () {
+        var DATA = {
+            '2026-Q4': { label: '4° trimestre 2026', deadline: '07/01/2027', days: 'tra 41 giorni', rows: [
+                { id: 'le', name: 'Luca Esposito', type: 'Interno', state: 'inviata', hours: 96, people: 41, saved: '2026-11-20T18:02', sent: '2026-11-20T18:05', late: false, contract: 'Co.co.co., Area sociale D1', cost: '€ 25,00', households: 18, network: 'Servizi Sociali comunali, ASL', signed: 'Luca Esposito, 20/11/2026 18:05' },
+                { id: 'ar', name: 'Anna Russo', type: 'Interno', state: 'bozza', hours: null, people: null, saved: '2026-11-25T10:40', sent: '' },
+                { id: 'md', name: 'Marco De Luca', type: 'Esterno sul territorio', state: 'mancante', hours: null, people: null, saved: '', sent: '' },
+                { id: 'sr', name: 'Sara Romano', type: 'Esterno sul territorio', state: 'mancante', hours: null, people: null, saved: '', sent: '', revoked: true }
+            ], cats: [['Donne', 22], ['Uomini', 19], ['Minori (under 18)', 9], ['Anziani (over 65)', 7], ['Persone con disabilità', 3], ['Cittadini stranieri / migranti', 11], ['Persone senza dimora', 2], ['Persone accompagnate ai servizi', 14]] },
+            '2026-Q3': { label: '3° trimestre 2026', deadline: '07/10/2026', days: 'scaduta', rows: [
+                { id: 'le', name: 'Luca Esposito', type: 'Interno', state: 'inviata', hours: 110, people: 52, saved: '2026-10-02T17:10', sent: '2026-10-02T17:12', late: false, contract: 'Co.co.co., Area sociale D1', cost: '€ 25,00', households: 21, network: 'Servizi Sociali comunali, Scuole', signed: 'Luca Esposito, 02/10/2026 17:12' },
+                { id: 'ar', name: 'Anna Russo', type: 'Interno', state: 'inviata', hours: 88, people: 37, saved: '2026-10-06T09:00', sent: '2026-10-06T09:02', late: false, contract: 'Dipendente, Livello C2', cost: '€ 21,50', households: 15, network: 'ASL, Centri per l\'Impiego', signed: 'Anna Russo, 06/10/2026 09:02' },
+                { id: 'md', name: 'Marco De Luca', type: 'Esterno sul territorio', state: 'inviata', hours: 64, people: 30, saved: '2026-10-11T12:30', sent: '2026-10-11T12:31', late: true, contract: 'Prestazione occasionale', cost: '€ 20,00', households: 12, network: 'Nessun raccordo esterno', signed: 'Marco De Luca, 11/10/2026 12:31' },
+                { id: 'sr', name: 'Sara Romano', type: 'Esterno sul territorio', state: 'mancante', hours: null, people: null, saved: '', sent: '', revoked: true }
+            ], cats: [['Donne', 61], ['Uomini', 58], ['Minori (under 18)', 27], ['Anziani (over 65)', 19], ['Persone con disabilità', 8], ['Cittadini stranieri / migranti', 33], ['Persone senza dimora', 6], ['Persone accompagnate ai servizi', 40]] }
+        };
+        var ORDER = { mancante: 1, bozza: 2, inviata: 3 };
+        var LABEL = { mancante: 'Mancante', bozza: 'Bozza', inviata: 'Inviata' };
+        var CLS = { mancante: 'state-mancante', bozza: 'state-bozza', inviata: 'state-inviata-ok' };
+        var tbody = document.querySelector('#sheets tbody');
+        var select = document.getElementById('quarter');
+
+        function fmt(iso) { if (!iso) { return '—'; } var d = new Date(iso); return d.toLocaleDateString('it-IT', { day: '2-digit', month: '2-digit' }) + ', ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' }); }
+        function toRemind(r) { return !r.revoked && r.state !== 'inviata'; }
+
+        function render() {
+            var q = DATA[select.value];
+            tbody.innerHTML = q.rows.map(function (r) {
+                var status = r.state + (toRemind(r) ? ' remind' : '');
+                var open = r.state === 'inviata';
+                return '<tr ' + (open ? 'data-open ' : '') + 'data-status="' + status + '" data-sort-operatore="' + r.name + '" data-sort-tipologia="' + r.type + '" data-sort-stato="' + ORDER[r.state]
+                    + '" data-sort-ore="' + (r.hours || 0) + '" data-sort-destinatari="' + (r.people || 0) + '" data-sort-salvata="' + (r.saved || '0000') + '" data-sort-inviata="' + (r.sent || '0000') + '"'
+                    + (open ? ' data-name="' + r.name + '" data-quarter-label="' + q.label + '" data-type="' + r.type + '" data-contract="' + r.contract + '" data-hours="' + r.hours + ' ore" data-cost="' + r.cost + '" data-households="' + r.households + '" data-people="' + r.people + '" data-network="' + r.network + '" data-signed="' + r.signed + '"' : '')
+                    + (r.revoked ? ' style="opacity:.6"' : '') + '>'
+                    + '<td><strong>' + r.name + '</strong>' + (r.revoked ? '<br><span class="state state-revocato">Account revocato</span>' : '') + '</td>'
+                    + '<td data-hide-mobile>' + r.type + '</td>'
+                    + '<td><span class="state ' + CLS[r.state] + '">' + LABEL[r.state] + '</span>' + (r.late ? ' <span class="state state-lavorazione">Oltre scadenza</span>' : '') + '</td>'
+                    + '<td class="num" data-hide-mobile>' + (r.hours == null ? '—' : r.hours) + '</td>'
+                    + '<td class="num" data-hide-mobile>' + (r.people == null ? '—' : r.people) + '</td>'
+                    + '<td data-hide-mobile>' + fmt(r.saved) + '</td>'
+                    + '<td data-hide-mobile>' + fmt(r.sent) + '</td>'
+                    + '<td>' + (open ? '<i data-icon="chevron" class="muted"></i>' : r.state === 'bozza' ? '<button class="link-btn small" type="button" data-toast="La bozza è privata: il Banco la vede solo dopo firma e invio (US-16).">Privata</button>' : '<span class="muted">—</span>') + '</td></tr>';
+            }).join('');
+            tbody.querySelectorAll('i[data-icon]').forEach(function (i) { i.outerHTML = window.picusIcon(i.dataset.icon, i.className); });
+            tbody.querySelectorAll('[data-open]').forEach(function (row) { row.tabIndex = 0; });
+
+            var active = q.rows.filter(function (r) { return !r.revoked; });
+            var sent = q.rows.filter(function (r) { return r.state === 'inviata'; });
+            var remind = q.rows.filter(toRemind);
+            document.getElementById('k-sent').textContent = sent.length + ' / ' + active.length;
+            var late = sent.filter(function (r) { return r.late; }).length;
+            document.getElementById('k-late').textContent = late ? late + ' oltre scadenza' : 'nessuna oltre scadenza';
+            document.getElementById('k-draft').textContent = q.rows.filter(function (r) { return r.state === 'bozza'; }).length;
+            document.getElementById('k-missing').textContent = active.filter(function (r) { return r.state === 'mancante'; }).length;
+            document.getElementById('k-deadline').textContent = q.deadline;
+            document.getElementById('k-days').textContent = q.days;
+            ['mancante', 'bozza', 'inviata'].forEach(function (s) { document.getElementById('c-' + s).textContent = q.rows.filter(function (r) { return r.state === s; }).length; });
+            document.getElementById('c-all').textContent = q.rows.length;
+            document.getElementById('c-remind').textContent = remind.length;
+
+            var box = document.getElementById('remind');
+            box.classList.toggle('done', !remind.length);
+            document.getElementById('remind-title').textContent = remind.length
+                ? (remind.length === 1 ? '1 operatore non ha ancora inviato' : remind.length + ' operatori non hanno ancora inviato')
+                : 'Tutti gli operatori attivi hanno inviato';
+            document.getElementById('remind-text').textContent = remind.length
+                ? 'Il sollecito è una comunicazione già pronta: la rileggi, la correggi se serve e la invii. Arriva nella loro area Comunicazioni con la conferma di lettura.'
+                : 'Non c\'è nessuno da sollecitare per il ' + q.label + '. Gli account revocati non ricevono solleciti.';
+            document.getElementById('remind-who').innerHTML = remind.map(function (r) { return '<span>' + r.name + ' · ' + LABEL[r.state] + '</span>'; }).join('');
+            var btn = document.getElementById('remind-btn');
+            btn.hidden = !remind.length;
+            btn.href = 'comunicazioni.html?sollecito=' + select.value + '&chi=' + remind.map(function (r) { return r.id; }).join(',');
+            btn.querySelector('span').textContent = 'Prepara il sollecito (' + remind.length + ')';
+
+            var sum = function (k) { return sent.reduce(function (a, r) { return a + (r[k] || 0); }, 0); };
+            document.getElementById('totals').innerHTML = '<span>Ore prestate <strong>' + sum('hours') + '</strong></span><span>Nuclei raggiunti <strong>' + sum('households') + '</strong></span><span>Destinatari finali <strong>' + sum('people') + '</strong></span><span>Schede incluse <strong>' + sent.length + '</strong></span>';
+            var max = Math.max.apply(null, q.cats.map(function (c) { return c[1]; }));
+            document.getElementById('cats').innerHTML = q.cats.map(function (c) { return '<div class="meter-row"><span>' + c[0] + '</span><div class="bar"><span style="--w:' + Math.round(c[1] / max * 100) + '%"></span></div><span class="num">' + c[1] + '</span></div>'; }).join('');
+
+            document.querySelectorAll('[data-filter-group="#sheets"] .chip[data-value="all"]').forEach(function (c) { c.click(); });
+            window.picusList.refresh('#sheets');
+        }
+
+        // Il pannello di dettaglio si apre solo sulle schede inviate (la bozza resta privata).
+        var drawer = document.querySelector('.drawer');
+        tbody.addEventListener('click', function (e) {
+            var row = e.target.closest('tr[data-open]');
+            if (!row || e.target.closest('button, a')) { return; }
+            drawer.querySelectorAll('[data-fill]').forEach(function (el) { el.textContent = row.dataset[el.dataset.fill] || '—'; });
+            document.body.classList.add('drawer-open');
+            drawer.setAttribute('aria-hidden', 'false');
+        });
+        tbody.addEventListener('keydown', function (e) { if (e.key === 'Enter' && e.target.matches('tr[data-open]')) { e.target.click(); } });
+        select.addEventListener('change', render);
+        render();
+    });
+</script>
+</body>
+</html>

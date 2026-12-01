@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Dati quantitativi OPT — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="banco" data-page="sezione1" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Dati quantitativi OPT</span></p>
+            <h1>Dati quantitativi OPT</h1>
+            <p class="small muted" style="margin:0">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
+            <p>Quante persone ha raggiunto ogni OPT nel trimestre, per misura e categoria. Solo numeri aggregati: nessun dato degli assistiti (QS-03).</p>
+        </div>
+        <div style="display:flex;gap:.5rem;align-items:center;flex-wrap:wrap">
+            <label class="visually-hidden" for="quarter">Trimestre</label>
+            <select class="select" id="quarter" style="width:auto"><option>4° trimestre 2026</option><option>3° trimestre 2026</option></select>
+            <a class="btn btn-secondary" href="riepilogo.html"><i data-icon="arrowDown"></i> Riepilogo per il portale</a>
+        </div>
+    </div>
+
+    <section class="grid grid-4" aria-label="Consegne del trimestre">
+        <div class="card kpi accent"><span class="label"><i data-icon="check"></i> Inviate</span><span class="value" data-count="5">5</span><span class="trend">su 8 OPT</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="file"></i> In bozza</span><span class="value" data-count="2">2</span><span class="trend">salvate, non inviate</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="alert"></i> Mancanti</span><span class="value" data-count="1">1</span><span class="trend">nessun salvataggio</span></div>
+        <div class="card kpi"><span class="label"><i data-icon="users"></i> Persone</span><span class="value" data-count="219">219</span><span class="trend">nelle Sezioni 1 inviate</span></div>
+    </section>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#s1" role="group" aria-label="Filtra per stato del rendiconto">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">8</span></button>
+        <button class="chip" type="button" data-value="mancante" aria-pressed="false">Mancante <span class="n">1</span></button>
+        <button class="chip" type="button" data-value="bozza" aria-pressed="false">Bozza <span class="n">2</span></button>
+        <button class="chip" type="button" data-value="inviata" aria-pressed="false">Inviata <span class="n">5</span></button>
+    </div>
+
+    <div class="grid" style="grid-template-columns:minmax(0,3fr) minmax(0,2fr);gap:1.25rem;align-items:start" id="layout">
+        <section class="card" aria-label="Stato per OPT">
+            <div class="list-tools" data-for="#s1" data-default="opt:asc" data-placeholder="Cerca un'OPT o un comune"></div>
+            <div class="table-wrap"><table class="table stack" id="s1">
+                <thead><tr><th scope="col" data-sort-key="opt">OPT</th><th scope="col" data-sort-key="stato" data-sort-type="num">Stato</th><th scope="col" data-sort-key="persone" data-sort-type="num" class="num">Persone</th><th scope="col" data-sort-key="inviata" data-sort-type="date">Inviata il</th></tr></thead>
+                <tbody>
+                <tr data-status="inviata" data-sort-stato="3" data-sort-inviata="2026-11-21"><td><strong>OPT Alpha</strong><br><span class="small muted">Napoli</span></td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">64</td><td>21/11/2026</td></tr>
+                <tr data-status="inviata" data-sort-stato="3" data-sort-inviata="2026-11-24"><td><strong>OPT Beta</strong><br><span class="small muted">Pozzuoli</span></td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">38</td><td>24/11/2026</td></tr>
+                <tr data-status="inviata" data-sort-stato="3" data-sort-inviata="2026-11-19"><td><strong>Parrocchia Santa Lucia</strong><br><span class="small muted">Napoli</span></td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">71</td><td>19/11/2026</td></tr>
+                <tr data-status="bozza" data-sort-stato="2" data-sort-inviata="0"><td><strong>Parrocchia San Vito</strong><br><span class="small muted">Pozzuoli</span></td><td><span class="state state-bozza">Bozza</span></td><td class="num">—</td><td>—</td></tr>
+                <tr data-status="inviata" data-sort-stato="3" data-sort-inviata="2026-11-25"><td><strong>Protezione Civile Pozzuoli</strong><br><span class="small muted">Pozzuoli</span></td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">17</td><td>25/11/2026</td></tr>
+                <tr data-status="inviata" data-sort-stato="3" data-sort-inviata="2026-11-26"><td><strong>Protezione Civile Portici</strong><br><span class="small muted">Portici</span></td><td><span class="state state-inviata-ok">Inviata</span></td><td class="num">29</td><td>26/11/2026</td></tr>
+                <tr data-status="mancante" data-sort-stato="1" data-sort-inviata="0"><td><strong>Comune di Casalnuovo</strong><br><span class="small muted">Casalnuovo di Napoli</span></td><td><span class="state state-mancante">Mancante</span></td><td class="num">—</td><td>—</td></tr>
+                <tr data-status="bozza" data-sort-stato="2" data-sort-inviata="0"><td><strong>Associazione Mensa Solidale</strong><br><span class="small muted">Napoli</span></td><td><span class="state state-bozza">Bozza</span></td><td class="num">—</td><td>—</td></tr>
+                </tbody>
+            </table></div>
+            <div class="card-pad" style="border-top:1px solid var(--line);display:flex;gap:.75rem;flex-wrap:wrap;align-items:center">
+                <a class="btn btn-secondary" href="comunicazioni.html"><i data-icon="send"></i> Scrivi un promemoria alle OPT</a>
+                <span class="small muted">Per le OPT il promemoria passa da un gruppo o da «Tutte le OPT» con esclusioni.</span>
+            </div>
+        </section>
+
+        <section class="card card-pad" aria-labelledby="cat-title" style="display:grid;gap:.75rem">
+            <h2 id="cat-title">Totali per categoria</h2>
+            <p class="small muted">Solo Sezioni 1 inviate. Le categorie si sovrappongono: una persona può contare in più righe.</p>
+            <div class="meter-row"><span>Donne</span><div class="bar"><span style="--w:100%"></span></div><span class="num">118</span></div>
+            <div class="meter-row"><span>Uomini</span><div class="bar"><span style="--w:86%"></span></div><span class="num">101</span></div>
+            <div class="meter-row"><span>Minori (under 18)</span><div class="bar"><span style="--w:54%"></span></div><span class="num">64</span></div>
+            <div class="meter-row"><span>Anziani (over 65)</span><div class="bar"><span style="--w:39%"></span></div><span class="num">46</span></div>
+            <div class="meter-row"><span>Persone con disabilità</span><div class="bar"><span style="--w:12%"></span></div><span class="num">14</span></div>
+            <div class="meter-row"><span>Cittadini stranieri / migranti</span><div class="bar"><span style="--w:43%"></span></div><span class="num">51</span></div>
+            <div class="meter-row"><span>Persone senza dimora</span><div class="bar"><span style="--w:8%"></span></div><span class="num">10</span></div>
+            <div class="meter-row"><span>Persone accompagnate ai servizi</span><div class="bar"><span style="--w:61%"></span></div><span class="num">72</span></div>
+        </section>
+    </div>
+</div>
+</main>
+<style>@media (max-width: 1100px) { #layout { grid-template-columns: 1fr !important; } }</style>
+</body>
+</html>

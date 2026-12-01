@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Dati quantitativi OPT')}"></header>
 <main id="contenuto">
 <h1>Dati quantitativi delle OPT</h1>
+<p class="lead">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <p>Persone raggiunte da ciascuna misura, per categoria, dichiarate dalle OPT ogni trimestre
@@ -93,7 +94,7 @@
     </div>
 </section>
 
-<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+<p><a class="button button-ghost" th:href="@{/banco}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

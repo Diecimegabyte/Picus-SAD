@@ -64,7 +64,7 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
                 .collect(Collectors.groupingBy(CommunicationAttachmentRepository.Summary::getCommunicationId, Collectors.counting()));
         return communications.findAllByIds(ids).stream()
             .sorted(Comparator.comparing(Communication::getCreatedAt).reversed())
-            .map(c -> new InboxItemView(c.getId(), c.getTitle(), excerpt(c.getContent()), c.getCategory(),
+            .map(c -> new InboxItemView(c.getId(), c.getTitle(), excerpt(c.getPlainText()), c.getCategory(),
                 c.getCreatedAt(), rows.get(c.getId()).isOpened(), rows.get(c.getId()).isConfirmed(), attachmentCounts.getOrDefault(c.getId(), 0L).intValue()))
             .toList();
     }
@@ -84,7 +84,7 @@ public class CommunicationInboxService implements CommunicationInboxQueryService
                 row.getConfirmedAt(),
                 attachments.findByCommunicationIdOrderByUploadedAtAscIdAsc(c.getId()).stream()
                     .map(CommunicationService::toAttachmentMetadata)
-                    .toList())));
+                    .toList(), c.isRichText())));
     }
 
     /**

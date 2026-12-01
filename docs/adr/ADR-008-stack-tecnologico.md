@@ -109,12 +109,13 @@ Le librerie da aggiungere al `pom.xml` sono quelle elencate nella sezione seguen
 
 ## Dipendenze del pom.xml
 
-La tabella copre tutti gli artefatti e i plugin presenti in [pom.xml](../../pom.xml) alla data del 16/11/2026: 11 dipendenze dirette e 3 plugin di build nel profilo predefinito, più driver PostgreSQL e Failsafe nel profilo `persistence-spike`. Le versioni "dal parent" sono quelle gestite da `spring-boot-starter-parent` 3.5.6, verificate nel `spring-boot-dependencies` 3.5.6 usato in locale.
+La tabella copre tutti gli artefatti e i plugin presenti in [pom.xml](../../pom.xml) alla data del 16/11/2026: 11 dipendenze dirette (12 dal 01/12/2026, con `owasp-java-html-sanitizer` di ADR-012) e 3 plugin di build nel profilo predefinito, più driver PostgreSQL e Failsafe nel profilo `persistence-spike`. Le versioni "dal parent" sono quelle gestite da `spring-boot-starter-parent` 3.5.6, verificate nel `spring-boot-dependencies` 3.5.6 usato in locale.
 
 | Artefatto | Scope | Versione | Motivazione | Storia / QS servito | ADR | Uso nel codice (conteggio del 16/11/2026) |
 | --- | --- | --- | --- | --- | --- | --- |
 | `spring-boot-starter-web` | compile | dal parent (3.5.6) | Spring MVC e server Tomcat incorporato nel jar | Interfaccia di tutte le storie; QS-05 | [ADR-002](ADR-002-spring-mvc-thymeleaf.md) | 15 file con `@Controller` |
 | `spring-boot-starter-thymeleaf` | compile | dal parent | Pagine renderizzate sul server, responsive | QS-05 | [ADR-002](ADR-002-spring-mvc-thymeleaf.md) | 24 template in `src/main/resources/templates` |
+| `owasp-java-html-sanitizer` | compile | 20240325.1 (esplicita nel pom) | Pulisce il testo formattato delle comunicazioni con una lista chiusa di tag prima del salvataggio. Licenza Apache 2.0, circa 240 KB, due soli moduli di compatibilità come dipendenze. Aggiunta il 01/12/2026 | QS-03, sicurezza (XSS memorizzato); #149, US-12 | [ADR-012](ADR-012-testo-formattato-nelle-comunicazioni.md) | `communications.application.RichTextPolicy` |
 | `spring-boot-starter-data-jpa` | compile | dal parent | Entità e repository Spring Data JPA | Persistenza di tutte le storie; QS-01, QS-03 | [ADR-004](ADR-004-strategia-di-persistenza.md) | 10 classi `@Entity`, nessuna query SQL nativa |
 | `spring-boot-starter-validation` | compile | dal parent | Validazione dei form (Bean Validation) | QS-03: limiti dichiarati del testo libero | [ADR-004](ADR-004-strategia-di-persistenza.md) | 16 file con `jakarta.validation`, per esempio `SubmitRequestForm` |
 | `spring-boot-starter-security` | compile | dal parent (Spring Security 6.5.5) | Login, ruoli, sessione, hash delle password | QS-01; US-02, US-03 | [ADR-005](ADR-005-approccio-di-autenticazione.md), K3 | 19 file di `src/main` con `org.springframework.security` |
@@ -130,7 +131,7 @@ La tabella copre tutti gli artefatti e i plugin presenti in [pom.xml](../../pom.
 | `org.postgresql:postgresql` | test (profilo `persistence-spike`) | dal parent (42.7.7) | Driver PostgreSQL per la verifica dello spike | [ADR-004](ADR-004-strategia-di-persistenza.md); S2-14 (#43) | [ADR-002](ADR-002-spring-mvc-thymeleaf.md), strumenti dello spike | `PostgresSpikeDatabase`, `PostgresFifoIT` |
 | `maven-failsafe-plugin` (profilo `persistence-spike`) | build | dal parent (3.5.4) | Esegue i test `*IT` solo con il profilo | S2-14 (#43) | [ADR-002](ADR-002-spring-mvc-thymeleaf.md), strumenti dello spike | Goal `integration-test` e `verify`. Nel profilo predefinito non è attivo |
 
-**Nessuna dipendenza è aggiunta da questa ADR.** Tutte le voci sono già nel `pom.xml` di `main`.
+**Nessuna dipendenza è aggiunta da questa ADR.** Tutte le voci erano già nel `pom.xml` di `main`; `owasp-java-html-sanitizer` è stata aggiunta dopo, con ADR-012, secondo i criteri di questa ADR.
 
 **Differenze rispetto alla lista del 13/11 in ADR-002.** La lista confermata in ADR-002 non include `spring-boot-starter-mail`, usato dal reset password di US-02 e richiesto da [ADR-005](ADR-005-approccio-di-autenticazione.md). ADR-002 non viene riscritta: questa tabella è la lista completa. Il vincolo V-06 ("nessun server email nell'MVP") resta valido per le notifiche di processo: l'email è ammessa solo per il reset, come eccezione descritta in V-16 e ADR-005.
 

@@ -75,6 +75,19 @@ public class BancoOperatorSheetsController {
     }
 
     /**
+     * Schede da sollecitare dell'ultimo trimestre chiuso: lo stesso trimestre contato dal badge del menu e dalla
+     * Scrivania ({@code QuarterlySheetReminderQueryServiceImpl}). Prima il collegamento apriva il trimestre corrente,
+     * ancora aperto, dove nessuno è in ritardo e il sollecito non c'è (revisione della PR #207).
+     *
+     * @return reindirizzamento all'elenco del trimestre precedente, filtrato sulle schede da sollecitare
+     */
+    @GetMapping("/da-sollecitare")
+    public String toRemind() {
+        return "redirect:/banco/reporting/sheets?quarter=" + sheetService.currentQuarter().previous().code()
+            + "&stato=" + StatusFilter.DA_SOLLECITARE.name();
+    }
+
+    /**
      * Mostra il dettaglio completo di una scheda trimestrale inviata. Le schede in bozza o assenti
      * producono {@code 404 Not Found} uniforme.
      *

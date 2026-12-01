@@ -3,6 +3,7 @@ package picus.communications.infrastructure;
 import jakarta.persistence.*;
 import lombok.Getter;
 import picus.communications.domain.CommunicationCategory;
+import picus.communications.domain.ContentFormat;
 import picus.communications.domain.RecipientGroupType;
 
 import java.time.Instant;
@@ -23,6 +24,11 @@ class CommunicationEntity {
 
     @Column(name = "content", nullable = false, columnDefinition = "TEXT")
     private String content;
+
+    /** Formato del testo (ADR-012). Le righe salvate prima del testo formattato restano PLAIN. */
+    @Enumerated(EnumType.STRING)
+    @Column(name = "content_format", nullable = false, length = 10)
+    private ContentFormat contentFormat = ContentFormat.PLAIN;
 
     @Enumerated(EnumType.STRING)
     @Column(name = "recipient_group", nullable = false, length = 50)
@@ -68,6 +74,7 @@ class CommunicationEntity {
             UUID id,
             String title,
             String content,
+            ContentFormat contentFormat,
             RecipientGroupType recipientGroup,
             Set<UUID> targetOrganizationIds,
             Set<UUID> targetOperatorIds,
@@ -80,6 +87,7 @@ class CommunicationEntity {
         this.id = id;
         this.title = title;
         this.content = content;
+        this.contentFormat = contentFormat != null ? contentFormat : ContentFormat.PLAIN;
         this.recipientGroup = recipientGroup;
         this.targetOrganizationIds = targetOrganizationIds != null ? new HashSet<>(targetOrganizationIds) : new HashSet<>();
         this.targetOperatorIds = targetOperatorIds != null ? new HashSet<>(targetOperatorIds) : new HashSet<>();

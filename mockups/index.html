@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Mockup PICUS</title>
+    <link rel="stylesheet" href="assets/mockup.css">
+    <script defer src="assets/mockup.js"></script>
+    <style>.shot .qs { display: flex; flex-wrap: wrap; gap: .25rem; margin-top: .25rem; }</style>
+</head>
+<body>
+<main class="hub">
+    <header class="reveal" style="display:grid;gap:.75rem">
+        <span class="wordmark" style="color:var(--olive-deep)">PIC<span>US</span></span>
+        <h1>Mockup definitivo dell'interfaccia</h1>
+        <p class="muted" style="max-width:68ch">Pagine HTML statiche per decidere grafica e usabilità: nessun dato reale, nessuna chiamata al server. Coprono tutte le funzioni oggi presenti in PICUS, per i quattro ruoli, con un solo accesso. La <a href="revisione.html">revisione di fattibilità</a> dice cosa si può portare nell'app così com'è e cosa no.</p>
+        <p style="display:flex;gap:.5rem;flex-wrap:wrap"><a class="btn btn-primary" href="benvenuto.html"><i data-icon="sparkle"></i> Pagina di benvenuto</a><a class="btn btn-secondary" href="login.html">Parti dall'accesso <i data-icon="chevron"></i></a><a class="btn btn-secondary" href="revisione.html"><i data-icon="shield"></i> Revisione e quality scenarios</a><a class="btn btn-ghost" href="screenshot/index.html">Screenshot</a></p>
+    </header>
+
+    <section style="display:grid;gap:1rem">
+        <h2>Prima dell'accesso <span class="muted small" style="font-family:var(--text);font-weight:400">pagine pubbliche, visibili a tutti</span></h2>
+        <div class="grid grid-3 reveal">
+            <a class="card lift shot" href="benvenuto.html" style="background:linear-gradient(140deg,var(--olive),var(--olive-deep));color:#fff"><strong style="color:#fff">Pagina di benvenuto <span class="tag-soft">nuova</span></strong><span class="small" style="color:#E1E6D2">Per le OPT, prima dell'accesso: perché esiste PICUS, come funziona per loro, domande. Sobria, senza animazioni né dati.</span></a>
+            <a class="card lift shot" href="login.html"><strong>Accesso</strong><span class="muted small">Un solo accesso per i quattro ruoli.</span></a>
+            <a class="card lift shot" href="recupero-password.html"><strong>Recupero password</strong><span class="muted small">Stesso messaggio per ogni email.</span></a>
+        </div>
+    </section>
+
+    <section style="display:grid;gap:1rem">
+        <h2>Area OPT <span class="muted small" style="font-family:var(--text);font-weight:400">pensata anche per il telefono</span></h2>
+        <div class="list-tools compact" data-for="#hub-opt" data-fields="nome:Nome" data-default="" data-placeholder="Cerca una pagina"></div>
+        <div class="grid grid-3 reveal" id="hub-opt">
+            <a class="card lift shot" data-sort-nome="Home" href="opt/index.html"><strong>Home</strong><span class="muted small">Cosa succede alle tue richieste e il bottone per chiederne una nuova.</span></a>
+            <a class="card lift shot" data-sort-nome="Nuova richiesta" href="opt/nuova-richiesta.html"><strong>Nuova richiesta</strong><span class="muted small">Tre passi guidati, controllo della privacy mentre scrivi (QS-03, QS-05).</span></a>
+            <a class="card lift shot" data-sort-nome="Le mie richieste" href="opt/richieste.html"><strong>Le mie richieste</strong><span class="muted small">Ogni pratica apre il suo dettaglio in un pannello, come per il Banco.</span></a>
+            <a class="card lift shot" data-sort-nome="Proposte ricevute" href="opt/proposte.html"><strong>Proposte ricevute</strong><span class="muted small">Accetti o rifiuti le proposte del Banco, anche per i tuoi operatori.</span></a>
+            <a class="card lift shot" data-sort-nome="Storico" href="opt/storico.html"><strong>Storico</strong><span class="muted small">Richieste chiuse e proposte a cui hai risposto.</span></a>
+            <a class="card lift shot" data-sort-nome="Misure e capacità" href="opt/misure.html"><strong>Misure e capacità</strong><span class="muted small">Cosa eroghi e in quali fasce orarie.</span></a>
+            <a class="card lift shot" data-sort-nome="Dati quantitativi" href="opt/sezione-1.html"><strong>Dati quantitativi</strong><span class="muted small">Dati quantitativi per misura e categoria, salvataggio automatico (QS-06).</span></a>
+            <a class="card lift shot" data-sort-nome="Notifiche" href="opt/notifiche.html"><strong>Notifiche</strong><span class="muted small">Ogni cambio di stato delle tue richieste.</span></a>
+            <a class="card lift shot" data-sort-nome="Comunicazioni" href="opt/comunicazioni.html"><strong>Comunicazioni</strong><span class="muted small">Non lette in evidenza, allegati, conferma di lettura (QS-09).</span></a>
+        </div>
+    </section>
+
+    <section style="display:grid;gap:1rem">
+        <h2>Area Banco <span class="muted small" style="font-family:var(--text);font-weight:400">pensata per lavorare tutto il giorno da desktop</span></h2>
+        <div class="list-tools compact" data-for="#hub-banco" data-fields="nome:Nome" data-default="" data-placeholder="Cerca una pagina"></div>
+        <div class="grid grid-3 reveal" id="hub-banco">
+            <a class="card lift shot" data-sort-nome="Scrivania" href="banco/index.html"><strong>Scrivania</strong><span class="muted small">Numeri del giorno, prossima richiesta in coda, attività recenti.</span></a>
+            <a class="card lift shot" data-sort-nome="Coda richieste" href="banco/richieste.html"><strong>Coda richieste</strong><span class="muted small">Coda in ordine di arrivo; nel pannello laterale dettaglio, candidati e mappa con zoom sul comune scelto.</span></a>
+            <a class="card lift shot" data-sort-nome="Richieste chiuse" href="banco/chiuse.html"><strong>Richieste chiuse</strong><span class="muted small">Accettate e rifiutate, 50 per pagina dalla più recente.</span></a>
+            <a class="card lift shot" data-sort-nome="Storico" href="banco/storico.html"><strong>Storico</strong><span class="muted small">Richieste chiuse con erogatore ed esito.</span></a>
+            <a class="card lift shot" data-sort-nome="Offerta delle OPT" href="banco/offerta.html"><strong>Offerta delle OPT</strong><span class="muted small">Mappa interattiva dei 550 comuni con filtri per misura, provincia e comune.</span></a>
+            <a class="card lift shot" data-sort-nome="Operatori" href="banco/operatori.html"><strong>Operatori</strong><span class="muted small">Schede operatore: comuni coperti e misure erogabili.</span></a>
+            <a class="card lift shot" data-sort-nome="Catalogo misure" href="banco/catalogo.html"><strong>Catalogo misure</strong><span class="muted small">Nuova misura in meno di 3 minuti, senza codice (QS-08).</span></a>
+            <a class="card lift shot" data-sort-nome="Schede operatori" href="banco/schede.html"><strong>Schede operatori <span class="tag-soft">US-18</span></strong><span class="muted small">Stato Bozza/Inviata/Mancante e sollecito con un clic.</span></a>
+            <a class="card lift shot" data-sort-nome="Dati quantitativi OPT" href="banco/sezione-1.html"><strong>Dati quantitativi OPT</strong><span class="muted small">Chi ha consegnato e i totali per categoria.</span></a>
+            <a class="card lift shot" data-sort-nome="Riepilogo per il portale" href="banco/riepilogo.html"><strong>Riepilogo per il portale</strong><span class="muted small">Tre sezioni pronte per il portale ministeriale, in CSV.</span></a>
+            <a class="card lift shot" data-sort-nome="Comunicazioni" href="banco/comunicazioni.html"><strong>Comunicazioni</strong><span class="muted small">Tre schede: Scrivi (destinatari, poi testo formattato e allegati), Inviate, Liste.</span></a>
+            <a class="card lift shot" data-sort-nome="Comunicazioni inviate" href="banco/inviate.html"><strong>Comunicazioni inviate</strong><span class="muted small">Seconda scheda: storico con stato di lettura e filtri.</span></a>
+            <a class="card lift shot" data-sort-nome="Stato di lettura" href="banco/comunicazione.html"><strong>Stato di lettura</strong><span class="muted small">Percentuale, chi non ha confermato, registro non modificabile (QS-09).</span></a>
+            <a class="card lift shot" data-sort-nome="Liste di destinatari" href="banco/gruppi.html"><strong>Liste di destinatari</strong><span class="muted small">Terza scheda delle comunicazioni: liste per tipologia o scelte a mano, con modifica ed eliminazione.</span></a>
+        </div>
+    </section>
+
+    <section style="display:grid;gap:1rem">
+        <h2>Area operatore <span class="muted small" style="font-family:var(--text);font-weight:400">operatori pagati dal Banco</span></h2>
+        <div class="grid grid-3 reveal">
+            <a class="card lift shot" href="operatore/index.html"><strong>La mia area</strong><span class="muted small">Proposte da rispondere, stato della scheda, comunicazioni.</span></a>
+            <a class="card lift shot" href="operatore/proposte.html"><strong>Proposte ricevute</strong><span class="muted small">Accetta o rifiuta, con conferma.</span></a>
+            <a class="card lift shot" href="operatore/scheda.html"><strong>Scheda trimestrale</strong><span class="muted small">Sei sezioni, avanzamento, salvataggio automatico, firma e ricevuta (QS-04, QS-06).</span></a>
+            <a class="card lift shot" href="operatore/storico.html"><strong>Storico</strong><span class="muted small">Proposte e schede inviate.</span></a>
+            <a class="card lift shot" href="operatore/comunicazioni.html"><strong>Comunicazioni</strong><span class="muted small">Il sollecito del Banco con il collegamento alla scheda.</span></a>
+        </div>
+    </section>
+
+    <section style="display:grid;gap:1rem">
+        <h2>Area amministrazione <span class="muted small" style="font-family:var(--text);font-weight:400">solo Amministratore Account</span></h2>
+        <div class="grid grid-3 reveal">
+            <a class="card lift shot" href="admin/index.html"><strong>Account e accessi</strong><span class="muted small">Tutti gli account, filtri per ruolo, revoca con conferma (QS-02).</span></a>
+            <a class="card lift shot" href="admin/nuovo-account.html"><strong>Nuovo account</strong><span class="muted small">OPT od operatore, regole della password in vista.</span></a>
+            <a class="card lift shot" href="admin/importa.html"><strong>Importa da CSV</strong><span class="muted small">Account da SAP in un colpo, esito riga per riga (US-19).</span></a>
+            <a class="card lift shot" href="admin/registro.html"><strong>Registro delle modifiche</strong><span class="muted small">Anteprima di US-35: chi ha fatto cosa e quando (QS-02).</span></a>
+            <a class="card lift shot" href="cambia-password.html?primo"><strong>Cambio password</strong><span class="muted small">Obbligatorio al primo accesso, poi dal menu account.</span></a>
+            <a class="card lift shot" href="recupero-password.html"><strong>Recupero password</strong><span class="muted small">Stesso messaggio per ogni email: non rivela chi è registrato.</span></a>
+        </div>
+    </section>
+
+    <section class="card card-pad" style="display:grid;gap:.5rem">
+        <h2>Principi seguiti</h2>
+        <ul class="muted" style="margin:0;padding-left:1.25rem;display:grid;gap:.25rem">
+            <li>Una cosa principale per pagina, scritta in chiaro, con il prossimo passo sempre in vista.</li>
+            <li>Ogni elenco: ricerca, ordinamento cliccando il nome del campo, freccia su/giù, «Azzera filtri».</li>
+            <li>Stato con colore, testo e forma insieme: mai il solo colore (WCAG 2.1 AA).</li>
+            <li>Menu laterale su desktop, barra in basso sul telefono (da 375px), tutto usabile da tastiera.</li>
+            <li>Le azioni che non si annullano chiedono conferma; i testi liberi bloccano i codici fiscali.</li>
+            <li>Animazioni brevi che spiegano cosa è cambiato; si spengono con «riduci movimento».</li>
+        </ul>
+    </section>
+</main>
+</body>
+</html>

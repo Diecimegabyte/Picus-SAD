@@ -1,0 +1,359 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Coda richieste — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mappa-dati.js"></script>
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .cand-map { margin: 0; display: grid; gap: .375rem; }
+        .cand-map .mappa { max-height: 17rem; border-radius: var(--radius); background: var(--beige-soft); }
+        .cand-map .mappa a.cand path { fill: var(--map-l2); }
+        .cand-map figcaption { font-size: .85rem; color: var(--muted); }
+        .cand-map #map-place { color: var(--olive-deep); font-weight: 600; }
+    </style>
+</head>
+<body data-role="banco" data-page="richieste" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Coda richieste</span></p>
+            <h1>Coda richieste</h1>
+            <p>In ordine di arrivo, la più vecchia in alto. Clicca una riga per vedere il dettaglio e decidere senza cambiare pagina.</p>
+        </div>
+    </div>
+
+    <div class="alert alert-info"><i data-icon="info"></i><p><strong>Coda equa:</strong> si prende in carico prima la richiesta inviata da più tempo, senza priorità per urgenza.</p></div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#requests" role="group" aria-label="Filtra per stato">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">8</span></button>
+        <button class="chip" type="button" data-value="inviata" aria-pressed="false">Inviate <span class="n">4</span></button>
+        <button class="chip" type="button" data-value="lavorazione" aria-pressed="false">In lavorazione <span class="n">2</span></button>
+        <button class="chip" type="button" data-value="accettata" aria-pressed="false">Accettate <span class="n">1</span></button>
+        <button class="chip" type="button" data-value="rifiutata" aria-pressed="false">Rifiutate <span class="n">1</span></button>
+    </div>
+
+    <section class="card" aria-label="Richieste">
+        <div class="list-tools" data-for="#requests" data-default="pos:asc" data-placeholder="Cerca per numero, misura, OPT o comune"></div>
+        <div class="table-wrap">
+            <table class="table stack" id="requests">
+                <thead><tr><th scope="col" data-sort-key="pos" data-sort-type="num">#</th><th scope="col" data-sort-key="richiesta">Richiesta</th><th scope="col" data-sort-key="opt">OPT</th><th scope="col" data-sort-key="attesa" data-sort-type="num">Attesa</th><th scope="col" data-sort-key="stato" data-sort-type="num">Stato</th><th scope="col"><span class="visually-hidden">Apri</span></th></tr></thead>
+                <tbody>
+                <tr data-open data-status="inviata" data-state-label="Inviata" data-ref="R-00118" data-sort-pos="1" data-sort-attesa="2880" data-sort-stato="1" data-measure="Sostegno scolastico" data-opt="Parrocchia Santa Lucia" data-city="Napoli" data-arrived="21/11, 9:14" data-wait="2 giorni" data-note="Due ragazzi delle medie hanno bisogno di aiuto con i compiti di matematica, due pomeriggi a settimana.">
+                    <td data-hide-mobile><span class="pos">1</span></td>
+                    <td><span class="ref">R-00118</span><br><span class="small muted">Sostegno scolastico</span></td>
+                    <td data-hide-mobile>Parrocchia Santa Lucia<br><span class="small muted">Napoli</span></td>
+                    <td data-hide-mobile><strong style="color:var(--orange-ink)">2 giorni</strong></td>
+                    <td><span class="state state-inviata">Inviata</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="inviata" data-state-label="Inviata" data-ref="R-00121" data-sort-pos="2" data-sort-attesa="1440" data-sort-stato="1" data-measure="Accompagnamento ai servizi" data-opt="Protezione Civile Portici" data-city="Portici" data-arrived="22/11, 11:30" data-wait="1 giorno" data-note="Accompagnamento agli uffici del Comune per una pratica di residenza.">
+                    <td data-hide-mobile><span class="pos">2</span></td>
+                    <td><span class="ref">R-00121</span><br><span class="small muted">Accompagnamento ai servizi</span></td>
+                    <td data-hide-mobile>Protezione Civile Portici<br><span class="small muted">Portici</span></td>
+                    <td data-hide-mobile>1 giorno</td>
+                    <td><span class="state state-inviata">Inviata</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="inviata" data-state-label="Inviata" data-ref="R-00122" data-sort-pos="3" data-sort-attesa="360" data-sort-stato="1" data-measure="Educativa alimentare" data-opt="OPT Alpha" data-city="Comune demo" data-arrived="23/11, 8:05" data-wait="6 ore" data-note="Laboratorio per famiglie su come preparare pasti equilibrati con i prodotti del pacco alimentare.">
+                    <td data-hide-mobile><span class="pos">3</span></td>
+                    <td><span class="ref">R-00122</span><br><span class="small muted">Educativa alimentare</span></td>
+                    <td data-hide-mobile>OPT Alpha<br><span class="small muted">Comune demo</span></td>
+                    <td data-hide-mobile>6 ore</td>
+                    <td><span class="state state-inviata">Inviata</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="inviata" data-state-label="Inviata" data-ref="R-00123" data-sort-pos="4" data-sort-attesa="40" data-sort-stato="1" data-measure="Tutela legale" data-opt="Comune di Casalnuovo" data-city="Casalnuovo" data-arrived="23/11, 13:20" data-wait="40 minuti" data-note="Consulenza su un contratto di affitto in scadenza.">
+                    <td data-hide-mobile><span class="pos">4</span></td>
+                    <td><span class="ref">R-00123</span><br><span class="small muted">Tutela legale</span></td>
+                    <td data-hide-mobile>Comune di Casalnuovo<br><span class="small muted">Casalnuovo</span></td>
+                    <td data-hide-mobile>40 minuti</td>
+                    <td><span class="state state-inviata">Inviata</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="lavorazione" data-state-label="In lavorazione" data-ref="R-00115" data-pending="Parrocchia San Vito" data-pending-at="20/11/2026, 15:00" data-records-answer="1" data-sort-pos="99" data-sort-attesa="5760" data-sort-stato="2" data-measure="Sostegno psicologico" data-opt="Parrocchia San Vito" data-city="Pozzuoli" data-arrived="19/11, 10:00" data-wait="presa in carico il 20/11" data-note="Supporto per un adulto che ha perso il lavoro da poco.">
+                    <td data-hide-mobile>—</td>
+                    <td><span class="ref">R-00115</span><br><span class="small muted">Sostegno psicologico</span></td>
+                    <td data-hide-mobile>Parrocchia San Vito<br><span class="small muted">Pozzuoli</span></td>
+                    <td data-hide-mobile class="muted">proposta inviata</td>
+                    <td><span class="state state-lavorazione">In lavorazione</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="lavorazione" data-state-label="In lavorazione" data-ref="R-00117" data-sort-pos="99" data-sort-attesa="4320" data-sort-stato="2" data-measure="Orientamento alla ricerca di lavoro" data-opt="Associazione Mensa Solidale" data-city="Napoli" data-arrived="20/11, 15:42" data-wait="presa in carico oggi" data-note="Aiuto a preparare un curriculum e a cercare offerte nella zona.">
+                    <td data-hide-mobile>—</td>
+                    <td><span class="ref">R-00117</span><br><span class="small muted">Orientamento alla ricerca di lavoro</span></td>
+                    <td data-hide-mobile>Associazione Mensa Solidale<br><span class="small muted">Napoli</span></td>
+                    <td data-hide-mobile class="muted">da proporre</td>
+                    <td><span class="state state-lavorazione">In lavorazione</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="accettata" data-state-label="Accettata" data-ref="R-00109" data-provider="Anna Russo" data-provider-type="Operatore pagato dal Banco" data-provider-city="Comune demo" data-sort-pos="99" data-sort-attesa="8640" data-sort-stato="3" data-measure="Prima assistenza medica" data-opt="OPT Beta" data-city="Comune demo" data-arrived="17/11, 9:30" data-wait="chiusa oggi" data-note="Visita di controllo per una persona anziana senza medico di base.">
+                    <td data-hide-mobile>—</td>
+                    <td><span class="ref">R-00109</span><br><span class="small muted">Prima assistenza medica</span></td>
+                    <td data-hide-mobile>OPT Beta<br><span class="small muted">Comune demo</span></td>
+                    <td data-hide-mobile class="muted">chiusa</td>
+                    <td><span class="state state-accettata">Accettata</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                <tr data-open data-status="rifiutata" data-state-label="Rifiutata" data-ref="R-00104" data-reason="Nessun erogatore disponibile per la gestione del bilancio in zona: i due candidati hanno rifiutato." data-sort-pos="99" data-sort-attesa="11520" data-sort-stato="4" data-measure="Gestione del bilancio familiare" data-opt="Protezione Civile Pozzuoli" data-city="Pozzuoli" data-arrived="15/11, 12:10" data-wait="chiusa ieri" data-note="Consulenza per organizzare le spese mensili di una famiglia numerosa.">
+                    <td data-hide-mobile>—</td>
+                    <td><span class="ref">R-00104</span><br><span class="small muted">Gestione del bilancio familiare</span></td>
+                    <td data-hide-mobile>Protezione Civile Pozzuoli<br><span class="small muted">Pozzuoli</span></td>
+                    <td data-hide-mobile class="muted">chiusa</td>
+                    <td><span class="state state-rifiutata">Rifiutata</span></td>
+                    <td data-hide-mobile><i data-icon="chevron" class="muted"></i></td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+    <p class="small muted" style="display:flex;gap:.375rem;align-items:center;flex-wrap:wrap"><i data-icon="info"></i> Inviate e In lavorazione sono sempre tutte. Accettate e Rifiutate mostrano solo le 50 più recenti: <a href="chiuse.html?esito=accettate">tutte le accettate (214)</a> · <a href="chiuse.html?esito=rifiutate">tutte le rifiutate (37)</a></p>
+</div>
+</main>
+
+<div class="scrim" data-close-drawer></div>
+<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+    <header>
+        <div style="display:grid;gap:.375rem">
+            <p class="small muted" data-fill="ref">R-00000</p>
+            <h2 id="drawer-title" data-fill="measure">Misura</h2>
+            <span class="state" data-fill="state">Stato</span>
+        </div>
+        <button class="icon-btn" type="button" data-close-drawer aria-label="Chiudi il dettaglio"><i data-icon="x"></i></button>
+    </header>
+    <div class="body">
+        <ol class="tracker" aria-label="Avanzamento">
+            <li data-state="done"><span class="node"><i data-icon="check"></i></span>Inviata</li>
+            <li data-state="current"><span class="node"></span>Presa in carico</li>
+            <li><span class="node"></span>Proposta</li>
+            <li><span class="node"></span>Esito</li>
+        </ol>
+        <dl class="dl">
+            <dt>OPT</dt><dd data-fill="opt"></dd>
+            <dt>Comune</dt><dd data-fill="city"></dd>
+            <dt>Arrivata</dt><dd data-fill="arrived"></dd>
+            <dt>Attesa</dt><dd data-fill="wait"></dd>
+        </dl>
+        <div style="display:grid;gap:.375rem">
+            <h3>Bisogno descritto dall'OPT</h3>
+            <p class="card card-pad" style="box-shadow:none;background:var(--beige-soft)" data-fill="note"></p>
+            <p class="small muted" style="display:flex;gap:.375rem;align-items:center"><i data-icon="shield"></i> La nota non contiene dati identificativi dell'assistito.</p>
+        </div>
+        <div id="sec-candidates" style="display:grid;gap:1.25rem">
+        <fieldset style="border:0;padding:0;margin:0;display:grid;gap:.625rem">
+            <legend class="label" style="margin-bottom:.5rem">Erogatori candidati</legend>
+            <div class="list-tools compact" data-for="#candidates" data-fields="rank:Ordine suggerito:num,nome:Nome,vicinanza:Vicinanza:num" data-default="rank:asc" data-placeholder="Cerca un erogatore"></div>
+            <div id="candidates" style="display:grid;gap:.625rem">
+            <label class="choice" data-sort-rank="1" data-sort-nome="Luca Esposito" data-sort-vicinanza="0" data-comune="063049"><input type="radio" name="provider" value="Luca Esposito" checked><span class="ic"><i data-icon="users"></i></span><strong>Luca Esposito <span class="state state-accettata" style="margin-left:.25rem">Suggerito</span></strong><span class="desc">Operatore · Napoli, stesso comune · 1 appuntamento in corso</span><span class="tick"><i data-icon="check"></i></span></label>
+            <label class="choice" data-sort-rank="2" data-sort-nome="Associazione Mensa Solidale" data-sort-vicinanza="0" data-comune="063049"><input type="radio" name="provider" value="Associazione Mensa Solidale"><span class="ic"><i data-icon="heart"></i></span><strong>Associazione Mensa Solidale</strong><span class="desc">OPT erogatrice · Napoli, stesso comune · lun e mer 15–18</span><span class="tick"><i data-icon="check"></i></span></label>
+            <label class="choice" data-sort-rank="3" data-sort-nome="Parrocchia San Vito" data-sort-vicinanza="1" data-comune="063060"><input type="radio" name="provider" value="Parrocchia San Vito"><span class="ic"><i data-icon="heart"></i></span><strong>Parrocchia San Vito</strong><span class="desc">OPT erogatrice · Pozzuoli, comune confinante</span><span class="tick"><i data-icon="check"></i></span></label>
+            <label class="choice" data-sort-rank="4" data-sort-nome="Centro PICUS" data-sort-vicinanza="3" data-comune=""><input type="radio" name="provider" value="Centro PICUS"><span class="ic"><i data-icon="home"></i></span><strong>Centro PICUS</strong><span class="desc">Da remoto · in fondo perché ci sono erogatori in zona</span><span class="tick"><i data-icon="check"></i></span></label>
+            </div>
+            <details class="small" style="color:var(--muted)">
+                <summary style="cursor:pointer;color:var(--olive);font-weight:600">Perché in quest'ordine?</summary>
+                <ol style="margin:.5rem 0 0;padding-left:1.25rem;display:grid;gap:.25rem">
+                    <li>Prima chi è nello stesso comune, poi nei comuni confinanti (codici ISTAT).</li>
+                    <li>A pari vicinanza, prima gli operatori del programma, poi le OPT erogatrici.</li>
+                    <li>A pari tipologia, prima chi ha meno appuntamenti assegnati.</li>
+                    <li>Il Centro PICUS, che lavora da remoto, va primo solo se nessuno è in zona.</li>
+                </ol>
+                <p style="margin-top:.5rem">Il sistema suggerisce, tu decidi: puoi scegliere un altro candidato.</p>
+            </details>
+        </fieldset>
+        <!-- Nell'app: fragments/mappa-campania + js/mappa-candidati.js (PR #190). Senza JavaScript la mappa
+             si apre sulla provincia del candidato suggerito, decisa dal server. -->
+        <figure class="cand-map" id="cand-map">
+            <div id="map-slot"></div>
+            <figcaption>
+                <p id="map-place" aria-live="polite"></p>
+                <p>In verde i comuni con erogatori candidati. Scegli un comune sulla mappa per filtrare i candidati. Confini comunali: ISTAT, 1° gennaio 2026, CC-BY 4.0.</p>
+            </figcaption>
+        </figure>
+        </div>
+
+        <!-- Proposta in attesa (requests/detail.html, actions.canResolveProposal). -->
+        <section id="sec-pending" class="card card-pad" style="box-shadow:none;display:grid;gap:.5rem" hidden>
+            <h3>Proposta in attesa di risposta</h3>
+            <p><strong id="pending-name"></strong><br><span class="small muted">Inviata il <time id="pending-at"></time></span></p>
+            <div id="records-answer" style="display:grid;gap:.5rem">
+                <p class="small">Questo candidato non ha un account PICUS: registra tu la risposta che ti ha dato.</p>
+                <div style="display:flex;gap:.5rem;flex-wrap:wrap">
+                    <button class="btn btn-primary" type="button" id="rec-accept" data-ask="Registrare l'accettazione?" data-ask-text="La richiesta sarà chiusa come accettata e l'OPT riceverà l'esito." data-ask-ok="Registra accettazione"><i data-icon="check"></i> Registra accettazione</button>
+                    <button class="btn btn-secondary" type="button" id="rec-refuse" data-ask="Registrare il rifiuto del candidato?" data-ask-text="Potrai proporre la richiesta a un altro erogatore." data-ask-ok="Registra rifiuto"><i data-icon="x"></i> Registra rifiuto</button>
+                </div>
+            </div>
+            <p class="small muted" id="waits-account" hidden>In attesa della risposta del candidato dal suo account.</p>
+        </section>
+
+        <!-- Presa in carico: solo la Inviata più vecchia (coda equa). -->
+        <section id="sec-take" style="display:grid;gap:.5rem" hidden>
+            <div class="alert alert-info" id="take-first"><i data-icon="hand"></i><p>È la più vecchia della coda: puoi prenderla in carico. Passerà a <strong>In lavorazione</strong> e vedrai i candidati.</p></div>
+            <div class="alert alert-warn" id="take-wait"><i data-icon="clock"></i><p><strong>In coda.</strong> Si prende in carico prima la richiesta Inviata più vecchia: oggi è <a href="#" id="take-oldest">R-00118</a>.</p></div>
+        </section>
+
+        <!-- Esito. -->
+        <section id="sec-accepted" style="display:grid;gap:.5rem" hidden>
+            <h3>Erogatore che ha accettato</h3>
+            <dl class="dl"><dt>Erogatore</dt><dd id="acc-name"></dd><dt>Tipo</dt><dd id="acc-type"></dd><dt>Comune</dt><dd id="acc-city"></dd></dl>
+        </section>
+        <div class="alert alert-danger" id="sec-rejected" hidden><i data-icon="info"></i><div><strong>Motivazione inviata all'OPT:</strong> <span id="rej-reason"></span></div></div>
+
+        <!-- Rifiuto definitivo (actions.canReject). -->
+        <details id="sec-reject" class="small" hidden>
+            <summary style="cursor:pointer;color:var(--danger);font-weight:600">Rifiuta definitivamente la richiesta</summary>
+            <div style="display:grid;gap:.5rem;margin-top:.5rem">
+                <p>La motivazione sarà visibile all'OPT: non inserire dati personali o dettagli sui candidati.</p>
+                <div class="field"><label for="reason">Motivazione finale (facoltativa)</label><textarea class="input" id="reason" maxlength="500" rows="3" data-privacy></textarea></div>
+                <button class="btn btn-danger" type="button" id="reject" data-ask="Rifiutare definitivamente?" data-ask-text="L'OPT riceverà l'esito. L'operazione non si annulla." data-ask-ok="Rifiuta definitivamente" data-ask-danger>Rifiuta definitivamente</button>
+            </div>
+        </details>
+
+        <!-- Storico delle proposte. -->
+        <section id="sec-history" style="display:grid;gap:.5rem" hidden>
+            <h3>Storico delle proposte</h3>
+            <div class="table-wrap"><table class="table"><thead><tr><th scope="col">Candidato</th><th scope="col">Proposta il</th><th scope="col">Esito</th></tr></thead><tbody id="history-rows"></tbody></table></div>
+        </section>
+    </div>
+    <footer>
+        <button class="btn btn-primary" type="button" id="take" data-ask="Prendere in carico la richiesta?" data-ask-text="La richiesta passerà a In lavorazione." data-ask-ok="Prendi in carico" hidden><i data-icon="hand"></i> Prendi in carico</button>
+        <button class="btn btn-primary" type="button" id="propose"><i data-icon="send"></i> Proponi all'erogatore</button>
+        <button class="btn btn-ghost" type="button" data-close-drawer>Chiudi</button>
+    </footer>
+</aside>
+
+<script>
+    // Mockup: proporre aggiorna la riga aperta e chiude il pannello.
+    document.addEventListener('DOMContentLoaded', function () {
+        var current = null;
+        document.querySelectorAll('[data-open]').forEach(function (row) {
+            row.addEventListener('click', function () { current = row; });
+            row.addEventListener('keydown', function (e) { if (e.key === 'Enter' || e.key === ' ') { current = row; } });
+        });
+
+        // Il pannello cambia con lo stato, come le azioni di requests/detail.html.
+        var HISTORY = {
+            'R-00115': [['Parrocchia San Vito', '20/11, 15:00', 'In attesa']],
+            'R-00117': [['Luca Esposito', '21/11, 10:30', 'Rifiutata dal candidato']],
+            'R-00109': [['Anna Russo', '18/11, 9:00', 'Accettata']],
+            'R-00104': [['Parrocchia San Vito', '16/11, 11:00', 'Rifiutata dal candidato'], ['Associazione Mensa Solidale', '18/11, 9:40', 'Rifiutata dal candidato']]
+        };
+        var $ = function (id) { return document.getElementById(id); };
+        function oldestSent() {
+            var rows = Array.prototype.filter.call(document.querySelectorAll('tr[data-open]'), function (r) { return r.dataset.status === 'inviata'; });
+            rows.sort(function (a, b) { return Number(a.dataset.sortPos) - Number(b.dataset.sortPos); });
+            return rows[0];
+        }
+        function render(row) {
+            var s = row.dataset.status, pending = s === 'lavorazione' && row.dataset.pending;
+            var oldest = oldestSent(), isOldest = s === 'inviata' && row === oldest;
+            $('sec-take').hidden = s !== 'inviata';
+            $('take-first').hidden = !isOldest; $('take-wait').hidden = isOldest;
+            if (oldest) { $('take-oldest').textContent = oldest.dataset.ref; }
+            $('take').hidden = !isOldest;
+            $('sec-pending').hidden = !pending;
+            if (pending) {
+                $('pending-name').textContent = row.dataset.pending; $('pending-at').textContent = row.dataset.pendingAt;
+                $('records-answer').hidden = !row.dataset.recordsAnswer; $('waits-account').hidden = !!row.dataset.recordsAnswer;
+            }
+            $('sec-candidates').hidden = !(s === 'lavorazione' && !pending);
+            $('propose').hidden = $('sec-candidates').hidden;
+            $('sec-reject').hidden = s !== 'lavorazione'; $('sec-reject').open = false;
+            $('sec-accepted').hidden = s !== 'accettata';
+            if (s === 'accettata') { $('acc-name').textContent = row.dataset.provider; $('acc-type').textContent = row.dataset.providerType; $('acc-city').textContent = row.dataset.providerCity; }
+            $('sec-rejected').hidden = s !== 'rifiutata';
+            if (s === 'rifiutata') { $('rej-reason').textContent = row.dataset.reason; }
+            var h = HISTORY[row.dataset.ref] || [];
+            $('sec-history').hidden = !h.length;
+            $('history-rows').innerHTML = h.map(function (p) { return '<tr><td>' + p[0] + '</td><td>' + p[1] + '</td><td>' + p[2] + '</td></tr>'; }).join('');
+        }
+        document.addEventListener('drawer:open', function (e) { current = e.target; render(current); });
+        $('take-oldest').addEventListener('click', function (e) { e.preventDefault(); var o = oldestSent(); if (o) { o.click(); } });
+
+        function setState(row, status, label, rank, waitText) {
+            row.dataset.status = status; row.dataset.stateLabel = label; row.dataset.sortStato = rank;
+            var st = row.querySelector('.state'); st.className = 'state state-' + status; st.textContent = label;
+            if (waitText) { row.querySelector('td:nth-child(4)').innerHTML = '<span class="muted">' + waitText + '</span>'; }
+            var fill = document.querySelector('.drawer [data-fill=state]'); fill.className = 'state state-' + status; fill.textContent = label;
+            row.classList.remove('row-updated'); void row.offsetWidth; row.classList.add('row-updated');
+        }
+        document.addEventListener('ask:yes', function (e) {
+            if (!current) { return; }
+            var id = e.target.id;
+            if (id === 'take') {
+                setState(current, 'lavorazione', 'In lavorazione', 2, 'da proporre');
+                current.querySelector('td:first-child').textContent = '—'; current.dataset.sortPos = 99;
+                window.picusToast(current.dataset.ref + ' presa in carico: scegli a chi proporla.');
+            } else if (id === 'rec-accept') {
+                current.dataset.provider = current.dataset.pending; current.dataset.providerType = 'OPT erogatrice'; current.dataset.providerCity = 'Pozzuoli';
+                HISTORY[current.dataset.ref][0][2] = 'Accettata'; delete current.dataset.pending;
+                setState(current, 'accettata', 'Accettata', 3, 'chiusa');
+                window.picusToast('Accettazione registrata: l’OPT riceve l’esito.');
+            } else if (id === 'rec-refuse') {
+                HISTORY[current.dataset.ref][0][2] = 'Rifiutata dal candidato'; delete current.dataset.pending;
+                current.querySelector('td:nth-child(4)').innerHTML = '<span class="muted">da proporre</span>';
+                window.picusToast('Rifiuto registrato: proponi la richiesta a un altro candidato.');
+            } else if (id === 'reject') {
+                current.dataset.reason = $('reason').value || 'Nessuna motivazione indicata.'; delete current.dataset.pending;
+                setState(current, 'rifiutata', 'Rifiutata', 4, 'chiusa');
+                window.picusToast('Richiesta rifiutata. L’OPT riceve l’esito con la motivazione.');
+            } else { return; }
+            render(current);
+        });
+
+        // Mappa dei candidati: comuni dei candidati in verde, zoom sul comune del candidato scelto.
+        var D = window.PICUS_MAPPA;
+        if (D) {
+            document.getElementById('map-slot').innerHTML = D.svg;
+            var svg = document.querySelector('#map-slot svg');
+            svg.setAttribute('aria-label', 'Mappa dei comuni con erogatori candidati');
+            var radios = document.querySelectorAll('#candidates input[name=provider]');
+            var conta = {};
+            radios.forEach(function (r) { var c = r.closest('.choice').dataset.comune; if (c) { conta[c] = (conta[c] || 0) + 1; } });
+            svg.querySelectorAll('a[data-comune]').forEach(function (a) {
+                var c = a.dataset.comune, n = conta[c] || 0;
+                a.setAttribute('class', n ? 'cand' : 'l0');
+                a.querySelector('title').textContent = D.comuni[c][0] + ': ' + (n === 0 ? 'nessun candidato' : n === 1 ? '1 candidato' : n + ' candidati');
+                a.addEventListener('click', function (e) {
+                    e.preventDefault();
+                    var s = document.querySelector('[data-for="#candidates"] input[type=search]');
+                    s.value = D.comuni[c][0]; s.dispatchEvent(new Event('input', { bubbles: true }));
+                });
+            });
+            var vb = D.regione.split(' ').map(Number), anim;
+            function zoomTo(target) {
+                var to = target.split(' ').map(Number), from = vb.slice(), t0 = performance.now();
+                var reduce = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
+                cancelAnimationFrame(anim);
+                (function frame(now) {
+                    var t = reduce ? 1 : Math.min(1, (now - t0) / 600), k = 1 - Math.pow(1 - t, 3);
+                    vb = from.map(function (v, i) { return v + (to[i] - v) * k; });
+                    svg.setAttribute('viewBox', vb.map(function (v) { return v.toFixed(1); }).join(' '));
+                    if (t < 1) { anim = requestAnimationFrame(frame); }
+                })(performance.now());
+            }
+            function showChosen() {
+                var r = document.querySelector('#candidates input[name=provider]:checked');
+                var c = r ? r.closest('.choice').dataset.comune : '';
+                svg.querySelectorAll('a[aria-current]').forEach(function (a) { a.removeAttribute('aria-current'); });
+                var place = document.getElementById('map-place');
+                if (!c) { zoomTo(D.regione); place.textContent = r ? r.value + ' lavora da remoto: nessun comune da evidenziare.' : ''; return; }
+                var a = svg.querySelector('a[data-comune="' + c + '"]');
+                a.setAttribute('aria-current', 'true');
+                var b = a.querySelector('path').getBBox(), pad = Math.max(b.width, b.height) * 4 + 40;
+                zoomTo([b.x + b.width / 2 - pad / 2, b.y + b.height / 2 - pad / 2, pad, pad].join(' '));
+                place.textContent = 'Comune del candidato scelto: ' + D.comuni[c][0];
+            }
+            radios.forEach(function (r) { r.addEventListener('change', showChosen); });
+            document.querySelectorAll('[data-open]').forEach(function (row) {
+                row.addEventListener('click', function () { setTimeout(showChosen, 50); });
+            });
+        }
+
+        document.getElementById('propose').addEventListener('click', function () {            var provider = document.querySelector('input[name=provider]:checked').value;            if (!current) { return; }            var noAccount = provider === 'Parrocchia San Vito' || provider === 'Associazione Mensa Solidale';            current.dataset.pending = provider; current.dataset.pendingAt = 'oggi, ' + new Date().toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });            if (noAccount) { current.dataset.recordsAnswer = '1'; } else { delete current.dataset.recordsAnswer; }            (HISTORY[current.dataset.ref] = HISTORY[current.dataset.ref] || []).unshift([provider, current.dataset.pendingAt, 'In attesa']);            setState(current, 'lavorazione', 'In lavorazione', 2, 'proposta inviata');            render(current);            window.picusToast('Proposta inviata a ' + provider + '.');        });
+    });
+</script>
+</body>
+</html>

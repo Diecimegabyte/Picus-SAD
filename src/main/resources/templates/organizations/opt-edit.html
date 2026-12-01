@@ -19,7 +19,7 @@
     <p class="field-hint" id="category-hint">Facoltativa. Il Banco la usa per comporre i gruppi di destinatari, per esempio Parrocchia, Comune o Protezione Civile.</p>
     <p><button type="submit">Salva</button></p>
 </form>
-<a th:href="@{/admin}">Torna agli account</a>
+<a class="button button-ghost" th:href="@{/admin}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna agli account</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

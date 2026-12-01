@@ -1,0 +1,92 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Accesso — PICUS (mockup)</title>
+    <link rel="stylesheet" href="assets/mockup.css">
+    <script defer src="assets/mockup.js"></script>
+</head>
+<body>
+<main class="login">
+    <section class="art">
+        <a class="wordmark" href="benvenuto.html" aria-label="PICUS, pagina di benvenuto">PIC<span>US</span></a>
+        <div>
+            <h1>Una rete per chi <em>ha bisogno</em>.</h1>
+            <p>Programma Integrativo Contro Urgenze Sociali. Le OPT della Campania segnalano un bisogno, il Banco lo prende in carico in ordine di arrivo e trova chi può aiutare.</p>
+            <ul class="facts reveal">
+                <li><span class="ic-round"><i data-icon="queue"></i></span>Coda uguale per tutti</li>
+                <li><span class="ic-round"><i data-icon="shield"></i></span>Niente dati degli assistiti</li>
+                <li><span class="ic-round"><i data-icon="eye"></i></span>Ogni passaggio visibile</li>
+            </ul>
+        </div>
+        <!-- Stessa illustrazione dell'app (fragments/campania-solidale): decorativa, alt vuoto. -->
+        <figure class="illustration"><img src="assets/img/campania-solidale.webp" alt="" width="1200" height="496" decoding="async"></figure>
+    </section>
+
+    <section class="form-side">
+        <div class="panel reveal">
+            <div>
+                <h2 style="font-size:1.75rem">Accedi</h2>
+                <p class="muted">Usa le credenziali ricevute dall'amministratore di PICUS. Ti portiamo direttamente nella tua area.</p>
+            </div>
+            <div class="alert alert-ok" id="logout-ok" role="status" hidden><i data-icon="check"></i><p><strong>Sei uscito da PICUS.</strong> Per rientrare accedi di nuovo.</p></div>
+            <script>if (/[?&]logout\b/.test(location.search)) { document.getElementById('logout-ok').hidden = false; }</script>
+            <form class="card" id="login-form" novalidate>
+                <div class="field">
+                    <label for="user">Username o email</label>
+                    <input class="input" id="user" name="user" autocomplete="username" placeholder="es. parrocchia-santa-lucia">
+                </div>
+                <div class="field">
+                    <label for="pwd">Password</label>
+                    <div class="password">
+                        <input class="input" id="pwd" name="pwd" type="password" autocomplete="current-password">
+                        <button class="icon-btn" type="button" id="toggle-pwd" aria-label="Mostra la password" aria-pressed="false"><i data-icon="eye"></i></button>
+                    </div>
+                </div>
+                <div class="alert alert-danger" id="login-error" role="alert" hidden><i data-icon="alert"></i><div><strong>Username o password non corretti.</strong> Controlla le maiuscole. Se non ricordi la password, <a href="recupero-password.html">recuperala qui</a>.</div></div>
+                <button class="btn btn-primary btn-lg btn-block" type="submit">Entra <i data-icon="chevron"></i></button>
+                <a class="small" href="recupero-password.html">Hai dimenticato la password?</a>
+                <a class="small" href="benvenuto.html">Cos'è PICUS? Scopri il progetto</a>
+            </form>
+            <div class="card card-pad" style="display:grid;gap:.75rem">
+                <p class="small muted"><strong style="color:var(--olive-deep)">Solo per il mockup:</strong> prova le quattro aree. Nell'app l'area si sceglie dal ruolo dell'account, dopo l'accesso.</p>
+                <div class="demo-roles">
+                    <a class="btn btn-secondary" href="opt/index.html"><i data-icon="heart"></i> Come OPT</a>
+                    <a class="btn btn-secondary" href="banco/index.html"><i data-icon="queue"></i> Come Banco</a>
+                    <a class="btn btn-secondary" href="operatore/index.html"><i data-icon="briefcase"></i> Come operatore</a>
+                    <a class="btn btn-secondary" href="admin/index.html"><i data-icon="shield"></i> Come amministratore</a>
+                </div>
+            </div>
+        </div>
+    </section>
+</main>
+<script>
+    // Mockup: l'area si sceglie dal ruolo dell'account dopo l'accesso, qui simulato dal nome inserito. Nessuna anteprima del ruolo prima della password: direbbe se l'account esiste.
+    document.addEventListener('DOMContentLoaded', function () {
+        var user = document.getElementById('user');
+        function roleOf(v) { return /banco/i.test(v) ? 'banco' : /operatore|pagato/i.test(v) ? 'operatore' : /admin|amministra/i.test(v) ? 'admin' : v.trim().length > 2 ? 'opt' : null; }
+        document.getElementById('toggle-pwd').addEventListener('click', function () {
+            var pwd = document.getElementById('pwd');
+            var show = pwd.type === 'password';
+            pwd.type = show ? 'text' : 'password';
+            this.setAttribute('aria-pressed', String(show));
+            this.setAttribute('aria-label', show ? 'Nascondi la password' : 'Mostra la password');
+        });
+        document.getElementById('login-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            // Mockup: senza password si mostra l'errore che guida al recupero, come nell'app.
+            if (!document.getElementById('pwd').value) {
+                var err = document.getElementById('login-error');
+                err.hidden = false;
+                err.animate([{ transform: 'translateX(-6px)' }, { transform: 'translateX(6px)' }, { transform: 'none' }], { duration: 300 });
+                document.getElementById('pwd').focus();
+                return;
+            }
+            var role = roleOf(user.value) || 'opt';
+            location.href = role + '/index.html';
+        });
+    });
+</script>
+</body>
+</html>

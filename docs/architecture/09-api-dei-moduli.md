@@ -146,6 +146,7 @@ Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `repo
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `SectionOneQueryService` | `SectionOneAggregateView aggregateForQuarter(int year, int quarter)` | Aggregati per misura e categoria calcolati sulle sole consegne `Inviata` dalle OPT nel trimestre; nessun dato personale degli assistiti (`QS-03`). Richiede ruolo `OPERATORE_BANCO` | US-21, US-17 |
+| `QuarterlySheetReminderQueryService` | `long operatorsToRemind()` | Operatori attivi con la scheda dell'ultimo trimestre chiuso in bozza o mancante: solo un numero. Usato da `shell` per il badge «Schede operatori» del menu del Banco. Richiede ruolo `OPERATORE_BANCO` (**Proposta**, #149) | US-18, #149 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -218,6 +219,8 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 **Modifica registrata (US-17/#22, 26/11/2026):** nuovo contratto `requests.api.RequestStatisticsQueryService` con il metodo `countByOrganization(Instant from, Instant to)` (§3.5), che restituisce `OrganizationRequestCountView` (conteggi di richieste create e accettate per OPT, intervallo `[from, to)`). Chi lo usa: il futuro modulo `reporting` per il riepilogo trimestrale del portale; nessun modulo lo invoca ancora. Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Il gruppo deve approvare il nuovo contratto prima del merge.
 
 **Modifica registrata (US-19, 30/11/2026):** `OrganizationQueryService.existsOptByTaxCode(String)` (§3.2) consente a `identity` di scartare gli account OPT con codice fiscale già presente. `ApiContractsTests` è aggiornato; nessun metodo esistente cambia.
+
+**Modifica registrata (#149, 01/12/2026):** nuovo contratto `reporting.api.QuarterlySheetReminderQueryService` con il solo metodo `operatorsToRemind()` (§3.7). Chi lo usa: `shell` (`ShellModelAdvice`) per il contatore della voce «Schede operatori» del Banco, come già fa con `CommunicationInboxQueryService`; nessun modulo di dominio lo usa. Stessa regola della dashboard di US-18 (account attivo, scheda non inviata, trimestre chiuso). Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Issue: #149. Il gruppo deve approvare il nuovo contratto prima del merge.
 
 ## 7. Punti aperti
 

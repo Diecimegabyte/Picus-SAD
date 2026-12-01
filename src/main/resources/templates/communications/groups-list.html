@@ -1,18 +1,19 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Gruppi destinatari — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Liste di destinatari — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Gruppi destinatari')}"></header>
+<header th:replace="~{fragments/layout :: header('Liste di destinatari')}"></header>
 <main id="contenuto">
-<h1>Gruppi destinatari</h1>
+<div class="page-head"><div><h1>Comunicazioni</h1><p>Le liste di destinatari che usi spesso, per esempio «tutte le Parrocchie». Quelle per tipologia si aggiornano da sole quando cambia l'anagrafica.</p></div>
+    <div class="actions"><a class="button" th:href="@{/banco/recipient-groups/new}">Nuova lista</a></div></div>
+<nav th:replace="~{communications/schede :: schede('liste')}"></nav>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<p><a class="button" th:href="@{/banco/recipient-groups/new}">Nuovo gruppo</a></p>
-<p class="empty" th:if="${#lists.isEmpty(groups)}">Nessun gruppo destinatari.</p>
+<p class="empty" th:if="${#lists.isEmpty(groups)}">Nessuna lista di destinatari. Crea la prima per scrivere con un clic a chi senti più spesso.</p>
 <div class="table-scroll" th:unless="${#lists.isEmpty(groups)}"><table>
-    <caption th:text="${#lists.size(groups) == 1 ? '1 gruppo' : #lists.size(groups) + ' gruppi'}">5 gruppi</caption>
+    <caption th:text="${#lists.size(groups) == 1 ? '1 lista' : #lists.size(groups) + ' liste'}">5 liste</caption>
     <thead>
     <tr>
-        <th scope="col">Gruppo</th>
+        <th scope="col">Lista</th>
         <th scope="col">Destinatari</th>
         <th scope="col">Composizione</th>
         <th scope="col">Membri</th>
@@ -31,7 +32,7 @@
         <td>
             <a th:href="@{/banco/recipient-groups/{id}/edit(id=${g.id})}">Modifica</a>
             <form th:action="@{/banco/recipient-groups/{id}/delete(id=${g.id})}" method="post"
-                  data-confirm="Eliminare il gruppo? OPT e operatori restano in anagrafica." data-confirm-ok="Elimina">
+                  data-confirm="Eliminare la lista? OPT e operatori restano in anagrafica." data-confirm-ok="Elimina">
                 <button type="submit">Elimina</button>
             </form>
         </td>

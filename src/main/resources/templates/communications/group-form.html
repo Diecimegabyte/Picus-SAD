@@ -1,16 +1,16 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head((isNew ? 'Nuovo gruppo destinatari' : 'Modifica gruppo destinatari') + ' — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head((isNew ? 'Nuova lista di destinatari' : 'Modifica lista di destinatari') + ' — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header(isNew ? 'Nuovo gruppo destinatari' : 'Modifica gruppo destinatari')}"></header>
+<header th:replace="~{fragments/layout :: header(isNew ? 'Nuova lista di destinatari' : 'Modifica lista di destinatari')}"></header>
 <main id="contenuto">
-<h1 th:text="${isNew ? 'Nuovo gruppo destinatari' : 'Modifica gruppo destinatari'}">Gruppo destinatari</h1>
+<h1 th:text="${isNew ? 'Nuova lista di destinatari' : 'Modifica lista di destinatari'}">Lista di destinatari</h1>
 <form method="post" th:action="@{${formAction}}" th:object="${form}" class="recipient-group-form">
     <div th:if="${#fields.hasGlobalErrors()}">
         <p class="error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
     </div>
     <div>
-        <label for="name">Nome del gruppo</label>
+        <label for="name">Nome della lista</label>
         <input id="name" type="text" th:field="*{name}" maxlength="150" required>
         <p class="error" th:if="${#fields.hasErrors('name')}" th:errors="*{name}"></p>
     </div>
@@ -100,8 +100,8 @@
     </th:block>
 
     <div class="form-actions">
-        <button type="submit" th:text="${isNew ? 'Crea gruppo' : 'Salva le modifiche'}">Salva</button>
-        <a th:href="@{${cancelPath}}">Annulla</a>
+        <button type="submit" th:text="${isNew ? 'Crea lista' : 'Salva le modifiche'}">Salva</button>
+        <a class="button button-ghost" th:href="@{${cancelPath}}">Annulla</a>
     </div>
 </form>
 </main>

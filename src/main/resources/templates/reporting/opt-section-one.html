@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Dati quantitativi')}"></header>
 <main id="contenuto">
 <h1>Dati quantitativi del trimestre</h1>
+<p class="lead">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <p>Inserisci i conteggi aggregati delle persone che hanno ricevuto ciascuna misura della tua OPT nel trimestre,
@@ -130,7 +131,7 @@
     </div>
 </section>
 
-<p><a th:href="@{/opt}">Torna alla mia area</a></p>
+<p><a class="button button-ghost" th:href="@{/opt}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script defer th:src="@{/js/section-one-form.js}"></script>

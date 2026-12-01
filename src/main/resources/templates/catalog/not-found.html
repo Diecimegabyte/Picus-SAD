@@ -6,7 +6,7 @@
 <main id="contenuto">
 <h1>Misura non trovata</h1>
 <p>La misura richiesta non esiste nel catalogo.</p>
-<p><a th:href="@{/banco/catalog}">Torna al catalogo</a></p>
+<p><a class="button button-ghost" th:href="@{/banco/catalog}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna al catalogo</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

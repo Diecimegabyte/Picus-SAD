@@ -43,3 +43,9 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
 | [ADR-011](ADR-011-confine-reporting-e-ciclo-trimestrale.md) | Confine del modulo reporting e ciclo trimestrale | Proposto | EPIC-06/#29, [#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143), QS-04/QS-06/QS-07, AB-04/05/13 |
+
+## Decisione #149 sul testo delle comunicazioni
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-012](ADR-012-testo-formattato-nelle-comunicazioni.md) | Testo formattato nelle comunicazioni del Banco | Accettato | [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149), US-12/US-13/US-14, US-30/#192, QS-03/QS-05/QS-09; estende ADR-007 e ADR-010, aggiunge una libreria secondo ADR-008 |

@@ -1,0 +1,12 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Schede di sezione delle comunicazioni del Banco (DESIGN.md, Schede di sezione): Scrivi, Inviate, Liste di destinatari.
+     Uso: <nav th:replace="~{communications/schede :: schede('scrivi')}"></nav>. I conteggi compaiono se il modello li ha. -->
+<body>
+<nav th:fragment="schede(corrente)" class="subnav" aria-label="Sezioni delle comunicazioni">
+    <a th:href="@{/banco/communications}" th:attr="aria-current=${corrente == 'scrivi' ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona('send')}"></svg> Scrivi</a>
+    <a th:href="@{/banco/communications/sent}" th:attr="aria-current=${corrente == 'inviate' ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona('chat')}"></svg> Inviate <span class="n" th:if="${sentCount != null}" th:text="${sentCount}">3</span></a>
+    <a th:href="@{/banco/recipient-groups}" th:attr="aria-current=${corrente == 'liste' ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona('users')}"></svg> Liste di destinatari <span class="n" th:if="${groups != null}" th:text="${#lists.size(groups)}">5</span></a>
+</nav>
+</body>
+</html>

@@ -31,6 +31,8 @@ import picus.communications.application.AttachmentUpload;
 import picus.communications.application.CommunicationIdConflictException;
 import picus.communications.application.CommunicationService;
 import picus.communications.application.CommunicationSummaryView;
+import picus.communications.application.ReadReceiptCsv;
+import picus.communications.application.BancoCommunicationDetailView;
 import picus.communications.application.CreateCommunicationCommand;
 import picus.communications.domain.AudienceType;
 import picus.communications.domain.CommunicationCategory;
@@ -115,10 +117,46 @@ public class BancoCommunicationController {
      * @param model modello della vista
      * @return la vista del dettaglio
      */
+    /**
+     * Scheda «Inviate» (DESIGN.md, Schede di sezione): tutte le comunicazioni del Banco con lo stato di lettura.
+     *
+     * @param model modello della vista
+     * @return la vista dello storico
+     */
+    @GetMapping("/sent")
+    public String sent(Model model) {
+        List<CommunicationSummaryView> communications = communicationService.listAllForBanco();
+        model.addAttribute("communications", communications);
+        model.addAttribute("sentCount", communications.size());
+        model.addAttribute("groups", recipientGroupQueryService.findAllGroups());
+        model.addAttribute("readingStats", communicationService.readingStats(
+                communications.stream().map(CommunicationSummaryView::id).toList()));
+        return "communications/banco-sent";
+    }
+
+    /**
+     * Registro di lettura in CSV (US-14, #149): stesse righe della tabella del dettaglio, solo per il Banco.
+     *
+     * @param id comunicazione
+     * @return il file CSV da scaricare
+     */
+    @GetMapping("/{id}/receipts.csv")
+    public org.springframework.http.ResponseEntity<byte[]> receiptsCsv(@PathVariable UUID id) {
+        BancoCommunicationDetailView detail = communicationService.detailForBanco(id)
+                .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comunicazione non trovata."));
+        return org.springframework.http.ResponseEntity.ok()
+                .contentType(org.springframework.http.MediaType.parseMediaType("text/csv;charset=UTF-8"))
+                .header(org.springframework.http.HttpHeaders.CONTENT_DISPOSITION,
+                        org.springframework.http.ContentDisposition.attachment().filename("registro-lettura.csv").build().toString())
+                .body(ReadReceiptCsv.of(detail.receipts()));
+    }
+
     @GetMapping("/{id}")
     public String detail(@PathVariable UUID id, Model model) {
         model.addAttribute("communication", communicationService.detailForBanco(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comunicazione non trovata.")));
+        model.addAttribute("sentCount", communicationService.listAllForBanco().size());
+        model.addAttribute("groups", recipientGroupQueryService.findAllGroups());
         return "communications/banco-detail";
     }
 
@@ -144,7 +182,8 @@ public class BancoCommunicationController {
                 identityQueryService.currentUser().userId(),
                 toUploads(attachments),
                 form.communicationId(),
-                form.audience() == AudienceType.OPERATORI_SCELTI ? form.selectedIds() : Set.of());
+                form.audience() == AudienceType.OPERATORI_SCELTI ? form.selectedIds() : Set.of(),
+                form.contentFormat());
         try {
             try {
                 communicationService.createCommunication(command);
@@ -207,11 +246,9 @@ public class BancoCommunicationController {
         return List.copyOf(uploads);
     }
 
+    /** Scheda «Scrivi»: solo il form, con i conteggi delle altre due schede. */
     private String render(Model model) {
-        List<CommunicationSummaryView> communications = communicationService.listAllForBanco();
-        model.addAttribute("communications", communications);
-        model.addAttribute("readingStats", communicationService.readingStats(
-                communications.stream().map(CommunicationSummaryView::id).toList()));
+        model.addAttribute("sentCount", communicationService.listAllForBanco().size());
         model.addAttribute("categories", CommunicationCategory.values());
         model.addAttribute("audiences", AudienceType.values());
         model.addAttribute("groups", recipientGroupQueryService.findAllGroups());

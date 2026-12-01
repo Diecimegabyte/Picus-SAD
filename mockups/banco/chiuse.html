@@ -1,0 +1,80 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Richieste chiuse — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+    </style>
+</head>
+<body data-role="banco" data-page="richieste" data-root="../">
+<!-- Nell'app: GET /banco/requests/closed?esito=accettate|rifiutate&pagina=N (requests/banco-closed.html, PR #189).
+     50 righe per pagina dalla più recente; la coda mostra solo le 50 chiuse più recenti per esito. -->
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="richieste.html">Coda richieste</a><span aria-hidden="true">/</span><span id="crumb">Accettate</span></p>
+            <h1 id="title">Tutte le richieste accettate</h1>
+            <p>Dalla più recente. Le richieste chiuse non si modificano: apri una riga per rileggere il percorso.</p>
+        </div>
+    </div>
+
+    <div class="seg" role="group" aria-label="Esito">
+        <a href="?esito=accettate" id="seg-acc" aria-current="page">Accettate <span class="n">214</span></a>
+        <a href="?esito=rifiutate" id="seg-rif">Rifiutate <span class="n">37</span></a>
+    </div>
+
+    <section class="card" aria-label="Richieste chiuse">
+        <div class="list-tools" data-for="#closed" data-default="arrivo:desc" data-placeholder="Cerca in questa pagina per numero, misura o OPT"></div>
+        <div class="table-wrap" tabindex="0" role="region" aria-label="Richieste chiuse, scorre in orizzontale">
+            <table class="table stack" id="closed">
+                <thead><tr><th scope="col" data-sort-key="ref">Numero</th><th scope="col" data-sort-key="misura">Misura</th><th scope="col" data-sort-key="dest">Destinatario</th><th scope="col" data-sort-key="arrivo" data-sort-type="date">Arrivata il</th><th scope="col">Stato</th><th scope="col"><span class="visually-hidden">Azione</span></th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table>
+        </div>
+        <nav class="pager" aria-label="Pagine delle richieste chiuse">
+            <a class="btn btn-ghost" id="newer" href="#"><i data-icon="back"></i> Più recenti</a>
+            <span class="where" id="where" aria-live="polite">Pagina 1 di 5 · righe 1–50 di 214</span>
+            <a class="btn btn-ghost" id="older" href="#">Meno recenti <i data-icon="chevron"></i></a>
+        </nav>
+    </section>
+    <p class="small muted">La ricerca e l'ordinamento lavorano sulla pagina mostrata. Per cercare in tutto lo storico usa lo <a href="storico.html">Storico</a>.</p>
+</div>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var q = new URLSearchParams(location.search);
+        var rif = q.get('esito') === 'rifiutate';
+        var page = Math.max(0, parseInt(q.get('pagina') || '0', 10) || 0);
+        var total = rif ? 37 : 214, size = 50, pages = Math.ceil(total / size);
+        page = Math.min(page, pages - 1);
+        document.getElementById('title').textContent = rif ? 'Tutte le richieste rifiutate' : 'Tutte le richieste accettate';
+        document.getElementById('crumb').textContent = rif ? 'Rifiutate' : 'Accettate';
+        document.getElementById(rif ? 'seg-acc' : 'seg-rif').removeAttribute('aria-current');
+        document.getElementById(rif ? 'seg-rif' : 'seg-acc').setAttribute('aria-current', 'page');
+
+        var MISURE = ['Sostegno scolastico', 'Educativa alimentare', 'Prima assistenza medica', 'Accompagnamento ai servizi', 'Tutela legale', 'Sostegno psicologico', 'Orientamento al lavoro'];
+        var DEST = ['Persona singola', 'Nucleo familiare', 'Minore'];
+        var first = page * size, last = Math.min(total, first + size), html = '';
+        for (var i = first; i < last; i++) {
+            var n = 108 - i, d = new Date(2026, 10, 27 - Math.floor(i / 3), 9 + (i % 8), (i * 7) % 60);
+            var ref = 'R-' + String(Math.max(1, n + 400)).padStart(5, '0');
+            var iso = d.toISOString().slice(0, 16), it = d.toLocaleDateString('it-IT') + ' ' + d.toLocaleTimeString('it-IT', { hour: '2-digit', minute: '2-digit' });
+            html += '<tr data-sort-ref="' + ref + '" data-sort-misura="' + MISURE[i % 7] + '" data-sort-dest="' + DEST[i % 3] + '" data-sort-arrivo="' + iso + '">'
+                + '<td><span class="ref">' + ref + '</span></td><td>' + MISURE[i % 7] + '</td><td>' + DEST[i % 3] + '</td><td><time>' + it + '</time></td>'
+                + '<td><span class="state ' + (rif ? 'state-rifiutata">Rifiutata' : 'state-accettata">Accettata') + '</span></td>'
+                + '<td><a href="richieste.html">Apri ' + ref + '</a></td></tr>';
+        }
+        document.getElementById('rows').innerHTML = html;
+        document.getElementById('where').textContent = 'Pagina ' + (page + 1) + ' di ' + pages + ' · righe ' + (first + 1) + '–' + last + ' di ' + total;
+        var esito = rif ? 'rifiutate' : 'accettate';
+        var newer = document.getElementById('newer'), older = document.getElementById('older');
+        newer.href = '?esito=' + esito + '&pagina=' + (page - 1); newer.setAttribute('aria-disabled', String(page === 0));
+        older.href = '?esito=' + esito + '&pagina=' + (page + 1); older.setAttribute('aria-disabled', String(page >= pages - 1));
+    });
+</script>
+</body>
+</html>

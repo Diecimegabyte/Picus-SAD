@@ -1,0 +1,99 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Misure e capacità — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .measure { display: grid; gap: .875rem; padding: 1.25rem 1.5rem; }
+        .measure header { display: flex; justify-content: space-between; align-items: center; gap: .75rem; flex-wrap: wrap; }
+        .slot-row { display: grid; grid-template-columns: minmax(8rem, 1fr) auto auto auto; gap: .5rem; align-items: end; }
+        .slot-row .icon-btn { margin-bottom: .2rem; }
+        @media (max-width: 560px) { .slot-row { grid-template-columns: 1fr 1fr; } }
+    </style>
+</head>
+<body data-role="opt" data-page="misure" data-root="../">
+<main>
+<div class="page reveal" style="max-width:62rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Misure e capacità</span></p>
+            <h1>Misure e capacità</h1>
+            <p>Quali misure la vostra organizzazione può erogare e in quali giorni e orari. Il Banco usa queste informazioni per proporvi le richieste della vostra zona.</p>
+        </div>
+        <button class="btn btn-primary" type="button" id="add"><i data-icon="plus"></i> Aggiungi una misura</button>
+    </div>
+
+    <div class="list-tools" data-for="#measures" data-fields="nome:Misura,fasce:Fasce orarie:num" data-default="nome:asc" data-placeholder="Cerca una misura"></div>
+    <div class="grid" id="measures" style="gap:1rem">
+        <article class="card measure" data-sort-nome="Educativa alimentare" data-sort-fasce="2">
+            <header><h2 style="font-size:1.1rem">Educativa alimentare</h2><button class="btn btn-ghost" type="button" data-ask="Togliere «Educativa alimentare»?" data-ask-text="Il Banco non vi proporrà più richieste per questa misura. Le richieste già accettate restano." data-ask-ok="Togli" data-ask-danger>Togli</button></header>
+            <ul class="slots"><li>Lunedì 15:00–18:00</li><li>Mercoledì 15:00–18:00</li></ul>
+            <details><summary class="link-btn" style="cursor:pointer;color:var(--olive);font-weight:600">Modifica le fasce</summary>
+                <div style="display:grid;gap:.5rem;margin-top:.75rem" class="slot-editor">
+                    <div class="slot-row"><div class="field"><label aria-hidden="true">Giorno</label><select class="select" aria-label="Giorno"><option selected>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option></select></div><div class="field"><label aria-hidden="true">Dalle</label><input class="input" aria-label="Dalle" type="time" value="15:00"></div><div class="field"><label aria-hidden="true">Alle</label><input class="input" aria-label="Alle" type="time" value="18:00"></div><button class="icon-btn" type="button" aria-label="Togli la fascia" data-rm><i data-icon="x"></i></button></div>
+                    <div class="slot-row"><div class="field"><label aria-hidden="true">Giorno</label><select class="select" aria-label="Giorno"><option>Lunedì</option><option>Martedì</option><option selected>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option></select></div><div class="field"><label aria-hidden="true">Dalle</label><input class="input" aria-label="Dalle" type="time" value="15:00"></div><div class="field"><label aria-hidden="true">Alle</label><input class="input" aria-label="Alle" type="time" value="18:00"></div><button class="icon-btn" type="button" aria-label="Togli la fascia" data-rm><i data-icon="x"></i></button></div>
+                    <div style="display:flex;gap:.5rem;flex-wrap:wrap"><button class="btn btn-ghost" type="button" data-add-slot><i data-icon="plus"></i> Aggiungi fascia</button><button class="btn btn-primary" type="button" data-save>Salva la dichiarazione</button></div>
+                </div>
+            </details>
+        </article>
+        <article class="card measure" data-sort-nome="Orientamento al lavoro" data-sort-fasce="1">
+            <header><h2 style="font-size:1.1rem">Orientamento al lavoro</h2><button class="btn btn-ghost" type="button" data-ask="Togliere «Orientamento al lavoro»?" data-ask-text="Il Banco non vi proporrà più richieste per questa misura. Le richieste già accettate restano." data-ask-ok="Togli" data-ask-danger>Togli</button></header>
+            <ul class="slots"><li>Giovedì 9:30–12:30</li></ul>
+            <p class="small muted">Erogata anche da Teresa Gallo, vostra operatrice.</p>
+        </article>
+    </div>
+</div>
+</main>
+
+<dialog class="confirm" id="add-dialog" aria-labelledby="add-title">
+    <form class="in" id="add-form" novalidate>
+        <h2 id="add-title">Aggiungi una misura</h2>
+        <div class="field"><label for="a-m">Misura del catalogo</label><select class="select" id="a-m"><option>Sostegno scolastico</option><option>Accompagnamento ai servizi</option><option>Tutela legale</option><option>Sostegno psicologico</option><option>Sostegno educativo agli adulti</option></select><p class="hint">Solo le misure attive del catalogo del Banco.</p></div>
+        <div class="form-grid"><div class="field"><label for="a-d">Giorno</label><select class="select" id="a-d"><option>Lunedì</option><option>Martedì</option><option>Mercoledì</option><option>Giovedì</option><option>Venerdì</option><option>Sabato</option></select></div><div class="field"><label for="a-f">Dalle</label><input class="input" id="a-f" type="time" value="09:00"></div><div class="field"><label for="a-t">Alle</label><input class="input" id="a-t" type="time" value="12:00"></div></div>
+        <footer><button class="btn btn-ghost" type="button" value="no">Annulla</button><button class="btn btn-primary" type="submit">Aggiungi</button></footer>
+    </form>
+</dialog>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var dialog = document.getElementById('add-dialog');
+        document.getElementById('add').onclick = function () { dialog.showModal(); };
+        dialog.addEventListener('click', function (e) { if (e.target.closest('[value=no]')) { dialog.close(); } });
+        document.getElementById('add-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            var f = document.getElementById('a-f').value, t = document.getElementById('a-t').value;
+            if (f >= t) { window.picusToast('L\'orario di fine deve essere dopo quello di inizio.'); return; }
+            var name = document.getElementById('a-m').value;
+            var card = document.createElement('article');
+            card.className = 'card measure row-updated'; card.dataset.sortNome = name; card.dataset.sortFasce = '1';
+            card.innerHTML = '<header><h2 style="font-size:1.1rem"></h2></header><ul class="slots"><li>' + document.getElementById('a-d').value + ' ' + f + '–' + t + '</li></ul>';
+            card.querySelector('h2').textContent = name;
+            document.getElementById('measures').prepend(card);
+            dialog.close(); window.picusList.refresh('#measures');
+            window.picusToast('«' + name + '» aggiunta: il Banco può già proporvi richieste per questa misura.');
+        });
+        document.getElementById('measures').addEventListener('click', function (e) {
+            if (e.target.closest('[data-rm]')) { e.target.closest('.slot-row').remove(); }
+            if (e.target.closest('[data-add-slot]')) {
+                var ed = e.target.closest('.slot-editor'), rows = ed.querySelectorAll('.slot-row');
+                var copy = rows[rows.length - 1].cloneNode(true); ed.insertBefore(copy, e.target.closest('div'));
+            }
+            if (e.target.closest('[data-save]')) {
+                var ed2 = e.target.closest('.slot-editor'), bad = false, items = [];
+                ed2.querySelectorAll('.slot-row').forEach(function (r) {
+                    var i = r.querySelectorAll('input'); if (i[0].value >= i[1].value) { bad = true; }
+                    items.push(r.querySelector('select').value + ' ' + i[0].value + '–' + i[1].value);
+                });
+                if (bad) { window.picusToast('In ogni fascia l\'orario di fine deve essere dopo quello di inizio.'); return; }
+                e.target.closest('.measure').querySelector('.slots').innerHTML = items.map(function (s) { return '<li>' + s + '</li>'; }).join('');
+                e.target.closest('details').open = false;
+                window.picusToast('Dichiarazione salvata.');
+            }
+        });
+        document.addEventListener('ask:yes', function (e) { var c = e.target.closest('.measure'); if (c) { c.remove(); window.picusToast('Misura tolta dalla vostra offerta.'); } });
+    });
+</script>
+</body>
+</html>

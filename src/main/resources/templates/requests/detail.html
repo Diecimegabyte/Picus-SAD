@@ -6,7 +6,7 @@
 <main id="contenuto">
 <h1><span th:text="${request.reference + ' · ' + request.measureName}">R-00001 · Misura</span> <span class="state" th:classappend="${'state-' + #strings.toLowerCase(request.status.name())}" th:text="${request.status.label}">Stato</span></h1>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<p th:unless="${banco}"><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
+<div class="actions-row" th:unless="${banco}"><a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti<span class="badge" th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? '1 nuova' : unseenCount + ' nuove'}">2 nuove</span></a></div>
 
 
 <dl>
@@ -130,7 +130,7 @@
         </table>
     </div>
 </section>
-<a th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}">Elenco richieste</a>
+<a class="button button-ghost" th:href="@{${banco ? '/banco/requests' : '/opt/requests'}}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Elenco richieste</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:if="${banco}" defer th:src="@{/js/mappa-candidati.js}"></script>

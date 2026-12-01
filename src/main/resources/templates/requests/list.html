@@ -3,10 +3,7 @@
 <header th:replace="~{fragments/layout :: header('Le mie richieste')}"></header>
 <main id="contenuto">
 <h1>Le mie richieste</h1>
-<p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
-
-
-<a th:href="@{/opt/requests/new}">Nuova richiesta</a>
+<div class="actions-row"><a class="button" th:href="@{/opt/requests/new}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuova richiesta</a> <a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti<span class="badge" th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? '1 nuova' : unseenCount + ' nuove'}">2 nuove</span></a></div>
 <h2>Richieste inviate al Banco</h2>
 <p class="empty" th:if="${groups.values().?[!#this.isEmpty()].isEmpty()}">Non hai ancora inviato richieste. <a th:href="@{/opt/requests/new}">Crea la prima richiesta</a> per segnalare un bisogno al Banco.</p>
 <nav class="request-status-nav" aria-label="Richieste per stato">
@@ -30,7 +27,7 @@
     </div>
 </section>
 <th:block th:if="${assigned != null}"><th:block th:replace="~{requests/assegnate :: assegnate}"></th:block></th:block>
-<a th:href="@{/opt}">Torna alla mia area</a>
+<a class="button button-ghost" th:href="@{/opt}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body></html>
