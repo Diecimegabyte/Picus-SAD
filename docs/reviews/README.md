@@ -6,7 +6,7 @@ Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 | --- | --- | --- | --- | --- |
 | S1 | - | 5 novembre 2026 | [20 novembre 2026 (#32)](S1-retrospettiva.md) (completata con 3 azioni concordate A1-A3) | [S1-burndown.md](S1-burndown.md) |
 | S2 (6–19 novembre) | [13 novembre 2026](S2-planning.md) | [20 novembre 2026 (#46)](S2-registro-review.md) (conclusa con successo; [preparazione](S2-preparazione-review-mvp.md)) | Da pianificare per S3, distinta dalla retrospettiva S1 | [burndown-S2](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S2.md) (automatico, finale al 19/11: 28 issue, 90 punti, 0 rimasti) |
-| S3 (20 novembre – 3 dicembre) | [proposte S3](S3-proposte-user-story.md) | [3 dicembre 2026 (preparazione)](S3-preparazione-review.md) | Da svolgere al termine di S3 | [burndown-S3](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/tree/burndown) (automatico) |
+| S3 (20 novembre – 3 dicembre) | [proposte S3](S3-proposte-user-story.md) | [3 dicembre 2026 (preparazione)](S3-preparazione-review.md) · [piano finale (#182)](S3-piano-finale.md) | Da svolgere al termine di S3 | [burndown-S3](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/tree/burndown) (automatico) |
 
 [Riscontro della Sprint Review S1 (#33)](S1-feedback-review.md) con decisioni documentate, allineamenti e verifiche ancora aperte.
 
