@@ -21,6 +21,8 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [01-ambiente-e-comandi.md](01-ambiente-e-comandi.md) | Prerequisiti, comandi Maven, database H2, CI, problemi comuni | Prima di tutto, e ogni volta che qualcosa non parte |
 | [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md) | Tabella dei package, regole di dipendenza, uso delle API, test di architettura | Ogni volta che crei una classe o un import |
 | [03-guida-walking-skeleton.md](03-guida-walking-skeleton.md) | Passi della issue #45, test da scrivere prima, criterio di completamento | Mentre sviluppi il primo flusso |
+| [05-matrice-ruolo-funzione.md](05-matrice-ruolo-funzione.md) | Quale ruolo può usare ogni funzione e quali test lo verificano | Quando aggiungi o modifichi una rotta |
+| [06-verifica-correzioni-pr-60.md](06-verifica-correzioni-pr-60.md) | Verifica delle correzioni della PR #60 (documento storico) | Per ricostruire quelle scelte |
 | [07-us-09-proposte-e-storico.md](07-us-09-proposte-e-storico.md) | Identità e storico delle proposte, risposte obsolete, concorrenza e visibilità | Mentre sviluppi US-09 |
 | [08-us-09-erogatori-per-misura.md](08-us-09-erogatori-per-misura.md) | API erogatori, filtro per misura, dati demo e percorso A rifiuta → B accetta | Mentre sviluppi e verifichi US-09 |
 | [09-us-11-stato-notifiche.md](09-us-11-stato-notifiche.md) | Esiti, notifiche interne, consultazione personale, isolamento e atomicità | Mentre sviluppi e verifichi US-11 |

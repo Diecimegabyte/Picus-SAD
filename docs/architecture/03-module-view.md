@@ -1,7 +1,9 @@
 # Module view
 
-> **Versione 1.1 del 26/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 1.2 del 01/12/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
 
+> **Revisione del 1 dicembre 2026 (v1.2):** ripristinate le sezioni 3-7 (dependency rules, uses view, coesione), perse nel commit `842ad23` del 23/11, e allineate al codice; aggiornato lo stato di US-16 e US-18.
+>
 > **Revisione del 26 novembre 2026 (v1.1):** implementata **US-17** nel modulo `reporting`: riepilogo trimestrale per il Banco, a schermo e in CSV, su ipotesi OQ-14 e OQ-15 ([guida US-17](../sviluppo/24-us-17-export-portale.md), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)).
 
 > **Revisione del 26 novembre 2026 (v1.0):** implementata **US-15** nel modulo `reporting` ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)): tabelle `operator_quarterly_sheets`, `operator_quarterly_sheet_categories` e `operator_quarterly_sheet_network_nodes`; compilazione in bozza, firma e invio trimestrale dell'Operatore pagato dal Banco e consultazione Banco delle sole schede inviate ([guida US-15](../sviluppo/23-us-15-scheda-trimestrale.md)).
@@ -36,7 +38,7 @@ L'applicazione è un monolite, ma il codice è scomposto in moduli. Ogni modulo 
 | `requests` | Ciclo di vita della richiesta: invio dall'OPT richiedente al Banco (US-07) e inoltro del Banco all'erogatore (US-09) | US-07, US-23, US-08a, US-08b, US-09, US-11 | `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen` | US-07, US-23, US-09, US-11 |
 | `providers` | Erogatori (OPT erogatrici e operatori), misure erogate e disponibilità | US-05, US-06 | `providers`, `provider_measures`, `provider_municipalities`, `operator_sheets`, `offered_measures`, `offered_measure_slots` | Implementato (US-05: dichiarazione misure e capacità OPT, consultazione erogatori; US-06: schede operatore del Banco su `/banco/operators`, operatori di tipo 3 e comuni coperti, [guida US-06](../sviluppo/21-us-06-profilazione-operatori.md)) |
 | `communications` | Comunicazioni istituzionali del Banco, gruppi di destinatari e allegati | US-24, US-12, US-13, US-14 | `recipient_groups`, `recipient_group_members`, `communications`, `communication_recipients`, `communication_target_organizations`, `communication_target_operators`, `communication_attachments` | Dopo l'MVP: gruppi di OPT e di operatori (US-24), invio con esclusioni puntuali e promemoria (US-12), destinatari fissati all'invio, area comunicazioni con apertura e badge (US-12d), allegati PDF/DOCX/XLSX max 10 MB e download destinatari (US-13), conferma di lettura e stato di lettura per il Banco (US-14) ([guida US-14](../sviluppo/20-us-14-conferma-lettura.md), [guida US-12d](../sviluppo/19-us-12d-area-comunicazioni.md), [guida US-13](../sviluppo/18-us-13-allegati-comunicazioni.md), [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md), [ADR-010](../adr/ADR-010-struttura-del-modulo-communications.md)) |
-| `reporting` | Rendicontazione trimestrale: schede operatori e dati quantitativi di Sezione 1 delle OPT | US-21, US-15, US-17 (implementate); US-16 (regole di accesso applicate), US-18 (aperte) | `section_one_reports`, `section_one_entries`, `operator_quarterly_sheets`, `operator_quarterly_sheet_categories`, `operator_quarterly_sheet_network_nodes` | Dopo l'MVP: US-21 (Sezione 1 OPT) e US-15 (scheda trimestrale operatore con firma digitale semplice e consultazione Banco su ipotesi OQ-06/OQ-14) e US-17 (riepilogo trimestrale per il portale, su ipotesi OQ-14 e OQ-15) ([guida US-21](../sviluppo/22-us-21-sezione-1-opt.md), [guida US-15](../sviluppo/23-us-15-scheda-trimestrale.md), [guida US-17](../sviluppo/24-us-17-export-portale.md), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)) |
+| `reporting` | Rendicontazione trimestrale: schede operatori e dati quantitativi di Sezione 1 delle OPT | US-21, US-15, US-16, US-17, US-18 (implementate; per US-16 la conservazione dei dati resta aperta, OQ-16) | `section_one_reports`, `section_one_entries`, `operator_quarterly_sheets`, `operator_quarterly_sheet_categories`, `operator_quarterly_sheet_network_nodes` | Dopo l'MVP: US-21 (Sezione 1 OPT) e US-15 (scheda trimestrale operatore con firma digitale semplice e consultazione Banco su ipotesi OQ-06/OQ-14) e US-17 (riepilogo trimestrale per il portale, su ipotesi OQ-14 e OQ-15) ([guida US-21](../sviluppo/22-us-21-sezione-1-opt.md), [guida US-15](../sviluppo/23-us-15-scheda-trimestrale.md), [guida US-17](../sviluppo/24-us-17-export-portale.md), [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)) |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
 
@@ -50,7 +52,7 @@ Ogni area ha un solo modulo proprietario. Le Epic di [03-epic.md](../requirement
 * Erogatori, misure offerte e capacità → `providers` (US-05 implementata; US-06 implementata: schede operatore, operatori di tipo 3 e comuni coperti).
 * Richieste, assegnazione, stato ed esito → `requests` (US-07, US-09, US-11, US-23).
 * Comunicazioni: le notifiche di esito stanno in `requests` (ADR-006, ADR-007). Gruppi di destinatari (US-24), invio delle comunicazioni (US-12) e gestione allegati (US-13) stanno in `communications`, insieme alla conferma di lettura (US-14) secondo ADR-010. Canali esterni e solleciti automatici restano rimandati (OQ-04, OQ-13).
-* Monitoraggio trimestrale → modulo `reporting` ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Implementate **US-21** (#20, Sezione 1 OPT), **US-15** (scheda trimestrale operatori) e **US-17** (riepilogo trimestrale per il portale, su ipotesi OQ-14 e OQ-15); restano da completare US-18, eventuali affinamenti di US-16 (conservazione) e la chiusura delle decisioni aperte ([#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143)).
+* Monitoraggio trimestrale → modulo `reporting` ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Implementate **US-21** (#20, Sezione 1 OPT), **US-15** (scheda trimestrale operatori), **US-16** (regole di accesso ai dati dell'operatore), **US-17** (riepilogo trimestrale per il portale, su ipotesi OQ-14 e OQ-15) e **US-18** (dashboard delle schede e sollecito, [guida US-18](../sviluppo/25-us-18-dashboard-scadenze.md)). Resta aperta la conservazione dei dati (OQ-16).
 
 ### Mappa storie MVP → modulo
 
@@ -87,12 +89,12 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | Modulo | Package | Interfaccia | Serve a |
 | --- | --- | --- | --- |
 | `identity` | `picus.identity.api` | `IdentityQueryService` | Utente corrente, ruolo e organizzazione di appartenenza |
-| `organizations` | `picus.organizations.api` | `OrganizationQueryService` | Consultare l'anagrafica e verificare l'esistenza; lo stato attiva non è nel contratto corrente |
+| `organizations` | `picus.organizations.api` | `OrganizationQueryService`, `OrganizationAdministrationService`, `MunicipalityDirectory` | Consultare l'anagrafica e verificare l'esistenza (lo stato attiva non è nel contratto corrente), registrare un'OPT, elenco dei comuni della Campania e adiacenze |
 | `catalog` | `picus.catalog.api` | `CatalogQueryService` | Elenco delle misure attive, verifica di una misura |
 | `providers` | `picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
-| `requests` | `picus.requests.api` | `RequestQueryService`, `RequestView` | Consultare le richieste da altri moduli (esempio nelle slide) |
+| `requests` | `picus.requests.api` | `RequestQueryService`, `RequestStatisticsQueryService`, `PendingWorkQueryService` | Consultare le richieste da altri moduli (esempio nelle slide), conteggi per il riepilogo trimestrale (`reporting`), contatori del menu (`shell`) |
 | `communications` | `picus.communications.api` | `RecipientGroupQueryService`, `CommunicationInboxQueryService` | Gruppi di destinatari e badge delle comunicazioni non lette (`shell`) |
-| `reporting` | `picus.reporting.api` | `SectionOneQueryService` | Aggregati trimestrali di Sezione 1 per la futura esportazione US-17 (solo consegne `Inviata`, senza dati PII) |
+| `reporting` | `picus.reporting.api` | `SectionOneQueryService` | Aggregati trimestrali di Sezione 1 (solo consegne `Inviata`, senza dati PII) |
 
 Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti e delle implementazioni: [09-api-dei-moduli.md](09-api-dei-moduli.md).
 
@@ -120,5 +122,88 @@ flowchart LR
     I["infrastructure<br/>JpaServiceRequestRepository"] -->|"implements"| D
     A -->|"implements"| API["api<br/>RequestQueryService"]
   end
+```
 
-- **Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come il riconoscimento sintattico prudenziale e la validazione completa dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).
+L'infrastructure dipende dal dominio (implementa l'interfaccia di repository), non il contrario. L'API è implementata dal livello application.
+
+## 3. Dependency rules
+
+Le cinque regole sono dalle slide (**Fonte**).
+
+1. I componenti `web` invocano gli application service, mai i repository direttamente.
+2. Gli application service coordinano i casi d'uso e dipendono da astrazioni del dominio.
+3. L'infrastructure implementa i contratti di repository definiti dal dominio.
+4. Gli altri moduli dipendono solo da un'API esposta del modulo.
+5. Un modulo non accede alle entità, alle tabelle o ai repository interni di un altro modulo.
+6. **Proposta** (AB-07): nessun ciclo di dipendenze tra moduli. Verificata da `ModuleRules.modulesAreFreeOfCycles` (test ArchUnit a ogni build).
+
+Estensione **Proposta** (decisione del PO dell'11/11, da confermare nella sessione di validazione del gruppo): le regole sono verificate da test ArchUnit eseguiti a ogni build. È la voce AB-07 dell'[architecture backlog](07-architecture-backlog.md).
+
+**Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come il riconoscimento sintattico prudenziale e la validazione completa dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).
+
+## 4. Uses view
+
+Vista del codice di `main` al 01/12/2026, commit `4cb0677` (**Fonte**, slide, per la forma del diagramma; archi verificati con ricerca degli `import picus.<modulo>.`). Le frecce sono dipendenze `uses` verso il package `api` del modulo indicato. Il grafo è aciclico.
+
+```mermaid
+flowchart TD
+  R["requests"] -->|"uses"| CA["catalog.api"]
+  R -->|"uses"| IA["identity.api"]
+  R -->|"uses"| OA["organizations.api"]
+  R -->|"uses"| PA["providers.api"]
+  P["providers"] -->|"uses"| CA
+  P -->|"uses"| IA
+  P -->|"uses"| OA
+  C["catalog"] -->|"uses"| IA
+  I["identity"] -->|"uses"| OA
+  CO["communications"] -->|"uses"| IA
+  CO -->|"uses"| OA
+  RE["reporting"] -->|"uses"| CA
+  RE -->|"uses"| IA
+  RE -->|"uses"| OA
+  RE -->|"uses"| RA["requests.api"]
+  SH["shell (guscio)"] -->|"uses"| RA
+  SH -->|"uses"| COA["communications.api"]
+```
+
+Anche `requests` e `reporting` usano il kernel `shared.domain`, che non è un modulo. `requests` usa `organizations.api` per l'elenco dei comuni (`MunicipalityDirectory`) nella mappa dei candidati.
+
+### Matrice delle dipendenze ammesse e vietate
+
+Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests` < `reporting`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena: `ProductionArchitectureTests` gli consente solo le loro api (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). Allo stesso modo `reporting` può usare solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` e `shared.domain` (`reportingDependsOnlyOnAllowedModuleApis`), e nessun modulo di dominio può usarlo (`noDomainModuleDependsOnReporting`). Nessun modulo dipende da `shell` (`modulesDoNotDependOnShell`).
+
+`organizations` non usa `identity.api`: per il controllo dei ruoli usa `@PreAuthorize` (Spring Security, vedi [09-api-dei-moduli.md](09-api-dei-moduli.md)), proprio per evitare un ciclo con `identity`, che usa `organizations`.
+
+Righe: modulo che usa. Colonne: api usata.
+
+| Modulo che usa | `organizations.api` | `identity.api` | `catalog.api` | `providers.api` | `requests.api` | `communications.api` | `reporting.api` |
+| --- | --- | --- | --- | --- | --- | --- | --- |
+| `organizations` | — | ✗ | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `identity` | ✓ | — | ✗ | ✗ | ✗ | ✗ | ✗ |
+| `catalog` | – | ✓ | — | ✗ | ✗ | ✗ | ✗ |
+| `providers` | ✓ | ✓ | ✓ | — | ✗ | ✗ | ✗ |
+| `requests` | ✓ | ✓ | ✓ | ✓ | — | ✗ | ✗ |
+| `communications` | ✓ | ✓ | ✗ | ✗ | ✗ | — | ✗ |
+| `reporting` | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | — |
+
+Legenda: ✓ usata · – ammessa, non usata · ✗ vietata (creerebbe un ciclo, oppure è esclusa dai test di architettura) · — stesso modulo.
+
+## 5. Dipendenze interne di un modulo
+
+Il diagramma nel paragrafo 2 mostra le dipendenze statiche dentro `requests`. Lo stesso schema vale per gli altri moduli.
+
+## 6. Coerenza con le altre viste
+
+Tutti i moduli sono impacchettati insieme in `picus.jar` ([deployment view](05-deployment-view.md)). La [component-and-connector view](04-component-connector-view.md) descrive il flusso dell'MVP; la stessa catena di componenti vale per `communications` e `reporting`.
+
+## 7. Coesione e accoppiamento per confine
+
+Ogni modulo tiene insieme dati e regole che cambiano per le stesse ragioni (coesione). Attraverso il confine passano solo tipi del package `api`, con identificativi UUID (regola 5): nessuna entità o tabella è condivisa.
+
+* **`identity`**: account, password e ruoli cambiano insieme, perché riguardano l'accesso. Espone `IdentityQueryService` (utente corrente, ruolo e organizzazione di appartenenza); `UserAccount` non esce dal modulo.
+* **`organizations`**: anagrafica del Banco e delle OPT, gestita dall'amministrazione. Espone `OrganizationQueryService` (nome e verifica di esistenza), `OrganizationAdministrationService` (registrazione di un'OPT) e `MunicipalityDirectory` (comuni della Campania); non dipende da altri moduli, e il controllo dei ruoli passa da `@PreAuthorize`.
+* **`catalog`**: misure di sostegno e loro attivazione, gestite dal Banco. Espone `CatalogQueryService` (misure attive, verifica di una misura); le misure si disattivano e non si cancellano, così i riferimenti di richieste e offerte restano risolvibili.
+* **`providers`**: erogatori, misure offerte e disponibilità, che cambiano insieme con le dichiarazioni delle OPT. Espone `ProviderQueryService` (erogatori per misura e comune); usa `identity`, `catalog` e `organizations` solo tramite le loro api.
+* **`requests`**: ciclo di vita della richiesta e notifiche di esito ([ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md)). Espone `RequestQueryService`, `RequestStatisticsQueryService` e `PendingWorkQueryService`; il modulo non contiene dati identificativi dell'assistito (QS-03), e misure e OPT compaiono solo come UUID.
+* **`communications`**: gruppi di destinatari e comunicazioni del Banco, che cambiano insieme con le esigenze di comunicazione. Espone `RecipientGroupQueryService` (gruppi e risoluzione dei destinatari con esclusioni puntuali) e `CommunicationInboxQueryService` (comunicazioni non lette, per `shell`). Un solo componente interno, `RecipientResolver`, decide chi riceve un invio (ADR-010 §2). OPT e operatori compaiono solo come UUID, fissati al momento dell'invio; nomi e tipologie si leggono da `organizations.api` e `identity.api`.
+* **`reporting`**: schede trimestrali, dati di Sezione 1 e riepilogo per il portale, che cambiano insieme con la rendicontazione ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Espone `SectionOneQueryService`; legge le richieste solo tramite `requests.api`.

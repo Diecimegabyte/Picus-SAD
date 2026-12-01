@@ -9,11 +9,13 @@ Proposta del 14/11/2026, da validare con il gruppo. `RoleAccessMatrixTests`, con
 | Area operatore (`/operatore`) | No | No | Sì, senza dati di richieste | No |
 | Area account (`/admin`, `/admin/**`) | No | No | No | Sì |
 | Proposte ricevute (`/operatore/proposals`, `/operatore/proposals/**`) | No | No | Sì, solo le proposte aperte verso il proprio account | No |
+| Storico delle proposte (`/operatore/history`) | No | No | Sì, solo le proposte rivolte ai propri erogatori | No |
+| Scheda trimestrale (`/operatore/reporting/sheet`, `/**`) | No | No | Sì, solo la propria | No |
 | Altre rotte `/operatore/**` | No | No | No | No |
 | Home, cambio password e logout | Sì | Sì | Sì | Sì |
 | Login e recupero credenziali | Pubblici | Pubblici | Pubblici | Pubblici |
 
-Le aree iniziali non implementano la gestione degli account (US-01), il reporting o le proposte agli operatori. Le rotte non implementate non diventano funzionalità disponibili per il solo fatto di avere una regola di accesso.
+Le rotte sotto `/operatore/` non elencate sopra sono negate a tutti (`denyAll` in `SecurityConfiguration`). Le funzioni di ogni area sono descritte nelle sezioni che seguono.
 
 La protezione per ruolo non basta all'isolamento tra OPT: le letture dei dati delle richieste devono usare l'organizzazione dell'utente autenticato e repository con `organizationId` obbligatorio (K6, ADR-005). La prova HTTP con due OPT è in `RequestFlowTests`: un utente Alpha riceve 404 per una pratica Beta, con la stessa risposta di una pratica inesistente e senza il contenuto riservato. La prova è ripetuta nel verso Beta → Alpha; un parametro `organizationId` non può alterare il filtro. `RequestServiceTests` verifica anche il rifiuto prima di accedere ai repository quando manca il ruolo o l'organizzazione. AB-01 ha ora una verifica tecnica; la matrice resta una proposta da validare con il gruppo.
 
@@ -165,3 +167,41 @@ Ogni riga è verificata da `BancoSheetsReminderFlowTests` (MockMvc, Spring Secur
 | Lettura del sollecito ricevuto `GET /communications` | Non lo riceve | No (403) | Sì, solo se spuntato | No (403) |
 
 [Guida US-18](25-us-18-dashboard-scadenze.md).
+
+## Account e anagrafica OPT (US-01, US-19)
+
+Regola `/admin/**` in `SecurityConfiguration`; i servizi di gestione degli account ripetono il controllo con `@PreAuthorize`. Prove in `AccountAdministrationFlowTests` e `AccountCsvImportFlowTests`.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Elenco, creazione e modifica (`GET /admin`, `/admin/accounts/new-opt`, `/new-operator`, `/{id}/edit`; `POST /admin/accounts/opt`, `/operator`, `/{id}`) | No | No | No | Sì, scritture con CSRF |
+| Revoca (`POST /admin/accounts/{id}/revoke`) | No | No | No | Sì, con CSRF |
+| Import da CSV (`GET` e `POST /admin/accounts/import`) | No | No | No | Sì, con CSRF. [Guida US-19](26-us-19-import-csv.md) |
+| Anagrafica dell'OPT (`GET /admin/organizations/{id}/edit`, `POST /admin/organizations/{id}`) | No | No | No | Sì, con CSRF |
+
+## Catalogo delle misure (US-04)
+
+Regola `/banco/**` e controllo del ruolo nel servizio, anche contro un'autorità falsificata. Prove in `CatalogManagementTests`.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione e form (`GET /banco/catalog`, `/new`, `/{measureId}/edit`) | No | Sì | No | No |
+| Creazione e modifica (`POST /banco/catalog`, `/{measureId}`) | No | Sì, con CSRF | No | No |
+| Disattivazione e riattivazione (`POST /banco/catalog/{measureId}/deactivate`, `/reactivate`) | No | Sì, con CSRF | No | No |
+
+## Storico delle proposte
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| `GET /banco/history` | No | Sì, proposte concluse di tutte le richieste, 25 per pagina | No | No |
+| `GET /opt/history` | Esiti delle proprie richieste e proposte ricevute concluse | No | No | No |
+| `GET /operatore/history` | No | No | Proposte ricevute concluse | No |
+
+L'accesso dei quattro ruoli ai tre percorsi è in `RoleAccessMatrixTests`; i contenuti dello storico Banco sono verificati da `ProposalHistoryFlowTests`.
+
+## Password
+
+| Funzione | Accesso |
+| --- | --- |
+| Reset (`GET` e `POST /password-reset/request` e `/password-reset`) | Pubblico, scritture con CSRF (`PasswordResetFlowTests`) |
+| Cambio password (`GET` e `POST /account/password`) | Ogni utente autenticato, con CSRF (`PasswordChangeFlowTests`) |

@@ -2,7 +2,7 @@
 
 > **Versione 0.1 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", documenti di [requisiti](../requirements/README.md) e [scenari di qualità](../quality-scenarios/README.md).
 
-Baseline di architettura del primo round ADD: monolite modulare Spring Boot con cinque moduli (`identity`, `organizations`, `catalog`, `requests`, `providers`), progettato per l'MVP di 6 storie. Tutto ciò che non viene dalle slide o dai requisiti è una **Proposta** del team, da validare.
+Architettura di PICUS: monolite modulare Spring Boot. La baseline del primo round ADD aveva cinque moduli (`identity`, `organizations`, `catalog`, `requests`, `providers`) ed era progettata per l'MVP di 6 storie; dopo l'MVP sono entrati `communications` (US-24) e `reporting` (US-21). Il kernel `shared.domain` e il guscio `shell` non sono moduli di dominio. Tutto ciò che non viene dalle slide o dai requisiti è una **Proposta** del team, salvo le decisioni accettate negli [ADR](../adr/README.md).
 
 ## Indice
 
@@ -15,11 +15,15 @@ Baseline di architettura del primo round ADD: monolite modulare Spring Boot con 
 | [05-deployment-view.md](05-deployment-view.md) | Nodi, artefatti e percorsi di comunicazione |
 | [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md) | Walkthrough del flusso MVP, analisi di QS-01 e QS-03, specifica del walking skeleton |
 | [07-architecture-backlog.md](07-architecture-backlog.md) | Rischi e decisioni aperte |
-| [09-api-dei-moduli.md](09-api-dei-moduli.md) | Interfacce API dei moduli (i cinque della baseline e `communications` di US-24), tipi scambiati, chi usa cosa, stato dei contratti |
-| [10-persistenza-comunicazione-e-dati.md](10-persistenza-comunicazione-e-dati.md) | S2-11: quattro deliverable, proprietà/privacy dei dati, OQ e verifiche; ADR-004/ADR-007 proposte |
-| [../adr/](../adr/README.md) | Cinque ADR iniziali (Proposte) |
+| [08-percorso-baseline.md](08-percorso-baseline.md) | Percorso proposto per stabilire la baseline di architettura |
+| [09-api-dei-moduli.md](09-api-dei-moduli.md) | Interfacce API dei moduli, tipi scambiati, chi usa cosa, stato dei contratti |
+| [10-persistenza-comunicazione-e-dati.md](10-persistenza-comunicazione-e-dati.md) | S2-11: quattro deliverable, proprietà/privacy dei dati, OQ e verifiche (ADR-004, ADR-007) |
+| [11-spike-persistenza.md](11-spike-persistenza.md) | S2-14: esiti dello spike di persistenza su H2 e PostgreSQL |
+| [../adr/](../adr/README.md) | Undici ADR: 001…008 accettati, 009…011 proposti |
 
 ## Definition of Done della baseline (slide)
+
+**Aggiornamento del 01/12/2026:** la tabella sotto fotografa l'11/11/2026. Da allora il flusso MVP è stato implementato (`WalkingMvpFlowTests`) e gli ADR-001…008 sono stati accettati il 20/11/2026.
 
 Stato all'11/11/2026, verificato sui documenti di questa cartella. Il walking skeleton **non è ancora implementato**: esiste solo la specifica.
 

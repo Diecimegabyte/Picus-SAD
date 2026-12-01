@@ -9,7 +9,7 @@ La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, 
 | Nodo | Artefatto o contenuto | Note |
 | --- | --- | --- |
 | Dispositivo dell'utente | Browser web | Gli utenti accedono dal browser sui propri dispositivi, in particolare da smartphone (QS-05) |
-| Server applicativo | `picus.jar` in una JVM con web server embedded | Tutti i moduli funzionali (`identity`, `organizations`, `catalog`, `requests`, `providers`) sono impacchettati e distribuiti insieme in un unico artefatto Spring Boot |
+| Server applicativo | `picus.jar` in una JVM con web server embedded | Tutti i moduli funzionali (`identity`, `organizations`, `catalog`, `requests`, `providers`, `communications`, `reporting`) sono impacchettati e distribuiti insieme in un unico artefatto Spring Boot (elenco aggiornato il 01/12/2026) |
 | Database | Database relazionale | Può stare su un server separato in produzione |
 
 | Percorso di comunicazione | Protocollo |
@@ -23,7 +23,7 @@ flowchart LR
     BR["Browser"]
   end
   subgraph APP["Server applicativo, una JVM"]
-    JAR["picus.jar<br/>web server embedded<br/>identity, organizations, catalog,<br/>requests, providers"]
+    JAR["picus.jar<br/>web server embedded<br/>identity, organizations, catalog,<br/>requests, providers,<br/>communications, reporting"]
   end
   subgraph DBN["Nodo database"]
     DB[("Database relazionale")]

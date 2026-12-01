@@ -1,10 +1,12 @@
 # Matrice di Tracciabilità (S1-10)
 
-> **Versione 0.3 dell'11/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: documenti `01`-`07` e catalogo QS, PDF 01 delle richieste informali del committente.
+> **Versione 0.4 del 01/12/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti** · Fonti: documenti `01`-`07` e catalogo QS, PDF 01 delle richieste informali del committente.
 
+> **Revisione del 1 dicembre 2026 (v0.4):** aggiornate le note di implementazione. Al 01/12 le issue GitHub delle 22 storie risultano chiuse; la colonna «MVP» continua a indicare il perimetro deciso l'11/11. Collegamenti a QS e OQ non rivisti.
+>
 > **Revisione dell'11 novembre 2026 (v0.3):** riallineata a OQ-21, C7-C10, quattro stati e MVP a 6 storie; titoli di US-07 e US-09 allineati ai due passaggi della richiesta (OPT richiedente, Banco, erogatore).
 
-Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Aggiornata all'11 novembre 2026.
+Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP. Serve a verificare che nulla sia rimasto scollegato. Collegamenti aggiornati all'11 novembre 2026.
 
 **Fonti dei collegamenti:** [03-epic.md](03-epic.md), [04-product-backlog.md](04-product-backlog.md), [05-invest.md](05-invest.md), [06-open-questions-log.md](06-open-questions-log.md), [07-mvp.md](07-mvp.md), [quality-scenarios](../quality-scenarios/README.md).
 
@@ -26,14 +28,14 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-09 Inoltro all'erogatore: proposta sequenziale e rifiuti | 3 | Alta | QS-07 | OQ-01, OQ-10, OQ-11, OQ-17 (C7) | Sì |
 | US-11 Stato della richiesta e notifica | 4 | Alta | QS-01, QS-05 | OQ-04, OQ-11, OQ-19 (C8) | Sì |
 | US-12 Invio comunicazioni | 5 | Alta | QS-07, QS-09 | OQ-04, OQ-12 | No |
-| US-24 Gruppi di destinatari | 5 | Media | QS-03, QS-04 | OQ-12 | No (implementata dopo il taglio MVP nel branch `feature/us-24-recipient-groups`, issue #16, con l'ipotesi di OQ-12) |
+| US-24 Gruppi di destinatari | 5 | Media | QS-03, QS-04 | OQ-12 | No (implementata dopo il taglio MVP, issue #16, con l'ipotesi di OQ-12) |
 | US-13 Allegati | 5 | Media | | | No |
 | US-14 Conferma di lettura | 5 | Alta | QS-09 | OQ-04, OQ-13 | No |
 | US-15 Scheda trimestrale | 6 | Alta | QS-04, QS-06 | OQ-06, OQ-14 | No |
 | US-21 Dati di Sezione 1 | 6 | Media | QS-06 | OQ-14 | No |
 | US-16 Protezione dati scheda | 6 | Media | QS-04 | OQ-06, OQ-16 (C10) | No |
 | US-17 Export per il portale | 6 | Media | QS-06 | OQ-15 | No |
-| US-18 Dashboard e solleciti | 6 | Bassa | QS-09 | OQ-13 | No (implementata dopo il taglio MVP nel branch `feature/us-18-dashboard-scadenze`, issue #23, con sollecito manuale come da OQ-13) |
+| US-18 Dashboard e solleciti | 6 | Bassa | QS-09 | OQ-13 | No (implementata dopo il taglio MVP, issue #23, con sollecito manuale come da OQ-13) |
 
 ## 2. Scenari di qualità e storie
 

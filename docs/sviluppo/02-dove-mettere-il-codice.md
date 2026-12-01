@@ -6,7 +6,7 @@ Questa guida dice in quale package va ogni classe e che cosa può importare. I t
 
 ## 1. La struttura in breve
 
-PICUS è un monolite, cioè un solo programma, diviso in **moduli**: i cinque della baseline, `identity`, `organizations`, `catalog`, `requests`, `providers`, più `communications`, attivato con US-24 ([ADR-009](../adr/ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md), da validare). Ogni modulo è diviso in cinque **livelli**, che sono package. Il package radice è `picus`, quindi il livello `web` del modulo `requests` è `picus.requests.web`.
+PICUS è un monolite, cioè un solo programma, diviso in **moduli**: i cinque della baseline, `identity`, `organizations`, `catalog`, `requests`, `providers`, più `communications`, attivato con US-24 ([ADR-009](../adr/ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md), da validare), e `reporting`, attivato con US-21 ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md), da validare). Ogni modulo è diviso in cinque **livelli**, che sono package. Il package radice è `picus`, quindi il livello `web` del modulo `requests` è `picus.requests.web`.
 
 | Livello | Che cosa contiene | Esempi in `requests` |
 | --- | --- | --- |
@@ -18,7 +18,7 @@ PICUS è un monolite, cioè un solo programma, diviso in **moduli**: i cinque de
 
 Ogni package ha già un file `package-info.java` con la sua responsabilità. Lascialo e aggiornalo se cambi il ruolo del package.
 
-Il package `shell` contiene solo la pagina iniziale. Non è un modulo: nessun modulo può dipenderne.
+Il package `shell` contiene la pagina iniziale e gli elementi comuni delle pagine (testata, contatori del menu, formato delle date). Non è un modulo: nessun modulo può dipenderne. Il package `shared.domain` contiene solo regole di dominio pure condivise, come il riconoscimento dei codici fiscali: non è un modulo e non può dipendere da nessun modulo.
 
 **Convenzione di nomi:** nomi di classi e metodi in inglese, commenti e Javadoc in italiano, come nelle slide.
 
