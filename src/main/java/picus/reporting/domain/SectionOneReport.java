@@ -13,6 +13,7 @@ import jakarta.persistence.Table;
 import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
+import java.time.ZoneId;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
@@ -129,7 +130,7 @@ public class SectionOneReport {
      */
     public void updateDraft(Map<MeasureCategoryKey, Integer> counts, UUID actorAccountId, Instant now) {
         if (isSubmitted()) {
-            throw new IllegalStateException("I dati di Sezione 1 per questo trimestre sono già stati inviati.");
+            throw new IllegalStateException("I dati quantitativi di questo trimestre sono già stati inviati.");
         }
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
@@ -160,7 +161,7 @@ public class SectionOneReport {
                 return false;
             }
             throw new IllegalStateException(
-                    "La consegna di Sezione 1 per questo trimestre è già stata inviata e non può essere modificata. "
+                    "La consegna dei dati quantitativi di questo trimestre è già stata inviata e non può essere modificata. "
                             + "I nuovi conteggi non sono stati salvati.");
         }
         this.entries.clear();
@@ -180,6 +181,20 @@ public class SectionOneReport {
      */
     public boolean isSubmitted() {
         return status == SubmissionStatus.SUBMITTED;
+    }
+
+    /**
+     * Indica se l'invio definitivo è avvenuto dopo la scadenza indicativa del trimestre (fuso Europe/Rome).
+     *
+     * @param graceDays giorni di tolleranza dopo la fine del trimestre
+     * @return {@code true} se inviata oltre la scadenza
+     */
+    public boolean isSubmittedLate(int graceDays) {
+        if (!isSubmitted() || submittedAt == null) {
+            return false;
+        }
+        return submittedAt.atZone(ZoneId.of("Europe/Rome")).toLocalDate()
+                .isAfter(quarter.submissionDeadline(graceDays));
     }
 
     /**

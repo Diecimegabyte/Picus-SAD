@@ -120,7 +120,7 @@ Le schede sono nel modulo `providers`; le rotte stanno sotto `/banco/**`, quindi
 
 [Guida US-06](21-us-06-profilazione-operatori.md).
 
-## Sezione 1 OPT — Rendicontazione trimestrale (US-21, #20)
+## Dati quantitativi OPT (Sezione 1) — Rendicontazione trimestrale (US-21, #20)
 
 Ogni riga è verificata da `RoleAccessMatrixTests` e `SectionOneFlowTests` (MockMvc, Spring Security e H2 reali).
 

@@ -183,7 +183,9 @@ class OperatorQuarterlySheetServiceTests {
         assertThat(overview.submittedCount()).isEqualTo(1);
         assertThat(overview.submittedCount()).isLessThanOrEqualTo(overview.expectedOperatorCount());
         assertThat(overview.lateSubmittedCount()).isZero();
-        assertThat(overview.draftCount()).isEqualTo(1);
+        // Al 26/11 la scadenza del 3° trimestre (07/10) è passata: la bozza non inviata conta come scaduta.
+        assertThat(overview.draftCount()).isZero();
+        assertThat(overview.expiredCount()).isEqualTo(1);
         assertThat(overview.missingCount()).isZero();
         assertThat(overview.totalHoursWorked()).isEqualByComparingTo("50.00");
         assertThat(overview.totalEstimatedGrossCost()).isEqualByComparingTo("1250.00");
@@ -201,7 +203,7 @@ class OperatorQuarterlySheetServiceTests {
         OperatorQuarterlySheetStatusRowView op2Row = overview.operatorStatuses().stream()
                 .filter(r -> r.operatorAccountId().equals(OP_2))
                 .findFirst().orElseThrow();
-        assertThat(op2Row.status()).isEqualTo(SectionOneDisplayStatus.DRAFT);
+        assertThat(op2Row.status()).isEqualTo(SectionOneDisplayStatus.EXPIRED);
         assertThat(op2Row.sheetId()).isNull();
         assertThat(op2Row.hoursWorked()).isNull();
         assertThat(op2Row.totalBeneficiariesCount()).isNull();
@@ -261,10 +263,47 @@ class OperatorQuarterlySheetServiceTests {
         when(sheets.findByOperatorAccountIdOrderByQuarterDesc(OP_2)).thenReturn(List.of());
 
         OperatorQuarterlySheetView op2View = service.loadForCurrentOperator(Q3);
-        assertThat(op2View.status()).isEqualTo(SectionOneDisplayStatus.MISSING);
+        assertThat(op2View.status()).isEqualTo(SectionOneDisplayStatus.EXPIRED);
         assertThat(op2View.content().firstName()).isNull();
         assertThat(op2View.content().taxCode()).isNull();
         assertThat(op2View.content().contractType()).isNull();
         assertThat(op2View.content().hourlyGrossCost()).isNull();
+    }
+
+    @Test
+    void notSubmittedSheetsBecomeExpiredOnlyAfterTheDeadlineAndLateSubmissionsAreFlagged() {
+        // Scadenza indicativa del 3° trimestre 2026 con 7 giorni di tolleranza: 07/10/2026.
+        OperatorQuarterlySheetService beforeDeadline = new OperatorQuarterlySheetService(sheets, identity,
+                Clock.fixed(Instant.parse("2026-10-07T10:00:00Z"), ZoneId.of("Europe/Rome")), 7);
+        OperatorQuarterlySheetService afterDeadline = new OperatorQuarterlySheetService(sheets, identity,
+                Clock.fixed(Instant.parse("2026-10-08T10:00:00Z"), ZoneId.of("Europe/Rome")), 7);
+        LocalDate today = LocalDate.of(2026, 10, 7);
+        OperatorQuarterlySheet op1Draft = OperatorQuarterlySheet.draft(
+                OP_1, Q3, completeContent("Mario", BigDecimal.TEN, 1), OP_1, Instant.parse("2026-10-02T10:00:00Z"), today);
+        when(identity.currentUser()).thenReturn(new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        when(identity.findActiveOperators()).thenReturn(List.of(
+                new OperatorAccountView(OP_1, "op1", "Mario Rossi", "Interno", true, OperatorType.INTERNO),
+                new OperatorAccountView(OP_2, "op2", "Anna Bianchi", "Interno", true, OperatorType.INTERNO)));
+        when(sheets.findByQuarter(Q3)).thenReturn(List.of(op1Draft));
+
+        BancoOperatorSheetsOverview before = beforeDeadline.overviewForBanco(Q3);
+        assertThat(before.draftCount()).isEqualTo(1);
+        assertThat(before.missingCount()).isEqualTo(1);
+        assertThat(before.expiredCount()).isZero();
+
+        BancoOperatorSheetsOverview after = afterDeadline.overviewForBanco(Q3);
+        assertThat(after.draftCount()).isZero();
+        assertThat(after.missingCount()).isZero();
+        assertThat(after.expiredCount()).isEqualTo(2);
+        assertThat(after.operatorStatuses()).extracting(OperatorQuarterlySheetStatusRowView::status)
+                .containsOnly(SectionOneDisplayStatus.EXPIRED);
+
+        // L'invio resta possibile dopo la scadenza: la scheda torna «Inviata» e viene marcata oltre scadenza.
+        op1Draft.submit(completeContent("Mario", BigDecimal.TEN, 1), OP_1, Instant.parse("2026-10-08T10:00:00Z"),
+                LocalDate.of(2026, 10, 8));
+        BancoOperatorSheetsOverview submitted = afterDeadline.overviewForBanco(Q3);
+        assertThat(submitted.submittedCount()).isEqualTo(1);
+        assertThat(submitted.lateSubmittedCount()).isEqualTo(1);
+        assertThat(submitted.expiredCount()).isEqualTo(1);
     }
 }

@@ -10,14 +10,23 @@ import java.util.Optional;
  */
 public enum SummarySection {
 
-    OPERATORI("operatori"),
-    OPT("opt"),
-    SEZIONE_1("sezione-1");
+    OPERATORI("operatori", "schede operatori"),
+    OPT("opt", "OPT e richieste"),
+    SEZIONE_1("sezione-1", "dati quantitativi per misura");
 
     private final String slug;
+    private final String label;
 
-    SummarySection(String slug) {
+    SummarySection(String slug, String label) {
         this.slug = slug;
+        this.label = label;
+    }
+
+    /**
+     * @return nome della sezione mostrato nei collegamenti di download
+     */
+    public String label() {
+        return label;
     }
 
     /**

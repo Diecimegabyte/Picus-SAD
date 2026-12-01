@@ -201,4 +201,44 @@ class SectionOneServiceTests {
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("non è ancora chiuso");
     }
+
+    @Test
+    void notSubmittedReportsBecomeExpiredOnlyAfterTheDeadlineAndLateSubmissionsAreFlagged() {
+        // Scadenza indicativa del 3° trimestre 2026 con 7 giorni di tolleranza: 07/10/2026.
+        SectionOneService beforeDeadline = new SectionOneService(reports, identity, organizations, catalog,
+                Clock.fixed(Instant.parse("2026-10-07T10:00:00Z"), ZoneId.of("Europe/Rome")), 7);
+        SectionOneService afterDeadline = new SectionOneService(reports, identity, organizations, catalog,
+                Clock.fixed(Instant.parse("2026-10-08T10:00:00Z"), ZoneId.of("Europe/Rome")), 7);
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        when(organizations.findAllOpts()).thenReturn(List.of(
+                new OrganizationView(OPT_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049"),
+                new OrganizationView(OPT_BETA, "OPT Beta", "Pozzuoli", OrganizationType.OPT, "063060")));
+        SectionOneReport alphaDraft = SectionOneReport.draft(
+                OPT_ALPHA, Q3, Map.of(), OPT_USER, Instant.parse("2026-10-02T10:00:00Z"));
+        when(reports.findByQuarter(Q3)).thenReturn(List.of(alphaDraft));
+
+        SectionOneBancoOverview before = beforeDeadline.overviewForBanco(Q3);
+        assertThat(before.submissionDeadline()).isEqualTo(java.time.LocalDate.of(2026, 10, 7));
+        assertThat(before.draftCount()).isEqualTo(1);
+        assertThat(before.missingCount()).isEqualTo(1);
+        assertThat(before.expiredCount()).isZero();
+
+        SectionOneBancoOverview after = afterDeadline.overviewForBanco(Q3);
+        assertThat(after.draftCount()).isZero();
+        assertThat(after.missingCount()).isZero();
+        assertThat(after.expiredCount()).isEqualTo(2);
+        assertThat(after.optStatuses()).extracting(SectionOneOptStatusView::status)
+                .containsOnly(SectionOneDisplayStatus.EXPIRED);
+
+        // L'invio resta possibile dopo la scadenza: torna «Inviata» ed è marcato oltre scadenza.
+        alphaDraft.submit(Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 3),
+                OPT_USER, Instant.parse("2026-10-08T10:00:00Z"));
+        SectionOneBancoOverview submitted = afterDeadline.overviewForBanco(Q3);
+        assertThat(submitted.submittedCount()).isEqualTo(1);
+        assertThat(submitted.lateSubmittedCount()).isEqualTo(1);
+        assertThat(submitted.expiredCount()).isEqualTo(1);
+        assertThat(submitted.optStatuses()).filteredOn(o -> o.organizationId().equals(OPT_ALPHA))
+                .singleElement().satisfies(o -> assertThat(o.submittedLate()).isTrue());
+    }
 }
