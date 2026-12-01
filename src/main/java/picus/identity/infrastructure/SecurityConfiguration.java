@@ -1,9 +1,11 @@
 package picus.identity.infrastructure;
 
+import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
+import org.springframework.http.HttpMethod;
 import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
@@ -14,6 +16,11 @@ import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
+import org.springframework.security.web.savedrequest.RequestCache;
+import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.util.matcher.OrRequestMatcher;
+import org.springframework.security.web.util.matcher.RequestMatcher;
 import picus.identity.domain.UserAccountRepository;
 
 /**
@@ -49,6 +56,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
                 // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
                 .requestMatchers("/", "/benvenuto").permitAll()
+                // Pagina di errore pubblica: se fosse protetta, un 404 prima dell'accesso verrebbe salvato e mostrato dopo il login.
+                .requestMatchers("/error").permitAll()
                 // Stile e font servono anche alla pagina di login.
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
@@ -62,6 +71,7 @@ public class SecurityConfiguration {
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")
                 .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
+            .requestCache(cache -> cache.requestCache(areaPagesOnly()))
             .logout(Customizer.withDefaults())
             .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler()))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
@@ -70,6 +80,19 @@ public class SecurityConfiguration {
             http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
 
         return http.build();
+    }
+
+    /**
+     * Dopo l'accesso si torna alla pagina chiesta solo se è una pagina delle aree. Le richieste automatiche del browser
+     * (per esempio {@code /.well-known/...} di Chrome con gli strumenti per sviluppatori aperti), i file statici e
+     * {@code /error} non vengono salvati: prima portavano a una pagina 404 subito dopo il login (#149).
+     */
+    private static RequestCache areaPagesOnly() {
+        HttpSessionRequestCache cache = new HttpSessionRequestCache();
+        cache.setRequestMatcher(new OrRequestMatcher(Stream.of("/banco/**", "/opt/**", "/operatore/**", "/admin/**", "/communications/**")
+            .map(pattern -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, pattern))
+            .toList()));
+        return cache;
     }
 
     /** Hash delle password con BCrypt, con il formato delegante di Spring Security. */

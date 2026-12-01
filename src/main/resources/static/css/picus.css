@@ -191,7 +191,8 @@ td a + form { margin-left: .75rem; }
 .list-tools { display: flex; flex-wrap: wrap; align-items: center; gap: .75rem 1rem; margin-bottom: 1rem; padding: .75rem 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
 .list-search { flex: 1 1 16rem; display: flex; align-items: center; gap: .5rem; min-width: 0; padding: 0 .875rem; border: 1px solid var(--line-strong); border-radius: 999px; background: var(--surface); color: var(--muted); }
 .list-search:focus-within { border-color: var(--olive); box-shadow: 0 0 0 4px rgba(75, 95, 28, .15); }
-.list-tools .list-search input[type="search"] { flex: 1; min-width: 0; max-width: none; min-height: 2.5rem; border: 0; background: transparent; box-shadow: none; padding: 0; }
+/* Classe ripetuta: deve battere la regola generale dei campi (input:not(...):not(...):not(...)), che viene dopo. */
+.list-tools .list-search.list-search input[type="search"] { flex: 1; min-width: 0; max-width: none; min-height: 2.5rem; border: 0; background: transparent; box-shadow: none; padding: 0; }
 .list-search input:focus { outline: none; box-shadow: none; }
 .sort-group { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem; font-size: .875rem; color: var(--muted); }
 .sort-btn { display: inline-flex; align-items: center; gap: .25rem; min-height: 2.25rem; padding: .25rem .625rem; border: 0; border-radius: var(--radius); background: transparent; color: var(--muted); font: 600 .875rem var(--text); cursor: pointer; }
@@ -552,3 +553,11 @@ article.notice.is-new { border-left: 4px solid var(--orange); }
 .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
 .notice-actions form { margin: 0; }
 .notice-actions .button, .notice-actions button { margin: 0; }
+
+/* Pagina di errore (templates/error.html): al posto della pagina bianca di Spring Boot. */
+.error-page { max-width: 36rem; margin: 2rem 0; padding: 2rem; }
+.error-page .error-code { margin: 0 0 .25rem; font: 800 3rem/1 var(--display); color: var(--olive); }
+.error-page h1 { margin-top: 0; }
+
+/* Contatore dentro un pulsante (per esempio «Notifiche degli esiti» con le nuove). */
+.button .badge { margin-left: .25rem; }

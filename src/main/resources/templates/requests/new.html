@@ -3,7 +3,7 @@
 <header th:replace="~{fragments/layout :: header('Nuova richiesta')}"></header>
 <main id="contenuto">
 <h1>Nuova richiesta</h1>
-<p><a th:href="@{/opt/notifications}">Notifiche degli esiti</a><span th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? ' — 1 nuova' : ' — ' + unseenCount + ' nuove'}"></span></p>
+<div class="actions-row"><a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti<span class="badge" th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? '1 nuova' : unseenCount + ' nuove'}">2 nuove</span></a></div>
 
 <div class="privacy-alert" role="note"><strong>Privacy:</strong> Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</div>
 <form th:action="@{/opt/requests}" method="post" th:object="${form}">

@@ -46,7 +46,7 @@
 <section aria-labelledby="shortcuts-title">
 <h2 id="shortcuts-title">Scorciatoie</h2>
 <nav aria-labelledby="shortcuts-title">
-    <p><a th:href="@{/operatore/proposals}">Proposte ricevute</a> <a th:href="@{/operatore/reporting/sheet}">Scheda trimestrale</a></p>
+    <div class="actions-row"><a class="button button-secondary" th:href="@{/operatore/proposals}"><svg th:replace="~{fragments/icone :: icona('hand')}"></svg> Proposte ricevute</a> <a class="button button-secondary" th:href="@{/operatore/reporting/sheet}"><svg th:replace="~{fragments/icone :: icona('file')}"></svg> Scheda trimestrale</a></div>
 </nav>
 </section>
 </main>

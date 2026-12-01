@@ -33,7 +33,7 @@
 <section aria-labelledby="shortcuts-title">
 <h2 id="shortcuts-title">Scorciatoie</h2>
 <nav aria-labelledby="shortcuts-title">
-    <p><a th:href="@{/opt/measures}">Misure e capacità</a> <a th:href="@{/opt/notifications}">Notifiche degli esiti</a></p>
+    <div class="actions-row"><a class="button button-secondary" th:href="@{/opt/measures}"><svg th:replace="~{fragments/icone :: icona('apple')}"></svg> Misure e capacità</a> <a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti</a></div>
 </nav>
 </section>
 </main>
