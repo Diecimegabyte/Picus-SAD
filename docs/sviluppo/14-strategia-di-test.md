@@ -1,27 +1,27 @@
 # Strategia di test
 
-> **Versione 0.1 del 16/11/2026** · Stato: **proposta, da validare con il gruppo** · Ambito: [S2-12 / #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41). Fonti: [pom.xml](../../pom.xml), [build.yml](../../.github/workflows/build.yml), [persistence-spike.yml](../../.github/workflows/persistence-spike.yml), [ADR-008](../adr/ADR-008-stack-tecnologico.md), [ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), [03-module-view](../architecture/03-module-view.md), [10-verifica-end-to-end-mvp](10-verifica-end-to-end-mvp.md).
+> **Versione 0.2 del 01/12/2026** · Stato: **proposta, da validare con il gruppo** · Ambito: [S2-12 / #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41). Fonti: [pom.xml](../../pom.xml), [build.yml](../../.github/workflows/build.yml), [persistence-spike.yml](../../.github/workflows/persistence-spike.yml), [ADR-008](../adr/ADR-008-stack-tecnologico.md), [ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), [03-module-view](../architecture/03-module-view.md), [10-verifica-end-to-end-mvp](10-verifica-end-to-end-mvp.md).
 
-Questa guida dice quali test esistono, con quali strumenti, che cosa verificano e come si lanciano. I conteggi sono stati ricavati dal codice e da `mvn verify` il 16/11/2026 sul ramo `docs/s2-12-stack` (base `origin/main` al commit `9c56713`). Cambiano quando cambiano i test.
+Questa guida dice quali test esistono, con quali strumenti, che cosa verificano e come si lanciano. I conteggi sono stati ricavati dal codice e da `mvn verify` il 01/12/2026 su `main` al commit `4cb0677`. Cambiano quando cambiano i test.
 
 ## Piramide
 
 | Livello | Strumenti | Che cosa verifica | Classi (eseguite) | Casi di test | Esecuzione |
 | --- | --- | --- | --- | --- | --- |
-| 1. Unitari | JUnit 5, AssertJ, Mockito | Regole del dominio e logica degli application service, senza contesto Spring | 26 | 144 | `mvn verify` |
-| 2. Web e sicurezza | MockMvc, `spring-security-test`, `@WebMvcTest` e `@SpringBootTest` con `@AutoConfigureMockMvc` | Pagine, form, ruoli, isolamento tra OPT, flusso HTTP | 16 | 171 | `mvn verify` |
-| 3. Integrazione Spring | `@SpringBootTest` senza MockMvc, H2 in memoria | Repository JPA, transazioni, concorrenza, avvio del contesto | 11 | 48 | `mvn verify` |
-| 4. Architettura | ArchUnit 1.4.1 con JUnit 5 | Dependency rules tra moduli e livelli, contratti `api` | 3 | 19 | `mvn verify` |
+| 1. Unitari | JUnit 5, AssertJ, Mockito | Regole del dominio, logica degli application service e classi isolate, senza avviare l'applicazione | 50 | 377 | `mvn verify` |
+| 2. Web e sicurezza | MockMvc, `spring-security-test`, `@WebMvcTest` e `@SpringBootTest` con `@AutoConfigureMockMvc` | Pagine, form, ruoli, isolamento tra OPT, flusso HTTP | 36 | 366 | `mvn verify` |
+| 3. Integrazione Spring | `@SpringBootTest` senza MockMvc, H2 in memoria | Repository JPA, transazioni, concorrenza, avvio del contesto | 24 | 81 | `mvn verify` |
+| 4. Architettura | ArchUnit 1.4.1 con JUnit 5 | Dependency rules tra moduli e livelli, contratti `api` | 3 | 31 | `mvn verify` |
 | 5. Persistenza su due database | Failsafe con il profilo `persistence-spike`, H2 e PostgreSQL | Stessi risultati su H2 e PostgreSQL: schema, commit, rollback, conflitti, FIFO | 3 (`*IT`) | 16 | `mvn -Ppersistence-spike verify`, non nel `verify` ordinario |
-| 6. Copertura | JaCoCo 0.8.12 | Soglie sul bundle: linee 85%, rami 70% | misura, non un test | misurato: linee 95,08%, rami 80,43% | controllo in `verify` |
+| 6. Copertura | JaCoCo 0.8.12 | Soglie sul bundle: linee 85%, rami 70% | misura, non un test | misurato: linee 94,52%, rami 79,65% | controllo in `verify` |
 | 7. Verifica end-to-end manuale | browser e copione | Flusso MVP con login reale | copione | — | [10-verifica-end-to-end-mvp](10-verifica-end-to-end-mvp.md) |
 
-I casi di test dei livelli 1–4 sono 382 in totale, eseguiti da surefire: 56 classi, nessun fallimento, nessun errore, nessun test saltato. Il numero di casi include le ripetizioni dei test parametrizzati (per esempio 30 casi in `RoleAccessMatrixTests`).
+I casi di test dei livelli 1–4 sono 855 in totale, eseguiti da surefire in 113 classi (le classi annidate contano con la classe che le contiene), senza test saltati. Il numero di casi include le ripetizioni dei test parametrizzati (per esempio 87 casi in `RoleAccessMatrixTests`). Una classe è al livello 2 se usa `@WebMvcTest` o `@AutoConfigureMockMvc`, al livello 3 se avvia `@SpringBootTest` senza MockMvc, al livello 4 se sta in `picus.architecture`, al livello 1 negli altri casi. Sull'esito vedi [Lacune note](#lacune-note-e-priorità): un test è instabile.
 
 File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il package `archfixture`, che contiene fixture e non viene eseguito come test):
 
-* 63 file di test in totale;
-* 57 file con metodi `@Test` diretti, di cui 2 sono classi base astratte (`AbstractFifoContract`, `AbstractPersistenceSpike`) che non vengono eseguite da sole;
+* 120 file in totale;
+* 114 file con metodi di test diretti, di cui 2 sono classi base astratte (`AbstractFifoContract`, `AbstractPersistenceSpike`) che non vengono eseguite da sole;
 * 1 classe che eredita i test (`FifoPersistenceTests`, 6 casi dalla base `AbstractFifoContract`);
 * 3 classi `*IT`, nel livello 5;
 * 2 classi di supporto senza test (`ModuleRules`, `PostgresSpikeDatabase`).
@@ -35,9 +35,9 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 **Esempi reali.**
 
 * `picus/requests/domain/ServiceRequestTests.java`: 10 casi sulle transizioni di stato della richiesta.
-* `picus/identity/domain/UserAccountTests.java`: 10 casi sulle regole dell'account.
+* `picus/identity/domain/UserAccountTests.java`: 11 casi sulle regole dell'account.
 * `picus/identity/application/PasswordServiceTests.java`: 6 casi sulla regola della nuova password (ADR-005).
-* `picus/requests/application/RequestServiceTests.java`: 12 casi con `@Mock` su `ServiceRequestRepository`, `IdentityQueryService`, `ProviderQueryService` e `CatalogQueryService`.
+* `picus/requests/application/RequestServiceTests.java`: 22 casi con `@Mock` su `ServiceRequestRepository`, `IdentityQueryService`, `ProviderQueryService` e `CatalogQueryService`.
 
 **Esecuzione.** `mvn verify` esegue tutti i livelli. Per una classe sola: `mvn -Dtest=ServiceRequestTests test`.
 
@@ -49,11 +49,11 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 
 **Esempi reali.**
 
-* `picus/identity/infrastructure/RoleAccessMatrixTests.java`: 30 casi, matrice ruolo-area con test parametrizzati. È la fonte della [matrice ruolo-funzione](05-matrice-ruolo-funzione.md).
-* `picus/requests/web/RequestFlowTests.java`: 54 casi. Due OPT diverse non vedono le pratiche l'una dell'altra; i 404 sono uniformi.
-* `picus/identity/infrastructure/PasswordResetFlowTests.java`: 5 casi, reset completo dalla pagina di login.
-* `picus/shell/web/HomeControllerTests.java`: `@WebMvcTest` con 2 casi (pagina iniziale e login richiesto).
-* `picus/providers/web/OfferedMeasureControllerTests.java`: `@WebMvcTest` con 10 casi.
+* `picus/identity/infrastructure/RoleAccessMatrixTests.java`: 87 casi, matrice ruolo-area con test parametrizzati. È la fonte della [matrice ruolo-funzione](05-matrice-ruolo-funzione.md).
+* `picus/requests/web/RequestFlowTests.java`: 56 casi. Due OPT diverse non vedono le pratiche l'una dell'altra; i 404 sono uniformi.
+* `picus/identity/infrastructure/PasswordResetFlowTests.java`: 7 casi, reset completo dalla pagina di login.
+* `picus/shell/web/HomeControllerTests.java`: `@WebMvcTest` con 3 casi (rimando alla propria area e login richiesto).
+* `picus/providers/web/OfferedMeasureControllerTests.java`: `@WebMvcTest` con 15 casi.
 
 **Esecuzione.** Inclusi in `mvn verify`. Per una classe: `mvn -Dtest=RequestFlowTests test`.
 
@@ -78,9 +78,9 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 
 **Cosa verificano.**
 
-* `ModuleRulesTests` (8 casi): ogni regola di dipendenza funziona su codice corretto (`archfixture/good`) e fallisce su codice che la viola (`archfixture/bad`). Senza questo test, una regola potrebbe passare senza verificare nulla.
-* `ProductionArchitectureTests` (3 casi): il codice di produzione del package `picus` rispetta le dependency rules.
-* `ApiContractsTests` (8 casi): i package `api` contengono solo contratti, e i tipi `api` non espongono dati identificativi degli assistiti (QS-03).
+* `ModuleRulesTests` (9 casi): ogni regola di dipendenza funziona su codice corretto (`archfixture/good`) e fallisce su codice che la viola (`archfixture/bad`). Senza questo test, una regola potrebbe passare senza verificare nulla.
+* `ProductionArchitectureTests` (9 casi): il codice di produzione del package `picus` rispetta le dependency rules.
+* `ApiContractsTests` (13 casi): i package `api` contengono solo contratti, e i tipi `api` non espongono dati identificativi degli assistiti (QS-03).
 
 **Esecuzione.** Incluso in `mvn verify`. Una violazione fa fallire la build con il nome della regola.
 
@@ -88,7 +88,7 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 
 **Strumenti.** Failsafe (`maven-failsafe-plugin`) con i test `*IT`, attivati solo dal profilo Maven `persistence-spike`. Il driver PostgreSQL è in scope `test` solo in quel profilo.
 
-**Cosa verificano.** Lo schema generato contiene le otto tabelle della baseline controllate da `AbstractPersistenceSpike` (`user_accounts`, `password_reset_tokens`, `providers`, `provider_measures`, `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen`); le tabelle aggiunte dopo lo spike (per esempio `catalog_measures`, `organizations`, `operator_profiles`, `offered_measures`) non sono verificate esplicitamente, e la loro aggiunta al controllo è un follow-up; i dati committati si leggono da un'altra sessione; un grafo con rollback non lascia tracce; un conflitto ottimistico non sovrascrive la proposta vincente; la coda FIFO e i lock si comportano allo stesso modo su H2 e su PostgreSQL. Sono le prove dello spike S2-14 (#43), descritte in [11-spike-persistenza](../architecture/11-spike-persistenza.md).
+**Cosa verificano.** Lo schema generato contiene le tredici tabelle controllate da `AbstractPersistenceSpike` (`user_accounts`, `password_reset_tokens`, `providers`, `provider_measures`, `service_requests`, `request_proposals`, `request_outcome_notifications`, `request_outcome_seen`, `section_one_reports`, `section_one_entries`, `operator_quarterly_sheets`, `operator_quarterly_sheet_categories`, `operator_quarterly_sheet_network_nodes`); le altre (per esempio quelle di `communications`, `catalog_measures`, `organizations`, `operator_profiles`, `offered_measures`) non sono verificate esplicitamente, e delle tabelle di `reporting` si controlla solo l'esistenza; i dati committati si leggono da un'altra sessione; un grafo con rollback non lascia tracce; un conflitto ottimistico non sovrascrive la proposta vincente; la coda FIFO e i lock si comportano allo stesso modo su H2 e su PostgreSQL. Sono le prove dello spike S2-14 (#43), descritte in [11-spike-persistenza](../architecture/11-spike-persistenza.md).
 
 **Classi.**
 
@@ -112,7 +112,7 @@ I conteggi sono nel codice sorgente: in questa verifica il profilo non è stato 
 * linee: copertura minima 0,85;
 * rami: copertura minima 0,70.
 
-**Misura del 16/11/2026** (`target/site/jacoco/jacoco.csv`): linee 95,08% (1256 coperte su 1321), rami 80,43% (337 su 419). Le soglie sono superate. Il report HTML è in `target/site/jacoco/index.html`.
+**Misura del 01/12/2026** (`target/site/jacoco/jacoco.csv`): linee 94,52% (4911 coperte su 5196), rami 79,65% (1726 su 2167). Le soglie sono superate. Il report HTML è in `target/site/jacoco/index.html`.
 
 **Esecuzione.** `mvn verify`. Il report si apre dal browser; il controllo fallisce la build se una soglia non è raggiunta.
 
@@ -123,9 +123,26 @@ Il flusso MVP (richiesta, proposta, esito, con login reale e due OPT) è descrit
 ## Regole
 
 * **CI su ogni PR.** `mvn verify` gira su ogni `push` verso `main` e su ogni `pull_request` ([build.yml](../../.github/workflows/build.yml)), con Java 21 Temurin. Questa regola è già in CI.
-* **Nessun test disattivato.** Nel codice non ci sono `@Disabled` né `@Ignore` (verificato il 16/11/2026). È una regola di **proposta**: [CONTRIBUTING.md](../../CONTRIBUTING.md) chiede solo che i test siano aggiunti o aggiornati "where appropriate".
+* **Nessun test disattivato.** Nel codice non ci sono `@Disabled` né `@Ignore` (verificato il 01/12/2026). È una regola di **proposta**: [CONTRIBUTING.md](../../CONTRIBUTING.md) chiede solo che i test siano aggiunti o aggiornati "where appropriate".
 * **Ogni bug corretto ha un test.** È una regola di **proposta**: la Definition of Done del progetto richiede test automatici "where appropriate", senza imporre un test per ogni bug. Il test deve fallire prima della correzione.
 * **Il profilo `persistence-spike` non entra nel `verify` ordinario.** Il comando di default non richiede PostgreSQL, e i test `*IT` non vengono eseguiti senza il profilo.
+
+## Lacune note e priorità
+
+Rilevate il 01/12/2026 su `main` al commit `4cb0677`. Priorità e obiettivi sono una **proposta**.
+
+| Priorità | Lacuna | Tipo di test | Prima prova utile |
+| --- | --- | --- | --- |
+| 1 | `JpaCommunicationAttachmentRepositoryTests` è instabile: l'ordine atteso non è garantito quando `uploadedAt` coincide. In locale è fallito in 2 esecuzioni complete su 3 | Integrazione | Timestamp identici e UUID fissi (correzione proposta nella [PR #189](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/189)) |
+| 2 | Nessun test automatico nel browser; nessun test per i 9 file JavaScript in `static/js` (413 righe) | Pochi test end-to-end | Menu dell'account a 390 px, conferma della presa in carico, form della scheda |
+| 3 | Nessuno strumento di carico per [QS-06](../quality-scenarios/QS-06-carico-trimestrale.md) | Carico | Invio contemporaneo delle schede alla scadenza |
+| 4 | `OptSectionOneController`: 25 rami su 42 non coperti | Web con MockMvc | Valori negativi o non numerici, doppio invio, conflitto di versione |
+| 5 | `AccountCsvImportService`: 37 rami su 116 non coperti | Unitari | Righe incomplete, duplicati, intestazione errata |
+| 6 | [QS-05](../quality-scenarios/QS-05-usabilita-mobile.md) richiede prove con utenti, non automatizzate | Manuale | Richiesta da smartphone entro le soglie dello scenario |
+
+Le soglie JaCoCo restano 85% e 70%. Per le priorità 4 e 5 l'obiettivo proposto è almeno il 75% dei rami nelle due classi, partendo dai casi di errore.
+
+**Rinviato:** le prove su PostgreSQL del comportamento di `communications` e `reporting` (livello 5) si aggiungeranno quando il progetto userà effettivamente PostgreSQL. Fino ad allora il job `persistence-spike` non viene ampliato, per non consumare i minuti di GitHub Actions.
 
 ## Comandi
 
