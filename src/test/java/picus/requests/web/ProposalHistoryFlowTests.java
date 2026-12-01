@@ -14,9 +14,11 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
+import picus.requests.application.ProposalHistoryPage;
 import picus.requests.domain.*;
 
 @SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:proposal-history", "picus.demo.offered-measures=true"})
@@ -26,6 +28,7 @@ class ProposalHistoryFlowTests {
     static final UUID ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
     static final UUID A = UUID.fromString("44444444-4444-4444-4444-444444444444");
     static final UUID B = UUID.fromString("55555555-5555-5555-5555-555555555555");
+    static final UUID OPERATOR = UUID.fromString("77777777-7777-7777-7777-777777777777");
     @Autowired MockMvc mvc;
     @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
@@ -190,6 +193,23 @@ class ProposalHistoryFlowTests {
         mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept")
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound());
+
+        UUID lavoroId = catalog.activeMeasures().stream()
+            .filter(m -> m.name().equals("Orientamento alla ricerca di lavoro"))
+            .findFirst().orElseThrow().id();
+        var operatorRequest = new ServiceRequest(ALPHA, lavoroId, RecipientType.SINGOLO, "Orientamento richiesto");
+        operatorRequest.takeCharge();
+        UUID operatorRequestId = requests.save(operatorRequest).getId();
+        flushAndClear();
+        mvc.perform(post("/banco/requests/" + operatorRequestId + "/propose")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("providerId", OPERATOR.toString()))
+            .andExpect(status().isFound());
+        flushAndClear();
+        UUID third = requests.findByIdForBanco(operatorRequestId).orElseThrow().getPendingProposalId();
+        mvc.perform(post("/operatore/proposals/" + operatorRequestId + "/" + third + "/refuse")
+                .with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")).with(csrf()))
+            .andExpect(status().isFound());
         flushAndClear();
 
         String[] endpoints = {"/banco/history", "/opt/history", "/operatore/history"};
@@ -203,30 +223,85 @@ class ProposalHistoryFlowTests {
             String endpoint = endpoints[i];
             RequestPostProcessor actor = users[i];
 
-            mvc.perform(get(endpoint).param("pagina", "-1").with(actor))
+            MvcResult pageZeroResult = mvc.perform(get(endpoint).param("pagina", "0").with(actor))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Proposte")));
+                .andReturn();
+            ProposalHistoryPage pageZero = (ProposalHistoryPage) pageZeroResult.getModelAndView().getModel().get("history");
+            assertThat(pageZero.page()).isZero();
+            assertThat(pageZero.rows()).isNotEmpty();
 
-            mvc.perform(get(endpoint).param("pagina", "abc").with(actor))
-                .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Proposte")));
+            for (String invalidPage : new String[]{"-1", "abc"}) {
+                MvcResult invalidResult = mvc.perform(get(endpoint).param("pagina", invalidPage).with(actor))
+                    .andExpect(status().isOk())
+                    .andReturn();
+                ProposalHistoryPage normalized = (ProposalHistoryPage) invalidResult.getModelAndView().getModel().get("history");
+                assertThat(normalized.page()).isZero();
+                assertThat(normalized.rows()).isEqualTo(pageZero.rows());
+
+                String html = invalidResult.getResponse().getContentAsString();
+                if (endpoint.equals("/banco/history")) {
+                    assertThat(html)
+                        .contains("Altro da definire", "Centro PICUS", "OPT Beta",
+                            "Operatore demo del Banco", "Orientamento alla ricerca di lavoro",
+                            "Rifiutata dal candidato", "Accettata");
+                } else if (endpoint.equals("/opt/history")) {
+                    assertThat(html)
+                        .contains("Altro da definire", "Accettata")
+                        .doesNotContain("Orientamento alla ricerca di lavoro", "Rifiutata dal candidato");
+                } else {
+                    assertThat(html)
+                        .contains("Orientamento alla ricerca di lavoro", "Rifiutata dal candidato")
+                        .doesNotContain("Altro da definire", "Accettata");
+                }
+            }
 
             for (String hugePage : new String[]{"100000000", "2147483647", "999999999999"}) {
-                mvc.perform(get(endpoint)
+                MvcResult emptyNoFilter = mvc.perform(get(endpoint).param("pagina", hugePage).with(actor))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Nessuna proposta in questa pagina.")))
+                    .andExpect(content().string(containsString("Prima pagina")))
+                    .andExpect(content().string(not(containsString("Nessuna proposta conclusa"))))
+                    .andExpect(content().string(not(containsString("Nessuna proposta ricevuta è ancora conclusa."))))
+                    .andExpect(content().string(not(containsString("Meno recenti"))))
+                    .andReturn();
+                ProposalHistoryPage emptyPage = (ProposalHistoryPage) emptyNoFilter.getModelAndView().getModel().get("history");
+                assertThat(emptyPage.rows()).isEmpty();
+                assertThat(emptyPage.hasNext()).isFalse();
+                assertThat(emptyPage.page()).isPositive();
+
+                MvcResult emptyFiltered = mvc.perform(get(endpoint)
                         .param("pagina", hugePage)
                         .param("esito", "accettate")
                         .with(actor))
                     .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Nessuna proposta in questa pagina.")))
                     .andExpect(content().string(containsString("Prima pagina")))
-                    .andExpect(content().string(containsString("esito=accettate")));
+                    .andExpect(content().string(containsString("esito=accettate")))
+                    .andExpect(content().string(not(containsString("Meno recenti"))))
+                    .andReturn();
+                ProposalHistoryPage filteredPage = (ProposalHistoryPage) emptyFiltered.getModelAndView().getModel().get("history");
+                assertThat(filteredPage.rows()).isEmpty();
+                assertThat(filteredPage.hasNext()).isFalse();
+                assertThat(filteredPage.page()).isPositive();
             }
         }
 
-        // L'isolamento dell'erogatore resta intatto anche su pagina valida con filtro applicato.
-        mvc.perform(get("/opt/history").param("pagina", "0").param("esito", "rifiutate")
+        // L'isolamento dell'erogatore resta intatto: OPT Alpha non ha proposte ricevute concluse.
+        MvcResult alphaHistory = mvc.perform(get("/opt/history").param("pagina", "0")
                 .with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())
-            .andExpect(content().string(not(containsString("Centro PICUS"))));
+            .andExpect(content().string(containsString("Nessuna proposta ricevuta è ancora conclusa.")))
+            .andExpect(content().string(not(containsString("Rifiutata dal candidato"))))
+            .andReturn();
+        assertThat(((ProposalHistoryPage) alphaHistory.getModelAndView().getModel().get("history")).rows()).isEmpty();
+
+        MvcResult alphaFiltered = mvc.perform(get("/opt/history").param("pagina", "0").param("esito", "rifiutate")
+                .with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nessuna proposta con questo esito.")))
+            .andExpect(content().string(not(containsString("Rifiutata dal candidato"))))
+            .andReturn();
+        assertThat(((ProposalHistoryPage) alphaFiltered.getModelAndView().getModel().get("history")).rows()).isEmpty();
     }
 
     @Test void sameAttemptCannotBeAnsweredTwice() throws Exception {

@@ -291,7 +291,7 @@ public class RequestService {
     private ProposalHistoryPage historyPage(ResolvedProposalPage found, int page) {
         List<ProposalHistoryRow> rows = found.items().stream()
             .map(item -> historyRow(item.request(), item.proposal())).toList();
-        return new ProposalHistoryPage(rows, page, found.hasNext());
+        return new ProposalHistoryPage(rows, page, found.hasNext() && page < MAX_HISTORY_PAGE);
     }
 
     /**

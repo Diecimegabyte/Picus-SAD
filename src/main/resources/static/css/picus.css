@@ -386,7 +386,7 @@ main.login + .site-footer { display: none; }
 
 /* ---- Scrivania: cosa attende l'utente in ogni area ---- */
 
-.desk-greeting { font: 700 1.375rem var(--display); color: var(--ink); margin: -.75rem 0 2rem; }
+.desk-greeting { font: 700 1.375rem var(--display); color: var(--ink); margin: -.75rem 0 2rem; overflow-wrap: anywhere; }
 
 .todo { list-style: none; padding: 0; border-top: 1px solid var(--line); }
 .todo li { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: .75rem 1.5rem; padding: 1rem 0; border-bottom: 1px solid var(--line); }

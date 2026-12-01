@@ -327,6 +327,38 @@ class RequestServiceTests {
             any(), any(), eq(Integer.MAX_VALUE), anyInt());
     }
 
+    @Test void historyPageAtMaxLimitSuppressesHasNext() {
+        as(UserRole.OPERATORE_BANCO, null);
+        when(repository.findResolvedProposalsForBanco(
+                List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), true));
+        when(repository.findResolvedProposalsForBanco(
+                List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE - 1, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), true));
+
+        ProposalHistoryPage atLimitBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitBanco.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitBanco.hasNext()).isFalse();
+
+        ProposalHistoryPage beforeLimitBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE - 1);
+        assertThat(beforeLimitBanco.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE - 1);
+        assertThat(beforeLimitBanco.hasNext()).isTrue();
+
+        as(UserRole.OPERATORE_OPT, org);
+        UUID mine = UUID.randomUUID();
+        when(providers.findProviderIdsAnsweredBy(null, org)).thenReturn(List.of(mine));
+        when(repository.findResolvedProposalsTo(
+                List.of(mine), List.of(ProposalStatus.REFUSED), RequestService.MAX_HISTORY_PAGE, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), true));
+
+        ProposalHistoryPage atLimitCandidate = service.listProposalHistoryForCandidate(
+            List.of(ProposalStatus.REFUSED), RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitCandidate.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitCandidate.hasNext()).isFalse();
+    }
+
     @Test void optOutcomeHistoryShowsDecisionsAndDatesWithoutProviderNames() {
         as(UserRole.OPERATORE_OPT, org);
         ServiceRequest accepted = request();

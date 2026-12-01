@@ -72,6 +72,8 @@ class AccountMenuRegressionTests {
             .containsPattern("overflow-wrap\\s*:\\s*anywhere");
         assertThat(ruleBlock(css, ".account-panel strong"))
             .containsPattern("overflow-wrap\\s*:\\s*anywhere");
+        assertThat(ruleBlock(css, ".desk-greeting"))
+            .containsPattern("overflow-wrap\\s*:\\s*anywhere");
     }
 
     private static SpringTemplateEngine templateEngine() {
