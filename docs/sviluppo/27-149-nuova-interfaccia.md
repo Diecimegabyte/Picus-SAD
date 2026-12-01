@@ -1,0 +1,58 @@
+# #149 — Nuova interfaccia: dal mockup al sito
+
+Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`mockups/`](../../mockups/README.md)). Le regole grafiche sono in [DESIGN.md](../../DESIGN.md); la revisione di fattibilità con i quality scenarios è in [`mockups/revisione.html`](../../mockups/revisione.html).
+
+## 1. Cosa cambia per chi usa PICUS
+
+| Area | Prima | Ora |
+| --- | --- | --- |
+| Guscio | Testata a tre fasce, menu in riga che usciva dallo schermo | Testata oliva, menu laterale per sezioni, barra in basso sul telefono, percorso a briciole, menu account con Cambia password ed Esci |
+| Elenchi | Ricerca e filtri solo in alcune pagine | Su ogni tabella di dati: ricerca, ordinamento con freccia, conteggio, «Azzera filtri»; sul telefono le righe diventano schede |
+| Richieste | Dettaglio solo come pagina a parte | Dalla coda del Banco e dalle richieste dell'OPT il dettaglio si apre in un pannello laterale, con le stesse azioni |
+| Comunicazioni del Banco | Form e storico nella stessa pagina, gruppi in un'altra voce di menu | Tre schede: Scrivi (destinatari prima del testo), Inviate, Liste di destinatari; testo formattato con l'editor (ADR-012) |
+| Nomi | «Sezione 1», «Gruppi destinatari», «Richieste ricevute» | «Persone raggiunte» (con «Sezione 1 del portale ministeriale» come sottotitolo), «Liste di destinatari», «Coda richieste» |
+| Prima dell'accesso | Solo la pagina di login | Pagina di benvenuto pubblica per le OPT, sobria e senza dati |
+| Piccole funzioni | — | Badge delle schede da sollecitare, voci «da fare» nelle scrivanie, «Segna tutte come viste», registro di lettura in CSV, stampa senza guscio |
+
+## 2. Dove sta nel codice
+
+| Parte | File |
+| --- | --- |
+| Guscio | `templates/fragments/layout.html`, `shell.web.ShellModelAdvice` (voci con icona, sezione, nome breve, alias come `/banco/recipient-groups` dentro Comunicazioni) |
+| Stile | `static/css/picus.css` riscritto sui token di DESIGN.md; `static/css/benvenuto.css` per la pagina pubblica |
+| Icone | `templates/fragments/icone.html`, simboli SVG generati dalle icone dei mockup |
+| Script (tutti miglioramenti progressivi) | `guscio.js` (menu account, avviso modifiche non salvate, tasto «/»), `elenchi.js` (componente elenco), `pannello.js` (pannello di dettaglio), `editor.js` (testo formattato) |
+| Pagina di benvenuto | `shell.web.HomeController` (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto`), `shell.web.MappaBenvenuto` (mappa decorativa senza dati), `templates/shell/benvenuto.html` |
+| Comunicazioni | `templates/communications/schede.html` (le tre schede), `banco-list.html` (Scrivi), `banco-sent.html` (Inviate, `GET /banco/communications/sent`) |
+| Testo formattato | [ADR-012](../adr/ADR-012-testo-formattato-nelle-comunicazioni.md): `RichTextPolicy`, `ContentFormat`, `Communication.plainTextOf`, controllo del codice fiscale in `CommunicationService.checkedContent` |
+| Badge schede da sollecitare | `reporting.api.QuarterlySheetReminderQueryService` (Proposta, [09-api §6](../architecture/09-api-dei-moduli.md)), letto da `ShellModelAdvice` |
+| Notifiche | `POST /opt/notifications/seen` (`OutcomeNotificationService.markAllSeen`) |
+| Registro di lettura in CSV | `GET /banco/communications/{id}/receipts.csv` (`ReadReceiptCsv`) |
+
+## 3. Regole rispettate
+
+- **Niente `style` né `script` nei template** (DESIGN.md): stile in `picus.css` e `benvenuto.css`, comportamento in `static/js`. Gli unici `style` sono quelli che `editor.js` scrive sui pulsanti dei colori.
+- **Miglioramento progressivo**: senza JavaScript il menu account è un `details` nativo, le tabelle restano nell'ordine del server, i link di dettaglio aprono la pagina, il testo delle comunicazioni è semplice.
+- **Moduli (ADR-001, ADR-010, ADR-011)**: un solo contratto nuovo (`reporting.api`), usato solo dallo shell come il contatore delle comunicazioni; le scrivanie usano i contatori del guscio, senza nuovi archi tra moduli di dominio. La regola ArchUnit di `communications` si allarga a `shared.domain` e `org.owasp.html` (ADR-010, aggiornamento del 01/12).
+- **QS-03**: nessun dato degli assistiti a schermo, nei CSV o nella pagina pubblica; il codice fiscale ora è bloccato dal server anche nelle comunicazioni.
+- **QS-05 e WCAG 2.1 AA**: verificato da 320 a 1920 px senza scorrimento orizzontale; stato mai solo a colori; focus arancio; animazioni spente con «riduci movimento»; nessuna voce di menu fuori schermo.
+
+## 4. Cose rimaste fuori, e perché
+
+| Elemento del mockup | Motivo |
+| --- | --- |
+| Registro delle modifiche agli account | È la US-35 (#197), non ancora sviluppata |
+| Export CSV degli elenchi del Banco | È la US-33 (#195), non ancora sviluppata |
+| Ricerca globale nella testata | Farebbe dipendere lo shell da tutti i moduli (revisione, rosso) |
+| Allineamento del testo nell'editor | Richiederebbe attributi `style` o `align`, esclusi da ADR-012 |
+| Salvataggio automatico delle bozze | Peso sul picco di fine trimestre (QS-06): al suo posto l'avviso «modifiche non salvate» all'uscita |
+| Storico unico dell'operatore (proposte e schede) | Dati di due moduli: lo storico rimanda alla Scheda trimestrale |
+| Animazioni e dati dinamici nella pagina di benvenuto | Tolti su richiesta del capogruppo (01/12/2026) |
+
+## 5. Prova manuale
+
+1. Apri `http://localhost:8080/` senza accesso: vedi la pagina di benvenuto; «Accedi» porta al login.
+2. Entra come `operatore-banco` (`picus-demo`): menu laterale con le sezioni, badge sulla coda e sulle schede da sollecitare. Restringi la finestra sotto 960 px: compare la barra in basso.
+3. Coda richieste: cerca, ordina una colonna, clicca il numero di una richiesta: si apre il pannello con le azioni.
+4. Comunicazioni › Scrivi: scegli i destinatari, scrivi un testo con titolo, grassetto e un colore, invia. In Inviate apri la comunicazione e scarica il registro in CSV.
+5. Entra come `operatore-opt`: apri la comunicazione e verifica il testo formattato; nelle notifiche usa «Segna tutte come viste».

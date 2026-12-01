@@ -255,7 +255,7 @@ Uno solo per tutte le pagine con un elenco (`.list-tools`):
 `.drawer` apre il dettaglio di un elemento senza lasciare l'elenco: coda del Banco, richieste dell'OPT, schede inviate.
 - Testa con numero, titolo e stato; corpo con avanzamento, dati, testo; piede con le azioni.
 - Le sezioni dipendono dallo stato. Per esempio, nella coda del Banco: «Prendi in carico» solo sulla richiesta più vecchia; «Proponi» con i candidati e la mappa; «Registra accettazione / rifiuto» se il candidato non ha un account; «Rifiuta definitivamente» con motivazione; storico delle proposte.
-- Si chiude con la X, con Esc e cliccando il velo; il focus torna alla riga. Senza JavaScript il link porta alla pagina di dettaglio.
+- Si chiude con la X, con Esc e cliccando il velo; il focus torna al link. Nell'app il pannello carica la pagina di dettaglio esistente (`static/js/pannello.js`): senza JavaScript, o con Ctrl+clic, il link apre la pagina intera.
 
 ### Avanzamento e cronologia
 - **Avanzamento** (`.tracker`): 4 nodi collegati (Inviata, Presa in carico, Proposta, Esito). Fatti in oliva con spunta, corrente in arancio con alone.
@@ -272,7 +272,7 @@ Uno solo per tutte le pagine con un elenco (`.list-tools`):
 - **Avviso privacy** (`.privacy-msg`) sotto ogni testo libero, mentre si scrive, se compare un codice fiscale. L'invio resta bloccato anche dal server.
 
 ### Editor di testo
-`.rte` per le comunicazioni del Banco: stile del paragrafo (testo, titolo, sottotitolo), grassetto, corsivo, sottolineato, barrato, 6 colori leggibili su fondo chiaro, evidenziato, elenchi, allineamento, collegamenti solo `https`, annulla e ripeti. Incollando arriva solo il testo. Il contenuto salvato è pulito dal server con una lista chiusa di tag ([ADR-012](docs/adr/ADR-012-testo-formattato-nelle-comunicazioni.md)).
+`.rte` per le comunicazioni del Banco: stile del paragrafo (testo, titolo, sottotitolo), grassetto, corsivo, sottolineato, barrato, 6 colori leggibili su fondo chiaro, evidenziato, elenchi, collegamenti solo `https`, annulla e ripeti. Incollando arriva solo il testo. Il contenuto salvato è pulito dal server con una lista chiusa di tag ([ADR-012](docs/adr/ADR-012-testo-formattato-nelle-comunicazioni.md)).
 
 ### Schede di sezione
 `.subnav`: linguette fatte di link per le pagine di una stessa sezione, con il conteggio. Comunicazioni del Banco: **Scrivi**, **Inviate**, **Liste di destinatari**. Le schede dentro una pagina (`.tabs`, `role="tab"`) seguono lo stesso aspetto.

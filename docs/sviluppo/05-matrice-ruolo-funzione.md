@@ -206,3 +206,16 @@ L'accesso dei quattro ruoli ai tre percorsi è in `RoleAccessMatrixTests`; i con
 | --- | --- |
 | Reset (`GET` e `POST /password-reset/request` e `/password-reset`) | Pubblico, scritture con CSRF (`PasswordResetFlowTests`) |
 | Cambio password (`GET` e `POST /account/password`) | Ogni utente autenticato, con CSRF (`PasswordChangeFlowTests`) |
+
+## Nuova interfaccia (#149)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Pagina di benvenuto `GET /benvenuto`; `GET /` per chi non ha fatto l'accesso | Pubblica, senza dati | Pubblica, senza dati | Pubblica, senza dati | Pubblica, senza dati |
+| Comunicazioni inviate `GET /banco/communications/sent` | No (403) | Sì | No (403) | No (403) |
+| Registro di lettura in CSV `GET /banco/communications/{id}/receipts.csv` | No (403) | Sì; comunicazione inesistente `404` | No (403) | No (403) |
+| Testo formattato nel `POST /banco/communications` (`contentFormat=HTML`) | No (403) | Sì, con CSRF; HTML pulito dal server, codice fiscale bloccato | No (403) | No (403) |
+| Segna tutte come viste `POST /opt/notifications/seen` | Sì, con CSRF, solo per sé e nella propria OPT | No (403) | No (403) | No (403) |
+| Badge «Schede operatori» (contatore nel menu) | — | Sì | — | — |
+
+Verifiche: `HomeControllerTests`, `RichTextCommunicationFlowTests`, `ReadReceiptCsvFlowTests`, `OutcomeNotificationFlowTests`, `ShellUserTests`, `RecipientGroupFlowTests`. Guida: [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md).
