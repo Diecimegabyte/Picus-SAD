@@ -299,6 +299,9 @@ Due colonne da 960px in su: a sinistra la presentazione con il mantra «Una rete
 
 L'illustrazione **Campania solidale** (`campania-solidale.webp`, 1200×496) è nei colori del brand: le opere delle cinque province, la rete che le collega, le persone che si aiutano. Scelta da Matteo il 23/11/2026, generata con Gemini e ritagliata senza logo. È decorativa (`alt=""`).
 
+### Pagina di errore
+`templates/error.html` al posto della pagina bianca di Spring Boot: dentro il guscio, una card con il codice grande in oliva, un titolo che dice cosa è successo («Pagina non trovata», «Accesso non consentito», «Si è verificato un errore»), una frase su cosa fare e il pulsante «Vai alla pagina iniziale». Mai dettagli tecnici.
+
 ### Pagina di benvenuto pubblica
 Visibile prima dell'accesso (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto` per tutti), rivolta alle OPT, che sono le principali utenti. Sobria e minimale, su richiesta del capogruppo del 01/12/2026:
 - apertura chiara (dal beige all'arancio tenue) con il titolo grande, la parola «bisogno» in arancio sottolineata, due pulsanti (Accedi a PICUS, Perché PICUS) e la mappa dei comuni in più tonalità decorative fisse calcolate dal server (`MappaBenvenuto`);

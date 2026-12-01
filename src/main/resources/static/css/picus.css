@@ -533,7 +533,7 @@ main > *:nth-child(2) { animation-delay: .04s; } main > *:nth-child(3) { animati
 .button-ghost:hover, a.button-ghost:hover { color: var(--olive-deep); background: var(--surface); border-color: var(--line-strong); box-shadow: none; }
 a.button-secondary { color: var(--olive); background: var(--surface); border-color: var(--line-strong); box-shadow: none; }
 a.button-secondary:hover { color: var(--olive-deep); background: var(--surface); border-color: var(--olive); }
-.actions-row { display: flex; flex-wrap: wrap; gap: .5rem; max-width: none; }
+.actions-row { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; max-width: none; margin: 0 0 1.25rem; }
 .actions-row a.button, main > p > a.button { margin-top: 0; }
 main > p:has(> a.button-ghost:only-child) { margin-top: 1.5rem; }
 /* Link d'azione nell'ultima colonna delle tabelle (Apri, Modifica, Anagrafica…): pulsanti piccoli. */

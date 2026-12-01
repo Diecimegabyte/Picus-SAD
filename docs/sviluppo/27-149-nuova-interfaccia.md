@@ -13,6 +13,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 | Nomi | «Sezione 1», «Gruppi destinatari», «Richieste ricevute» | «Dati quantitativi» (nome di #202) (con «Sezione 1 del portale ministeriale» come sottotitolo), «Liste di destinatari», «Coda richieste» |
 | Prima dell'accesso | Solo la pagina di login | Pagina di benvenuto pubblica per le OPT, sobria e senza dati |
 | Piccole funzioni | — | Badge delle schede da sollecitare, voci «da fare» nelle scrivanie, «Segna tutte come viste», registro di lettura in CSV, stampa senza guscio |
+| Errori | Pagina bianca di Spring Boot («Whitelabel»); a volte dopo il login si finiva su un 404 | Pagina di errore di PICUS (404, 403, altri errori) con «Vai alla pagina iniziale»; dopo il login si torna solo a pagine delle aree (vedi §6) |
 
 ## 2. Dove sta nel codice
 
@@ -41,6 +42,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 
 | Elemento del mockup | Motivo |
 | --- | --- |
+| Funzioni di US-29…US-35 (#191–#197) | Verificato il 01/12/2026: issue aperte, nessuna PR né codice su main. Non vanno nella grafica finché non sono sviluppate |
 | Registro delle modifiche agli account | È la US-35 (#197), non ancora sviluppata |
 | Export CSV degli elenchi del Banco | È la US-33 (#195), non ancora sviluppata |
 | Ricerca globale nella testata | Farebbe dipendere lo shell da tutti i moduli (revisione, rosso) |
@@ -59,3 +61,19 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 6. In Comunicazioni › Scrivi scegli «Tutte le OPT» e cerca un comune nell'elenco delle esclusioni.
 
 Dati demo: con `picus.demo.many-requests` e `picus.demo.many-communications` (attivi in `application.yml`, spenti nei test) l'avvio crea decine di richieste in tutti gli stati, tra OPT Alpha e Beta, e nove comunicazioni con aperture e conferme di lettura. Passano dai casi d'uso veri; le letture delle OPT demo senza utente sono registrate senza account.
+
+## 6. Pagina 404 dopo il login (correzione)
+
+**Sintomo.** Ogni tanto, subito dopo l'accesso, compariva la pagina bianca «Whitelabel Error Page» con 404 (o 500).
+
+**Causa.** Il login usa `SavedRequestAwareAuthenticationSuccessHandler`: dopo l'accesso riporta all'ultimo indirizzo chiesto senza essere autenticati. Se quell'indirizzo era una richiesta automatica del browser e non una pagina, si finiva lì:
+- Chrome, con gli strumenti per sviluppatori aperti, chiede `/.well-known/appspecific/com.chrome.devtools.json`: dopo il login, 404;
+- un file statico inesistente (per esempio una mappa `.js.map`) passa da `/error`, che era protetta: veniva salvata `/error` e dopo il login si vedeva l'errore.
+
+**Correzione** (`SecurityConfiguration`):
+- la destinazione dopo il login si salva solo per le pagine `GET` delle aree (`/banco/**`, `/opt/**`, `/operatore/**`, `/admin/**`, `/communications/**`); per tutto il resto si va alla propria area;
+- `/error` è pubblica;
+- `templates/error.html` sostituisce la pagina bianca, senza dettagli tecnici;
+- l'icona del sito (`img/favicon.svg`) evita la richiesta di un file mancante a ogni pagina.
+
+Test: `LoginRedirectAndErrorPageTests`.
