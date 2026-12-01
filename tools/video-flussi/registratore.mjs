@@ -28,13 +28,22 @@ function connect(url) {
     return new Promise((resolve) => { ws.onopen = () => resolve({ send, on, once, close: () => ws.close() }); });
 }
 
-async function launch(port, name, extra = []) {
+// Ogni avvio usa una porta nuova: il Chrome del flusso precedente può tenere occupata la sua per qualche secondo.
+async function launch(basePort, name, extra = [], tentativo = 1) {
+    const port = basePort + Math.floor(Math.random() * 400);
     const profile = join(tmpdir(), 'picus-video-' + name + '-' + Date.now());
     const proc = spawn(CHROME, ['--headless=new', `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`, '--no-first-run',
         '--hide-scrollbars', '--force-color-profile=srgb', '--autoplay-policy=no-user-gesture-required', ...extra, 'about:blank'], { stdio: 'ignore' });
-    let targets;
-    for (let i = 0; i < 80 && !targets; i++) { try { targets = await (await fetch(`http://127.0.0.1:${port}/json/list`)).json(); } catch { await sleep(200); } }
-    const cdp = await connect(targets.find((t) => t.type === 'page').webSocketDebuggerUrl);
+    let page;
+    for (let i = 0; i < 150 && !page; i++) {
+        try { page = (await (await fetch(`http://127.0.0.1:${port}/json/list`)).json()).find((t) => t.type === 'page'); } catch { await sleep(200); }
+    }
+    if (!page) {
+        proc.kill();
+        if (tentativo >= 3) throw new Error('Chrome non risponde sulla porta ' + port);
+        return launch(basePort, name, extra, tentativo + 1);
+    }
+    const cdp = await connect(page.webSocketDebuggerUrl);
     return { proc, cdp };
 }
 
@@ -73,8 +82,8 @@ window.ferma = () => new Promise((ok) => { rec.onstop = ok; rec.stop(); });
 /** Apre il browser della scena e quello che codifica. */
 export async function apri(formato) {
     const dev = FORMATI[formato];
-    const scena = await launch(9351, 'scena');
-    const enc = await launch(9352, 'enc');
+    const scena = await launch(9400, 'scena');
+    const enc = await launch(9900, 'enc');
     const p = scena.cdp;
     await p.send('Page.enable'); await p.send('Runtime.enable');
     await p.send('Emulation.setDeviceMetricsOverride', dev);
@@ -170,7 +179,7 @@ export function azioni(s) {
         }
         await sleep(opz.attesa ?? 700);
     };
-    const clicNaviga = async (q, opz = {}) => { const l = p.once('Page.loadEventFired', 10000); await clic(q, { ...opz, attesa: 0 }); await l; await sleep(opz.attesa ?? 1100); };
+    const clicNaviga = async (q, opz = {}) => { const l = p.once('Page.loadEventFired', 6000); await clic(q, { ...opz, attesa: 0 }); await l; await sleep(opz.attesa ?? 1100); };
 
     const scrivi = async (q, testo, { ritmo = 45 } = {}) => {
         await clic(q, { attesa: 250 });
@@ -184,6 +193,9 @@ export function azioni(s) {
         await sleep(700);
     };
     const scorri = async (px, passi = 6) => { for (let i = 0; i < passi; i++) { await page(`window.scrollBy({ top: ${Math.round(px / passi)}, behavior: 'smooth' })`); await sleep(260); } await sleep(500); };
+    // Scorre dentro un riquadro con la sua barra (per esempio il pannello di dettaglio), non la pagina.
+    const scorriIn = async (sel, px, passi = 6) => { for (let i = 0; i < passi; i++) { await page(`(() => { const e = document.querySelector('${sel}'); if (e) e.scrollBy({ top: ${Math.round(px / passi)}, behavior: 'smooth' }); })()`); await sleep(260); } await sleep(500); };
+    const tasto = async (key, code, vk) => { await p.send('Input.dispatchKeyEvent', { type: 'keyDown', key, code, windowsVirtualKeyCode: vk }); await p.send('Input.dispatchKeyEvent', { type: 'keyUp', key, code, windowsVirtualKeyCode: vk }); await sleep(600); };
     const inCima = async () => { await page(`window.scrollTo({ top: 0, behavior: 'smooth' })`); await sleep(900); };
     const pausa = (ms = 1200) => sleep(ms);
     const accedi = async (utente) => {
@@ -198,5 +210,5 @@ export function azioni(s) {
         }
         await clicNaviga('Esci', { ultimo: true });
     };
-    return { page, vai, attendiCarico, clic, clicNaviga, scrivi, scegli, scorri, inCima, pausa, accedi, esci, muovi };
+    return { page, vai, attendiCarico, clic, clicNaviga, scrivi, scegli, scorri, scorriIn, tasto, inCima, pausa, accedi, esci, muovi };
 }

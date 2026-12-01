@@ -20,7 +20,7 @@ Per rifarli dopo una modifica all'interfaccia: [`tools/video-flussi`](../tools/v
 | `07-opt-legge-e-conferma` | OPT | Apertura della comunicazione e conferma di lettura |
 | `08-opt-dati-quantitativi` | OPT | Dati quantitativi del trimestre, salvataggio della bozza |
 | `09-operatore-scheda-trimestrale` | Operatore pagato dal Banco | Scheda trimestrale, salvataggio della bozza |
-| `10-banco-rendicontazione` | Banco | Schede degli operatori, dati quantitativi delle OPT, riepilogo per il portale |
+| `10-banco-rendicontazione` | Banco | «Prepara il sollecito» dalla Scrivania (trimestre chiuso), dati quantitativi delle OPT, riepilogo per il portale |
 | `11-banco-rete-e-catalogo` | Banco | Mappa dell'offerta, operatori, catalogo e nuova misura (non salvata) |
 | `12-opt-misure-offerte` | OPT | Misure e capacità offerte alla rete |
 | `13-storico-del-banco` | Banco | Storico delle proposte con il filtro per esito |

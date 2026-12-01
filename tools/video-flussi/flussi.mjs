@@ -9,11 +9,19 @@ const [formato = 'desktop', cartella = 'video', ...solo] = process.argv.slice(2)
 const dir = join(cartella, formato);
 mkdirSync(dir, { recursive: true });
 
-/** Voce del menu: sul desktop il menu laterale, sul telefono la barra in basso; se non è visibile si apre l'indirizzo. */
+/**
+ * Voce del menu, come la sceglierebbe una persona: sul desktop il menu laterale, sul telefono la barra in basso o,
+ * per le voci che non ci stanno, «Altro». Solo se nessuna delle due è visibile si apre l'indirizzo.
+ */
 async function menu(a, etichetta, path) {
-    const visibile = await a.page(`[...document.querySelectorAll('nav.side a, nav.tabbar a')].some((e) => { const r = e.getBoundingClientRect(); return r.width > 0 && e.textContent.replace(/\\s+/g, ' ').trim().startsWith(${JSON.stringify(etichetta)}); })`);
-    if (visibile) {
-        await a.clicNaviga(`nav.side a[href="${path}"], nav.tabbar a[href="${path}"]`);
+    const dove = await a.page(`(() => { const vis = (e) => e.getClientRects().length > 0 && e.getBoundingClientRect().width > 0;
+        if ([...document.querySelectorAll('nav.side .nav-link, nav.tabbar > a')].some((e) => vis(e) && e.getAttribute('href') === ${JSON.stringify(path)})) return 'diretto';
+        const altro = document.querySelector('details.tab-more > summary'); return altro && vis(altro) ? 'altro' : 'indirizzo'; })()`);
+    if (dove === 'diretto') {
+        await a.clicNaviga(`nav.side a[href="${path}"], nav.tabbar > a[href="${path}"]`);
+    } else if (dove === 'altro') {
+        await a.clic('details.tab-more > summary', { attesa: 900 });
+        await a.clicNaviga(`.more-panel a[href="${path}"]`);
     } else {
         await a.vai(path);
     }
@@ -43,18 +51,19 @@ const FLUSSI = [
         await menu(a, 'Richieste', '/opt/requests');
         await a.scrivi('.list-search input', 'scolastico'); await a.pausa(1200);
         await a.clic('main table a[href^="/opt/requests/"]', { attesa: 2200 });
-        await a.scorri(500, 5); await a.pausa(800);
-        await a.clic('.drawer [data-close], .drawer button[aria-label^="Chiudi"]', { attesa: 900 }).catch(() => {});
+        await a.scorriIn('.drawer-body', 400, 5); await a.pausa(800);
+        await a.clic('.drawer [data-close]', { attesa: 1000 });
     }, 'operatore-opt'],
     ['03-banco-presa-in-carico-e-proposta', 'Il Banco prende in carico la prima richiesta della coda e la propone a un erogatore', async (a) => {
         await a.pausa(1500); await a.scorri(500); await a.inCima();
         await menu(a, 'Coda', '/banco/requests');
         await a.pausa(1000);
-        await a.clic('Prendi in carico');
+        // La prima richiesta della coda si apre nel pannello laterale; da lì si prende in carico e si passa al dettaglio.
+        await a.clic('main tr:has(form[action$="/take-charge"]) a[href^="/banco/requests/"]', { attesa: 2200 });
+        await a.scorriIn('.drawer-body', 300, 4);
+        await a.clic('Prendi in carico', { dentro: '.drawer-body' });
         await conferma(a, 'Prendi in carico');
-        await a.scorri(300);
-        await a.clicNaviga('main table a[href^="/banco/requests/"]', { attesa: 1600 }).catch(async () => { await a.pausa(1500); });
-        await a.scorri(500, 6);
+        await a.scorri(600, 7);
         await a.clic('Registra proposta');
         await conferma(a, 'Registra proposta');
         await a.pausa(1500); await a.scorri(400);
@@ -71,9 +80,10 @@ const FLUSSI = [
     ['05-opt-notifiche-degli-esiti', 'L\'OPT legge gli esiti, apre una richiesta e segna le notifiche come viste', async (a) => {
         await a.clicNaviga('a.notices', { attesa: 1400 });
         await a.scorri(600); await a.inCima();
-        await a.clicNaviga('Visualizza la richiesta', { attesa: 1600 });
-        await a.scorri(500); await a.pausa(800);
-        await a.vai('/opt/notifications');
+        // «Visualizza la richiesta» apre il pannello; Esc lo chiude e si resta sulle notifiche.
+        await a.clic('Visualizza la richiesta', { attesa: 2200 });
+        await a.scorriIn('.drawer-body', 400, 5); await a.pausa(800);
+        await a.tasto('Escape', 'Escape', 27);
         await a.clic('Segna tutte come viste', { attesa: 1600 });
         await a.pausa(1200);
     }, 'operatore-opt'],
@@ -124,19 +134,25 @@ const FLUSSI = [
         await a.clicNaviga('Salva bozza', { attesa: 1600 }).catch(() => {});
         await a.scorri(400);
     }, 'operatore-pagato-dal-banco'],
-    ['10-banco-rendicontazione', 'Il Banco controlla schede, dati delle OPT e riepilogo per il portale', async (a) => {
-        await menu(a, 'Schede', '/banco/reporting/sheets');
-        await a.scorri(600); await a.inCima();
-        await a.vai('/banco/reporting/section-one'); await a.scorri(700, 7); await a.inCima();
-        await a.vai('/banco/reporting/summary'); await a.scorri(1200, 10);
+    ['10-banco-rendicontazione', 'Il Banco sollecita le schede mancanti, controlla i dati delle OPT e il riepilogo per il portale', async (a) => {
+        // Dalla Scrivania «Prepara il sollecito» apre il trimestre chiuso con le schede da sollecitare.
+        await a.pausa(800);
+        if (await a.page(`!!document.querySelector('a[href="/banco/reporting/sheets/da-sollecitare"]')`)) {
+            await a.clicNaviga('Prepara il sollecito', { attesa: 1500 });
+        } else {
+            await menu(a, 'Schede', '/banco/reporting/sheets');
+        }
+        await a.scorri(700, 7); await a.pausa(800); await a.inCima();
+        await menu(a, 'Dati quantitativi OPT', '/banco/reporting/section-one'); await a.scorri(700, 7); await a.inCima();
+        await menu(a, 'Riepilogo', '/banco/reporting/summary'); await a.scorri(1200, 10);
     }, 'operatore-banco'],
     ['11-banco-rete-e-catalogo', 'Il Banco guarda la mappa dell\'offerta, gli operatori e il catalogo', async (a) => {
         await menu(a, 'Mappa', '/banco/offered-measures');
         await a.pausa(1500);
         await a.clic('.mappa a[href*="comune"], .mappa a[href]', { attesa: 1800 }).catch(() => {});
         await a.scorri(700, 7); await a.inCima();
-        await a.vai('/banco/operators'); await a.scorri(400);
-        await a.vai('/banco/catalog'); await a.scorri(500); await a.inCima();
+        await menu(a, 'Operatori', '/banco/operators'); await a.scorri(400);
+        await menu(a, 'Catalogo', '/banco/catalog'); await a.scorri(500); await a.inCima();
         await a.clicNaviga('Aggiungi misura');
         await a.scrivi('#name', 'Supporto digitale', { ritmo: 40 });
         await a.scorri(300);
@@ -168,7 +184,7 @@ const FLUSSI = [
         await a.scrivi('#confirmPassword', 'Prova-picus-2026', { ritmo: 30 });
         await a.clicNaviga('Crea account', { attesa: 1800 });
         await a.scorri(500);
-        await a.vai('/admin/accounts/import'); await a.scorri(400);
+        await menu(a, 'Importa', '/admin/accounts/import'); await a.scorri(400);
     }, 'amministratore-account'],
 ];
 

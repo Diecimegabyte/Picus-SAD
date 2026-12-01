@@ -96,6 +96,15 @@
                 var doc = new DOMParser().parseFromString(html, 'text/html');
                 var main = doc.querySelector('main');
                 if (!main) { throw new Error('nessun contenuto'); }
+                // Il titolo viene dalla pagina caricata («Richiesta 00012 · Misura»), non dal testo del link cliccato,
+                // che può essere «Visualizza la richiesta».
+                var h1 = main.querySelector('h1');
+                if (h1) {
+                    // Senza il badge di stato, che il pannello mostra già sotto.
+                    var copy = h1.cloneNode(true);
+                    Array.prototype.forEach.call(copy.querySelectorAll('.state'), function (s) { s.remove(); });
+                    title.textContent = copy.textContent.replace(/\s+/g, ' ').trim();
+                }
                 body.innerHTML = '';
                 Array.prototype.forEach.call(main.children, function (child) { body.appendChild(document.importNode(child, true)); });
                 // La mappa dei candidati (static/js/mappa-candidati.js) si avvia sul contenuto appena inserito.

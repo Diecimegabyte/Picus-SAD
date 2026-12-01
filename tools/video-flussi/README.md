@@ -21,7 +21,13 @@ Il puntatore del mouse non compare nel flusso del protocollo. Per questo la regi
    node tools/video-flussi/controlla.mjs video-flussi/desktop/06-banco-scrive-una-comunicazione.mp4 controllo-06
    ```
 
-I video vanno in `video-flussi/<formato>/`, con `esiti.json` (titolo, descrizione ed esito di ogni flusso).
+4. Rivedi tutti i video di un formato in una sola immagine (quattro fotogrammi per video):
+   ```
+   node tools/video-flussi/provini.mjs video-flussi/telefono provini-telefono.png
+   ```
+
+I video vanno in `video-flussi/<formato>/`, con `esiti.json` (titolo, descrizione ed esito di ogni flusso; non serve nel repository).
+Sul telefono le voci che non stanno nella barra in basso si aprono da «Altro», come farebbe una persona.
 I video registrati il 01/12/2026 sono in `video-flussi/` alla radice del repository (aggiunti su richiesta, per chi li monta).
 Se un flusso non riesce, lo script salva lo schermo del momento in `<nome>-ERRORE.jpg` e passa al successivo.
 
@@ -38,7 +44,7 @@ Se un flusso non riesce, lo script salva lo schermo del momento in `<nome>-ERROR
 | 07 | OPT | Apertura della comunicazione e conferma di lettura |
 | 08 | OPT | Dati quantitativi del trimestre, salvataggio della bozza |
 | 09 | Operatore pagato dal Banco | Scheda trimestrale, salvataggio della bozza |
-| 10 | Banco | Schede degli operatori, dati quantitativi delle OPT, riepilogo per il portale |
+| 10 | Banco | «Prepara il sollecito» dalla Scrivania (trimestre chiuso), dati quantitativi delle OPT, riepilogo per il portale |
 | 11 | Banco | Mappa dell'offerta, operatori, catalogo e nuova misura (non salvata) |
 | 12 | OPT | Misure e capacità offerte alla rete |
 | 13 | Banco | Storico delle proposte con il filtro per esito |

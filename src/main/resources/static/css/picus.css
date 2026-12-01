@@ -188,6 +188,10 @@ td a + form { margin-left: .75rem; }
     table.stack td[data-label=""]::before { content: none; }
     table.stack td[data-label=""] { grid-template-columns: 1fr; }
     table.stack tbody tr:hover td { background: transparent; }
+    /* Didascalia, intestazioni di riga e totali: anche loro a tutta larghezza, se no si stringono a una parola per riga. */
+    table.stack caption { display: block; width: 100%; }
+    table.stack tfoot, table.stack tfoot tr { display: block; width: 100%; }
+    table.stack tbody th, table.stack tfoot th { display: block; width: 100%; padding: .5rem 0; border-bottom: 1px solid var(--line); text-align: left; }
 }
 
 /* ---- Componente elenco (static/js/elenchi.js) ---- */
