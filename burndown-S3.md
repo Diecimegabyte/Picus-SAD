@@ -1,32 +1,32 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 30 novembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 1 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
 ## Riepilogo
 
-* Totale: **55 punti** su 30 issue.
-* Issue senza stima (contate 1 punto): 21.
-* Lavoro rimasto a oggi: **16 punti**.
+* Totale: **63 punti** su 38 issue.
+* Issue senza stima (contate 1 punto): 29.
+* Lavoro rimasto a oggi: **24 punti**.
 
 ## Lavoro rimasto per giorno
 
 | Data | Rimanente | Ideale |
 | --- | --- | --- |
-| 20/11 | 55 | 55 |
-| 21/11 | 55 | 50.77 |
-| 22/11 | 55 | 46.54 |
-| 23/11 | 31 | 42.31 |
-| 24/11 | 30 | 38.08 |
-| 25/11 | 25 | 33.85 |
-| 26/11 | 19 | 29.62 |
-| 27/11 | 16 | 25.38 |
-| 28/11 | 16 | 21.15 |
-| 29/11 | 16 | 16.92 |
-| 30/11 | 16 | 12.69 |
-| 01/12 | - | 8.46 |
-| 02/12 | - | 4.23 |
+| 20/11 | 63 | 63 |
+| 21/11 | 63 | 58.15 |
+| 22/11 | 63 | 53.31 |
+| 23/11 | 39 | 48.46 |
+| 24/11 | 38 | 43.62 |
+| 25/11 | 33 | 38.77 |
+| 26/11 | 27 | 33.92 |
+| 27/11 | 24 | 29.08 |
+| 28/11 | 24 | 24.23 |
+| 29/11 | 24 | 19.38 |
+| 30/11 | 24 | 14.54 |
+| 01/12 | 24 | 9.69 |
+| 02/12 | - | 4.85 |
 | 03/12 | - | 0 |
 
 ## Issue dello Sprint
@@ -44,7 +44,7 @@
 | #20 | [USER STORY] US-21 Inserimento dei Dati Quantitativi di Sezione 1 da parte delle OPT | 1 (senza stima) | Done | 26/11 |
 | #21 | [USER STORY] US-16 Protezione dei Dati Personali dell'Operatore nella Scheda | 1 (senza stima) | In Progress | - |
 | #22 | [USER STORY] US-17 Esportazione Dati per l'Inserimento nel Portale Ministeriale | 1 (senza stima) | Done | 27/11 |
-| #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | Done | 27/11 |
+| #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | In Progress | 27/11 |
 | #124 | [USER STORY] US-12a Composizione e invio della comunicazione dal Banco | 3 | Done | 23/11 |
 | #125 | [USER STORY] US-12b Area comunicazioni dei destinatari | 2 | Done | 23/11 |
 | #126 | [USER STORY] US-12c Notifica ai destinatari e promemoria trimestrale | 3 | Done | 23/11 |
@@ -63,6 +63,14 @@
 | #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 1 (senza stima) | Todo (Ready) | - |
 | #175 | [TECHNICAL TASK] Diritti degli interessati: export e cancellazione dei dati di un account | 1 (senza stima) | Todo (Ready) | - |
 | #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 1 (senza stima) | Todo (Ready) | - |
+| #178 | [TECHNICAL TASK] S3-REV-01 — Consuntivo dello sprint e incremento rispetto alla review S2 | 1 (senza stima) | Todo (Ready) | - |
+| #179 | [TECHNICAL TASK] S3-REV-02 — Preparare e provare la demo integrata reporting–communications | 1 (senza stima) | Todo (Ready) | - |
+| #180 | [TECHNICAL TASK] S3-REV-04 — Raccogliere evidenze di test, gestione errori, build e integrazione | 1 (senza stima) | Todo (Ready) | - |
+| #181 | [TECHNICAL TASK] S3-REV-05 — Rendere il README sufficiente per avviare e provare PICUS | 1 (senza stima) | Todo (Ready) | - |
+| #182 | [TECHNICAL TASK] S3-REV-06 — Definire il piano finale MUST / FIX / FINISH e il rischio principale | 1 (senza stima) | Todo (Ready) | - |
+| #183 | [TECHNICAL TASK] S3-REV-07 — Preparare presentazione e prova generale entro 8 minuti | 1 (senza stima) | Todo (Ready) | - |
+| #184 | [ARCHITECTURE] S3-REV-03 — Verificare Module, C&C e Deployment View sull’incremento S3 | 1 (senza stima) | Todo (Ready) | - |
+| #185 | [TECHNICAL TASK] S3-REV-08 — Registrare feedback della terza review e aggiornare il backlog | 1 (senza stima) | Todo (Ready) | - |
 
 ## Note e limiti
 
