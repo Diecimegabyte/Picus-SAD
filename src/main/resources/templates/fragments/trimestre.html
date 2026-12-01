@@ -1,0 +1,19 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Selettore anno + trimestre delle pagine di rendicontazione: gli anni crescono di uno all'anno, senza paginazione. -->
+<form th:fragment="selettore(action)" method="get" th:action="${action}" class="reporting-quarter-form">
+    <label for="quarter-year">Anno</label>
+    <select id="quarter-year" name="anno">
+        <option th:each="y : ${quarterYears}" th:value="${y}" th:text="${y}"
+                th:selected="${y == selectedYear}">2026</option>
+    </select>
+    <label for="quarter-number">Trimestre</label>
+    <select id="quarter-number" name="trimestre">
+        <option th:each="n : ${#numbers.sequence(1, 4)}" th:value="${n}" th:text="${n + '° trimestre'}"
+                th:selected="${n == selectedQuarterNumber}">1° trimestre</option>
+    </select>
+    <button type="submit">Mostra trimestre</button>
+</form>
+</body>
+</html>

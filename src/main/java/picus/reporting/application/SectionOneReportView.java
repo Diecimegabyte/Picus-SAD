@@ -1,6 +1,7 @@
 package picus.reporting.application;
 
 import java.time.Instant;
+import java.time.LocalDate;
 import java.util.List;
 
 /**
@@ -9,9 +10,11 @@ import java.util.List;
  * @param organizationName nome dell'OPT autenticata
  * @param quarterCode codice del trimestre (es. {@code 2026-Q4})
  * @param quarterLabel etichetta leggibile del trimestre
- * @param status stato corrente ({@code Mancante}, {@code Bozza}, {@code Inviata})
+ * @param submissionDeadline scadenza indicativa di invio
+ * @param status stato corrente ({@code Mancante}, {@code Bozza}, {@code Scaduta}, {@code Inviata})
  * @param updatedAt ultimo salvataggio, o {@code null} se mancante
  * @param submittedAt data invio definitivo, o {@code null} se non ancora inviata
+ * @param submittedLate {@code true} se inviata oltre la scadenza indicativa
  * @param rows righe misura × categorie
  * @param history storico dei trimestri salvati dall'OPT
  * @param quarterClosed {@code true} se il trimestre è già chiuso e quindi inviabile definitivamente
@@ -21,9 +24,11 @@ public record SectionOneReportView(
         String organizationName,
         String quarterCode,
         String quarterLabel,
+        LocalDate submissionDeadline,
         SectionOneDisplayStatus status,
         Instant updatedAt,
         Instant submittedAt,
+        boolean submittedLate,
         List<SectionOneMeasureRowView> rows,
         List<SectionOneHistoryItemView> history,
         boolean quarterClosed,

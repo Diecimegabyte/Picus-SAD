@@ -10,11 +10,13 @@ import java.time.Instant;
  * @param status stato della dichiarazione
  * @param updatedAt data ultimo salvataggio
  * @param submittedAt data invio definitivo, o {@code null} se in bozza
+ * @param submittedLate {@code true} se inviata oltre la scadenza indicativa
  */
 public record SectionOneHistoryItemView(
         String quarterCode,
         String quarterLabel,
         SectionOneDisplayStatus status,
         Instant updatedAt,
-        Instant submittedAt) {
+        Instant submittedAt,
+        boolean submittedLate) {
 }

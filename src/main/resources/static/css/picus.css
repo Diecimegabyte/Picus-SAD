@@ -481,7 +481,7 @@ progress.reading { display: block; width: 100%; max-width: 32rem; height: .75rem
 
 /* Rendicontazione Sezione 1 (reporting/opt-section-one.html, reporting/banco-section-one.html; US-21). */
 .reporting-quarter-form { display: flex; flex-wrap: wrap; align-items: end; gap: .75rem 1rem; margin: 1rem 0; }
-.reporting-quarter-form select { width: auto; min-width: 14rem; }
+.reporting-quarter-form select { width: auto; min-width: 9rem; }
 .reporting-meta { margin: 1rem 0 1.25rem; padding: .875rem 1.25rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--beige-soft); }
 .reporting-meta p { margin: 0 0 .25rem; }
 .reporting-meta p:last-child { margin-bottom: 0; }
@@ -491,7 +491,7 @@ progress.reading { display: block; width: 100%; max-width: 32rem; height: .75rem
 .status-badge--submitted { background: var(--beige-soft); color: var(--olive); border-color: var(--olive); }
 .status-badge--draft { background: var(--beige-soft); color: var(--ink); }
 .status-badge--missing { color: var(--muted); }
-.status-badge--late { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
+.status-badge--late, .status-badge--expired { background: var(--danger-soft); color: var(--danger); border-color: var(--danger); }
 
 /* Scheda trimestrale operatore (reporting/operatore-quarterly-sheet.html, banco-operator-sheets.html; US-15). */
 .sheet-field-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(15rem, 1fr)); gap: .25rem 1.5rem; }

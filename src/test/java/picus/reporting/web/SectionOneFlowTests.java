@@ -33,7 +33,10 @@ import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReportRepository;
 import picus.reporting.domain.SubmissionStatus;
 
-@SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:reporting-s1-flow")
+// Tolleranza ampia: il trimestre precedente resta entro la scadenza in qualunque giorno si eseguano i test,
+// così il flusso verifica Mancante e Bozza; lo stato Scaduta è coperto con orologio fisso nei test dei servizi.
+@SpringBootTest(properties = {"spring.datasource.url=jdbc:h2:mem:reporting-s1-flow",
+        "picus.reporting.submission-grace-days=400"})
 @AutoConfigureMockMvc
 @Transactional
 class SectionOneFlowTests {
