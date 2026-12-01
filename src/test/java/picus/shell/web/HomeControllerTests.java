@@ -55,9 +55,11 @@ class HomeControllerTests {
         mockMvc.perform(get("/benvenuto"))
                 .andExpect(status().isOk())
                 .andExpect(model().attribute("mappa", new MappaBenvenuto()))
-                // Mappa decorativa: i comuni portano solo il codice ISTAT, senza conteggi di OPT o richieste.
-                .andExpect(content().string(containsString("href=\"#c063049\"")))
-                .andExpect(content().string(not(containsString(" OPT</title>"))));
+                // Pagina minimale per le OPT: mappa decorativa senza conteggi né collegamenti, nessuno script, nessun dato.
+                .andExpect(content().string(containsString("class=\"t2\"")))
+                .andExpect(content().string(not(containsString(" OPT</title>"))))
+                .andExpect(content().string(not(containsString("<script"))))
+                .andExpect(content().string(containsString("Nessuno deve restare indietro")));
     }
 
     @Test

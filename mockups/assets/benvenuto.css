@@ -1,0 +1,84 @@
+/* Pagina di benvenuto pubblica (shell/benvenuto.html, DESIGN.md). Minimale: nessuna animazione, nessun dato.
+   Usa i token di picus.css. */
+
+html:has(> body.lp) { overflow-x: clip; scroll-behavior: smooth; }
+body.lp { display: block; background: var(--beige-soft); }
+.lp main { max-width: none; margin: 0; padding: 0; }
+.lp main > * { animation: none; }
+.lp p { max-width: none; }
+.lp-wrap { width: min(72rem, 100% - 2rem); margin: 0 auto; }
+.lp-wrap.narrow { width: min(60rem, 100% - 2rem); }
+
+.lp .btn { display: inline-flex; align-items: center; justify-content: center; gap: .5rem; min-height: 2.75rem; padding: .55rem 1.15rem; margin: 0; border: 1px solid transparent; border-radius: var(--radius); font: 700 .95rem var(--display); text-decoration: none; }
+.lp .btn-lg { min-height: 3.25rem; padding: .75rem 1.5rem; font-size: 1.05rem; }
+.lp .btn-primary { background: var(--olive); color: #fff; }
+.lp .btn-primary:hover { background: var(--olive-deep); color: #fff; }
+.lp .btn-secondary { background: var(--surface); color: var(--olive-deep); border-color: var(--line-strong); }
+.lp .btn-secondary:hover { border-color: var(--olive); color: var(--olive-deep); }
+.lp .ic-round { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 50%; background: var(--orange-soft); color: var(--orange-ink); }
+
+.eyebrow { margin: 0 0 .75rem; font: 700 .78rem var(--display); letter-spacing: .12em; text-transform: uppercase; color: var(--orange-ink); }
+.lp-h2 { margin: 0 0 1rem; font: 800 clamp(1.75rem, 1.2rem + 2vw, 2.6rem)/1.1 var(--display); letter-spacing: -.03em; color: var(--olive-deep); max-width: 24ch; }
+.lp-lead { font-size: clamp(1.05rem, 1rem + .3vw, 1.2rem); line-height: 1.65; color: var(--muted); }
+
+/* Testata */
+.lp-nav { position: sticky; top: 0; z-index: 50; background: rgba(251, 248, 241, .92); border-bottom: 1px solid var(--line); backdrop-filter: blur(8px); }
+.lp-nav .lp-wrap { display: flex; align-items: center; gap: 1.5rem; min-height: 4rem; }
+.lp-nav .wordmark { color: var(--olive-deep); }
+.lp-nav .links { display: flex; gap: .25rem; margin-left: auto; }
+.lp-nav .links a { padding: .5rem .875rem; border-radius: 999px; color: var(--olive-deep); font-weight: 600; text-decoration: none; }
+.lp-nav .links a:hover { background: rgba(47, 61, 12, .07); }
+@media (max-width: 760px) { .lp-nav .links { display: none; } .lp-nav .wordmark { margin-right: auto; } }
+
+/* Apertura */
+.hero { padding: clamp(3rem, 8vw, 6rem) 0; background: linear-gradient(155deg, #FBF8F1 0%, var(--beige-soft) 50%, #FCE6CF 100%); }
+.hero .lp-wrap { display: grid; grid-template-columns: minmax(0, 1.05fr) minmax(0, 1fr); gap: clamp(1.5rem, 4vw, 4rem); align-items: center; }
+.hero h1 { margin: 0 0 1.25rem; font: 800 clamp(2.4rem, 1.2rem + 5vw, 4.6rem)/1.04 var(--display); letter-spacing: -.045em; color: var(--olive-deep); }
+.hero h1 .hl { color: var(--orange-ink); text-decoration: underline; text-decoration-color: var(--orange); text-decoration-thickness: .12em; text-underline-offset: .12em; }
+.hero .ctas { display: flex; flex-wrap: wrap; gap: .75rem; margin-top: 2rem; }
+.hero .trust { display: flex; flex-wrap: wrap; gap: .5rem 1.25rem; margin: 2rem 0 0; padding: 0; list-style: none; color: var(--olive-deep); }
+.hero .trust li { display: flex; align-items: center; gap: .5rem; }
+.hero .trust .ico { color: var(--orange-ink); }
+.map-stage { width: 100%; max-width: 34rem; justify-self: center; }
+.map-stage .mappa { max-height: none; }
+.map-stage .mappa path { fill: #E9E3D5; stroke: #fff; stroke-width: .7; transition: none; }
+.map-stage .mappa a { pointer-events: none; }
+.map-stage .mappa a.t1 path { fill: #C9D99A; } .map-stage .mappa a.t2 path { fill: #8BA34A; }
+.map-stage .mappa a.t3 path { fill: #56701F; } .map-stage .mappa a.t4 path { fill: #F4B36A; }
+.map-stage .mappa .confine-provincia { fill: none; stroke: rgba(47, 61, 12, .45); }
+@media (max-width: 900px) { .hero .lp-wrap { grid-template-columns: 1fr; } .map-stage { max-width: 24rem; } }
+
+/* Sezioni */
+.lp-section { padding: clamp(3rem, 7vw, 5.5rem) 0; }
+.lp-section.alt { background: var(--surface); border-block: 1px solid var(--line); }
+.values { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 1rem; margin-top: 2rem; }
+.value { padding: 1.5rem; }
+.value h3 { margin: 1rem 0 .375rem; font-size: 1.15rem; }
+.value p { margin: 0; color: var(--muted); line-height: 1.55; }
+@media (max-width: 760px) { .values { grid-template-columns: 1fr; } }
+
+.steps { display: grid; gap: 1rem; margin: 2rem 0 0; padding: 0; list-style: none; }
+.steps li { display: grid; grid-template-columns: 3rem 1fr; gap: 1rem; align-items: start; }
+.steps .n { display: grid; place-items: center; width: 3rem; height: 3rem; border-radius: 14px; background: var(--olive-deep); color: #fff; font: 800 1.15rem var(--display); }
+.steps h3 { margin: .35rem 0 .25rem; font-size: 1.1rem; }
+.steps p { margin: 0; color: var(--muted); }
+.note { margin-top: 2rem; padding: 1rem 1.25rem; background: var(--olive-soft); border: 1px solid #C9D3AE; border-radius: var(--radius-lg); color: var(--olive-deep); }
+
+.faq { display: grid; gap: .75rem; margin-top: 1.5rem; }
+.faq details { margin: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); }
+.faq summary { padding: 1rem 1.25rem; cursor: pointer; font: 700 1.02rem var(--display); color: var(--olive-deep); }
+.faq details p { margin: 0; padding: 0 1.25rem 1.25rem; color: var(--muted); line-height: 1.6; }
+
+.cta { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 1.5rem; padding: clamp(1.5rem, 4vw, 2.5rem); background: var(--olive-deep); color: #fff; border-radius: 20px; }
+.cta h2 { margin: 0 0 .5rem; font: 800 clamp(1.5rem, 1.2rem + 1.2vw, 2.1rem) var(--display); color: #fff; }
+.cta p { margin: 0; color: #E1E6D2; max-width: 46ch; }
+.cta .btn-primary { background: var(--orange); color: var(--ink); }
+.cta .btn-primary:hover { background: #F69A3E; color: var(--ink); }
+
+.lp-foot { padding: 2rem 0 2.5rem; color: var(--muted); font-size: .9rem; }
+.lp-foot .lp-wrap { display: flex; flex-wrap: wrap; justify-content: space-between; align-items: center; gap: 1rem; }
+.lp-foot .wordmark { color: var(--olive-deep); font-size: 1.25rem; }
+
+/* Solo mockup: le card dei valori (nell app le dà picus.css su article). */
+.value { background: #fff; border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
+.wordmark { text-decoration: none; }

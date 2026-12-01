@@ -27,9 +27,8 @@ const RICH = "{ const b = document.getElementById('body'); b.innerHTML = '<h3>Ra
 
 const SHOTS = [
     // [cartella, file, pagina, didascalia, script, solo-viewport]
-    ['comune', '00-benvenuto', 'benvenuto.html', 'Pagina di benvenuto pubblica: mappa viva della Campania e invito ad accedere', wait(4200), true],
-    ['comune', '00b-benvenuto-intera', 'benvenuto.html', 'Pagina di benvenuto intera: perché esiste, come funziona, numeri, ruoli, principi, domande', wait(1500) + "document.querySelectorAll('[data-reveal],.principle').forEach(e => e.classList.add('in')); document.querySelectorAll('[data-count]').forEach(e => e.textContent = e.dataset.count);" + wait(1600)],
-    ['comune', '00c-benvenuto-come-funziona', 'benvenuto.html', 'Come funziona: la scheda cambia stato mentre si scorre (qui: accettata)', "document.querySelector('[data-step=\"3\"]').scrollIntoView({block: 'center'});" + wait(1800) + "document.querySelectorAll('[data-reveal]').forEach(e => e.classList.add('in'));" + wait(900), true],
+    ['comune', '00-benvenuto', 'benvenuto.html', 'Pagina di benvenuto pubblica per le OPT: sobria, senza animazioni né dati', '', true],
+    ['comune', '00b-benvenuto-intera', 'benvenuto.html', 'Pagina di benvenuto intera: perché esiste, come funziona per le OPT, domande'],
     ['comune', '01-indice', 'index.html', 'Indice dei mockup'],
     ['comune', '02-accesso', 'login.html', 'Accesso unico: l’area si sceglie dal ruolo dell’account'],
     ['comune', '03-accesso-errore', 'login.html', 'Errore di accesso che guida al recupero della password',
@@ -104,8 +103,8 @@ const SHOTS = [
 ];
 
 const PHONE_SHOTS = [
-    ['comune', '00-benvenuto', 'benvenuto.html', 'Benvenuto su telefono', wait(4200), true],
-    ['comune', '00b-benvenuto-intera', 'benvenuto.html', 'Benvenuto su telefono, pagina intera', wait(1500) + "document.querySelectorAll('[data-reveal],.principle').forEach(e => e.classList.add('in')); document.querySelectorAll('[data-count]').forEach(e => e.textContent = e.dataset.count);" + wait(1600)],
+    ['comune', '00-benvenuto', 'benvenuto.html', 'Benvenuto su telefono', '', true],
+    ['comune', '00b-benvenuto-intera', 'benvenuto.html', 'Benvenuto su telefono, pagina intera'],
     ['comune', '02-accesso', 'login.html', 'Accesso su telefono'],
     ['opt', '01-home', 'opt/index.html', 'Home dell’OPT su telefono, con la barra in basso'],
     ['opt', '02-nuova-richiesta-misura', 'opt/nuova-richiesta.html', 'Nuova richiesta su telefono', click('input[value="Sostegno scolastico"]') + wait(300)],

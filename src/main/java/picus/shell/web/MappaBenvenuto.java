@@ -2,10 +2,8 @@ package picus.shell.web;
 
 /**
  * Mappa decorativa della pagina di benvenuto: lo stesso frammento {@code fragments/mappa-campania} dell'Offerta delle
- * OPT, ma senza dati. Non legge nessun modulo: i colori e i segnali sono messi da {@code static/js/benvenuto.js}.
- *
- * <p>Il link di ogni comune porta solo il suo codice ISTAT ({@code #c063049}), che lo script usa per riconoscerlo;
- * la mappa è nascosta agli screen reader perché non dà informazioni.
+ * OPT, ma senza dati. Non legge nessun modulo: ogni comune ha una tonalità fissa ricavata dal suo codice ISTAT, così la
+ * mappa non è un'unica massa verde e non serve JavaScript. È nascosta agli screen reader perché non dà informazioni.
  */
 public record MappaBenvenuto() {
 
@@ -22,23 +20,24 @@ public record MappaBenvenuto() {
     }
 
     /**
-     * Classe di colore: nessuna, la assegna lo script.
+     * Tonalità decorativa fissa del comune (classi {@code t1}-{@code t4} di {@code static/css/benvenuto.css}).
      *
      * @param code codice ISTAT del comune
-     * @return stringa vuota
+     * @return una delle quattro classi, sempre la stessa per lo stesso comune
      */
     public String livello(String code) {
-        return "";
+        int bucket = Math.floorMod(Integer.rotateLeft(code.hashCode() * 0x9E3779B1, 7), 100);
+        return bucket < 32 ? "t1" : bucket < 62 ? "t2" : bucket < 85 ? "t3" : "t4";
     }
 
     /**
-     * Ancora con il codice del comune, letta dallo script.
+     * Nessun collegamento: la mappa è decorativa.
      *
      * @param code codice ISTAT del comune
-     * @return {@code #c} seguito dal codice
+     * @return sempre {@code null}, che toglie l'attributo
      */
     public String href(String code) {
-        return "#c" + code;
+        return null;
     }
 
     /**

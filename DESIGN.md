@@ -130,7 +130,7 @@ components:
 
 # Design System: PICUS
 
-> **Riferimento visivo:** i mockup in [`mockups/`](mockups/README.md) (pagine navigabili e screenshot) e la [revisione di fattibilità](mockups/revisione.html). Questo documento ne descrive le regole. L'app li adotta con la [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149): fino ad allora `static/css/picus.css` usa ancora la testata a tre fasce della prima versione.
+> **Riferimento visivo:** i mockup in [`mockups/`](mockups/README.md) (pagine navigabili e screenshot) e la [revisione di fattibilità](mockups/revisione.html). Questo documento ne descrive le regole. L'app li adotta con la [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149): guscio, stile comune (`static/css/picus.css`), componente elenco, pagina di benvenuto e comunicazioni sono già nel codice.
 
 ## Overview
 
@@ -300,12 +300,13 @@ Due colonne da 960px in su: a sinistra la presentazione con il mantra «Una rete
 L'illustrazione **Campania solidale** (`campania-solidale.webp`, 1200×496) è nei colori del brand: le opere delle cinque province, la rete che le collega, le persone che si aiutano. Scelta da Matteo il 23/11/2026, generata con Gemini e ritagliata senza logo. È decorativa (`alt=""`).
 
 ### Pagina di benvenuto pubblica
-La sola pagina con il tono di presentazione, visibile prima dell'accesso:
-- apertura su fondo Oliva Profondo con il titolo grande, la parola «bisogno» in arancio sottolineata e due pulsanti (Accedi, Scopri come funziona);
-- la mappa dei 550 comuni che si accende, con segnali decorativi che vanno verso il Banco a Napoli;
-- poi un nastro delle misure, «Senza / Con PICUS», il percorso di una richiesta che cambia stato mentre si scorre, numeri, ruoli, principi, domande frequenti e invito ad accedere.
+Visibile prima dell'accesso (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto` per tutti), rivolta alle OPT, che sono le principali utenti. Sobria e minimale, su richiesta del capogruppo del 01/12/2026:
+- apertura chiara (dal beige all'arancio tenue) con il titolo grande, la parola «bisogno» in arancio sottolineata, due pulsanti (Accedi a PICUS, Perché PICUS) e la mappa dei comuni ferma, in più tonalità decorative fisse calcolate dal server (`MappaBenvenuto`);
+- «Perché esiste»: la finalità morale del progetto, con tre valori (Dignità, Equità, Rete);
+- «Come funziona per voi»: i quattro passi dal punto di vista dell'OPT;
+- domande frequenti e invito ad accedere.
 
-Qui sono ammesse le etichette sopra i titoli e animazioni più ricche. La pagina non legge dati.
+Niente animazioni, niente JavaScript, niente dati a schermo (contatori, segnali, attività «in diretta»). Le etichette sopra i titoli sono ammesse solo qui.
 
 ### Nomi nell'interfaccia
 I nomi dicono cosa c'è dentro, non come lo chiama il codice o il portale:
@@ -347,7 +348,7 @@ Classi e tabelle del codice non cambiano nome.
 - **Don't** mettere `<style>`, `<script>` o attributi `style` nei template.
 - **Don't** nascondere voci di menu o schede fuori dallo schermo: vanno a capo o stanno nella barra in basso.
 - **Don't** usare il rosso per azioni normali: è per errori e rimozioni.
-- **Don't** aggiungere animazioni decorative nelle aree di lavoro: solo nella pagina di benvenuto.
+- **Don't** aggiungere animazioni decorative, né nelle aree di lavoro né nella pagina di benvenuto.
 - **Don't** usare icone a font, caratteri-icona o i loghi del riferimento.
 - **Don't** cambiare un testo visibile senza aggiornare i test delle pagine che lo verificano.
 - **Don't** usare una ricerca globale nella testata: ogni elenco ha la sua (una ricerca su tutti i moduli violerebbe i confini di ADR-001).
