@@ -147,7 +147,7 @@ class CommunicationReadReceiptFlowTests {
             .andExpect(content().string(containsString("senza conferma")))
             .andExpect(content().string(containsString("Registro di lettura")));
 
-        mvc.perform(get("/banco/communications").with(banco()))
+        mvc.perform(get("/banco/communications/sent").with(banco()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("1 su " + total + " (" + percent + "%)")))
             .andExpect(content().string(containsString("/banco/communications/" + id)));

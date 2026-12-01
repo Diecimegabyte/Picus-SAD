@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('La mia area — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('La mia area')}"></header>
+<header th:replace="~{fragments/layout :: header('Home')}"></header>
 <main id="contenuto">
 <h1>La mia area</h1>
 <p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>

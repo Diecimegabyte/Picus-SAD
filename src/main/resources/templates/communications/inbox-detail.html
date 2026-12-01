@@ -15,7 +15,9 @@
 </dl>
 <section aria-labelledby="text-title">
     <h2 id="text-title" class="visually-hidden">Testo</h2>
-    <p th:each="paragraph : ${communication.content().split('\R\R')}" th:text="${paragraph}">Testo della comunicazione.</p>
+    <!-- Testo formattato: già pulito dal server con la lista chiusa di tag (ADR-012), per questo th:utext. -->
+    <div class="rich-text" th:if="${communication.richText()}" th:utext="${communication.content()}">Testo formattato.</div>
+    <th:block th:unless="${communication.richText()}"><p th:each="paragraph : ${communication.content().split('\R\R')}" th:text="${paragraph}">Testo della comunicazione.</p></th:block>
 </section>
 <section th:unless="${#lists.isEmpty(communication.attachments())}" aria-labelledby="attachments-title">
     <h2 id="attachments-title">Allegati</h2>

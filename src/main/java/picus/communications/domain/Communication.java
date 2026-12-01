@@ -27,6 +27,7 @@ public class Communication {
     private final Instant createdAt;
     /** Impronta dei dati dell'invio: riconosce un reinvio identico con lo stesso id (null per le comunicazioni senza impronta). */
     private final String submissionFingerprint;
+    private final ContentFormat contentFormat;
 
     public Communication(
             UUID id,
@@ -70,6 +71,42 @@ public class Communication {
             Instant createdAt,
             String submissionFingerprint
     ) {
+        this(id, title, content, ContentFormat.PLAIN, recipientGroup, targetOrganizationIds, targetOperatorIds,
+                audienceLabel, category, authorAccountId, createdAt, submissionFingerprint);
+    }
+
+    /**
+     * Comunicazione con il formato del testo (ADR-012). Un testo {@link ContentFormat#HTML} deve arrivare già pulito
+     * dal servizio applicativo: il dominio non lo ripulisce.
+     *
+     * @param id identificativo
+     * @param title oggetto
+     * @param content testo, semplice o formattato
+     * @param contentFormat formato del testo; {@code null} vale testo semplice
+     * @param recipientGroup tipo di destinatari
+     * @param targetOrganizationIds OPT destinatarie
+     * @param targetOperatorIds operatori destinatari
+     * @param audienceLabel descrizione dei destinatari
+     * @param category tipologia
+     * @param authorAccountId autore
+     * @param createdAt istante di invio
+     * @param submissionFingerprint impronta dell'invio
+     */
+    public Communication(
+            UUID id,
+            String title,
+            String content,
+            ContentFormat contentFormat,
+            RecipientGroupType recipientGroup,
+            Set<UUID> targetOrganizationIds,
+            Set<UUID> targetOperatorIds,
+            String audienceLabel,
+            CommunicationCategory category,
+            UUID authorAccountId,
+            Instant createdAt,
+            String submissionFingerprint
+    ) {
+        this.contentFormat = contentFormat != null ? contentFormat : ContentFormat.PLAIN;
         this.id = Objects.requireNonNull(id, "id non può essere null");
         this.title = Objects.requireNonNull(title, "title non può essere null").trim();
         this.content = Objects.requireNonNull(content, "content non può essere null").trim();
@@ -97,6 +134,42 @@ public class Communication {
 
     public String getContent() {
         return content;
+    }
+
+    public ContentFormat getContentFormat() {
+        return contentFormat;
+    }
+
+    /**
+     * Dice se il testo è formattato (ADR-012).
+     *
+     * @return true per {@link ContentFormat#HTML}
+     */
+    public boolean isRichText() {
+        return contentFormat == ContentFormat.HTML;
+    }
+
+    /**
+     * Testo senza formattazione: per le anteprime, il controllo del codice fiscale e le future email (US-30).
+     *
+     * @return il testo semplice, o il testo formattato senza tag
+     */
+    public String getPlainText() {
+        return plainTextOf(content, contentFormat);
+    }
+
+    /**
+     * Testo senza formattazione di un contenuto non ancora salvato.
+     *
+     * @param content testo, semplice o formattato e già pulito
+     * @param format formato del testo; {@code null} vale testo semplice
+     * @return il testo senza tag
+     */
+    public static String plainTextOf(String content, ContentFormat format) {
+        if (content == null) {
+            return "";
+        }
+        return format == ContentFormat.HTML ? RichTextPlain.toPlainText(content) : content.trim();
     }
 
     public RecipientGroupType getRecipientGroup() {

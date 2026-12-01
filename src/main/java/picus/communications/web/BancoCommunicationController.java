@@ -115,10 +115,29 @@ public class BancoCommunicationController {
      * @param model modello della vista
      * @return la vista del dettaglio
      */
+    /**
+     * Scheda «Inviate» (DESIGN.md, Schede di sezione): tutte le comunicazioni del Banco con lo stato di lettura.
+     *
+     * @param model modello della vista
+     * @return la vista dello storico
+     */
+    @GetMapping("/sent")
+    public String sent(Model model) {
+        List<CommunicationSummaryView> communications = communicationService.listAllForBanco();
+        model.addAttribute("communications", communications);
+        model.addAttribute("sentCount", communications.size());
+        model.addAttribute("groups", recipientGroupQueryService.findAllGroups());
+        model.addAttribute("readingStats", communicationService.readingStats(
+                communications.stream().map(CommunicationSummaryView::id).toList()));
+        return "communications/banco-sent";
+    }
+
     @GetMapping("/{id}")
     public String detail(@PathVariable UUID id, Model model) {
         model.addAttribute("communication", communicationService.detailForBanco(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Comunicazione non trovata.")));
+        model.addAttribute("sentCount", communicationService.listAllForBanco().size());
+        model.addAttribute("groups", recipientGroupQueryService.findAllGroups());
         return "communications/banco-detail";
     }
 
@@ -144,7 +163,8 @@ public class BancoCommunicationController {
                 identityQueryService.currentUser().userId(),
                 toUploads(attachments),
                 form.communicationId(),
-                form.audience() == AudienceType.OPERATORI_SCELTI ? form.selectedIds() : Set.of());
+                form.audience() == AudienceType.OPERATORI_SCELTI ? form.selectedIds() : Set.of(),
+                form.contentFormat());
         try {
             try {
                 communicationService.createCommunication(command);
@@ -207,11 +227,9 @@ public class BancoCommunicationController {
         return List.copyOf(uploads);
     }
 
+    /** Scheda «Scrivi»: solo il form, con i conteggi delle altre due schede. */
     private String render(Model model) {
-        List<CommunicationSummaryView> communications = communicationService.listAllForBanco();
-        model.addAttribute("communications", communications);
-        model.addAttribute("readingStats", communicationService.readingStats(
-                communications.stream().map(CommunicationSummaryView::id).toList()));
+        model.addAttribute("sentCount", communicationService.listAllForBanco().size());
         model.addAttribute("categories", CommunicationCategory.values());
         model.addAttribute("audiences", AudienceType.values());
         model.addAttribute("groups", recipientGroupQueryService.findAllGroups());

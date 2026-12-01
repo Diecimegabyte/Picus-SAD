@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('La mia area — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Scrivania — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('La mia area')}"></header>
+<header th:replace="~{fragments/layout :: header('Scrivania')}"></header>
 <main id="contenuto">
-<h1>La mia area</h1>
+<h1>Scrivania</h1>
 <p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>
 
 <section class="desk-todo" aria-labelledby="todo-title">

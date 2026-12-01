@@ -90,6 +90,38 @@
         .scroll-cue { position: absolute; left: 50%; bottom: 1.25rem; transform: translateX(-50%); width: 1.5rem; height: 2.4rem; border: 2px solid rgba(255,255,255,.4); border-radius: 999px; }
         .scroll-cue::after { content: ""; position: absolute; left: 50%; top: .4rem; width: 4px; height: 8px; margin-left: -2px; border-radius: 2px; background: #fff; animation: cue 1.8s ease-in-out infinite; }
         @keyframes cue { 0% { opacity: 0; transform: translateY(0); } 30% { opacity: 1; } 100% { opacity: 0; transform: translateY(12px); } }
+        /* Apertura chiara e calda: beige che sfuma nell'arancio tenue, mappa a più tonalità (non un'unica massa verde). */
+        .hero { color: var(--ink); background: linear-gradient(155deg, #FBF8F1 0%, var(--beige-soft) 45%, #FCE6CF 100%); }
+        .hero .spot { background: radial-gradient(30rem 30rem at var(--mx, 70%) var(--my, 30%), rgba(242, 140, 40, .16), transparent 60%); }
+        .orb { opacity: .5; filter: blur(60px); }
+        .orb.a { background: radial-gradient(circle, rgba(242,140,40,.55), transparent 65%); }
+        .orb.b { background: radial-gradient(circle, rgba(139,163,74,.5), transparent 65%); }
+        .orb.c { width: 18rem; height: 18rem; right: 30%; top: -6rem; background: radial-gradient(circle, rgba(255,195,122,.6), transparent 65%); animation: drift 26s ease-in-out -10s infinite; }
+        .hero h1 { color: var(--olive-deep); }
+        .hero h1 .hl { color: var(--orange-ink); }
+        .hero .lp-lead { color: var(--muted); }
+        .hero .eyebrow { color: var(--orange-ink); }
+        .hero .trust { color: var(--olive-deep); }
+        .hero .trust .ico { color: var(--orange-ink); }
+        .lp-nav .wordmark { color: var(--olive-deep); }
+        .lp-nav .wordmark:hover { color: var(--olive-deep); }
+        .lp-nav .links a { color: var(--olive-deep); }
+        .lp-nav .links a:hover { background: rgba(47, 61, 12, .07); color: var(--olive-deep); }
+        .lp-nav.scrolled { background: rgba(255, 255, 255, .88); box-shadow: 0 8px 30px rgba(47, 61, 12, .12); }
+        .btn-ghost-light { background: var(--surface); color: var(--olive-deep); border: 1px solid var(--line-strong); }
+        .btn-ghost-light:hover { background: var(--surface); color: var(--olive-deep); border-color: var(--olive); }
+        .map-stage::before { background: radial-gradient(circle, rgba(242, 140, 40, .14), transparent 70%); }
+        .map-stage svg { filter: drop-shadow(0 22px 36px rgba(47, 61, 12, .22)); }
+        .map-stage path { fill: #E9E3D5; stroke: #fff; stroke-width: .7; }
+        .map-stage.lit a.t1 path { fill: #C9D99A; } .map-stage.lit a.t2 path { fill: #8BA34A; } .map-stage.lit a.t3 path { fill: #56701F; } .map-stage.lit a.t4 path { fill: #F4B36A; }
+        .map-stage .confine-provincia { stroke: rgba(47, 61, 12, .45); }
+        .map-stage .dot { fill: var(--orange); }
+        .map-stage .trail { stroke: var(--orange-ink); }
+        .map-label { background: var(--olive-deep); color: #fff; }
+        .map-label::after { background: var(--olive-deep); }
+        .feed { background: rgba(255, 255, 255, .85); border-color: var(--line); color: var(--ink); box-shadow: var(--shadow-2); }
+        .scroll-cue { border-color: rgba(47, 61, 12, .35); }
+        .scroll-cue::after { background: var(--olive); }
         @media (max-width: 900px) {
             .hero { padding-top: 6rem; min-height: auto; }
             .hero .lp-wrap { grid-template-columns: 1fr; }
@@ -257,7 +289,7 @@
     <!-- Apertura -->
     <section class="hero" id="top" aria-labelledby="hero-title">
         <span class="spot" id="spot" aria-hidden="true"></span>
-        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span>
+        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span><span class="orb c" aria-hidden="true"></span>
         <div class="lp-wrap">
             <div>
                 <span class="eyebrow fade-in" style="animation-delay:.05s">Programma Integrativo Contro Urgenze Sociali</span>
@@ -492,7 +524,7 @@ document.addEventListener('DOMContentLoaded', function () {
             a.removeAttribute('href'); a.setAttribute('tabindex', '-1');
             var b = a.querySelector('path').getBBox();
             centers[a.dataset.comune] = [b.x + b.width / 2, b.y + b.height / 2];
-            var t = rnd(); a.classList.add(t < .35 ? 't1' : t < .65 ? 't2' : t < .88 ? 't3' : 't4');
+            var t = rnd(); a.classList.add(t < .32 ? 't1' : t < .62 ? 't2' : t < .84 ? 't3' : 't4');
             a.querySelector('path').style.setProperty('--d', ((b.x + b.y * .6) / 1100 * 1.8 + rnd() * .25).toFixed(2) + 's');
         });
         requestAnimationFrame(function () { setTimeout(function () { stage.classList.add('lit'); }, 250); });

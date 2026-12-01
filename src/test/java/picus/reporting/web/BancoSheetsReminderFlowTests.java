@@ -180,7 +180,7 @@ class BancoSheetsReminderFlowTests {
 
         assertThat(titles(communications.listForOperator(late))).contains(title);
         assertThat(titles(communications.listForOperator(submitter))).doesNotContain(title);
-        mvc.perform(get("/banco/communications").with(banco()))
+        mvc.perform(get("/banco/communications/sent").with(banco()))
                 .andExpect(content().string(containsString("1 operatore scelto")));
     }
 

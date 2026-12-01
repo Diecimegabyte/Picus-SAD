@@ -4,6 +4,7 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Stato di lettura')}"></header>
 <main id="contenuto" th:with="stats=${communication.stats()}">
+<nav th:replace="~{communications/schede :: schede('inviate')}"></nav>
 <h1 th:text="${communication.title()}">Oggetto</h1>
 <dl>
     <dt>Inviata</dt><dd th:text="${@dates.format(communication.sentAt())}">23/11/2026 10:00</dd>
@@ -65,7 +66,9 @@
 
 <section aria-labelledby="text-title">
     <h2 id="text-title">Testo inviato</h2>
-    <p th:each="paragraph : ${communication.content().split('\R\R')}" th:text="${paragraph}">Testo della comunicazione.</p>
+    <!-- Testo formattato: già pulito dal server con la lista chiusa di tag (ADR-012), per questo th:utext. -->
+    <div class="rich-text" th:if="${communication.richText()}" th:utext="${communication.content()}">Testo formattato.</div>
+    <th:block th:unless="${communication.richText()}"><p th:each="paragraph : ${communication.content().split('\R\R')}" th:text="${paragraph}">Testo della comunicazione.</p></th:block>
     <ul th:unless="${#lists.isEmpty(communication.attachments())}">
         <li th:each="att : ${communication.attachments()}">
             <a th:href="@{/banco/communications/{c}/attachments/{a}(c=${communication.id()},a=${att.id()})}"

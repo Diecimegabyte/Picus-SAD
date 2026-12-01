@@ -47,6 +47,8 @@ public class SecurityConfiguration {
         http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
+                // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
+                .requestMatchers("/", "/benvenuto").permitAll()
                 // Stile e font servono anche alla pagina di login.
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")

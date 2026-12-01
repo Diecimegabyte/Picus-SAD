@@ -1,6 +1,6 @@
 # ADR-012 — Testo formattato nelle comunicazioni del Banco
 
-**Stato:** Proposto, da validare con il gruppo.
+**Stato:** Accettato il 01/12/2026 (opzione A), con la realizzazione della [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149).
 
 **Data:** 01/12/2026.
 
@@ -13,7 +13,7 @@ Nel mockup della #149 il Banco scrive le comunicazioni con un editor simile a Wo
 - titoli e sottotitoli;
 - grassetto, corsivo, sottolineato e barrato;
 - colori del testo ed evidenziato;
-- elenchi puntati e numerati, allineamento;
+- elenchi puntati e numerati;
 - collegamenti.
 
 Le comunicazioni sono avvisi lunghi con scadenze, istruzioni ed elenchi di cose da portare. Oggi sono testo semplice e le informazioni importanti si perdono nel paragrafo.
@@ -48,7 +48,7 @@ La formattazione cambia la natura del dato: il contenuto smette di essere testo 
 | **Lavoro** | Medio: editor JavaScript, sanitizzatore, formato salvato, test | Medio: parser, anteprima, sanitizzazione, test | Basso | Nessuno |
 | **Soddisfa la richiesta** | Sì | In parte (niente colori, meno immediato per utenti non esperti) | Poco | No |
 
-## Decisione proposta
+## Decisione
 
 **Opzione A, con questi vincoli.**
 
@@ -73,7 +73,7 @@ La formattazione cambia la natura del dato: il contenuto smette di essere testo 
 
 - **Dipendenza nuova** nel `pom.xml`: `com.googlecode.owasp-java-html-sanitizer:owasp-java-html-sanitizer`. Va aggiunta alla tabella delle librerie di ADR-008 con motivazione e licenza.
 - **Persistenza:** una colonna in più in `communications` (ADR-004). Con H2 `create-drop` non serve migrazione; per PostgreSQL va aggiunta allo script quando il profilo persistente sarà usato davvero.
-- **Struttura del modulo (ADR-010):** nessun nuovo arco tra moduli. Sanitizzatore, estrazione del testo e limiti stanno in `communications`. `shared.domain.ItalianTaxCodeDetector` è già usabile da tutti i moduli.
+- **Struttura del modulo (ADR-010):** nessun nuovo arco tra moduli di dominio. Sanitizzatore, estrazione del testo e limiti stanno in `communications`. La regola ArchUnit di ADR-010 §3 (`communicationsDependsOnlyOnAllowedModuleApis`) si allarga a `picus.shared.domain` (il rilevatore del codice fiscale, già usato da `requests` e `reporting`) e a `org.owasp.html`.
 - **Test da aggiungere:**
   - tag e attributi vietati vengono tolti (`script`, `onerror`, `style`, `javascript:`, `data:`, `iframe`);
   - i link senza `https` vengono tolti, mantenendo il testo;
@@ -84,13 +84,16 @@ La formattazione cambia la natura del dato: il contenuto smette di essere testo 
 - **Accessibilità:** i titoli dell'editor diventano `h3`/`h4` dentro la pagina, quindi la gerarchia dei titoli resta corretta. Il colore non deve essere l'unico modo di dare un'informazione: il testo d'aiuto dell'editor lo ricorda.
 - **Documentazione:** aggiornare la guida di US-12, la matrice ruolo/funzione (nuovo campo, stessi permessi) e `DESIGN.md` con la tavolozza.
 
-## Validazione richiesta
+## Realizzazione (01/12/2026)
 
-| Chi | Cosa | Quando |
-| --- | --- | --- |
-| Gruppo | Scegliere tra A e B. Se si sceglie B, niente colori e il mockup va adattato | Prima di implementare l'editor nella #149 |
-| Gruppo | Accettare la dipendenza OWASP secondo i criteri di ADR-008 | Insieme alla scelta |
-| Banco (committente) | Confermare che colori ed evidenziato servono davvero; altrimenti la B basta | Alla prossima revisione con il committente |
-| Chi implementa US-30 | Riusare il contenuto pulito e la versione in solo testo | All'avvio di US-30 |
+| Punto | Dove |
+| --- | --- |
+| Lista chiusa di tag | `communications.application.RichTextPolicy` (OWASP Java HTML Sanitizer 20240325.1): blocchi `p`, `div`, `br`, `h3`, `h4`, liste; `b`, `strong`, `i`, `em`, `u`, `s`, `strike`; `a` solo `https` con `rel="noopener noreferrer nofollow"`; `span` solo con le classi della tavolozza. |
+| Pulizia sul server | `CommunicationService.checkedContent`, prima di creare la `Communication`. |
+| Codice fiscale e limiti | Sul testo senza tag (`Communication.plainTextOf`), per **entrambi** i formati: chiude anche la lacuna del testo semplice. Al massimo 10.000 caratteri visibili e 50.000 salvati. |
+| Formato salvato | `ContentFormat` (`PLAIN`, `HTML`) nella colonna `content_format`, predefinito `PLAIN`. |
+| Visualizzazione | `banco-detail.html` e `inbox-detail.html` usano `th:utext` solo se `richText()`; l'anteprima dell'elenco usa il testo senza tag. |
+| Editor | `static/js/editor.js` sulla `textarea[data-editor]`: senza JavaScript resta il testo semplice. Colori come classi della tavolozza, incolla solo testo. |
+| Test | `RichTextPolicyTests` (tag, link, colori, testo senza tag, codice fiscale spezzato dai tag) e `RichTextCommunicationFlowTests` (dal form al destinatario, HTML malevolo, codice fiscale nei due formati, testo vuoto). |
 
-Il punto 3 (controllo del codice fiscale nel testo delle comunicazioni) vale **qualunque opzione si scelga**, anche la D, e si può fare subito come correzione a parte.
+**Differenza dalla proposta.** L'allineamento del testo (centrato, a sinistra) non c'è: richiederebbe di ammettere attributi `style` o `align`, esclusi dal punto 1. La CSP del punto 8 resta da fare ed è registrata come lavoro futuro.

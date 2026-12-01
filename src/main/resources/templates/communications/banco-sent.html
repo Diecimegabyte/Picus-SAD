@@ -1,0 +1,59 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Comunicazioni inviate — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Comunicazioni inviate')}"></header>
+<main id="contenuto">
+    <div class="page-head">
+        <div>
+            <h1>Comunicazioni</h1>
+            <p>Tutto quello che il Banco ha inviato, con quanti hanno confermato la lettura. Apri una comunicazione per vedere chi manca.</p>
+        </div>
+        <div class="actions"><a class="button" th:href="@{/banco/communications}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuova comunicazione</a></div>
+    </div>
+    <nav th:replace="~{communications/schede :: schede('inviate')}"></nav>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+
+    <section aria-labelledby="sent-title">
+        <h2 id="sent-title" class="visually-hidden">Comunicazioni inviate</h2>
+        <p class="empty" th:if="${#lists.isEmpty(communications)}">Non hai ancora inviato nessuna comunicazione. Quando ne invii una, la trovi qui con lo stato di lettura.</p>
+        <div class="table-scroll" th:unless="${#lists.isEmpty(communications)}"><table>
+            <caption class="visually-hidden">Comunicazioni inviate</caption>
+            <thead>
+            <tr>
+                <th scope="col">Data</th>
+                <th scope="col">Tipologia</th>
+                <th scope="col">Oggetto</th>
+                <th scope="col">Destinatari</th>
+                <th scope="col">Conferme di lettura</th>
+                <th scope="col">Allegati</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="c : ${communications}">
+                <td th:text="${@dates.format(c.createdAt())}">23/11/2026 10:00</td>
+                <td th:text="${c.category().label()}">Comunicazione istituzionale</td>
+                <td><a th:href="@{/banco/communications/{id}(id=${c.id()})}" th:text="${c.title()}">Oggetto</a></td>
+                <td th:text="${c.audienceLabel()}">Gruppo «Parrocchie»</td>
+                <td th:with="s=${readingStats.get(c.id())}">
+                    <span th:if="${s == null}">—</span>
+                    <a th:unless="${s == null}" th:href="@{/banco/communications/{id}(id=${c.id()})}"
+                       th:text="${s.confirmed() + ' su ' + s.recipients() + ' (' + s.confirmedPercent() + '%)'}">3 su 5 (60%)</a>
+                </td>
+                <td>
+                    <span th:if="${#lists.isEmpty(c.attachments())}">—</span>
+                    <ul th:unless="${#lists.isEmpty(c.attachments())}">
+                        <li th:each="att : ${c.attachments()}">
+                            <a th:href="@{/banco/communications/{commId}/attachments/{attId}(commId=${c.id()},attId=${att.id()})}"
+                               th:text="${att.fileName() + ' (' + att.formattedSize() + ')'}">circolare.pdf (120 KB)</a>
+                        </li>
+                    </ul>
+                </td>
+            </tr>
+            </tbody>
+        </table></div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

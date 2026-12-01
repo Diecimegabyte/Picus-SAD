@@ -1,0 +1,216 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Pagina di benvenuto pubblica (GET / per chi non ha fatto l'accesso, GET /benvenuto per tutti). Statica: non legge dati.
+     Riferimento visivo: mockups/benvenuto.html. Stile in static/css/benvenuto.css, animazioni in static/js/benvenuto.js. -->
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>PICUS — Una rete per chi ha bisogno, in tutta la Campania</title>
+    <meta name="description" content="PICUS collega le organizzazioni del territorio campano al Banco: chi incontra un bisogno lo segnala, il Banco lo prende in carico in ordine di arrivo e trova chi può aiutare.">
+    <link rel="preload" th:href="@{/fonts/poppins-latin-800-normal.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="stylesheet" th:href="@{/css/picus.css}">
+    <link rel="stylesheet" th:href="@{/css/benvenuto.css}">
+    <script defer th:src="@{/js/benvenuto.js}"></script>
+</head>
+<body class="lp">
+<svg th:replace="~{fragments/icone :: simboli}"></svg>
+<a class="skip" href="#contenuto">Vai al contenuto</a>
+<div class="progress" id="progress" aria-hidden="true"></div>
+
+<header class="lp-nav" id="nav">
+    <div class="lp-wrap">
+        <a class="wordmark" href="#top" aria-label="PICUS, inizio pagina">PIC<span>US</span></a>
+        <nav class="links" aria-label="Sezioni della pagina">
+            <a href="#come-funziona">Come funziona</a>
+            <a href="#per-chi">Per chi</a>
+            <a href="#principi">Principi</a>
+            <a href="#domande">Domande</a>
+        </nav>
+        <a class="btn btn-glow" th:href="@{/login}" href="/login">Accedi <svg th:replace="~{fragments/icone :: icona('chevron')}"></svg></a>
+    </div>
+</header>
+
+<main id="contenuto">
+    <!-- Apertura -->
+    <section class="hero" id="top" aria-labelledby="hero-title">
+        <span class="spot" id="spot" aria-hidden="true"></span>
+        <span class="orb a" aria-hidden="true"></span><span class="orb b" aria-hidden="true"></span><span class="orb c" aria-hidden="true"></span>
+        <div class="lp-wrap">
+            <div>
+                <span class="eyebrow fade-in" style="animation-delay:.05s">Programma Integrativo Contro Urgenze Sociali</span>
+                <h1 id="hero-title" data-split>Una rete per chi ha <span class="hl">bisogno<svg viewBox="0 0 200 20" aria-hidden="true" preserveAspectRatio="none"><path d="M2 14 C 50 4, 120 4, 198 12"/></svg></span>, in tutta la Campania.</h1>
+                <p class="lp-lead fade-in" style="animation-delay:.9s">Una parrocchia, un comune o un'associazione incontra una persona in difficoltà. Con PICUS lo segnala al Banco in un minuto. Il Banco prende in carico la richiesta in ordine di arrivo e trova chi, sul territorio, può aiutare.</p>
+                <div class="ctas fade-in" style="animation-delay:1.1s">
+                    <a class="btn btn-glow btn-lg" th:href="@{/login}" href="/login">Accedi a PICUS <svg th:replace="~{fragments/icone :: icona('chevron')}"></svg></a>
+                    <a class="btn btn-ghost-light btn-lg" href="#come-funziona">Scopri come funziona</a>
+                </div>
+                <ul class="trust fade-in" style="animation-delay:1.3s">
+                    <li><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Coda uguale per tutti</li>
+                    <li><svg th:replace="~{fragments/icone :: icona('shield')}"></svg> Nessun dato degli assistiti</li>
+                    <li><svg th:replace="~{fragments/icone :: icona('eye')}"></svg> Ogni passaggio visibile</li>
+                </ul>
+            </div>
+            <div class="map-stage" id="map-stage" aria-hidden="true">
+                <svg th:replace="~{fragments/mappa-campania :: mappa}"></svg>
+                <div class="feed"><span class="live"></span><span id="feed">Pozzuoli · Sostegno scolastico → al Banco</span></div>
+            </div>
+        </div>
+        <span class="scroll-cue" aria-hidden="true"></span>
+    </section>
+
+    <div class="marquee" aria-label="Alcune misure del catalogo">
+        <div class="row" id="mq1"></div>
+        <div class="row rev" id="mq2" aria-hidden="true"></div>
+    </div>
+
+    <!-- Il problema -->
+    <section class="lp-section" aria-labelledby="perche-title">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Perché esiste</span>
+            <h2 class="lp-h2" id="perche-title" data-reveal style="--i:1">Il bisogno c'è. Il difficile è farlo arrivare a chi può aiutare.</h2>
+            <p class="lp-lead" data-reveal style="--i:2">Sul territorio ci sono centinaia di organizzazioni che incontrano le persone, e altrettante che offrono un servizio: un doposcuola, uno psicologo, una consulenza legale. PICUS le mette in contatto, con il Banco al centro.</p>
+            <div class="split2">
+                <div class="panel-before" data-reveal="left">
+                    <h3>Senza PICUS</h3>
+                    <ul>
+                        <li><svg th:replace="~{fragments/icone :: icona('x')}"></svg><span>Telefonate e messaggi sparsi: le richieste si perdono o arrivano due volte.</span></li>
+                        <li><svg th:replace="~{fragments/icone :: icona('x')}"></svg><span>Passa avanti chi conosce qualcuno, non chi aspetta da più tempo.</span></li>
+                        <li><svg th:replace="~{fragments/icone :: icona('x')}"></svg><span>Chi ha segnalato non sa più nulla finché non richiama.</span></li>
+                        <li><svg th:replace="~{fragments/icone :: icona('x')}"></svg><span>Nomi e dati delle persone girano in chat e fogli di calcolo.</span></li>
+                    </ul>
+                </div>
+                <div class="panel-after" data-reveal="right">
+                    <h3>Con PICUS</h3>
+                    <ul>
+                        <li><svg th:replace="~{fragments/icone :: icona('check')}"></svg><span>Ogni richiesta ha un numero e una storia, dal primo minuto all'esito.</span></li>
+                        <li><svg th:replace="~{fragments/icone :: icona('check')}"></svg><span>Una sola coda, in ordine di arrivo: la più vecchia si prende per prima.</span></li>
+                        <li><svg th:replace="~{fragments/icone :: icona('check')}"></svg><span>Chi segnala vede a che punto è e riceve l'esito.</span></li>
+                        <li><svg th:replace="~{fragments/icone :: icona('check')}"></svg><span>Si descrive il bisogno, mai la persona: il sistema blocca anche i codici fiscali.</span></li>
+                    </ul>
+                </div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Come funziona -->
+    <section class="lp-section" id="come-funziona" aria-labelledby="come-title" style="background:var(--surface);border-block:1px solid var(--line)">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Come funziona</span>
+            <h2 class="lp-h2" id="come-title" data-reveal style="--i:1">Dalla segnalazione all'aiuto, in quattro passi.</h2>
+            <p class="lp-lead" data-reveal style="--i:2">Segui una richiesta vera, dall'invio all'esito. Scorri: la scheda a fianco cambia con te.</p>
+            <div class="how">
+                <div class="how-sticky">
+                    <article class="req-card" id="req-card" aria-live="polite">
+                        <div class="confetti" id="confetti" aria-hidden="true"></div>
+                        <div class="top">
+                            <div><span class="ref">R-00118 · Pozzuoli</span><h3>Sostegno scolastico</h3></div>
+                            <span class="state state-inviata chip-state" id="rc-state">Inviata</span>
+                        </div>
+                        <div class="bar5" aria-hidden="true"><i class="on"></i><i></i><i></i><i></i></div>
+                        <div class="msg"><span class="ic-round" id="rc-ic"><svg th:replace="~{fragments/icone :: icona('send')}"></svg></span><p id="rc-msg">La parrocchia descrive il bisogno: due ragazzi delle medie, aiuto con i compiti di matematica.</p></div>
+                        <div class="who"><span class="avatar" id="rc-av">SL</span><span id="rc-who">Parrocchia Santa Lucia · adesso</span></div>
+                    </article>
+                </div>
+                <ol class="steps-list" id="steps">
+                    <li data-step="0" class="active">
+                        <span class="n">1</span>
+                        <div><h3>L'organizzazione segnala</h3><p>Una parrocchia, un comune, la protezione civile o un'associazione sceglie la misura dal catalogo e descrive il bisogno in poche righe, anche dal telefono. Niente nomi, niente codici fiscali: descrive la situazione, non la persona.</p><span class="who-tag">OPT · Organizzazione partner territoriale</span></div>
+                    </li>
+                    <li data-step="1">
+                        <span class="n">2</span>
+                        <div><h3>Il Banco la prende in carico</h3><p>Tutte le richieste arrivano in una sola coda, in ordine di arrivo. Il Banco prende sempre la più vecchia: nessuno passa avanti, e chi ha segnalato vede subito che la sua è in lavorazione.</p><span class="who-tag">Banco</span></div>
+                    </li>
+                    <li data-step="2">
+                        <span class="n">3</span>
+                        <div><h3>Trova chi può aiutare</h3><p>PICUS suggerisce chi offre quella misura più vicino: prima nello stesso comune, poi nei comuni confinanti, su una mappa. Il sistema suggerisce, il Banco decide e propone.</p><span class="who-tag">Banco → erogatore</span></div>
+                    </li>
+                    <li data-step="3">
+                        <span class="n">4</span>
+                        <div><h3>L'aiuto parte</h3><p>L'erogatore accetta dalla sua area, oppure il Banco registra la risposta. Chi aveva segnalato riceve l'esito con il nome di chi se ne occupa. Se nessuno è disponibile, lo sa subito, con una spiegazione.</p><span class="who-tag">Erogatore → OPT</span></div>
+                    </li>
+                </ol>
+            </div>
+        </div>
+    </section>
+
+    <!-- Numeri -->
+    <section class="lp-section" aria-labelledby="numeri-title">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>In numeri</span>
+            <h2 class="lp-h2" id="numeri-title" data-reveal style="--i:1">Pensato per un territorio intero.</h2>
+            <div class="stats">
+                <div class="stat" data-reveal style="--i:0"><div class="big"><span data-count="550">0</span></div><p>comuni della Campania sulla mappa, dalla costa alle aree interne.</p></div>
+                <div class="stat" data-reveal style="--i:1"><div class="big"><span data-count="1">0</span> <span class="u">coda</span></div><p>uguale per tutti: si prende in carico prima la richiesta che aspetta da più tempo.</p></div>
+                <div class="stat" data-reveal style="--i:2"><div class="big"><span data-count="0">0</span> <span class="u">nomi</span></div><p>di persone assistite nel sistema. Si descrive il bisogno, non chi lo ha.</p></div>
+                <div class="stat" data-reveal style="--i:3"><div class="big"><span data-count="4">0</span> <span class="u">ruoli</span></div><p>con un solo accesso: ognuno vede solo quello che gli serve.</p></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Per chi -->
+    <section class="lp-section" id="per-chi" aria-labelledby="chi-title" style="padding-top:0">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Per chi</span>
+            <h2 class="lp-h2" id="chi-title" data-reveal style="--i:1">Ognuno ha la sua area, pensata per quello che fa.</h2>
+            <div class="roles">
+                <article class="role accent" data-tilt data-reveal style="--i:0"><span class="glare"></span><span class="ic"><svg th:replace="~{fragments/icone :: icona('heart')}"></svg></span><h3>Organizzazioni del territorio</h3><p>Parrocchie, comuni, protezione civile, associazioni.</p><ul><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Segnalano un bisogno in tre passi</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Seguono ogni richiesta fino all'esito</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Dichiarano cosa offrono e quando</li></ul></article>
+                <article class="role" data-tilt data-reveal style="--i:1"><span class="glare"></span><span class="ic"><svg th:replace="~{fragments/icone :: icona('home')}"></svg></span><h3>Banco</h3><p>Coordina la rete tutto il giorno, da scrivania.</p><ul><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Coda equa e candidati suggeriti</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Mappa dell'offerta in Campania</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Comunicazioni con conferma di lettura</li></ul></article>
+                <article class="role" data-tilt data-reveal style="--i:2"><span class="glare"></span><span class="ic"><svg th:replace="~{fragments/icone :: icona('users')}"></svg></span><h3>Operatori del programma</h3><p>Professionisti pagati dal Banco.</p><ul><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Accettano le proposte dalla loro area</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Compilano la scheda del trimestre</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>I loro dati li vede solo il Banco</li></ul></article>
+                <article class="role" data-tilt data-reveal style="--i:3"><span class="glare"></span><span class="ic"><svg th:replace="~{fragments/icone :: icona('key')}"></svg></span><h3>Amministrazione</h3><p>Chi gestisce gli accessi.</p><ul><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Crea e revoca gli account</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Importa gli account da un file</li><li><svg th:replace="~{fragments/icone :: icona('check')}"></svg>Ogni modifica resta tracciata</li></ul></article>
+            </div>
+        </div>
+    </section>
+
+    <!-- Principi -->
+    <section class="lp-section" id="principi" aria-labelledby="principi-title" style="background:var(--olive-soft)">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>I nostri principi</span>
+            <h2 class="lp-h2" id="principi-title" data-reveal style="--i:1">Regole semplici, che il sistema fa rispettare da solo.</h2>
+            <div class="principles">
+                <div class="principle" data-reveal style="--i:0"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><svg th:replace="~{fragments/icone :: icona('clock')}"></svg></span><div><h3>Prima chi aspetta da più tempo</h3><p>Nessuna corsia preferenziale. La coda è la stessa per tutte le organizzazioni, grandi o piccole, vicine o lontane.</p></div></div>
+                <div class="principle" data-reveal style="--i:1"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><svg th:replace="~{fragments/icone :: icona('shield')}"></svg></span><div><h3>Il bisogno, mai la persona</h3><p>Nessun nome, indirizzo o codice fiscale delle persone aiutate. Se qualcuno lo scrive per errore, PICUS lo blocca prima dell'invio.</p></div></div>
+                <div class="principle" data-reveal style="--i:2"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><svg th:replace="~{fragments/icone :: icona('eye')}"></svg></span><div><h3>Ogni passaggio è visibile</h3><p>Chi segnala vede a che punto è la sua richiesta. Ogni organizzazione vede solo le proprie: mai quelle degli altri.</p></div></div>
+                <div class="principle" data-reveal style="--i:3"><span class="ring"><svg class="r" viewBox="0 0 56 56" aria-hidden="true"><circle class="bg" cx="28" cy="28" r="24"/><circle class="fg" cx="28" cy="28" r="24"/></svg><svg th:replace="~{fragments/icone :: icona('chat')}"></svg></span><div><h3>Comunicazioni con la prova di lettura</h3><p>Gli avvisi del Banco arrivano a tutti nella loro area. Chi li legge lo conferma, e il Banco sa chi deve ancora farlo.</p></div></div>
+            </div>
+        </div>
+    </section>
+
+    <!-- Domande -->
+    <section class="lp-section" id="domande" aria-labelledby="domande-title">
+        <div class="lp-wrap">
+            <span class="eyebrow" data-reveal>Domande frequenti</span>
+            <h2 class="lp-h2" id="domande-title" data-reveal style="--i:1">Prima di iniziare.</h2>
+            <div class="faq">
+                <details data-reveal style="--i:0"><summary>Come ottengo un account?<span class="pm" aria-hidden="true"></span></summary><div class="ans">Gli account li crea l'amministrazione del Banco per le organizzazioni della rete e per gli operatori del programma. Al primo accesso scegli una password tua. Non c'è una registrazione libera: la rete è fatta di organizzazioni conosciute.</div></details>
+                <details data-reveal style="--i:1"><summary>Posso scrivere il nome della persona che aiutiamo?<span class="pm" aria-hidden="true"></span></summary><div class="ans">No. In PICUS si descrive il bisogno («due ragazzi delle medie, aiuto con matematica»), mai chi lo ha. I dati delle persone restano a chi le segue di persona. Se nel testo compare un codice fiscale, l'invio viene bloccato.</div></details>
+                <details data-reveal style="--i:2"><summary>Chi vede le richieste della mia organizzazione?<span class="pm" aria-hidden="true"></span></summary><div class="ans">La tua organizzazione e il Banco. Le altre organizzazioni non le vedono. L'erogatore a cui viene proposta vede la misura e il bisogno descritto, non chi l'ha segnalata finché non accetta.</div></details>
+                <details data-reveal style="--i:3"><summary>Funziona dal telefono?<span class="pm" aria-hidden="true"></span></summary><div class="ans">Sì. Le organizzazioni del territorio usano spesso il telefono: menu in basso, pagine leggibili da 375 pixel, tutto usabile anche da tastiera e con i lettori di schermo.</div></details>
+                <details data-reveal style="--i:4"><summary>Ho dimenticato la password.<span class="pm" aria-hidden="true"></span></summary><div class="ans">Dalla pagina di accesso scegli «Hai dimenticato la password?»: ti arriva un link valido per 30 minuti. <a th:href="@{/password-reset/request}" href="/password-reset/request">Recupera la password</a>.</div></details>
+            </div>
+        </div>
+    </section>
+
+    <!-- Invito -->
+    <section class="lp-section" style="padding-top:0" aria-labelledby="cta-title">
+        <div class="lp-wrap">
+            <div class="cta" data-reveal="zoom">
+                <div>
+                    <h2 id="cta-title">Fai già parte della rete?</h2>
+                    <p>Accedi con le credenziali ricevute dal Banco: entri direttamente nella tua area. Se la tua organizzazione vuole unirsi, contatta il Banco: penserà lui a creare l'account.</p>
+                    <a class="btn btn-glow btn-lg" th:href="@{/login}" href="/login">Accedi a PICUS <svg th:replace="~{fragments/icone :: icona('chevron')}"></svg></a>
+                </div>
+                <img th:src="@{/img/campania-solidale.webp}" src="/img/campania-solidale.webp" alt="" width="1200" height="496" loading="lazy" decoding="async">
+            </div>
+        </div>
+    </section>
+</main>
+
+<footer class="lp-foot">
+    <div class="lp-wrap">
+        <span class="wordmark">PIC<span>US</span></span>
+        <span>Programma Integrativo Contro Urgenze Sociali · Campania</span>
+        <nav aria-label="Collegamenti"><a th:href="@{/login}" href="/login">Accedi</a><a th:href="@{/password-reset/request}" href="/password-reset/request">Recupera la password</a><a href="#top">Torna su</a></nav>
+    </div>
+</footer>
+</body>
+</html>

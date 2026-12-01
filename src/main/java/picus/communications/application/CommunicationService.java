@@ -29,8 +29,10 @@ import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.CommunicationRecipient;
 import picus.communications.domain.CommunicationRecipientRepository;
 import picus.communications.domain.CommunicationRepository;
+import picus.communications.domain.ContentFormat;
 import picus.communications.domain.RecipientKind;
 import picus.communications.domain.RecipientGroupType;
+import picus.shared.domain.ItalianTaxCodeDetector;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -87,6 +89,7 @@ public class CommunicationService {
         if (isAlreadySent(command)) {
             return communicationId;
         }
+        String content = checkedContent(command);
         RecipientResolver.ResolvedAudience audience =
                 recipientResolver.resolve(command.audience(), command.groupId(), command.excludedIds(), command.selectedIds());
 
@@ -96,7 +99,8 @@ public class CommunicationService {
         Communication communication = new Communication(
                 communicationId,
                 command.title(),
-                command.content(),
+                content,
+                command.contentFormat(),
                 audience.storedType(),
                 audience.organizationIds(),
                 audience.operatorIds(),
@@ -145,6 +149,33 @@ public class CommunicationService {
         return value == null ? null : value.trim();
     }
 
+    /** Testo visibile massimo (ADR-012, punto 4). */
+    static final int MAX_TEXT_LENGTH = 10_000;
+    /** Contenuto salvato massimo, tag compresi (ADR-012, punto 4). */
+    static final int MAX_STORED_LENGTH = 50_000;
+
+    /**
+     * Testo da salvare: il testo formattato passa dalla lista chiusa di tag (ADR-012); per entrambi i formati si
+     * controllano lunghezza e assenza di codici fiscali sul testo senza tag (QS-03).
+     */
+    static String checkedContent(CreateCommunicationCommand command) {
+        String raw = command.content() == null ? "" : command.content().trim();
+        boolean rich = command.contentFormat() == ContentFormat.HTML;
+        String stored = rich ? RichTextPolicy.sanitize(raw) : raw;
+        String text = Communication.plainTextOf(stored, command.contentFormat());
+        if (text.isBlank()) {
+            throw new IllegalArgumentException("Scrivi il testo della comunicazione.");
+        }
+        if (text.length() > MAX_TEXT_LENGTH || stored.length() > MAX_STORED_LENGTH) {
+            throw new IllegalArgumentException("Il testo è troppo lungo: al massimo " + MAX_TEXT_LENGTH + " caratteri.");
+        }
+        if (ItalianTaxCodeDetector.containsPossibleFiscalCode(text)) {
+            throw new IllegalArgumentException("Il testo sembra contenere un codice fiscale: toglilo. "
+                    + "Nelle comunicazioni non vanno dati personali degli assistiti.");
+        }
+        return stored;
+    }
+
     /** SHA-256 dei dati del form, ogni campo preceduto dalla sua lunghezza perché campi adiacenti non si confondano. */
     static String fingerprintOf(CreateCommunicationCommand command) {
         List<String> parts = new ArrayList<>(List.of(
@@ -159,6 +190,9 @@ public class CommunicationService {
         excluded.stream().map(UUID::toString).sorted().forEach(parts::add);
         parts.add(String.valueOf(command.selectedIds().size()));
         command.selectedIds().stream().map(UUID::toString).sorted().forEach(parts::add);
+        if (command.contentFormat() == ContentFormat.HTML) {
+            parts.add("HTML");
+        }
         parts.add(String.valueOf(command.attachments().size()));
         for (AttachmentUpload attachment : command.attachments()) {
             parts.add(String.valueOf(attachment.originalFileName()));
@@ -304,7 +338,7 @@ public class CommunicationService {
                     .toList();
             return new BancoCommunicationDetailView(c.getId(), c.getTitle(), c.getContent(), c.getAudienceLabel(),
                     c.getCategory(), c.getCreatedAt(), files, stats(receipts),
-                    receipts.stream().filter(r -> !r.confirmed()).toList(), receipts);
+                    receipts.stream().filter(r -> !r.confirmed()).toList(), receipts, c.isRichText());
         });
     }
 

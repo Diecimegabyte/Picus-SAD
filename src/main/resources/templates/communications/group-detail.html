@@ -1,13 +1,13 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head(${'Gruppo ' + group.name() + ' — PICUS'})}"></head>
+<head th:replace="~{fragments/layout :: head(${'Lista ' + group.name() + ' — PICUS'})}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Dettaglio gruppo destinatari')}"></header>
+<header th:replace="~{fragments/layout :: header('Lista di destinatari')}"></header>
 <main id="contenuto"
       th:with="isOpt=${group.targetType().name() == 'OPT'},
                byTypology=${group.compositionType().name() == 'TIPOLOGIA'},
                total=${#lists.size(group.resolvedRecipients())}">
-<h1 th:text="${group.name()}">Gruppo</h1>
+<h1 th:text="${group.name()}">Lista</h1>
 <div th:replace="~{fragments/layout :: flash}"></div>
 <p th:unless="${#strings.isEmpty(group.description())}" th:text="${group.description()}">Descrizione</p>
 
@@ -25,7 +25,7 @@
 <div class="form-actions">
     <a class="button" th:href="@{/banco/recipient-groups/{id}/edit(id=${group.id()})}">Modifica</a>
     <form th:action="@{/banco/recipient-groups/{id}/delete(id=${group.id()})}" method="post"
-          data-confirm="Eliminare il gruppo? OPT e operatori restano in anagrafica." data-confirm-ok="Elimina">
+          data-confirm="Eliminare la lista? OPT e operatori restano in anagrafica." data-confirm-ok="Elimina">
         <button type="submit">Elimina</button>
     </form>
 </div>

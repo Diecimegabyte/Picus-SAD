@@ -141,10 +141,14 @@ class RecipientGroupFlowTests {
     }
 
     @Test
-    void bancoMenuLinksToRecipientGroups() throws Exception {
+    void recipientListsAreTheThirdTabOfCommunications() throws Exception {
+        // #149: le liste di destinatari (prima «Gruppi destinatari», voce di menu a parte) sono una scheda delle Comunicazioni.
         mvc.perform(get("/banco/recipient-groups").with(banco()))
-            .andExpect(content().string(containsString("href=\"/banco/recipient-groups\"")))
-            .andExpect(content().string(containsString("Gruppi destinatari")));
+            .andExpect(content().string(containsString("href=\"/banco/recipient-groups\" aria-current=\"page\"")))
+            .andExpect(content().string(containsString("Liste di destinatari")))
+            .andExpect(content().string(containsString("href=\"/banco/communications/sent\"")))
+            // La voce di menu accesa è Comunicazioni.
+            .andExpect(content().string(containsString("href=\"/banco/communications\" aria-current=\"page\"")));
     }
 
     @Test

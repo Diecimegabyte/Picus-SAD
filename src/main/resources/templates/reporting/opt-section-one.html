@@ -1,10 +1,11 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Sezione 1 — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Persone raggiunte — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Sezione 1')}"></header>
+<header th:replace="~{fragments/layout :: header('Persone raggiunte')}"></header>
 <main id="contenuto">
-<h1>Dati quantitativi di Sezione 1</h1>
+<h1>Persone raggiunte nel trimestre</h1>
+<p class="lead">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <p>Inserisci i conteggi aggregati delle persone che hanno ricevuto ciascuna misura della tua OPT nel trimestre,
@@ -77,7 +78,7 @@
     <div class="form-actions" th:unless="${#lists.isEmpty(report.rows())}">
         <button type="submit">Salva bozza</button>
         <button type="submit" th:if="${report.submittable()}" th:formaction="@{/opt/reporting/section-one/submit}"
-                data-submit-confirm="Dopo l'invio i dati di Sezione 1 del trimestre non potranno più essere modificati."
+                data-submit-confirm="Dopo l'invio le persone raggiunte del trimestre non potranno più essere modificati."
                 data-submit-confirm-ok="Invia dati al Banco">Invia dati al Banco</button>
     </div>
 </form>

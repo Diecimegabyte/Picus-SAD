@@ -1,14 +1,14 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Riepilogo trimestrale — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Riepilogo per il portale — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Riepilogo trimestrale')}"></header>
+<header th:replace="~{fragments/layout :: header('Riepilogo per il portale')}"></header>
 <main id="contenuto">
-<h1>Riepilogo trimestrale per il portale</h1>
+<h1>Riepilogo per il portale</h1>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <p>Totali calcolati esclusivamente sulle consegne <strong>Inviate</strong> dagli operatori del Banco, dalle OPT
-    e sulla Sezione 1. Le bozze non compaiono.
+    e sulle persone raggiunte (Sezione 1 del portale). Le bozze non compaiono.
     Le richieste fatte contano la data di creazione, le accettate la data di accettazione: una richiesta può comparire in due trimestri diversi.</p>
 
 <form method="get" th:action="@{/banco/reporting/summary}" class="reporting-quarter-form">
@@ -82,10 +82,10 @@
 </section>
 
 <section aria-labelledby="riepilogo-opt">
-    <h2 id="riepilogo-opt">OPT: Sezione 1 e richieste</h2>
+    <h2 id="riepilogo-opt">OPT: persone raggiunte e richieste</h2>
     <div class="table-scroll">
         <table>
-            <caption>Sezione 1 inviata e richieste per OPT</caption>
+            <caption>Persone raggiunte inviate e richieste per OPT</caption>
             <thead>
             <tr>
                 <th scope="col">OPT</th>
@@ -124,7 +124,7 @@
 </section>
 
 <section aria-labelledby="riepilogo-sezione-1">
-    <h2 id="riepilogo-sezione-1">Sezione 1 per misura e categoria</h2>
+    <h2 id="riepilogo-sezione-1">Persone raggiunte per misura e categoria (Sezione 1)</h2>
     <div class="table-scroll">
         <table>
             <caption>Persone dichiarate nelle consegne inviate dalle OPT</caption>
