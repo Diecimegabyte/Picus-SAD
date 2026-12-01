@@ -25,7 +25,7 @@
 <ul class="todo" th:if="${remind != null}">
     <li>
         <span class="todo-text"><strong th:text="${remind}">2</strong> <span th:text="${remind == 1 ? 'operatore non ha ancora inviato' : 'operatori non hanno ancora inviato'}">operatori non hanno ancora inviato</span> la scheda dell'ultimo trimestre</span>
-        <a class="todo-action" th:href="@{/banco/reporting/sheets(stato='DA_SOLLECITARE')}">Prepara il sollecito</a>
+        <a class="todo-action" th:href="@{/banco/reporting/sheets/da-sollecitare}">Prepara il sollecito</a>
     </li>
 </ul>
 </th:block>

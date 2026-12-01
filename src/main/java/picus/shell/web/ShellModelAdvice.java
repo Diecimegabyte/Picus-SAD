@@ -132,6 +132,34 @@ public class ShellModelAdvice {
         }
 
         /**
+         * Voci che sul telefono non stanno nella barra in basso: si raggiungono da «Altro» (#149, revisione della PR #207).
+         *
+         * @return le voci dell'area senza posto nella barra
+         */
+        public List<Link> more() {
+            return links.stream().filter(l -> !l.tab()).toList();
+        }
+
+        /**
+         * Dice se la pagina aperta è una delle voci di «Altro», per evidenziare «Altro» nella barra.
+         *
+         * @return true se la voce corrente non è nella barra in basso
+         */
+        public boolean currentInMore() {
+            return more().stream().anyMatch(this::isCurrent);
+        }
+
+        /**
+         * Somma dei contatori delle voci di «Altro», mostrata sul pulsante «Altro».
+         *
+         * @param badges contatori per percorso, anche {@code null}
+         * @return quante cose attendono nelle voci fuori dalla barra
+         */
+        public long moreBadgeTotal(Map<String, Long> badges) {
+            return badges == null ? 0 : more().stream().mapToLong(l -> badges.getOrDefault(l.path(), 0L)).sum();
+        }
+
+        /**
          * Pagina della campanella nella testata: le notifiche degli esiti per l'OPT, le comunicazioni per l'operatore.
          *
          * @return percorso, o {@code null} se l'area non ha avvisi da mostrare (Banco, amministrazione)

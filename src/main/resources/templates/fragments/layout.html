@@ -56,6 +56,17 @@
     <nav class="tabbar" th:if="${shellArea != null and !#lists.isEmpty(shellArea.tabs())}" aria-label="Menu rapido">
         <a th:each="link : ${shellArea.tabs()}" th:href="@{${link.path}}"
            th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.shortLabel}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}" aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span></a>
+        <!-- «Altro»: sul telefono il menu laterale è nascosto, qui ci sono tutte le voci dell'area (anche senza JavaScript, è un details). -->
+        <details class="tab-more" th:unless="${#lists.isEmpty(shellArea.more())}" th:with="moreCount=${shellArea.moreBadgeTotal(shellBadges)}">
+            <summary th:classappend="${shellArea.currentInMore() ? 'is-current' : ''}"><svg th:replace="~{fragments/icone :: icona('dots')}"></svg><span>Altro</span><span class="badge" th:if="${moreCount > 0}" aria-hidden="true" th:text="${moreCount}">1</span><span class="visually-hidden" th:if="${moreCount > 0}" th:text="${', ' + moreCount + ' da gestire'}"></span></summary>
+            <div class="more-panel">
+                <th:block th:each="section : ${shellArea.sections()}">
+                    <p class="side-section" th:unless="${#strings.isEmpty(section.title)}" th:text="${section.title}">Sezione</p>
+                    <a class="nav-link" th:each="link : ${section.links}" th:href="@{${link.path}}"
+                       th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
+                </th:block>
+            </div>
+        </details>
     </nav>
 </th:block>
 <!-- Esito di pagina: va subito dopo il titolo. Legge le chiavi flash "success" ed "error". -->

@@ -77,3 +77,11 @@ Dati demo: con `picus.demo.many-requests` e `picus.demo.many-communications` (at
 - l'icona del sito (`img/favicon.svg`) evita la richiesta di un file mancante a ogni pagina.
 
 Test: `LoginRedirectAndErrorPageTests`.
+
+## 7. Correzioni dalla revisione della PR #207
+
+| Problema segnalato | Correzione | Test |
+| --- | --- | --- |
+| Da telefono alcune voci non si raggiungevano: il menu laterale è nascosto e la barra in basso ha solo le voci principali | Voce «Altro» nella barra: apre dal basso il menu completo dell'area, con sezioni e contatori; si evidenzia quando la pagina aperta è una delle voci fuori dalla barra; Esc e clic fuori la chiudono | `MobileMenuTests` |
+| «Prepara il sollecito» contava le schede del trimestre chiuso ma apriva quello corrente, senza sollecito | La Scrivania punta a `/banco/reporting/sheets/da-sollecitare`, che rimanda al trimestre precedente con il filtro «Da sollecitare»: la regola del trimestre resta dentro `reporting`, il contratto `reporting.api` non cambia | `BancoSheetsReminderFlowTests` |
+| Il pannello di dettaglio si dichiarava modale ma il Tab usciva | Sfondo inerte mentre il pannello è aperto (restano attivi i dialog di conferma), Tab e Maiusc+Tab girano nel pannello, alla chiusura il focus torna al link | verificato nel browser: 50 tasti Tab senza uscire dal pannello |

@@ -35,10 +35,43 @@
         full = drawer.querySelector('.drawer-full');
         scrim.addEventListener('click', close);
         drawer.querySelector('[data-close]').addEventListener('click', close);
-        document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && document.body.classList.contains('drawer-open')) { close(); } });
+        document.addEventListener('keydown', function (e) {
+            if (!document.body.classList.contains('drawer-open')) { return; }
+            if (e.key === 'Escape' && !document.querySelector('dialog[open]')) { close(); return; }
+            if (e.key === 'Tab') { cycleFocus(e); }
+        });
+    }
+
+    // Pannello modale davvero (revisione della PR #207): mentre è aperto il resto della pagina è inerte, quindi né il
+    // Tab né il clic né le tecnologie assistive lo raggiungono. Restano attivi i dialog di conferma (confirm.js).
+    var inerted = [];
+    function setBackgroundInert(on) {
+        if (on) {
+            Array.prototype.forEach.call(document.body.children, function (el) {
+                if (el === drawer || el === scrim || el.tagName === 'DIALOG' || el.tagName === 'SCRIPT' || el.inert) { return; }
+                el.inert = true;
+                inerted.push(el);
+            });
+        } else {
+            inerted.forEach(function (el) { el.inert = false; });
+            inerted = [];
+        }
+    }
+
+    // Tab e Maiusc+Tab girano dentro il pannello: dall'ultimo elemento si torna al primo e viceversa.
+    function cycleFocus(e) {
+        if (document.querySelector('dialog[open]')) { return; }
+        var items = Array.prototype.filter.call(
+            drawer.querySelectorAll('a[href], button:not([disabled]), input:not([disabled]):not([type=hidden]), select:not([disabled]), textarea:not([disabled]), [tabindex]:not([tabindex="-1"])'),
+            function (el) { return el.getClientRects().length > 0 && !el.closest('[hidden]'); });
+        if (!items.length) { e.preventDefault(); body.focus(); return; }
+        var first = items[0], last = items[items.length - 1], active = document.activeElement;
+        if (e.shiftKey && (active === first || active === body || !drawer.contains(active))) { e.preventDefault(); last.focus(); }
+        else if (!e.shiftKey && (active === last || !drawer.contains(active))) { e.preventDefault(); first.focus(); }
     }
 
     function close() {
+        setBackgroundInert(false);
         document.body.classList.remove('drawer-open');
         setTimeout(function () { if (!document.body.classList.contains('drawer-open')) { drawer.hidden = true; body.innerHTML = ''; } }, 350);
         if (lastTrigger) { lastTrigger.focus(); }
@@ -51,6 +84,8 @@
         full.href = link.href;
         body.innerHTML = '<p class="empty">Carico il dettaglio…</p>';
         drawer.hidden = false;
+        setBackgroundInert(true);
+        drawer.querySelector('[data-close]').focus();
         requestAnimationFrame(function () { document.body.classList.add('drawer-open'); });
         fetch(link.href, { credentials: 'same-origin', headers: { 'Accept': 'text/html' } })
             .then(function (r) {

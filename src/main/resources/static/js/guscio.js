@@ -4,20 +4,23 @@
     'use strict';
 
     document.addEventListener('DOMContentLoaded', function () {
-        var account = document.querySelector('details.account');
-        if (account) {
-            // Esc chiude il menu e riporta il focus sul riquadro dell'account.
-            document.addEventListener('keydown', function (e) {
-                if (e.key === 'Escape' && account.open) {
-                    account.open = false;
-                    account.querySelector('summary').focus();
-                }
+        // Menu account e «Altro» della barra del telefono: Esc li chiude e riporta il focus sul pulsante,
+        // un clic fuori li chiude, aprirne uno chiude l'altro.
+        var menus = document.querySelectorAll('details.account, details.tab-more');
+        menus.forEach(function (menu) {
+            menu.addEventListener('toggle', function () {
+                if (menu.open) { menus.forEach(function (other) { if (other !== menu) { other.open = false; } }); }
             });
-            // Un clic fuori dal menu lo chiude.
-            document.addEventListener('click', function (e) {
-                if (account.open && !account.contains(e.target)) { account.open = false; }
+        });
+        document.addEventListener('keydown', function (e) {
+            if (e.key !== 'Escape') { return; }
+            menus.forEach(function (menu) {
+                if (menu.open) { menu.open = false; menu.querySelector('summary').focus(); }
             });
-        }
+        });
+        document.addEventListener('click', function (e) {
+            menus.forEach(function (menu) { if (menu.open && !menu.contains(e.target)) { menu.open = false; } });
+        });
 
         // Modifiche non salvate: chi esce da una pagina con un form compilato a metà riceve un avviso.
         var dirty = false;

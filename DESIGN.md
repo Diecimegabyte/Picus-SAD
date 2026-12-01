@@ -208,7 +208,7 @@ Scala sequenziale oliva a 5 classi (`--map-l0`…`--map-l4`): nessuna, 1, 2–4,
 
 ### Responsive
 - Funziona da 320px a 1920px senza scorrimento orizzontale della pagina. Verificato su tutte le pagine dei mockup a 320, 375, 414, 768, 1024, 1280, 1440 e 1920px.
-- Sotto i 960px sparisce il menu laterale, compare la barra in basso, e nella testata restano wordmark, campanella e avatar.
+- Sotto i 960px sparisce il menu laterale, compare la barra in basso, e nella testata restano wordmark, campanella e avatar. La barra mostra le voci principali e «Altro», che apre dal basso il menu completo dell'area con le stesse sezioni e gli stessi contatori: nessuna funzione resta irraggiungibile dal telefono.
 - Le tabelle con classe `stack` diventano schede sotto i 720px; quelle che devono restare tabelle scorrono dentro il loro riquadro.
 - Il riquadro che scorre (`.table-wrap`, e nell'app `.table-scroll` e `.history`) ha `position: relative`: senza, il testo nascosto per gli screen reader (in posizione assoluta) esce e fa scorrere tutta la pagina.
 - Gli elementi delle griglie hanno `min-width: 0`; le parole lunghe senza spazi (percorsi, codici) vanno a capo.
@@ -255,7 +255,7 @@ Uno solo per tutte le pagine con un elenco (`.list-tools`):
 `.drawer` apre il dettaglio di un elemento senza lasciare l'elenco: coda del Banco, richieste dell'OPT, schede inviate.
 - Testa con numero, titolo e stato; corpo con avanzamento, dati, testo; piede con le azioni.
 - Le sezioni dipendono dallo stato. Per esempio, nella coda del Banco: «Prendi in carico» solo sulla richiesta più vecchia; «Proponi» con i candidati e la mappa; «Registra accettazione / rifiuto» se il candidato non ha un account; «Rifiuta definitivamente» con motivazione; storico delle proposte.
-- Si chiude con la X, con Esc e cliccando il velo; il focus torna al link. Nell'app il pannello carica la pagina di dettaglio esistente (`static/js/pannello.js`): senza JavaScript, o con Ctrl+clic, il link apre la pagina intera.
+- È modale: mentre è aperto il resto della pagina è inerte e Tab / Maiusc+Tab girano dentro il pannello. Si chiude con la X, con Esc e cliccando il velo; il focus torna al link. Nell'app il pannello carica la pagina di dettaglio esistente (`static/js/pannello.js`): senza JavaScript, o con Ctrl+clic, il link apre la pagina intera.
 
 ### Avanzamento e cronologia
 - **Avanzamento** (`.tracker`): 4 nodi collegati (Inviata, Presa in carico, Proposta, Esito). Fatti in oliva con spunta, corrente in arancio con alone.
@@ -351,7 +351,7 @@ Classi e tabelle del codice non cambiano nome.
 - **Don't** mettere testo bianco sopra l'arancio pieno (2,4:1) o usare l'arancio pieno come colore del testo.
 - **Don't** usare il colore come unico segnale di stato.
 - **Don't** mettere `<style>`, `<script>` o attributi `style` nei template.
-- **Don't** nascondere voci di menu o schede fuori dallo schermo: vanno a capo o stanno nella barra in basso.
+- **Don't** nascondere voci di menu o schede fuori dallo schermo: vanno a capo, stanno nella barra in basso o in «Altro».
 - **Don't** usare il rosso per azioni normali: è per errori e rimozioni.
 - **Don't** aggiungere animazioni decorative nelle aree di lavoro; nella pagina di benvenuto è animata solo l'apertura.
 - **Don't** usare testo sottolineato come azione: «Torna…», «Elenco…» e le azioni in fondo alle righe sono pulsanti (`.button-ghost`, `.button-secondary`). Il link sottolineato resta solo dentro le frasi e nelle briciole di pane.

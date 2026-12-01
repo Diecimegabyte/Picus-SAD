@@ -490,11 +490,26 @@ body.drawer-open .drawer { transform: none; }
     .side { display: none; }
     .tagline, .account-who { display: none; }
     .tabbar { position: fixed; inset: auto 0 0 0; z-index: 45; display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; padding: .25rem .25rem calc(.25rem + env(safe-area-inset-bottom)); background: rgba(255, 255, 255, .96); border-top: 1px solid var(--line); box-shadow: 0 -6px 20px rgba(0, 0, 0, .06); backdrop-filter: blur(8px); }
-    .tabbar a { position: relative; display: grid; justify-items: center; gap: .125rem; min-height: 3.25rem; padding: .45rem .25rem; border-radius: var(--radius); color: var(--muted); font-size: .72rem; font-weight: 600; text-decoration: none; }
+    .tabbar a { position: relative; display: grid; justify-items: center; align-content: center; gap: .125rem; min-height: 3.25rem; padding: .45rem .25rem; border-radius: var(--radius); color: var(--muted); font-size: .72rem; font-weight: 600; text-decoration: none; }
     .tabbar a .ico { width: 1.5rem; height: 1.5rem; }
     .tabbar a[aria-current="page"] { color: var(--olive-deep); }
     .tabbar a[aria-current="page"]::after { content: ""; position: absolute; top: 0; width: 2rem; height: 3px; border-radius: 0 0 3px 3px; background: var(--olive); }
     .tabbar .badge { position: absolute; top: .2rem; left: calc(50% + .35rem); margin: 0; min-width: 1.1rem; height: 1.1rem; padding: 0 .25rem; font-size: .65rem; line-height: 1.1rem; }
+    /* «Altro»: stesso aspetto delle voci della barra; il pannello sale dal basso sopra la barra. */
+    .tab-more { position: static; display: flex; flex-direction: column; align-self: stretch; height: 100%; }
+    .tab-more > summary { position: relative; display: grid; justify-items: center; align-content: center; flex: 1; gap: .125rem; min-height: 3.25rem; padding: .45rem .25rem; border-radius: var(--radius); color: var(--muted); font-size: .72rem; font-weight: 600; list-style: none; cursor: pointer; }
+    .tab-more > summary::-webkit-details-marker { display: none; }
+    .tab-more > summary .ico { width: 1.5rem; height: 1.5rem; }
+    .tab-more > summary.is-current, .tab-more[open] > summary { color: var(--olive-deep); }
+    .tab-more > summary.is-current::after { content: ""; position: absolute; top: 0; width: 2rem; height: 3px; border-radius: 0 0 3px 3px; background: var(--olive); }
+    .more-panel { position: fixed; left: 0; right: 0; bottom: calc(4rem + env(safe-area-inset-bottom)); max-height: calc(100dvh - 9rem); overflow-y: auto; padding: .75rem .875rem 1rem; background: var(--surface); border-top: 1px solid var(--line); border-radius: var(--radius-lg) var(--radius-lg) 0 0; box-shadow: 0 -12px 32px rgba(0, 0, 0, .14); animation: rise .18s var(--ease); }
+    .more-panel .side-section:first-child { margin-top: .25rem; }
+    /* Le voci del pannello sono quelle del menu laterale, non quelle della barra: in riga, a sinistra, testo pieno. */
+    .tabbar .more-panel .nav-link { display: flex; align-items: center; justify-items: normal; gap: .75rem; min-height: 2.75rem; padding: .625rem .75rem; color: var(--ink); font-size: 1rem; text-align: left; }
+    .tabbar .more-panel .nav-link[aria-current="page"] { color: var(--olive-deep); }
+    .tabbar .more-panel .nav-link[aria-current="page"]::after { content: none; }
+    .tabbar .more-panel .nav-link[aria-current="page"]::before { left: 0; }
+    .more-panel .badge { position: static; margin: 0 0 0 auto; min-width: 1.5rem; height: auto; padding: 0 .4rem; font-size: .75rem; line-height: 1.5rem; }
     body:has(> .tabbar) main { padding-bottom: 6rem; }
     body:has(> .tabbar) .site-footer { padding-bottom: 6rem; }
     .send-bar { bottom: 4.5rem; }

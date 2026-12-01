@@ -217,4 +217,23 @@ class BancoSheetsReminderFlowTests {
     private static List<String> titles(List<CommunicationSummaryView> list) {
         return list.stream().map(CommunicationSummaryView::title).toList();
     }
+
+    /**
+     * Revisione della PR #207: il sollecito della Scrivania riguarda l'ultimo trimestre chiuso, lo stesso del conteggio;
+     * prima il collegamento apriva il trimestre corrente, dove il sollecito non c'è.
+     */
+    @Test
+    void deskReminderOpensTheClosedQuarterItCounts() throws Exception {
+        mvc.perform(get("/banco").with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/banco/reporting/sheets/da-sollecitare")));
+
+        mvc.perform(get("/banco/reporting/sheets/da-sollecitare").with(banco()))
+                .andExpect(redirectedUrl("/banco/reporting/sheets?quarter=" + quarter + "&stato=DA_SOLLECITARE"));
+
+        mvc.perform(get("/banco/reporting/sheets").param("quarter", quarter).param("stato", "DA_SOLLECITARE").with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("operatore-ritardatario")))
+                .andExpect(content().string(containsString("Prepara il sollecito (")));
+    }
 }
