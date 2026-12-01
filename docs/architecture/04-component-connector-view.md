@@ -90,3 +90,7 @@ Gli altri casi d'uso usano la stessa catena di componenti, con altri metodi di `
 | US-09: l'erogatore accetta e il Banco registra | `recordAcceptance` | *In lavorazione* in *Accettata* |
 | US-09: il Banco chiude la richiesta con motivazione | `rejectRequest` | *In lavorazione* in *Rifiutata* |
 | US-11: l'OPT richiedente vede lo stato | consultazione per organizzazione | nessuna |
+
+## 5. Moduli aggiunti dopo l'MVP (aggiornamento del 01/12/2026)
+
+`communications` (US-24, US-12…US-14) e `reporting` (US-21, US-15…US-18) usano la stessa catena di componenti del paragrafo 1: controller, application service, dominio, repository JPA e database, nella stessa JVM. Collaborano con gli altri moduli solo tramite le api ([uses view](03-module-view.md#4-uses-view)). Anche `shell` legge i contatori del menu tramite `requests.api` e `communications.api`. Non si aggiungono nodi né chiamate di rete tra moduli.

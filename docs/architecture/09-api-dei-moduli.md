@@ -41,7 +41,7 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | `UserRole` | enum | `OPERATORE_BANCO`, `OPERATORE_OPT`, `OPERATORE_PAGATO_DAL_BANCO`, `AMMINISTRATORE_ACCOUNT` |
 ### 3.2 `organizations`
 
-Implementazione: livello `application` di `organizations` (**Proposta**). Usato da `identity` (US-01) e da `providers` (US-05); `requests` non lo usa (verificato il 16/11, S2-10/#39).
+Implementazione: livello `application` di `organizations` (**Proposta**). Usato da `identity`, `providers`, `communications`, `reporting` e, per l'elenco dei comuni, da `requests` (verificato sul codice il 01/12).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -50,11 +50,15 @@ Implementazione: livello `application` di `organizations` (**Proposta**). Usato 
 | `OrganizationQueryService` | `boolean existsOptByTaxCode(String taxCode)` | `true` se esiste una OPT con il codice fiscale indicato | US-19 |
 | `OrganizationQueryService` | `List<OrganizationView> findAllOpts()` | Tutte le OPT, senza il Banco e senza ordine garantito; lista vuota se nessuna | US-24 |
 | `OrganizationAdministrationService` | `UUID registerOpt(String name, String municipality, String address, String taxCode, String contactPerson)` | Identificativo della nuova OPT. Solo per l'Amministratore Account | US-01 |
+| `MunicipalityDirectory` | `List<Municipality> all()`, `Optional<Municipality> find(String code)`, `Optional<Municipality> findByName(String name)` | I comuni della Campania ordinati per nome, o il comune cercato per codice ISTAT o per nome | US-06, mappe |
+| `MunicipalityDirectory` | `List<Province> provinces()`, `Map<Province, List<Municipality>> byProvince()`, `boolean areAdjacent(String codeA, String codeB)` | Le province, i comuni per provincia e se due comuni confinano (dati ISTAT 2026) | US-08a, mappe |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `OrganizationView` | record | `id`, `name`, `municipality`, `type`, `category` (tipologia dell'OPT per i gruppi di destinatari, `null` se non indicata). Il costruttore a quattro argomenti resta per i chiamanti precedenti |
 | `OrganizationType` | enum | `BANCO`, `OPT` |
+| `Municipality` | record | `code`, `name`, `provinceCode`, `provinceAcronym` |
+| `Province` | record | `code`, `name`, `acronym`, `viewBox` (riquadro SVG della provincia) |
 
 `OrganizationAdministrationService` (**Proposta**, US-01 del 16/11, da validare con il gruppo secondo il §6) è usato da `identity` per creare l'anagrafica di una OPT insieme al suo account. L'anagrafica completa passa come parametri e non come record API, perché `ApiContractsTests` vieta nei record componenti come `address` (QS-03); qui sono dati dell'organizzazione, non degli assistiti. La modifica dell'anagrafica resta interna a `organizations` (pagina `/admin/organizations/{id}/edit`), quindi non serve un record API con indirizzo e codice fiscale.
 
@@ -103,12 +107,14 @@ Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP ne
 | `RequestQueryService` | `Optional<RequestView> findById(UUID requestId)` | La richiesta, o `Optional` vuoto se non esiste | US-11 |
 | `RequestQueryService` | `List<RequestView> findByRequestingOrganization(UUID organizationId)` | Le richieste dell'OPT richiedente, lista vuota se non ne ha | US-11 |
 | `RequestStatisticsQueryService` | `List<OrganizationRequestCountView> countByOrganization(Instant from, Instant to)` | Per ogni OPT, richieste create e accettate nell'intervallo `[from, to)`; le OPT senza richieste nel periodo non compaiono. Richiede ruolo `OPERATORE_BANCO` | US-17 |
+| `PendingWorkQueryService` | `PendingWork forCurrentUser()` | Contatori del menu per il ruolo dell'utente corrente, zero per i ruoli non interessati; mai `null`. Usato da `shell` | Interfaccia comune |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
 | `RequestView` | record | `id`, `requestingOrganizationId`, `measureId`, `state`, `submittedAt` (nessun dato dell'assistito) |
 | `RequestState` | enum | `INVIATA`, `IN_LAVORAZIONE`, `ACCETTATA`, `RIFIUTATA` |
 | `OrganizationRequestCountView` | record | `organizationId`, `created`, `accepted` (solo conteggi) |
+| `PendingWork` | record | `submittedInQueue`, `pendingProposals`, `unseenOutcomes` (solo conteggi) |
 
 `RequestState` esiste accanto all'enum di dominio `RequestStatus`, che resta interno a `requests`: l'API non può esporre classi di `domain` (regola 5). La conversione tra i due enum spetta al livello `application` di `requests` (**Proposta**).
 
@@ -149,16 +155,17 @@ Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `repo
 
 ## 4. Chi usa cosa nell'MVP
 
-Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice, verificato da ArchUnit (nessun ciclo, regola 6): `requests` non usa `organizations.api`.
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 01/12/2026, verificato da ArchUnit (nessun ciclo, regola 6); `shell`, che non è un modulo, non è disegnato.
 
 ```mermaid
 flowchart TD
   R["requests"] -->|"uses"| P["providers.api<br/>ProviderQueryService"]
   R -->|"uses"| C["catalog.api<br/>CatalogQueryService"]
   R -->|"uses"| Id["identity.api<br/>IdentityQueryService"]
+  R -->|"uses"| O["organizations.api"]
   Pr["providers"] -->|"uses"| C
   Pr -->|"uses"| Id
-  Pr -->|"uses"| O["organizations.api<br/>OrganizationQueryService"]
+  Pr -->|"uses"| O
   Cat["catalog"] -->|"uses"| Id
   Idm["identity"] -->|"uses"| O
   Com["communications"] -->|"uses"| Id
@@ -166,9 +173,10 @@ flowchart TD
   Rep["reporting"] -->|"uses"| Id
   Rep -->|"uses"| O
   Rep -->|"uses"| C
+  Rep -->|"uses"| Req["requests.api<br/>RequestStatisticsQueryService"]
 ```
 
-Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia); con US-21, `reporting` usa `identity.api`, `organizations.api` e `catalog.api` (`ADR-011`).
+Dopo l'MVP, con US-24, `communications` usa `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia); con US-21, `reporting` usa `identity.api`, `organizations.api` e `catalog.api` (`ADR-011`) e, con US-17, `requests.api`.
 
 I dati di `identity`, `organizations` e `providers` sono precaricati e in sola lettura nell'MVP; il catalogo è precaricato e, con US-04, il Banco lo gestisce dall'interfaccia web (**Proposta**, [07-mvp.md](../requirements/07-mvp.md) §9.1).
 

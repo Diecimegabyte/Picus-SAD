@@ -74,6 +74,17 @@ Dopo l'accettazione la richiesta compare nella sezione «Richieste assegnate a m
 
 Nella consultazione l'ordine è alfabetico, con UUID come discriminante a parità di nome, per dare un risultato stabile. Non rappresenta una priorità: vicinanza, carico e Centro PICUS come ultimo candidato restano nel perimetro US-08a/US-08b.
 
+## Mappa dei candidati nel dettaglio Banco
+
+Aggiunta il 30/11/2026 con la [PR #190](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/190). Sotto il form della proposta, il dettaglio `GET /banco/requests/{id}` mostra i comuni della Campania:
+
+- sono colorati i comuni con almeno un erogatore candidato, calcolati su tutti i candidati, anche se la tabella è filtrata;
+- all'apertura è evidenziato il comune del candidato suggerito, con il riquadro sulla sua provincia (sulla regione intera se il comune non è riconosciuto);
+- un clic su un comune ricarica il dettaglio con il filtro `q=<nome del comune>`;
+- con JavaScript, scegliendo un candidato la mappa si avvicina al suo comune (`static/js/mappa-candidati.js`).
+
+Lo stato della mappa è preparato da `requests.web.MappaCandidati`, che legge i comuni tramite `organizations.api.MunicipalityDirectory`; il disegno è il fragment generato `fragments/mappa-campania.html` (`tools/mappa/genera-mappa.mjs`, confini ISTAT, licenza CC-BY 4.0). La mappa non cambia l'ordine dei candidati né le autorizzazioni.
+
 ## Casi limite e autorizzazioni
 
 - **Nessuna offerta per la misura:** la pagina segnala che non ci sono erogatori e non mostra il modulo di nuova proposta. Il Banco mantiene la possibilità di rifiutare definitivamente la pratica con una motivazione.
