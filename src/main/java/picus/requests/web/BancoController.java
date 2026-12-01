@@ -13,6 +13,7 @@ import picus.providers.api.ProviderView;
 import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
+import picus.requests.domain.RequestStatus;
 
 /** Operazioni riservate al Banco; le letture globali esistono solo nei casi d'uso Banco. */
 @Controller
@@ -29,8 +30,8 @@ public class BancoController {
         model.addAttribute("next", list.submitted().stream().filter(BancoRequestRow::canOpen).findFirst().orElse(null));
         model.addAttribute("queueSize", list.submitted().size());
         model.addAttribute("inProgress", list.inProgress());
-        model.addAttribute("acceptedCount", list.accepted().size());
-        model.addAttribute("rejectedCount", list.rejected().size());
+        model.addAttribute("acceptedCount", list.acceptedTotal());
+        model.addAttribute("rejectedCount", list.rejectedTotal());
         return "requests/banco";
     }
 
@@ -38,6 +39,16 @@ public class BancoController {
     String list(Model model) {
         model.addAttribute("list", requests.listGroupedForBanco());
         return "requests/banco-list";
+    }
+
+    @GetMapping("/requests/closed")
+    String closed(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
+        // Le chiuse sono due elenchi distinti: senza un esito riconosciuto si mostrano le rifiutate.
+        boolean accepted = HistoryFilter.ACCETTATE.equals(HistoryFilter.normalize(esito));
+        model.addAttribute("closed", requests.listClosedForBanco(
+            accepted ? RequestStatus.ACCETTATA : RequestStatus.RIFIUTATA, Math.max(0, pagina)));
+        model.addAttribute("esito", accepted ? HistoryFilter.ACCETTATE : HistoryFilter.RIFIUTATE);
+        return "requests/banco-closed";
     }
 
     @GetMapping("/requests/{id}")

@@ -76,6 +76,38 @@ class BancoRequestListFlowTests {
         assertThat(visibleText(html)).contains("Apri " + reference(first)).contains("Apri " + reference(taken));
     }
 
+    @Test void rejectedWithoutProposalsBeyondTheLimitStayReachable() throws Exception {
+        Instant start = Instant.parse("2020-01-01T00:00:00Z");
+        UUID oldest = null;
+        // Una più del limite dell'elenco (50), tutte rifiutate dal Banco senza proposte.
+        for (int i = 0; i <= 50; i++) {
+            UUID id = queued(start.plusSeconds(i));
+            var request = em.find(ServiceRequest.class, id);
+            request.takeCharge(); request.reject("Chiusura fittizia");
+            em.flush(); em.clear();
+            if (oldest == null) { oldest = id; }
+        }
+        String link = "href=\"/banco/requests/" + oldest + "\"";
+        var banco = user("operatore-banco").roles("OPERATORE_BANCO");
+
+        mvc.perform(get("/banco/requests").with(banco))
+            .andExpect(content().string(not(containsString(link))))
+            .andExpect(content().string(containsString("href=\"/banco/requests/closed?esito=rifiutate\"")));
+        mvc.perform(get("/banco/requests/closed").param("esito", "rifiutate").with(banco))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString(link))))
+            .andExpect(content().string(containsString("pagina=1")));
+        mvc.perform(get("/banco/requests/closed").param("esito", "rifiutate").param("pagina", "1").with(banco))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString(link)))
+            .andExpect(content().string(containsString("pagina=0")));
+        mvc.perform(get("/banco/requests/closed").param("pagina", String.valueOf(Integer.MAX_VALUE)).with(banco))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Nessuna richiesta.")));
+        mvc.perform(get("/banco/requests/closed").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isForbidden());
+    }
+
     @Test void nonHeadSubmittedRequestRedirectsToTheListWithTheMessage() throws Exception {
         queued(Instant.parse("2026-01-01T12:00:00Z"));
         UUID second = queued(Instant.parse("2026-01-01T12:01:00Z"));

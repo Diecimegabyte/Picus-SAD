@@ -23,9 +23,9 @@ class PendingWorkQueryServiceImpl implements PendingWorkQueryService {
         return switch (user.role()) {
             case OPERATORE_BANCO -> new PendingWork(requests.countSubmittedForBanco(), 0, 0);
             // Un OPT senza organizzazione non ha lavoro da contare: il menu non deve far fallire la pagina.
-            case OPERATORE_OPT -> user.organizationId() == null ? PendingWork.none() : new PendingWork(0, requests.listPendingProposalsForCandidate().size(),
+            case OPERATORE_OPT -> user.organizationId() == null ? PendingWork.none() : new PendingWork(0, requests.countPendingProposalsForCandidate(),
                 notifications.unseenCountForOpt());
-            case OPERATORE_PAGATO_DAL_BANCO -> new PendingWork(0, requests.listPendingProposalsForCandidate().size(), 0);
+            case OPERATORE_PAGATO_DAL_BANCO -> new PendingWork(0, requests.countPendingProposalsForCandidate(), 0);
             case AMMINISTRATORE_ACCOUNT -> PendingWork.none();
         };
     }

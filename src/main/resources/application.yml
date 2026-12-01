@@ -16,6 +16,9 @@ spring:
     properties:
       # Carica le collezioni lazy (es. proposte delle pratiche in elenco) a gruppi, non con una query per riga.
       hibernate.default_batch_fetch_size: 50
+      # Inserimenti a gruppi: una comunicazione a tutte le OPT scrive centinaia di destinatari.
+      hibernate.jdbc.batch_size: 50
+      hibernate.order_inserts: true
   h2:
     console:
       enabled: false

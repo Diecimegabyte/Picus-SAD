@@ -16,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.repository.query.Param;
 import picus.requests.domain.ProposalStatus;
+import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ResolvedProposalPage;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
@@ -29,6 +30,28 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Override
     @Query("select r from ServiceRequest r order by r.createdAt, r.id")
     List<ServiceRequest> findAllForBanco();
+
+    @Override
+    @Query("select r from ServiceRequest r where r.status in (picus.requests.domain.RequestStatus.INVIATA, "
+        + "picus.requests.domain.RequestStatus.IN_LAVORAZIONE) order by r.createdAt, r.id")
+    List<ServiceRequest> findOpenForBanco();
+
+    @Override
+    default List<ServiceRequest> findLatestForBanco(RequestStatus status, int page, int size) {
+        return latestByStatus(status, PageRequest.of(page, size));
+    }
+
+    @Query("select r from ServiceRequest r where r.status = :status order by r.createdAt desc, r.id desc")
+    List<ServiceRequest> latestByStatus(@Param("status") RequestStatus status, Pageable page);
+
+    @Override
+    @Query("select count(r) from ServiceRequest r where r.status = :status")
+    long countByStatusForBanco(@Param("status") RequestStatus status);
+
+    @Override
+    @Query("select count(distinct r) from ServiceRequest r join r.proposals p where p.id = r.pendingProposalId "
+        + "and p.providerId in :providerIds")
+    long countWithOpenProposalTo(@Param("providerIds") Collection<UUID> providerIds);
 
     @Override
     default Optional<UUID> findOldestSubmittedIdForBanco() {

@@ -4,6 +4,7 @@ import java.time.Duration;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collection;
+import java.util.Collections;
 import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
@@ -73,10 +74,19 @@ public class RequestService {
             .map(this::details).toList();
     }
 
+    /** Pratiche chiuse (Accettate, Rifiutate) mostrate per sezione nell'elenco Banco. */
+    static final int CLOSED_SHOWN = 50;
+
     /** Elenco Banco in quattro sezioni, FIFO in ciascuna; solo la prima Inviata si apre. */
     public BancoRequestList listGroupedForBanco() {
         requireRole(UserRole.OPERATORE_BANCO);
-        List<ServiceRequest> ordered = requests.findAllForBanco();
+        List<ServiceRequest> ordered = new ArrayList<>(requests.findOpenForBanco());
+        // Le chiuse crescono per sempre: solo le più recenti, riportate in ordine di arrivo.
+        for (RequestStatus closed : List.of(RequestStatus.ACCETTATA, RequestStatus.RIFIUTATA)) {
+            List<ServiceRequest> latest = new ArrayList<>(requests.findLatestForBanco(closed, 0, CLOSED_SHOWN));
+            Collections.reverse(latest);
+            ordered.addAll(latest);
+        }
         UUID head = firstSubmitted(ordered).map(ServiceRequest::getId).orElse(null);
         List<BancoRequestRow> rows = new ArrayList<>();
         Instant now = Instant.now();
@@ -94,7 +104,30 @@ public class RequestService {
         }
         return new BancoRequestList(
             ofStatus(rows, RequestStatus.INVIATA), ofStatus(rows, RequestStatus.IN_LAVORAZIONE),
-            ofStatus(rows, RequestStatus.ACCETTATA), ofStatus(rows, RequestStatus.RIFIUTATA));
+            ofStatus(rows, RequestStatus.ACCETTATA), ofStatus(rows, RequestStatus.RIFIUTATA),
+            requests.countByStatusForBanco(RequestStatus.ACCETTATA), requests.countByStatusForBanco(RequestStatus.RIFIUTATA));
+    }
+
+    /**
+     * Tutte le pratiche chiuse con lo stato indicato, dalla più recente, una pagina alla volta. Comprende le
+     * rifiutate senza proposte, che lo storico delle proposte non può mostrare.
+     *
+     * @param status {@link RequestStatus#ACCETTATA} oppure {@link RequestStatus#RIFIUTATA}
+     * @param page pagina richiesta, da 0; oltre l'ultima la pagina è vuota
+     */
+    public BancoClosedPage listClosedForBanco(RequestStatus status, int page) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        if (status != RequestStatus.ACCETTATA && status != RequestStatus.RIFIUTATA) {
+            throw new IllegalArgumentException("Stato non chiuso: " + status);
+        }
+        long total = requests.countByStatusForBanco(status);
+        // Il confronto precede la query: un numero di pagina enorme non arriva all'offset del database.
+        List<BancoRequestRow> rows = (long) page * CLOSED_SHOWN >= total ? List.of()
+            : requests.findLatestForBanco(status, page, CLOSED_SHOWN).stream()
+                .map(request -> new BancoRequestRow(request.getId(), request.getNumber(), measureNameOf(request),
+                    request.getRecipientType(), request.getCreatedAt(), request.getStatus(), true, null, 0))
+                .toList();
+        return new BancoClosedPage(status, rows, page, (page + 1L) * CLOSED_SHOWN < total);
     }
 
     private static List<BancoRequestRow> ofStatus(List<BancoRequestRow> rows, RequestStatus status) {
@@ -233,6 +266,12 @@ public class RequestService {
     }
 
     /** Proposte aperte verso gli erogatori che l'utente risponde (OPT erogatrice o Operatore pagato dal Banco). */
+    /** Quante proposte aperte attendono l'utente, senza leggerle: contatore del menu. */
+    public long countPendingProposalsForCandidate() {
+        List<UUID> providerIds = answerableProviderIds(currentCandidate());
+        return providerIds.isEmpty() ? 0 : requests.countWithOpenProposalTo(providerIds);
+    }
+
     public List<CandidateProposalView> listPendingProposalsForCandidate() {
         List<UUID> providerIds = answerableProviderIds(currentCandidate());
         if (providerIds.isEmpty()) { return List.of(); }

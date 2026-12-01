@@ -28,6 +28,7 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Elenco, form e dettaglio OPT (`GET /opt/requests`, `/new`, `/{id}`) | Solo propria organizzazione | No | No | No |
 | Invio (`POST /opt/requests`) | Organizzazione ricavata dall'utente | No | No | No |
 | Elenco e dettaglio globali (`GET /banco/requests`, `/{id}`) | No | Sì: elenco in quattro sezioni FIFO senza UUID; si apre solo la prima Inviata, le altre danno un avviso | No | No |
+| Richieste chiuse (`GET /banco/requests/closed`) | No | Sì: tutte le accettate o le rifiutate, 50 per pagina, dalla più recente | No | No |
 | Presa in carico (`POST /banco/requests/{id}/take-charge`) | No | Sì, prima Inviata in ordine FIFO | No | No |
 | Proposta (`POST /banco/requests/{id}/propose`) | No | Sì, una aperta per volta | No | No |
 | Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, solo se il candidato corrente è il Centro PICUS (senza account) | No | No |

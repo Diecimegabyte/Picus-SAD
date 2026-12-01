@@ -86,6 +86,22 @@ public abstract class AbstractFifoContract {
         assertThatThrownBy(() -> service.takeCharge(pending)).isInstanceOf(IllegalStateException.class);
     }
 
+    @Test void latestClosedAreLimitedNewestFirstAndCountedInFull() {
+        long before = repository.countByStatusForBanco(RequestStatus.RIFIUTATA);
+        // Date future: più recenti di qualunque altra pratica rimasta nel database del contesto.
+        Instant future = Instant.parse("2099-01-01T00:00:00Z");
+        List<UUID> ids = List.of(fixture(future, null), fixture(future.plusSeconds(1), null), fixture(future.plusSeconds(2), null));
+        tx.executeWithoutResult(status -> ids.forEach(id -> {
+            var r = em.find(ServiceRequest.class, id); r.takeCharge(); r.reject("Chiusura fittizia");
+        }));
+        assertThat(repository.findLatestForBanco(RequestStatus.RIFIUTATA, 0, 2)).extracting(ServiceRequest::getId)
+            .containsExactly(ids.get(2), ids.get(1));
+        assertThat(repository.findLatestForBanco(RequestStatus.RIFIUTATA, 1, 2)).extracting(ServiceRequest::getId)
+            .startsWith(ids.get(0));
+        assertThat(repository.countByStatusForBanco(RequestStatus.RIFIUTATA)).isEqualTo(before + 3);
+        assertThat(repository.findOpenForBanco()).extracting(ServiceRequest::getId).doesNotContainAnyElementsOf(ids);
+    }
+
     @Test void absentRequestRemainsNotFoundEvenWithAQueue() {
         fixture(CREATED, null);
         assertThatThrownBy(() -> service.takeCharge(UUID.randomUUID())).isInstanceOf(RequestNotFoundException.class);
