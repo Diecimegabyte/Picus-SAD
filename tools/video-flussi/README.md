@@ -22,7 +22,7 @@ Il puntatore del mouse non compare nel flusso del protocollo. Per questo la regi
    ```
 
 I video vanno in `video-flussi/<formato>/`, con `esiti.json` (titolo, descrizione ed esito di ogni flusso).
-Non si mettono nel repository: sono file pesanti, si condividono a parte.
+I video registrati il 01/12/2026 sono in `video-flussi/` alla radice del repository (aggiunti su richiesta, per chi li monta).
 Se un flusso non riesce, lo script salva lo schermo del momento in `<nome>-ERRORE.jpg` e passa al successivo.
 
 ## Flussi
