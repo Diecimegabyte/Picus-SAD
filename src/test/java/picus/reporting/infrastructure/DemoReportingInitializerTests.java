@@ -2,13 +2,14 @@ package picus.reporting.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
-import static org.hamcrest.Matchers.anyOf;
 import static org.hamcrest.Matchers.containsString;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -19,6 +20,8 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
 import picus.identity.api.UserRole;
 import picus.identity.domain.UserAccountRepository;
+import picus.reporting.application.OperatorQuarterlySheetService;
+import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.ReportingQuarter;
@@ -122,6 +125,10 @@ class DemoReportingInitializerTests {
         ReportingQuarter q1 = current.previous();
         ReportingQuarter q2 = q1.previous();
         ReportingQuarter q3 = q2.previous();
+        boolean q1DeadlinePassed = LocalDate.now(ZoneId.of("Europe/Rome"))
+                .isAfter(q1.submissionDeadline(OperatorQuarterlySheetService.DEFAULT_SUBMISSION_GRACE_DAYS));
+        String expectedDraftLabel = SectionOneDisplayStatus.of(SubmissionStatus.DRAFT, q1DeadlinePassed).getLabel();
+        String expectedMissingLabel = SectionOneDisplayStatus.of(null, q1DeadlinePassed).getLabel();
 
         mvc.perform(get("/opt/reporting/section-one")
                         .param("quarter", q1.code())
@@ -133,14 +140,14 @@ class DemoReportingInitializerTests {
                         .param("quarter", q1.code())
                         .with(user("operatore-opt-2").roles(UserRole.OPERATORE_OPT.name())))
                 .andExpect(status().isOk())
-                .andExpect(content().string(anyOf(containsString("Bozza"), containsString("Scaduta"))));
+                .andExpect(content().string(containsString(expectedDraftLabel)))
+                .andExpect(content().string(containsString("Salva bozza")));
 
         mvc.perform(get("/operatore/reporting/sheet")
                         .param("quarter", q1.code())
                         .with(user("operatore-pagato-dal-banco").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name())))
                 .andExpect(status().isOk())
-                // Bozza del trimestre precedente: dopo la scadenza indicativa la stessa bozza si mostra «Scaduta» (es. dal 1° dicembre).
-                .andExpect(content().string(anyOf(containsString("Bozza"), containsString("Scaduta"))))
+                .andExpect(content().string(containsString(expectedDraftLabel)))
                 .andExpect(content().string(containsString("Giulia")))
                 .andExpect(content().string(containsString(q2.label())))
                 .andExpect(content().string(containsString(q3.label())));
@@ -152,14 +159,14 @@ class DemoReportingInitializerTests {
                 .andExpect(content().string(containsString("OPT Alpha")))
                 .andExpect(content().string(containsString("OPT Beta")))
                 .andExpect(content().string(containsString("Inviata")))
-                .andExpect(content().string(anyOf(containsString("Bozza"), containsString("Scaduta"))))
-                .andExpect(content().string(anyOf(containsString("Mancante"), containsString("Scaduta"))));
+                .andExpect(content().string(containsString(expectedDraftLabel)))
+                .andExpect(content().string(containsString(expectedMissingLabel)));
 
         mvc.perform(get("/banco/reporting/sheets")
                         .param("quarter", q1.code())
                         .with(user("operatore-banco").roles(UserRole.OPERATORE_BANCO.name())))
                 .andExpect(status().isOk())
-                .andExpect(content().string(anyOf(containsString("Bozza"), containsString("Scaduta"))))
+                .andExpect(content().string(containsString(expectedDraftLabel)))
                 .andExpect(content().string(containsString("Prepara il sollecito (1)")));
 
         mvc.perform(get("/banco/reporting/sheets")
