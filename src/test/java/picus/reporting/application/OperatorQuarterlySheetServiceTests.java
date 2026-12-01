@@ -223,4 +223,48 @@ class OperatorQuarterlySheetServiceTests {
         // detailForBanco deve risolvere lo username tramite findOperatorContact senza caricare tutti gli operatori attivi
         verify(identity, times(1)).findActiveOperators();
     }
+
+    @Test
+    void enforcesPostSubmissionImmutabilityAndOperatorIsolation() {
+        Instant tDraft = Instant.parse("2026-10-03T10:00:00Z");
+        Instant tSubmitted = Instant.parse("2026-10-06T12:00:00Z");
+        LocalDate today = LocalDate.of(2026, 11, 26);
+
+        OperatorQuarterlySheet op1Submitted = OperatorQuarterlySheet.draft(
+                OP_1, Q3, completeContent("Mario", new BigDecimal("40.00"), 5), OP_1, tDraft, today);
+        op1Submitted.submit(completeContent("Mario", new BigDecimal("40.00"), 5), OP_1, tSubmitted, today);
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+        when(sheets.findByOperatorAccountIdAndQuarter(OP_1, Q3)).thenReturn(Optional.of(op1Submitted));
+
+        assertThatThrownBy(() -> service.saveDraftForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(Q3, completeContent("Mario", new BigDecimal("99.00"), 5))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata");
+
+        assertThatThrownBy(() -> service.submitForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(Q3, completeContent("Mario", new BigDecimal("99.00"), 5))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata");
+
+        SubmitOperatorQuarterlySheetResult idempotentResult = service.submitForCurrentOperator(
+                new SaveOperatorQuarterlySheetCommand(Q3, completeContent("Mario", new BigDecimal("40.00"), 5)));
+        assertThat(idempotentResult.newlySubmitted()).isFalse();
+        verify(sheets, never()).save(any());
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OP_2, "op2", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+        when(identity.currentOperator()).thenReturn(Optional.of(
+                new OperatorAccountView(OP_2, "op2", "Anna Bianchi", "Interno", true, OperatorType.INTERNO)));
+        when(sheets.findByOperatorAccountIdAndQuarter(OP_2, Q3)).thenReturn(Optional.empty());
+        when(sheets.findByOperatorAccountIdOrderByQuarterDesc(OP_2)).thenReturn(List.of());
+
+        OperatorQuarterlySheetView op2View = service.loadForCurrentOperator(Q3);
+        assertThat(op2View.status()).isEqualTo(SectionOneDisplayStatus.MISSING);
+        assertThat(op2View.content().firstName()).isNull();
+        assertThat(op2View.content().taxCode()).isNull();
+        assertThat(op2View.content().contractType()).isNull();
+        assertThat(op2View.content().hourlyGrossCost()).isNull();
+    }
 }
