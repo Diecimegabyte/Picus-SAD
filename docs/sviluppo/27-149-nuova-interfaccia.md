@@ -10,7 +10,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 | Elenchi | Ricerca e filtri solo in alcune pagine | Su ogni tabella di dati: ricerca, ordinamento con freccia, conteggio, «Azzera filtri»; sul telefono le righe diventano schede |
 | Richieste | Dettaglio solo come pagina a parte | Dalla coda del Banco e dalle richieste dell'OPT il dettaglio si apre in un pannello laterale, con le stesse azioni |
 | Comunicazioni del Banco | Form e storico nella stessa pagina, gruppi in un'altra voce di menu | Tre schede: Scrivi (destinatari prima del testo), Inviate, Liste di destinatari; testo formattato con l'editor (ADR-012) |
-| Nomi | «Sezione 1», «Gruppi destinatari», «Richieste ricevute» | «Persone raggiunte» (con «Sezione 1 del portale ministeriale» come sottotitolo), «Liste di destinatari», «Coda richieste» |
+| Nomi | «Sezione 1», «Gruppi destinatari», «Richieste ricevute» | «Dati quantitativi» (nome di #202) (con «Sezione 1 del portale ministeriale» come sottotitolo), «Liste di destinatari», «Coda richieste» |
 | Prima dell'accesso | Solo la pagina di login | Pagina di benvenuto pubblica per le OPT, sobria e senza dati |
 | Piccole funzioni | — | Badge delle schede da sollecitare, voci «da fare» nelle scrivanie, «Segna tutte come viste», registro di lettura in CSV, stampa senza guscio |
 

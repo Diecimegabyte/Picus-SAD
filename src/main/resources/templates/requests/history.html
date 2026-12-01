@@ -40,7 +40,7 @@
 
 <section th:if="${view == 'banco'}" aria-labelledby="proposals-title">
 <h2 id="proposals-title">Proposte concluse</h2>
-<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta conclusa. Quando un erogatore accetta o rifiuta una proposta, la trovi qui con la data.' : 'Nessuna proposta con questo esito.'}"></p>
+<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${history.page > 0 ? 'Nessuna proposta in questa pagina.' : (#strings.isEmpty(esito) ? 'Nessuna proposta conclusa. Quando un erogatore accetta o rifiuta una proposta, la trovi qui con la data.' : 'Nessuna proposta con questo esito.')}"></p>
 <div class="table-scroll" th:unless="${#lists.isEmpty(history.rows)}" tabindex="0" role="region" aria-labelledby="proposals-title">
 <table>
     <caption class="visually-hidden">Proposte concluse</caption>
@@ -61,7 +61,7 @@
 
 <section th:if="${view == 'opt' or view == 'operatore'}" aria-labelledby="answered-title">
 <h2 id="answered-title">Proposte ricevute concluse</h2>
-<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${#strings.isEmpty(esito) ? 'Nessuna proposta ricevuta è ancora conclusa.' : 'Nessuna proposta con questo esito.'}"></p>
+<p class="empty" th:if="${#lists.isEmpty(history.rows)}" th:text="${history.page > 0 ? 'Nessuna proposta in questa pagina.' : (#strings.isEmpty(esito) ? 'Nessuna proposta ricevuta è ancora conclusa.' : 'Nessuna proposta con questo esito.')}"></p>
 <div class="table-scroll" th:unless="${#lists.isEmpty(history.rows)}" tabindex="0" role="region" aria-labelledby="answered-title">
 <table>
     <caption class="visually-hidden">Proposte ricevute concluse</caption>
@@ -79,7 +79,8 @@
 </section>
 
 <nav class="pager" aria-label="Pagine delle proposte concluse" th:if="${history.page > 0 or history.hasNext}">
-    <a th:if="${history.page > 0}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page - 1})}">Più recenti</a>
+    <a th:if="${history.page > 0 and #lists.isEmpty(history.rows)}" th:href="@{/{area}/history(area=${view},esito=${esito})}">Prima pagina</a>
+    <a th:if="${history.page > 0 and !#lists.isEmpty(history.rows)}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page - 1})}">Più recenti</a>
     <a th:if="${history.hasNext}" th:href="@{/{area}/history(area=${view},esito=${esito},pagina=${history.page + 1})}">Meno recenti</a>
 </nav>
 

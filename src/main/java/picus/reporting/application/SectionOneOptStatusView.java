@@ -9,9 +9,10 @@ import java.util.UUID;
  * @param organizationId identificativo dell'OPT
  * @param organizationName nome dell'OPT
  * @param municipality comune dell'OPT
- * @param status stato nel trimestre ({@code Inviata}, {@code Bozza}, {@code Mancante})
+ * @param status stato nel trimestre ({@code Inviata}, {@code Bozza}, {@code Mancante}, {@code Scaduta})
  * @param updatedAt ultimo salvataggio, o {@code null}
  * @param submittedAt data invio, o {@code null}
+ * @param submittedLate {@code true} se inviata oltre la scadenza indicativa
  */
 public record SectionOneOptStatusView(
         UUID organizationId,
@@ -19,5 +20,6 @@ public record SectionOneOptStatusView(
         String municipality,
         SectionOneDisplayStatus status,
         Instant updatedAt,
-        Instant submittedAt) {
+        Instant submittedAt,
+        boolean submittedLate) {
 }

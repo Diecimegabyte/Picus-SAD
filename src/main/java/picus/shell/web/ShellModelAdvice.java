@@ -172,7 +172,7 @@ public class ShellModelAdvice {
             link("/opt/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
             link("/opt/history", "Storico", "clock", "Storico", "", false),
             link("/opt/measures", "Misure e capacità", "apple", "Misure", "La mia organizzazione", false),
-            link("/opt/reporting/section-one", "Persone raggiunte", "scale", "Persone", "La mia organizzazione", false),
+            link("/opt/reporting/section-one", "Dati quantitativi", "scale", "Dati", "La mia organizzazione", false),
             link("/opt/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
             link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
         "ROLE_OPERATORE_BANCO", new Area("/banco", "Scrivania", List.of(
@@ -183,7 +183,7 @@ public class ShellModelAdvice {
             link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
             link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
             link("/banco/reporting/sheets", "Schede operatori", "file", "Schede", "Rendicontazione", true),
-            link("/banco/reporting/section-one", "Persone raggiunte dalle OPT", "scale", "Persone", "Rendicontazione", false),
+            link("/banco/reporting/section-one", "Dati quantitativi OPT", "scale", "Dati", "Rendicontazione", false),
             link("/banco/reporting/summary", "Riepilogo per il portale", "arrowDown", "Riepilogo", "Rendicontazione", false),
             link("/banco/communications", "Comunicazioni", "send", "Invia", "Comunicazioni", true,
                 "/banco/recipient-groups")), null),

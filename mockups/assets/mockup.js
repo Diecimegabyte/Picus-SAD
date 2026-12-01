@@ -72,7 +72,7 @@
                 ] },
                 { title: 'Rendicontazione', items: [
                     { id: 'schede', href: 'schede.html', label: 'Schede operatori', short: 'Schede', icon: 'file', count: 2, countLabel: 'da sollecitare' },
-                    { id: 'sezione1', href: 'sezione-1.html', label: 'Persone raggiunte dalle OPT', short: 'Persone', icon: 'scale' },
+                    { id: 'sezione1', href: 'sezione-1.html', label: 'Dati quantitativi OPT', short: 'Dati', icon: 'scale' },
                     { id: 'riepilogo', href: 'riepilogo.html', label: 'Riepilogo per il portale', icon: 'arrowDown' }
                 ] },
                 { title: 'Comunicazioni', items: [
@@ -95,7 +95,7 @@
                 ] },
                 { title: 'La mia organizzazione', items: [
                     { id: 'misure', href: 'misure.html', label: 'Misure e capacità', icon: 'apple' },
-                    { id: 'sezione1', href: 'sezione-1.html', label: 'Persone raggiunte', short: 'Persone', icon: 'scale' }
+                    { id: 'sezione1', href: 'sezione-1.html', label: 'Dati quantitativi', short: 'Dati', icon: 'scale' }
                 ] },
                 { title: 'Avvisi', items: [
                     { id: 'notifiche', href: 'notifiche.html', label: 'Notifiche', icon: 'bell', count: 2, countLabel: 'nuove' },

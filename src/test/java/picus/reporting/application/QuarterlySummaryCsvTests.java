@@ -95,7 +95,7 @@ class QuarterlySummaryCsvTests {
                 + "Nuclei assistiti;Beneficiari;Accessi diretti\r\n"
                 + "TOTALE;;;;;;0;0;0;0;0\r\n");
         assertThat(opts).isEqualTo("﻿"
-                + "OPT;Sezione 1 inviata;Donne;Uomini;Minori (under 18);Anziani (over 65);Persone con disabilità;"
+                + "OPT;Dati quantitativi inviati;Donne;Uomini;Minori (under 18);Anziani (over 65);Persone con disabilità;"
                 + "Cittadini stranieri / migranti;Persone senza dimora;Persone accompagnate ai servizi;"
                 + "Subtotale dichiarato Donne + Uomini;Richieste fatte;Richieste accettate dall'erogatore\r\n"
                 + "TOTALE;;0;0;0;0;0;0;0;0;0;0;0\r\n");
@@ -111,7 +111,7 @@ class QuarterlySummaryCsvTests {
                 3, 5, 4, NO_SECTION_ONE), SummarySection.OPT));
 
         assertThat(csv).isEqualTo("﻿"
-                + "OPT;Sezione 1 inviata;Donne;Uomini;Minori (under 18);Anziani (over 65);Persone con disabilità;"
+                + "OPT;Dati quantitativi inviati;Donne;Uomini;Minori (under 18);Anziani (over 65);Persone con disabilità;"
                 + "Cittadini stranieri / migranti;Persone senza dimora;Persone accompagnate ai servizi;"
                 + "Subtotale dichiarato Donne + Uomini;Richieste fatte;Richieste accettate dall'erogatore\r\n"
                 + "Opt Alfa;Sì;2;1;0;0;0;0;0;0;3;5;4\r\n"

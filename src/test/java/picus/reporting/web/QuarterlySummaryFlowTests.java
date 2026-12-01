@@ -105,6 +105,20 @@ class QuarterlySummaryFlowTests {
     }
 
     @Test
+    void yearAndQuarterPickerSelectsTheQuarterAndRejectsInvalidValues() throws Exception {
+        mvc.perform(get("/banco/reporting/summary").param("anno", "2026").param("trimestre", "3").with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(model().attribute("selectedQuarter", "2026-Q3"))
+                .andExpect(content().string(containsString("name=\"anno\"")))
+                .andExpect(content().string(containsString("name=\"trimestre\"")))
+                .andExpect(content().string(containsString("export/operatori.csv?quarter=2026-Q3")));
+        mvc.perform(get("/banco/reporting/summary").param("anno", "2026").param("trimestre", "5").with(banco()))
+                .andExpect(status().isBadRequest());
+        mvc.perform(get("/banco/reporting/summary").param("anno", "abc").param("trimestre", "1").with(banco()))
+                .andExpect(status().isBadRequest());
+    }
+
+    @Test
     void futureQuarterIsEmptyNotError() throws Exception {
         mvc.perform(get("/banco/reporting/summary").param("quarter", "2099-Q4").with(banco()))
                 .andExpect(status().isOk())

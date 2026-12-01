@@ -291,6 +291,8 @@ public class RequestService {
 
     /** Proposte per pagina negli storici. */
     public static final int HISTORY_PAGE_SIZE = 25;
+    /** Limite superiore prudenziale al numero di pagina dello storico, sotto la soglia di overflow JPA/SQL. */
+    public static final int MAX_HISTORY_PAGE = 10_000;
 
     /** Pratiche Inviate in coda, contate a database: contatore del menu Banco. */
     public long countSubmittedForBanco() {
@@ -301,14 +303,21 @@ public class RequestService {
     /** Storico del Banco: proposte di tutte le pratiche con uno degli esiti indicati, dalla più recente, una pagina alla volta. */
     public ProposalHistoryPage listProposalHistoryForBanco(Collection<ProposalStatus> outcomes, int page) {
         requireRole(UserRole.OPERATORE_BANCO);
-        return historyPage(requests.findResolvedProposalsForBanco(resolvedOnly(outcomes), page, HISTORY_PAGE_SIZE), page);
+        int normalizedPage = Math.max(0, page);
+        if (normalizedPage > MAX_HISTORY_PAGE) {
+            return new ProposalHistoryPage(List.of(), normalizedPage, false);
+        }
+        return historyPage(requests.findResolvedProposalsForBanco(resolvedOnly(outcomes), normalizedPage, HISTORY_PAGE_SIZE), normalizedPage);
     }
 
     /** Storico del candidato che risponde: solo le proposte rivolte ai suoi erogatori, dalla più recente, una pagina alla volta. */
     public ProposalHistoryPage listProposalHistoryForCandidate(Collection<ProposalStatus> outcomes, int page) {
         List<UUID> providerIds = answerableProviderIds(currentCandidate());
-        if (providerIds.isEmpty()) { return new ProposalHistoryPage(List.of(), page, false); }
-        return historyPage(requests.findResolvedProposalsTo(providerIds, resolvedOnly(outcomes), page, HISTORY_PAGE_SIZE), page);
+        int normalizedPage = Math.max(0, page);
+        if (providerIds.isEmpty() || normalizedPage > MAX_HISTORY_PAGE) {
+            return new ProposalHistoryPage(List.of(), normalizedPage, false);
+        }
+        return historyPage(requests.findResolvedProposalsTo(providerIds, resolvedOnly(outcomes), normalizedPage, HISTORY_PAGE_SIZE), normalizedPage);
     }
 
     /** Lo storico non mostra mai proposte aperte, qualunque filtro arrivi dalla vista. */
@@ -319,7 +328,7 @@ public class RequestService {
     private ProposalHistoryPage historyPage(ResolvedProposalPage found, int page) {
         List<ProposalHistoryRow> rows = found.items().stream()
             .map(item -> historyRow(item.request(), item.proposal())).toList();
-        return new ProposalHistoryPage(rows, page, found.hasNext());
+        return new ProposalHistoryPage(rows, page, found.hasNext() && page < MAX_HISTORY_PAGE);
     }
 
     /**

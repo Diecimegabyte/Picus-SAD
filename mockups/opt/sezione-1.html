@@ -3,7 +3,7 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Persone raggiunte — OPT — PICUS (mockup)</title>
+    <title>Dati quantitativi — OPT — PICUS (mockup)</title>
     <link rel="stylesheet" href="../assets/mockup.css">
     <script defer src="../assets/mockup.js"></script>
     <style>
@@ -22,8 +22,8 @@
 <div class="page reveal">
     <div class="page-head">
         <div>
-            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Persone raggiunte</span></p>
-            <h1>Persone raggiunte nel trimestre</h1>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Dati quantitativi</span></p>
+            <h1>Dati quantitativi del trimestre</h1>
             <p class="small muted" style="margin:0">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
             <p>Per ogni misura, quante persone avete raggiunto nel trimestre in ogni categoria. Solo numeri: nessun nome, nessun codice fiscale.</p>
         </div>
@@ -120,7 +120,7 @@
             document.getElementById('state').className = 'state state-inviata-ok'; document.getElementById('state').textContent = 'Inviata';
             savedNow('Inviata');
             document.querySelector('.wizard-actions').innerHTML = '<p class="lock-note">' + window.picusIcon('shield') + ' Inviata al Banco. Per correggere un errore scrivete al Banco.</p>';
-            window.picusToast('Persone raggiunte inviate al Banco.');
+            window.picusToast('Dati quantitativi inviati al Banco.');
         });
         totals();
     });

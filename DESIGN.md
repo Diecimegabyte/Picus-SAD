@@ -310,7 +310,7 @@ Solo l'apertura è animata, una volta al caricamento (`static/js/benvenuto.js`):
 
 ### Nomi nell'interfaccia
 I nomi dicono cosa c'è dentro, non come lo chiama il codice o il portale:
-- «Persone raggiunte» per l'OPT e «Persone raggiunte dalle OPT» per il Banco, al posto di «Sezione 1». Il nome del portale resta come sottotitolo: «Sezione 1 del portale ministeriale».
+- «Dati quantitativi» per l'OPT e «Dati quantitativi OPT» per il Banco, al posto di «Sezione 1» (nomi scelti dal gruppo in #202). Il nome del portale resta come sottotitolo: «Sezione 1 del portale ministeriale».
 - «Liste di destinatari» al posto di «Gruppi destinatari».
 
 Classi e tabelle del codice non cambiano nome.

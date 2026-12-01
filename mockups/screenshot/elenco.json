@@ -145,7 +145,7 @@
   },
   {
     "file": "desktop/banco/17-sezione-1-opt.webp",
-    "caption": "Persone raggiunte dalle OPT: chi ha consegnato e totali per categoria",
+    "caption": "Dati quantitativi OPT: chi ha consegnato e totali per categoria",
     "folder": "banco",
     "device": "desktop"
   },
@@ -259,7 +259,7 @@
   },
   {
     "file": "desktop/opt/10-sezione-1.webp",
-    "caption": "Persone raggiunte (US-21): griglia con totali e salvataggio della bozza",
+    "caption": "Dati quantitativi (US-21): griglia con totali e salvataggio della bozza",
     "folder": "opt",
     "device": "desktop"
   },
@@ -433,7 +433,7 @@
   },
   {
     "file": "telefono/opt/10-sezione-1.webp",
-    "caption": "Persone raggiunte su telefono: la griglia scorre dentro il suo riquadro",
+    "caption": "Dati quantitativi su telefono: la griglia scorre dentro il suo riquadro",
     "folder": "opt",
     "device": "telefono"
   },

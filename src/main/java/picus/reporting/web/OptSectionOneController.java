@@ -49,15 +49,18 @@ public class OptSectionOneController {
      * Mostra il prospetto di Sezione 1 per il trimestre selezionato e lo storico delle consegne dell'OPT.
      *
      * @param quarter codice trimestre facoltativo ({@code YYYY-Q#}), predefinito il trimestre corrente
+     * @param anno anno scelto nel selettore, facoltativo (con {@code trimestre} prevale su {@code quarter})
+     * @param trimestre trimestre da 1 a 4 scelto nel selettore, facoltativo
      * @param model modello della vista
      * @return vista del prospetto OPT
      */
     @GetMapping
     public String view(
             @RequestParam(required = false) String quarter,
+            @RequestParam(required = false) Integer anno, @RequestParam(required = false) Integer trimestre,
             Model model) {
         ReportingQuarter currentQuarter = sectionOneService.currentQuarter();
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, anno, trimestre, currentQuarter);
         SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
         populateModel(model, currentQuarter, selectedQuarter, report, Map.of(), List.of());
         return VIEW;
@@ -122,13 +125,13 @@ public class OptSectionOneController {
             if (submitAction) {
                 SubmitSectionOneResult result = sectionOneService.submitForCurrentOpt(command);
                 String message = result.newlySubmitted()
-                        ? "Dati di Sezione 1 per " + selectedQuarter.label() + " inviati al Banco."
-                        : "Dati di Sezione 1 per " + selectedQuarter.label() + " già inviati.";
+                        ? "Dati quantitativi del " + selectedQuarter.label() + " inviati al Banco."
+                        : "Dati quantitativi del " + selectedQuarter.label() + " già inviati.";
                 redirectAttributes.addFlashAttribute("success", message);
             } else {
                 sectionOneService.saveDraftForCurrentOpt(command);
                 redirectAttributes.addFlashAttribute(
-                        "success", "Bozza di Sezione 1 per " + selectedQuarter.label() + " salvata.");
+                        "success", "Bozza dei dati quantitativi del " + selectedQuarter.label() + " salvata.");
             }
             return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
         } catch (IllegalArgumentException | IllegalStateException ex) {
@@ -140,11 +143,11 @@ public class OptSectionOneController {
             if (submitAction && report.status() == SectionOneDisplayStatus.SUBMITTED) {
                 if (matchesSavedCounts(counts, report)) {
                     redirectAttributes.addFlashAttribute(
-                            "success", "Dati di Sezione 1 per " + selectedQuarter.label() + " già inviati.");
+                            "success", "Dati quantitativi del " + selectedQuarter.label() + " già inviati.");
                     return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
                 }
                 populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(
-                        "La consegna di Sezione 1 per " + selectedQuarter.label()
+                        "La consegna dei dati quantitativi del " + selectedQuarter.label()
                                 + " è già stata inviata e non può essere modificata. "
                                 + "I nuovi conteggi non sono stati salvati."));
                 return VIEW;
@@ -240,8 +243,7 @@ public class OptSectionOneController {
             List<String> errors) {
         model.addAttribute("report", report);
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
-        model.addAttribute("selectedQuarter", selectedQuarter.code());
+        ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         model.addAttribute("rawValues", rawValues);
         model.addAttribute("errors", errors);
     }

@@ -1,32 +1,32 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Persone raggiunte dalle OPT — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Dati quantitativi OPT — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Persone raggiunte dalle OPT')}"></header>
+<header th:replace="~{fragments/layout :: header('Dati quantitativi OPT')}"></header>
 <main id="contenuto">
-<h1>Persone raggiunte dalle OPT</h1>
+<h1>Dati quantitativi delle OPT</h1>
 <p class="lead">Rendiconto trimestrale · Sezione 1 del portale ministeriale</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
-<p>Totali trimestrali calcolati esclusivamente sulle consegne <strong>Inviate</strong> dalle OPT
+<p>Persone raggiunte da ciascuna misura, per categoria, dichiarate dalle OPT ogni trimestre
+    (corrispondono alla Sezione 1 della scheda di monitoraggio ministeriale).
+    Totali trimestrali calcolati esclusivamente sulle consegne <strong>Inviate</strong> dalle OPT
     (le bozze restano private finché l'OPT non conferma l'invio).
     Le categorie sono sovrapponibili: la somma tra colonne non rappresenta un totale di persone distinte.</p>
 
-<form method="get" th:action="@{/banco/reporting/section-one}" class="reporting-quarter-form">
-    <label for="banco-quarter-select">Trimestre</label>
-    <select id="banco-quarter-select" name="quarter">
-        <option th:each="q : ${quarters}" th:value="${q.code()}" th:text="${q.label()}"
-                th:selected="${q.code() == selectedQuarter}">Trimestre</option>
-    </select>
-    <button type="submit">Mostra trimestre</button>
-</form>
+<form th:replace="~{fragments/trimestre :: selettore(@{/banco/reporting/section-one})}"></form>
 
 <section class="reporting-meta" aria-label="Riepilogo consegne OPT">
     <p>
         <strong>Periodo:</strong> <span th:text="${overview.quarterLabel()}">Trimestre</span> ·
-        <strong>OPT che hanno inviato:</strong> <span th:text="${overview.submittedCount() + ' / ' + overview.totalOptCount()}">0 / 0</span> ·
+        <strong>Scadenza indicativa:</strong> <time th:text="${@dates.formatDate(overview.submissionDeadline())}">07/10/2026</time> ·
+        <strong>OPT che hanno inviato:</strong> <span th:text="${overview.submittedCount() + ' / ' + overview.totalOptCount()}">0 / 0</span>
+        <th:block th:if="${overview.lateSubmittedCount() > 0}">
+            (di cui <span th:text="${overview.lateSubmittedCount()}">0</span> oltre scadenza)
+        </th:block> ·
         <strong>In bozza:</strong> <span th:text="${overview.draftCount()}">0</span> ·
-        <strong>Mancanti:</strong> <span th:text="${overview.missingCount()}">0</span>
+        <strong>Mancanti:</strong> <span th:text="${overview.missingCount()}">0</span> ·
+        <strong>Scadute:</strong> <span th:text="${overview.expiredCount()}">0</span>
     </p>
 </section>
 
@@ -82,8 +82,9 @@
                 <td th:text="${opt.municipality()}">Comune</td>
                 <td>
                     <span class="status-badge"
-                          th:classappend="${opt.status().name() == 'SUBMITTED' ? ' status-badge--submitted' : (opt.status().name() == 'DRAFT' ? ' status-badge--draft' : ' status-badge--missing')}"
+                          th:classappend="${' status-badge--' + #strings.toLowerCase(opt.status().name())}"
                           th:text="${opt.status().label}">Stato</span>
+                    <span class="status-badge status-badge--late" th:if="${opt.submittedLate()}">Oltre scadenza</span>
                 </td>
                 <td><time th:text="${@dates.format(opt.updatedAt())}"></time></td>
                 <td><time th:text="${@dates.format(opt.submittedAt())}"></time></td>

@@ -38,3 +38,5 @@ picus:
     # Solo demo locale: decine di richieste in tutti gli stati e comunicazioni con stato di lettura (#149).
     many-requests: true
     many-communications: true
+    # Solo demo locale: consegne fittizie di Sezione 1 e schede operatori su tre trimestri precedenti chiusi.
+    reporting: true

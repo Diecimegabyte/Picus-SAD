@@ -4,19 +4,44 @@ import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
 import java.util.Set;
+import java.util.regex.Pattern;
 import picus.requests.application.OutcomeHistoryRow;
 import picus.requests.domain.ProposalStatus;
 import picus.requests.domain.RequestStatus;
 
 /**
- * Filtro per esito delle pagine di storico: presentazione, come {@code BancoController.filtra}. Il valore sconosciuto
- * o assente mostra tutto. Le rifiutate includono le proposte chiuse dal rifiuto finale del Banco.
+ * Filtro per esito e normalizzazione della pagina dello storico: presentazione, come {@code BancoController.filtra}.
+ * Il valore sconosciuto o assente mostra tutto. Le rifiutate includono le proposte chiuse dal rifiuto finale del Banco.
  */
 final class HistoryFilter {
     static final String ACCETTATE = "accettate";
     static final String RIFIUTATE = "rifiutate";
+    private static final Pattern DIGITS = Pattern.compile("\\d+");
 
     private HistoryFilter() { }
+
+    /**
+     * Converte il parametro di pagina in un intero non negativo:
+     * valori assenti, negativi o non numerici tornano a {@code 0}; interi positivi oltre {@link Integer#MAX_VALUE}
+     * vengono saturati a {@link Integer#MAX_VALUE}, lasciando al servizio il controllo del limite superiore.
+     *
+     * @param rawPage valore grezzo ricevuto dalla query string
+     * @return numero di pagina non negativo
+     */
+    static int parsePage(String rawPage) {
+        if (rawPage == null || rawPage.isBlank()) {
+            return 0;
+        }
+        String trimmed = rawPage.trim();
+        if (!DIGITS.matcher(trimmed).matches()) {
+            return 0;
+        }
+        try {
+            return Integer.parseInt(trimmed);
+        } catch (NumberFormatException overflow) {
+            return Integer.MAX_VALUE;
+        }
+    }
 
     /**
      * Valore normalizzato del filtro da riproporre nel menu: {@link #ACCETTATE}, {@link #RIFIUTATE} o stringa vuota.
