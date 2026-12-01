@@ -1,6 +1,7 @@
 package picus.requests.application;
 
 import static org.assertj.core.api.Assertions.*;
+import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import java.lang.reflect.RecordComponent;
 import java.time.Duration;
@@ -295,6 +296,89 @@ class RequestServiceTests {
 
         assertThat(service.listProposalHistoryForCandidate(List.of(ProposalStatus.ACCEPTED), 0).rows()).isEmpty();
         verify(repository, never()).findResolvedProposalsTo(any(), any(), anyInt(), anyInt());
+    }
+
+    @Test void outOfRangeHistoryPagesAreNormalizedOrShortCircuitedBeforeQuery() {
+        as(UserRole.OPERATORE_BANCO, null);
+        when(repository.findResolvedProposalsForBanco(List.of(ProposalStatus.ACCEPTED), 0, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), false));
+
+        ProposalHistoryPage negativeBanco = service.listProposalHistoryForBanco(List.of(ProposalStatus.ACCEPTED), -5);
+        assertThat(negativeBanco.page()).isZero();
+        verify(repository).findResolvedProposalsForBanco(List.of(ProposalStatus.ACCEPTED), 0, RequestService.HISTORY_PAGE_SIZE);
+
+        ProposalHistoryPage tooHighBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE + 1);
+        assertThat(tooHighBanco.rows()).isEmpty();
+        assertThat(tooHighBanco.hasNext()).isFalse();
+        assertThat(tooHighBanco.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE + 1);
+        verify(repository, never()).findResolvedProposalsForBanco(
+            any(), eq(RequestService.MAX_HISTORY_PAGE + 1), anyInt());
+
+        ProposalHistoryPage maxIntBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), Integer.MAX_VALUE);
+        assertThat(maxIntBanco.rows()).isEmpty();
+        assertThat(maxIntBanco.hasNext()).isFalse();
+        assertThat(maxIntBanco.page()).isEqualTo(Integer.MAX_VALUE);
+        verify(repository, never()).findResolvedProposalsForBanco(
+            any(), eq(Integer.MAX_VALUE), anyInt());
+
+        as(UserRole.OPERATORE_OPT, org);
+        UUID mine = UUID.randomUUID();
+        when(providers.findProviderIdsAnsweredBy(null, org)).thenReturn(List.of(mine));
+        when(repository.findResolvedProposalsTo(List.of(mine), List.of(ProposalStatus.REFUSED), 0, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), false));
+
+        ProposalHistoryPage negativeCandidate = service.listProposalHistoryForCandidate(List.of(ProposalStatus.REFUSED), -3);
+        assertThat(negativeCandidate.page()).isZero();
+        verify(repository).findResolvedProposalsTo(List.of(mine), List.of(ProposalStatus.REFUSED), 0, RequestService.HISTORY_PAGE_SIZE);
+
+        ProposalHistoryPage tooHighCandidate = service.listProposalHistoryForCandidate(
+            List.of(ProposalStatus.REFUSED), RequestService.MAX_HISTORY_PAGE + 1);
+        assertThat(tooHighCandidate.rows()).isEmpty();
+        assertThat(tooHighCandidate.hasNext()).isFalse();
+        verify(repository, never()).findResolvedProposalsTo(
+            any(), any(), eq(RequestService.MAX_HISTORY_PAGE + 1), anyInt());
+
+        ProposalHistoryPage maxIntCandidate = service.listProposalHistoryForCandidate(
+            List.of(ProposalStatus.REFUSED), Integer.MAX_VALUE);
+        assertThat(maxIntCandidate.rows()).isEmpty();
+        assertThat(maxIntCandidate.hasNext()).isFalse();
+        assertThat(maxIntCandidate.page()).isEqualTo(Integer.MAX_VALUE);
+        verify(repository, never()).findResolvedProposalsTo(
+            any(), any(), eq(Integer.MAX_VALUE), anyInt());
+    }
+
+    @Test void historyPageAtMaxLimitSuppressesHasNext() {
+        as(UserRole.OPERATORE_BANCO, null);
+        when(repository.findResolvedProposalsForBanco(
+                List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), true));
+        when(repository.findResolvedProposalsForBanco(
+                List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE - 1, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), true));
+
+        ProposalHistoryPage atLimitBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitBanco.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitBanco.hasNext()).isFalse();
+
+        ProposalHistoryPage beforeLimitBanco = service.listProposalHistoryForBanco(
+            List.of(ProposalStatus.ACCEPTED), RequestService.MAX_HISTORY_PAGE - 1);
+        assertThat(beforeLimitBanco.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE - 1);
+        assertThat(beforeLimitBanco.hasNext()).isTrue();
+
+        as(UserRole.OPERATORE_OPT, org);
+        UUID mine = UUID.randomUUID();
+        when(providers.findProviderIdsAnsweredBy(null, org)).thenReturn(List.of(mine));
+        when(repository.findResolvedProposalsTo(
+                List.of(mine), List.of(ProposalStatus.REFUSED), RequestService.MAX_HISTORY_PAGE, RequestService.HISTORY_PAGE_SIZE))
+            .thenReturn(new ResolvedProposalPage(List.of(), true));
+
+        ProposalHistoryPage atLimitCandidate = service.listProposalHistoryForCandidate(
+            List.of(ProposalStatus.REFUSED), RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitCandidate.page()).isEqualTo(RequestService.MAX_HISTORY_PAGE);
+        assertThat(atLimitCandidate.hasNext()).isFalse();
     }
 
     @Test void optOutcomeHistoryShowsDecisionsAndDatesWithoutProviderNames() {

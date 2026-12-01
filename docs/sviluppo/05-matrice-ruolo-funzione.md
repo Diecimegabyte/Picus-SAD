@@ -38,6 +38,11 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Risposta del candidato con account (`POST /opt/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | Solo se la proposta è verso la propria organizzazione | No | No | No |
 | Risposta del candidato con account (`POST /operatore/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | No | No | Solo se la proposta è verso il proprio account | No |
 | Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, motivazione facoltativa | No | No |
+| Storico proposte Banco (`GET /banco/history`) | No | Sì, paginato con filtro `esito` | No | No |
+| Storico OPT (`GET /opt/history`) | Solo esiti richieste della propria organizzazione e proposte ricevute dai propri erogatori | No | No | No |
+| Storico operatore (`GET /operatore/history`) | No | No | Solo proposte ricevute dal proprio account | No |
+
+L'accesso ai percorsi `/history` per tutti i quattro ruoli è verificato in `RoleAccessMatrixTests`; paginazione, filtri e isolamento dell'erogatore sono verificati in `ProposalHistoryFlowTests`.
 
 La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.
 

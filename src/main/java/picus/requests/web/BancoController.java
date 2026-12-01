@@ -140,9 +140,9 @@ public class BancoController {
     }
 
     @GetMapping("/history")
-    String history(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
+    String history(@RequestParam(required = false) String esito, @RequestParam(required = false) String pagina, Model model) {
         String filter = HistoryFilter.normalize(esito);
-        model.addAttribute("history", requests.listProposalHistoryForBanco(HistoryFilter.proposalOutcomes(filter), Math.max(0, pagina)));
+        model.addAttribute("history", requests.listProposalHistoryForBanco(HistoryFilter.proposalOutcomes(filter), HistoryFilter.parsePage(pagina)));
         model.addAttribute("esito", filter);
         model.addAttribute("view", "banco");
         return "requests/history";

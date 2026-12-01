@@ -53,6 +53,12 @@ La vista Banco mostra candidato corrente, date ed esiti dello storico. Il form d
 
 La vista OPT e i contratti `requests.api` restano privi di candidati e rifiuti intermedi. Nel dettaglio web OPT, dopo l’accettazione, compare soltanto l’erogatore finale con nome operativo, tipo e comune (feedback PO del 18/11, [guida US-11](09-us-11-stato-notifiche.md)); lo storico resta riservato al Banco. `BancoRequestDetails` e `ProposalDetails` sono viste del livello application, utilizzate solo all'interno di `requests` dopo la verifica del ruolo Banco. Non viene cambiata nessuna firma API tra moduli. Il log aggiunge `proposalId`, senza nota, motivazione o altri dati degli assistiti; non sostituisce un registro di audit immutabile (AB-02).
 
+Le pagine di storico (`GET /banco/history`, `GET /opt/history`, `GET /operatore/history`) mostrano le proposte concluse in blocchi da 25 righe (`HISTORY_PAGE_SIZE`), ordinate dalla più recente, con il filtro `esito` (`accettate`, `rifiutate`, o assente/sconosciuto per tutte) e il parametro `pagina`:
+
+- i valori assenti, negativi o non numerici di `pagina` sono trattati come pagina `0`;
+- il servizio applica il tetto superiore `MAX_HISTORY_PAGE = 10 000` (dopo i controlli di ruolo e candidato); alla pagina limite `hasNext` è forzato a falso così il link «Meno recenti» non punta mai a una pagina vuota;
+- le pagine oltre il tetto o oltre i dati disponibili restituiscono `200 OK` con elenco vuoto, il messaggio «Nessuna proposta in questa pagina.» e il link «Prima pagina» che conserva il filtro `esito`.
+
 ## Verifiche e lavoro successivo
 
 - `ProposalHistoryTests`: UUID diversi anche per lo stesso erogatore, risposte obsolete rifiutate, storico conservato, chiusura finale e protezione della raccolta.

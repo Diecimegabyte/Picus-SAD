@@ -54,10 +54,10 @@ public class OptController {
     }
 
     @GetMapping("/history")
-    String history(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
+    String history(@RequestParam(required = false) String esito, @RequestParam(required = false) String pagina, Model model) {
         String filter = HistoryFilter.normalize(esito);
         model.addAttribute("outcomes", HistoryFilter.outcomes(requests.listOutcomeHistoryForOpt(), filter));
-        model.addAttribute("history", requests.listProposalHistoryForCandidate(HistoryFilter.proposalOutcomes(filter), Math.max(0, pagina)));
+        model.addAttribute("history", requests.listProposalHistoryForCandidate(HistoryFilter.proposalOutcomes(filter), HistoryFilter.parsePage(pagina)));
         model.addAttribute("esito", filter);
         model.addAttribute("view", "opt");
         return "requests/history";
