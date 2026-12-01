@@ -1,10 +1,12 @@
 # Attività 5: Product Backlog Iniziale
 
-> **Versione 0.4 del 24/11/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti (US-13 dal PDF 01 §5.4, già non verificata nel readme S1). Aggiornata con gli esiti del Backlog Refinement del 4/11 e, il 24/11, con le decisioni del PO su US-06.
+> **Versione 0.5 del 01/12/2026** · Stato: **esiti del Refinement del 4/11 e richieste informali (PDF 01) recepiti**, decisioni del team e del PO da validare con il committente · Fonti: appunti della lezione, risposte del committente (seconda tornata). Le storie derivano da fonti (US-13 dal PDF 01 §5.4, già non verificata nel readme S1). Aggiornata con gli esiti del Backlog Refinement del 4/11 e, il 24/11, con le decisioni del PO su US-06.
 
+> **Revisione del 1 dicembre 2026 (v0.5):** registrate le storie US-29…US-35, aperte come issue il 30/11 ([#191](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/191)…[#197](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/197)). Sono proposte da validare; l'Epic assegnata è una proposta.
+>
 > **Revisione dell'11 novembre 2026 (v0.3):** quattro stati in US-07, US-09, US-11, US-23; campi della scheda da Appendice B del PDF 01 (US-15); US-13 con fonte PDF 01 §5.4; nota sul responsabile privacy (US-16); OQ-21 tra le ipotesi di US-05; MVP a 6 storie; chiariti i due passaggi della richiesta (l'OPT richiedente la invia al Banco, il Banco la inoltra a un erogatore) e i due ruoli OPT richiedente e OPT erogatrice in US-05, US-07 e US-09, senza cambi di perimetro.
 
-Il seguente Product Backlog raccoglie **22 User Story** prioritizzate, coprendo le 6 Epic identificate nell'Attività 4. Ogni storia è formulata secondo la sintassi standard Agile ed è corredata da criteri di accettazione verificabili, priorità (Alta, Media, Bassa), ipotesi, dubbi e dipendenze.
+Il seguente Product Backlog raccoglie **29 User Story** prioritizzate, coprendo le 6 Epic identificate nell'Attività 4. Ogni storia è formulata secondo la sintassi standard Agile ed è corredata da criteri di accettazione verificabili, priorità (Alta, Media, Bassa), ipotesi, dubbi e dipendenze.
 
 ---
 
@@ -44,6 +46,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-09 | Criterio 3: dopo un rifiuto il Banco può riproporre la richiesta anche a un candidato già interpellato; ogni tentativo ha un proprio identificativo e resta nello storico. L'erogatore può tornare disponibile nei giorni interessati, anche per accordi presi fuori da PICUS (decisione del PO del 15/11, validata da Matteo e Suman il 16/11) | Issue #13, AB-12 |
 | US-25 | Eliminata nel Refinement del 4/11: gli erogatori fuori programma sono esclusi dalla baseline in attesa di conferma (OQ-09). L’ID resta libero | Refinement del 4/11 |
 | US-19, US-21…US-24 | Nuove storie (import CSV, dati Sezione 1, coda FIFO, gruppi di destinatari) | Appunti, PDF |
+| US-29…US-35 | Nuove storie dalle issue aperte il 30/11 (promemoria, email, capacità e carico, verifica in due passaggi, export CSV, anagrafica OPT, attività recenti). US-26…US-28 restano riservati alle proposte in [S3-proposte-user-story.md](../reviews/S3-proposte-user-story.md) | Issue #191…#197 |
 
 ---
 
@@ -330,11 +333,128 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 
 ---
 
+## Storie aggiunte il 30/11/2026 (da validare)
+
+Testo ripreso dalle issue. Priorità dalle etichette delle issue; Epic proposta, non ancora concordata. Nessuna stima.
+
+### US-29: Promemoria per le proposte senza risposta
+* **ID:** US-29 | **Epic:** EPIC-03 (proposta) | **Priorità:** Alta | **Issue:** [#191](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/191)
+* **Stakeholder Principale:** Operatore Banco
+* **Descrizione:** Come **Operatore del Banco**, voglio **vedere da quanti giorni una proposta attende risposta e mandare un promemoria al candidato dopo alcuni giorni**, in modo da **non lasciare ferme le pratiche In lavorazione**.
+* **Criteri di Accettazione:**
+  1. Nel dettaglio della pratica e nell'elenco Banco, una proposta aperta mostra "in attesa da N giorni".
+  2. Dopo una soglia configurabile (valore iniziale 3 giorni lavorativi, da confermare) la proposta compare come "da sollecitare" nell'elenco Banco.
+  3. Il Banco prepara con un clic un promemoria al candidato, lo rilegge e lo invia come comunicazione di US-12. Il promemoria compare nell'area comunicazioni del candidato.
+  4. Il promemoria non contiene dati dell'assistito (QS-03): solo numero della pratica, misura e link.
+  5. Test: una proposta oltre la soglia risulta da sollecitare, una entro la soglia no.
+* **Dipendenze e note:**
+  * Dipende da US-09 (proposta e risposta) e da US-12/US-18 (comunicazioni e sollecito).
+  * Da decidere con il committente: soglia in giorni e se il promemoria debba partire in automatico. La proposta qui è di farlo partire a mano, come in US-18.
+  * Le notifiche email sono una storia separata.
+* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (soglia da confermare)
+
+### US-30: Notifiche email per nuove proposte e comunicazioni
+* **ID:** US-30 | **Epic:** EPIC-05 (proposta) | **Priorità:** Media | **Issue:** [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)
+* **Stakeholder Principale:** Operatore OPT, Operatore pagato dal Banco
+* **Descrizione:** Come **OPT o operatore**, voglio **ricevere un'email quando ho una nuova proposta o una nuova comunicazione**, in modo da **accorgermene anche se non entro ogni giorno nella piattaforma**.
+* **Criteri di Accettazione:**
+  1. Quando un candidato riceve una nuova proposta, il suo account riceve un'email con numero della pratica, misura e link alla pagina delle proposte.
+  2. Quando una comunicazione viene inviata, ogni destinatario con email riceve un avviso con titolo e link. Il testo della comunicazione e gli allegati restano nella piattaforma.
+  3. Nelle email non ci sono dati dell'assistito né dati personali di terzi (QS-03, GDPR [#170](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/170)).
+  4. Senza SMTP configurato l'app funziona come oggi, e un'email non inviata non annulla l'operazione che l'ha generata.
+  5. Gli invii a molti destinatari (comunicazione a tutte le OPT) non rallentano la richiesta del Banco: l'invio avviene dopo il commit.
+  6. Test: un avviso per una nuova proposta e uno per una comunicazione, con un mail sender finto.
+* **Dipendenze e note:**
+  * Dipende da [#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169) (SMTP reale e mittente del team).
+  * Da valutare: un riepilogo giornaliero al posto di un'email per ogni evento, se il committente preferisce meno messaggi.
+  * Collegata a EPIC-05 ([#28](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/28)).
+* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (dipende da #169)
+
+### US-31: Capacità e carico dei candidati nella scelta dell’erogatore
+* **ID:** US-31 | **Epic:** EPIC-03 (proposta) | **Priorità:** Media | **Issue:** [#193](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/193)
+* **Stakeholder Principale:** Operatore Banco
+* **Descrizione:** Come **Operatore del Banco**, voglio **vedere, quando scelgo l'erogatore, la capacità dichiarata e le pratiche già accettate da ciascun candidato**, in modo da **non sovraccaricare sempre le stesse OPT**.
+* **Criteri di Accettazione:**
+  1. Nella tabella dei candidati del dettaglio pratica, ogni riga mostra la capacità dichiarata per quella misura (se presente) e il numero di pratiche accettate.
+  2. Se le pratiche accettate raggiungono o superano la capacità dichiarata, la riga lo dice con un testo, non solo con il colore.
+  3. Il titolo dei comuni sulla mappa dei candidati (PR [#190](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/190)) riporta lo stesso dato in forma breve.
+  4. I conteggi arrivano con una query per tutti i candidati, non una per riga (come `countAcceptedProposalsByProviderId`).
+  5. Test: un candidato oltre la capacità viene segnalato, uno sotto no.
+* **Dipendenze e note:**
+  * Dipende da US-05 (capacità), US-08b (carico) e dalla PR [#190](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/190) per la parte sulla mappa.
+  * Da chiarire: su quale periodo contare le pratiche accettate (trimestre corrente o totale). La proposta iniziale è il trimestre corrente.
+* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (periodo del carico da chiarire)
+
+### US-32: Verifica in due passaggi per Banco e Amministratore
+* **ID:** US-32 | **Epic:** EPIC-01 (proposta) | **Priorità:** Media | **Issue:** [#194](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/194)
+* **Stakeholder Principale:** Amministratore Account, Operatore Banco
+* **Descrizione:** Come **Amministratore Account o Operatore del Banco**, voglio **accedere con un secondo fattore oltre alla password**, in modo che **una password rubata non basti per entrare negli account che vedono i dati di tutte le OPT e di tutti gli operatori**.
+* **Criteri di Accettazione:**
+  1. Banco e Amministratore, dopo la password, inseriscono un codice a 6 cifre da un'app di autenticazione (TOTP) prima di entrare nella loro area.
+  2. Al primo accesso il sistema mostra il QR da registrare e chiede un codice di conferma. Il segreto è salvato cifrato e non compare nei log.
+  3. Dei codici di recupero monouso permettono di entrare se si perde il telefono. L'Amministratore può azzerare il secondo fattore di un altro account, e l'operazione resta nell'audit.
+  4. Dopo 5 codici sbagliati l'accesso viene bloccato per un periodo di tempo.
+  5. OPT e operatori possono attivarla dal proprio profilo, senza obbligo.
+  6. Test: accesso negato senza codice valido, accesso con codice valido, blocco dopo i tentativi.
+* **Dipendenze e note:**
+  * Collegata a [#170](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/170) (GDPR) e [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176) (hardening di sessione).
+  * Da decidere: TOTP con app (proposta) oppure codice via email, che dipende da [#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169).
+  * Gli account demo restano senza secondo fattore, per non complicare la demo (ADR-005).
+* **Definition of Ready non ancora soddisfatta:** Dimensione adatta a un'iterazione. (valutare se dividerla: obbligatoria per Banco e Amministratore, facoltativa per gli altri) Informazioni sufficienti per la stima.
+
+### US-33: Export CSV degli elenchi del Banco
+* **ID:** US-33 | **Epic:** EPIC-06 (proposta) | **Priorità:** Bassa | **Issue:** [#195](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/195)
+* **Stakeholder Principale:** Operatore Banco
+* **Descrizione:** Come **Operatore del Banco**, voglio **scaricare in CSV gli elenchi che consulto (pratiche, offerta delle OPT, stato delle schede trimestrali)**, in modo da **lavorarci in Excel e allegarli ai miei report senza ricopiarli a mano**.
+* **Criteri di Accettazione:**
+  1. Le pagine elenco pratiche del Banco, offerta delle OPT e schede trimestrali hanno un pulsante "Scarica CSV" che esporta le righe con i filtri applicati in quel momento.
+  2. Il CSV è UTF-8 con BOM, separato da `;`, come quello di US-17, così Excel lo apre bene.
+  3. Le celle che iniziano con `=`, `+`, `-` o `@` sono neutralizzate (formula injection), riusando la logica di `QuarterlySummaryCsv` se esiste.
+  4. Nel file ci sono solo i dati che il Banco vede già a schermo: niente dati dell'assistito (QS-03), niente dati delle bozze delle schede (QS-04).
+  5. Test: l'export rispetta i filtri e una cella con `=` viene neutralizzata.
+* **Dipendenze e note:**
+  * Riusa il formato di US-17 (`QuarterlySummaryCsv`).
+  * Da decidere quali elenchi servono davvero al Banco: la proposta parte dai tre indicati.
+* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (elenchi da confermare)
+
+### US-34: Modifica dell’anagrafica proposta dall’OPT con approvazione
+* **ID:** US-34 | **Epic:** EPIC-01 (proposta) | **Priorità:** Bassa | **Issue:** [#196](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/196)
+* **Stakeholder Principale:** Operatore OPT
+* **Descrizione:** Come **OPT**, voglio **proporre io le modifiche alla mia anagrafica (indirizzo, referente, contatti)** e farle approvare dal Banco, in modo da **tenere i dati aggiornati senza chiedere ogni volta all'Amministratore Account**.
+* **Criteri di Accettazione:**
+  1. Dalla propria area l'OPT apre "La mia anagrafica" e propone modifiche a indirizzo, referente e contatti. Ragione sociale, codice fiscale e comune restano modificabili solo dall'Amministratore.
+  2. La modifica proposta non cambia i dati finché il Banco o l'Amministratore non la approva. Fino ad allora l'OPT la vede "in attesa".
+  3. Chi approva vede il confronto tra valore attuale e valore proposto, e può approvare o rifiutare con un motivo.
+  4. Approvazione e rifiuto restano tracciati: chi, quando, cosa è cambiato (QS-02).
+  5. Test: una modifica in attesa non cambia l'anagrafica, una approvata sì, un'OPT non può proporre modifiche a un'altra OPT.
+* **Dipendenze e note:**
+  * Tocca il modulo `organizations` (anagrafica) e `identity` (ruoli).
+  * Da decidere chi approva: Banco o Amministratore Account.
+  * Si collega ai diritti degli interessati, in particolare la rettifica ([#175](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/175)).
+* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (chi approva)
+
+### US-35: Pagina delle attività recenti per Banco e Amministratore
+* **ID:** US-35 | **Epic:** EPIC-06 (proposta) | **Priorità:** Bassa | **Issue:** [#197](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/197)
+* **Stakeholder Principale:** Amministratore Account, Operatore Banco
+* **Descrizione:** Come **Amministratore Account o Operatore del Banco**, voglio **una pagina con le attività recenti (chi ha fatto cosa e quando)**, in modo da **ricostruire cosa è successo a una pratica o a un account senza leggere i log del server**.
+* **Criteri di Accettazione:**
+  1. Gli eventi oggi scritti solo nel log (pratiche, account, OPT) vengono salvati anche in una tabella di audit: tipo di evento, autore, data, identificativo dell'oggetto.
+  2. Banco e Amministratore hanno la pagina "Attività recenti", paginata, filtrabile per tipo di evento e per periodo. Ognuno vede solo gli eventi del proprio ambito.
+  3. Gli eventi non contengono dati dell'assistito (QS-03) né password, token o link di reset.
+  4. Gli eventi non si modificano né si cancellano dall'interfaccia. Per quanto tempo conservarli lo decide la regola di conservazione dei dati ([#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)).
+  5. Test: un'operazione su una pratica produce l'evento, e un ruolo senza permesso non vede la pagina.
+* **Dipendenze e note:**
+  * Collegata a [#159](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/159) (log applicativo), [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) (conservazione dei dati) e [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176) (dati sensibili nei log).
+  * Da decidere se basta lo storico delle pratiche o servono anche gli eventi di account e OPT. La proposta è di partire dalle pratiche.
+* **Definition of Ready non ancora soddisfatta:** Dimensione adatta a un'iterazione. (se servono tutti e tre gli ambiti, dividerla) Informazioni sufficienti per la stima.
+
+---
+
 ## Sintesi del Product Backlog
 
-* **Totale User Story:** 22 (17 originali, di cui 16 modificate e solo US-13 invariata, più 5 nuove: US-19, US-21, US-23, US-24 e US-08b. US-08 è stata divisa in US-08a e US-08b. US-10, US-22 e US-25 eliminate)
+* **Totale User Story:** 29 (7 aggiunte il 30/11, da US-29 a US-35; le altre 22 sono 17 originali, di cui 16 modificate e solo US-13 invariata, più 5 nuove: US-19, US-21, US-23, US-24 e US-08b. US-08 è stata divisa in US-08a e US-08b. US-10, US-22 e US-25 eliminate)
 * **Distribuzione Priorità:**
-  * **Alta (14):** US-02, US-03, US-04, US-05, US-07, US-08a, US-08b, US-09, US-11, US-12, US-14, US-15, US-19, US-23
-  * **Media (7):** US-01, US-06, US-13, US-16, US-17, US-21, US-24
-  * **Bassa (1):** US-18
-* **MVP:** 6 storie (US-02, US-03, US-07, US-23, US-09, US-11), decisione del PO dell'11/11 da validare, vedi [07-mvp.md](07-mvp.md). Le storie di priorità Alta fuori dall'MVP sono 8.
+  * **Alta (15):** US-02, US-03, US-04, US-05, US-07, US-08a, US-08b, US-09, US-11, US-12, US-14, US-15, US-19, US-23, US-29
+  * **Media (10):** US-01, US-06, US-13, US-16, US-17, US-21, US-24, US-30, US-31, US-32
+  * **Bassa (4):** US-18, US-33, US-34, US-35
+* **MVP:** 6 storie (US-02, US-03, US-07, US-23, US-09, US-11), decisione del PO dell'11/11 da validare, vedi [07-mvp.md](07-mvp.md). Le storie di priorità Alta fuori dall'MVP sono 9.
