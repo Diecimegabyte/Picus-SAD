@@ -13,7 +13,7 @@ Ogni documento ha in testa versione, data, stato e fonti. Nel testo distinguiamo
 | **Ipotesi** | Scelta provvisoria del team, in attesa di risposta. È scritta come "ipotesi di lavoro" |
 | **Proposta** | Idea del team non presente nelle fonti (ad esempio QS-09, QS-02, i quattro stati della richiesta e l'MVP a 6 storie, decisioni del PO dell'11/11 da validare con il gruppo e il committente) |
 
-Nessun dato è ancora **concordato**: le risposte alle domande aperte non sono arrivate. I documenti di `requirements/` descrivono requisiti e analisi. I documenti di `architecture/` e `adr/` descrivono l'architettura: ADR-001…008 sono stati accettati dal gruppo nella Sprint Review del 20/11/2026, ADR-009…011 sono ancora proposti. Nelle viste di architettura ciò che non viene dalle slide della docente resta una **Proposta** del team, salvo diversa indicazione.
+Nessun dato è ancora **concordato**: le risposte alle domande aperte non sono arrivate. I documenti di `requirements/` descrivono requisiti e analisi. I documenti di `architecture/` e `adr/` descrivono l'architettura: ADR-001…008 sono stati accettati dal gruppo nella Sprint Review del 20/11/2026, ADR-012 il 01/12/2026 e ADR-009…011 il 02/12/2026. Nelle viste di architettura ciò che non viene dalle slide della docente resta una **Proposta** del team, salvo diversa indicazione.
 
 ## Requisiti (`requirements/`)
 
@@ -39,6 +39,6 @@ Il [flusso operativo S2](reviews/S2-ordine-di-lavoro.md), proposta del 14/11/202
 * [quality-scenarios/](quality-scenarios/README.md): catalogo degli scenari di qualità, un file per scenario
 * [reviews/](reviews/README.md): review, retrospective, burndown
 * [architecture/](architecture/README.md): driver, iterazione ADD, module view, C&C view, deployment view, walkthrough, architecture backlog, API dei moduli, persistenza
-* [adr/](adr/README.md): undici ADR (001…008 accettati, 009…011 proposti)
+* [adr/](adr/README.md): dodici ADR, tutte accettate
 * [sviluppo/](sviluppo/README.md): guide per gli sviluppatori (ambiente e comandi, dove mettere il codice, matrice ruolo-funzione, guide per storia, strategia di test)
 * [ux/](ux/proposte-ux.md): proposte UX non ancora implementate (v0.1), da validare con il gruppo

@@ -1,6 +1,6 @@
 # ADR-012 — Testo formattato nelle comunicazioni del Banco
 
-**Stato:** Accettato il 01/12/2026 (opzione A), con la realizzazione della [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149).
+**Stato:** Accettato il 01/12/2026 (opzione A; approvato da un revisore con la PR #207, conferma collegiale da registrare nella review S3), con la realizzazione della [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149).
 
 **Data:** 01/12/2026.
 

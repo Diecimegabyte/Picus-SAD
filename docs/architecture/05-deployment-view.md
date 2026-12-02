@@ -1,21 +1,54 @@
 # Deployment view
 
-> **Versione 0.1 dell'11/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide ADD della docente (deployment view), [03-module-view.md](03-module-view.md), [QS-07](../quality-scenarios/QS-07-disponibilita.md).
+> **Versione 1.0 del 02/12/2026** · Stato: **verificata sul codice, da validare con il gruppo** · Fonti: slide ADD della docente (deployment view), [03-module-view.md](03-module-view.md), [QS-07](../quality-scenarios/QS-07-disponibilita.md), `application.yml`, `pom.xml` e jar di `main` al commit `823af4d`.
 
-La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, artefatti e percorsi di comunicazione. Gli elementi sono dalle slide (**Fonte**). Ciò che le slide non dicono (ambiente di hosting, DBMS specifico, rete, backup) non è deciso qui: è nell'[architecture backlog](07-architecture-backlog.md).
+> **Revisione del 2 dicembre 2026 (v1.0, #184):** la vista separa l'ambiente **reale** della demo (§2) da quello **previsto** per la produzione (§3), e dice per ogni servizio esterno se è reale, simulato o assente (§4). La baseline dell'11/11 descriveva un solo schema, con HTTPS e un database generico. Il confronto è in [12-verifica-viste-s3.md](12-verifica-viste-s3.md).
 
-## 1. Elementi
+La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, artefatti e percorsi di comunicazione. Gli elementi (dispositivo, server applicativo, database) e la relazione tra loro sono dalle slide (**Fonte**).
 
-| Nodo | Artefatto o contenuto | Note |
+## 1. In breve
+
+| Aspetto | Reale: demo locale (K7) | Previsto: produzione |
 | --- | --- | --- |
-| Dispositivo dell'utente | Browser web | Gli utenti accedono dal browser sui propri dispositivi, in particolare da smartphone (QS-05) |
-| Server applicativo | `picus.jar` in una JVM con web server embedded | Tutti i moduli funzionali (`identity`, `organizations`, `catalog`, `requests`, `providers`, `communications`, `reporting`) sono impacchettati e distribuiti insieme in un unico artefatto Spring Boot (elenco aggiornato il 01/12/2026) |
-| Database | Database relazionale | Può stare su un server separato in produzione |
+| Artefatto | `picus-0.0.1-SNAPSHOT.jar`, unico | Lo stesso |
+| Protocollo dal browser | **HTTP**, porta **8081**, nessun TLS | **HTTPS** ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)) |
+| Database | **H2 in memoria**, dentro la stessa JVM | **PostgreSQL** su un nodo separato ([ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) |
+| Schema | Ricreato a ogni avvio (`ddl-auto: create-drop`) | Migrazioni Flyway (K5, AB-08) |
+| Dati | Solo fittizi, dai seed. **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04) |
+| Email di reset | Nessun server SMTP: il link finisce nel log | Server SMTP ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
+| Stato | **In uso e verificato** | **Non realizzato**: decisione rimandata al primo rilascio reale |
 
-| Percorso di comunicazione | Protocollo |
-| --- | --- |
-| Browser e `picus.jar` | HTTPS |
-| `picus.jar` e database | JDBC |
+## 2. Ambiente reale: la demo
+
+```mermaid
+flowchart LR
+  subgraph PC["Computer di chi presenta"]
+    BR["Browser"]
+    subgraph JVM["Una JVM, Java 21"]
+      JAR["picus.jar, Spring Boot 3.5.6, Tomcat embedded<br/>identity, organizations, catalog, providers,<br/>requests, communications, reporting<br/>e il guscio shell"]
+      DB[("H2 in memoria<br/>jdbc:h2:mem:picus")]
+      LOG["Log dell'applicazione<br/>link di reset password"]
+    end
+  end
+  BR -->|"HTTP, porta 8081"| JAR
+  JAR -->|"JDBC, stesso processo"| DB
+  JAR -->|"al posto dell'SMTP"| LOG
+```
+
+| Nodo o elemento | Contenuto | Dove si vede |
+| --- | --- | --- |
+| Browser | Pagine Thymeleaf servite dalla stessa applicazione, script statici locali. Nessun frontend separato e nessuna risorsa da altri siti | `src/main/resources/templates`, `static` |
+| JVM con `picus.jar` | Tutti e sette i moduli funzionali attivi, più `shell`, in un solo processo | `target/picus-0.0.1-SNAPSHOT.jar` |
+| H2 in memoria | 27 tabelle, tutte nello stesso schema; ogni tabella ha un solo modulo proprietario ([module view §1](03-module-view.md#1-moduli)). Console disattivata | `application.yml`, `spring.datasource.url` |
+| Seed demo | 12 inizializzatori ricreano a ogni avvio account, organizzazioni, misure, erogatori, richieste, gruppi, comunicazioni e tre trimestri di rendicontazione. Sette si spengono con le proprietà `picus.demo.*`; gli altri cinque (account, organizzazioni, misure, erogatori, gruppi) partono sempre | classi `Demo*Initializer` |
+
+Avvio: `java -jar target/picus-0.0.1-SNAPSHOT.jar`, poi `http://localhost:8081`. Il server ascolta su tutte le interfacce: per accettare solo connessioni dallo stesso computer si aggiunge `--server.address=127.0.0.1`.
+
+**Conseguenza da ricordare in demo:** chiudere il processo cancella tutto quello che è stato fatto. Al riavvio si torna ai soli dati dei seed.
+
+## 3. Ambiente previsto per la produzione
+
+Non esiste ancora. Si disegna per mostrare che cosa cambia e che cosa no.
 
 ```mermaid
 flowchart LR
@@ -23,32 +56,46 @@ flowchart LR
     BR["Browser"]
   end
   subgraph APP["Server applicativo, una JVM"]
-    JAR["picus.jar<br/>web server embedded<br/>identity, organizations, catalog,<br/>requests, providers,<br/>communications, reporting"]
+    JAR["picus.jar<br/>stesso artefatto,<br/>senza dati demo"]
   end
   subgraph DBN["Nodo database"]
-    DB[("Database relazionale")]
+    DB[("PostgreSQL")]
   end
+  SMTP["Server SMTP"]
   BR -->|"HTTPS"| JAR
   JAR -->|"JDBC"| DB
+  JAR -->|"SMTP, solo reset password"| SMTP
 ```
 
-## 2. Sviluppo e produzione
+**Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `SPRING_MAIL_*`), senza profili Spring (ADR-004).
 
-**Fonte** (slide): in produzione il database può stare su un server separato. In sviluppo l'applicazione e il database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia.
+**Che cosa manca nel codice.** Non tutto è solo configurazione: cinque seed demo partono sempre e creano account con una password nota, e non ci sono migrazioni. Vanno tolti prima di usare dati reali ([#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)).
 
-| Aspetto | Sviluppo | Produzione |
+**Che cosa è già provato su PostgreSQL.** Lo spike di persistenza in CI crea lo schema su PostgreSQL 18.7 e prova richieste, proposte, notifiche ed erogatori ([11-spike-persistenza.md](11-spike-persistenza.md)). Per `communications` e `reporting` non c'è ancora una prova di scrittura e rilettura (#180, piano finale S3). Non è quindi corretto dire che PICUS «gira su PostgreSQL».
+
+## 4. Servizi esterni: reali, simulati, assenti
+
+| Servizio | Nella demo | In produzione |
 | --- | --- | --- |
-| Posizione del database | Stessa macchina dell'applicazione (**Fonte**) | Possibile server separato (**Fonte**) |
-| Artefatto | `picus.jar` avviato dal team | `picus.jar` |
-| Relazione logica | Browser, HTTPS, `picus.jar`, JDBC, database | Identica |
-| Configurazione | Parametri di connessione al database specifici dell'ambiente, fuori dal codice (**Proposta**) | Come sviluppo, con credenziali separate (**Proposta**) |
+| Server SMTP | **Simulato.** Senza `spring.mail.host` Spring non crea il `JavaMailSender` e `MailResetLinkSender` scrive il link nel log con «SMTP non configurato». La pagina mostra comunque «riceverai un'email»: è lo stesso messaggio per tutti, così non rivela chi è registrato (QS-02) | Reale, solo per il reset della password (ADR-005). Le altre notifiche restano dentro la Web App (K9, OQ-04) |
+| Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
+| SAP del Banco | **Assente.** Si carica a mano un file CSV (US-19), su un tracciato ipotizzato (OQ-05) | Uguale |
+| Confini dei comuni (ISTAT) | Dati statici dentro il jar, nessuna chiamata | Uguale |
 
-## 3. Legame con gli scenari di qualità
+Le comunicazioni del Banco, l'apertura e la conferma di lettura sono **reali**: non passano da servizi esterni, sono righe nel database dell'applicazione.
 
-* **Un solo artefatto e una sola JVM** semplificano il rilascio (driver "Two-week iterations") ma sono un punto singolo di guasto per QS-07. Il committente tollera fermi di alcune ore o, eccezionalmente, di un paio di giorni (PDF 01 §7, C9); la soglia di ripristino sotto i 15 minuti resta un'ipotesi.
-* **HTTPS** è il percorso con cui passano credenziali e dati delle richieste: supporta QS-01 (riservatezza). La gestione dei certificati dipende dall'ambiente.
+**Limite noto.** Se l'SMTP è configurato ma irraggiungibile, `PasswordResetService.requestReset` non intercetta l'errore e la richiesta fallisce. È emerso dalla lettura del codice in #180 e non è provato. Non riguarda la demo.
+
+## 5. Legame con gli scenari di qualità
+
+* **Un solo artefatto e una sola JVM** semplificano il rilascio (driver "Two-week iterations") ma sono un punto singolo di guasto per QS-07. Il committente tollera fermi di alcune ore o, eccezionalmente, di un paio di giorni (PDF 01 §7, C9); la soglia di ripristino sotto i 15 minuti resta un'ipotesi. Con H2 in memoria il ripristino dei dati **non è dimostrabile**.
+* **HTTPS** protegge credenziali e dati in transito (QS-01). Nella demo manca: è accettabile perché il traffico resta sul computer e i dati sono fittizi. È un blocco per qualunque uso reale.
 * **QS-08** non richiede deployment: il catalogo sta nel database e si modifica senza rilasciare un nuovo `picus.jar`.
 
-## 4. Non deciso in questa baseline
+## 6. Non deciso
 
-Restano nell'architecture backlog: dove ospitare `picus.jar` e il database, il DBMS specifico, backup e ripristino, certificati e dominio, più ambienti (test, collaudo), monitoraggio della disponibilità e eventuale ridondanza.
+Restano nell'[architecture backlog](07-architecture-backlog.md) (AB-04, AB-08): dove ospitare `picus.jar` e il database, backup e ripristino, certificati e dominio, più ambienti (test, collaudo), monitoraggio della disponibilità ed eventuale ridondanza. Le issue aperte sono #157, #158, #159 e #169.
+
+## 7. Versioni distribuite
+
+Il PDF `docs/Diagrams/PICUS — Deployment View.pdf` è del 18/11/2026: mostra cinque moduli, sei seed e la porta 8080/8081. È una **baseline storica** ([elenco](../Diagrams/README.md)). Fa fede questo documento.

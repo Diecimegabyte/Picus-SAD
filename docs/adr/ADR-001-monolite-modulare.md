@@ -4,6 +4,8 @@
 
 > **Allineamento S2-07 del 18/11/2026:** distinti gli scenari selezionati per il round dai driver futuri e rimossi i riferimenti alle soglie obsolete di QS-07. Revisione collegiale completata con accettazione formale nella Review S2.
 
+> **Verifica S3 del 02/12/2026 (#184):** la decisione regge con sette moduli invece dei cinque iniziali. `communications` (US-24) e `reporting` (US-21) sono entrati nello stesso `picus.jar`, senza nuovi nodi né cicli. Il testo sotto descrive i cinque moduli della baseline.
+
 ## Contesto
 
 PICUS parte con iterazioni di due settimane, un team con esperienza limitata e requisiti ancora aperti (**Fonte**: driver delle slide). Il vincolo di partenza è un server monolitico. Il progetto descrive anche una possibile migrazione successiva a microservizi (README di root). Servono confini interni netti per tenere sotto controllo l'evoluzione.

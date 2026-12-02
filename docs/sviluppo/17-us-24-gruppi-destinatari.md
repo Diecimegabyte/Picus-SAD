@@ -4,7 +4,7 @@
 
 > **Revisione del 23/11/2026 (v0.2):** criterio 3 completato con il passo 4 di ADR-010: il form di invio di US-12 permette di scegliere un gruppo ed escludere singoli destinatari. Comuni dei dati demo allineati ai codici ISTAT di `main`.
 
-Il Banco definisce gruppi di OPT e di operatori pagati dal Banco, per indirizzare le comunicazioni solo ai destinatari interessati. La storia attiva il modulo `communications` (ADR-009, Proposto). I gruppi si usano nel form di invio delle comunicazioni (US-12), dove il Banco può anche escludere singoli destinatari da quell'invio.
+Il Banco definisce gruppi di OPT e di operatori pagati dal Banco, per indirizzare le comunicazioni solo ai destinatari interessati. La storia attiva il modulo `communications` (ADR-009, accettata il 02/12/2026). I gruppi si usano nel form di invio delle comunicazioni (US-12), dove il Banco può anche escludere singoli destinatari da quell'invio.
 
 ## Criteri di accettazione e dove sono soddisfatti
 

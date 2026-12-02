@@ -35,17 +35,27 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
-| [ADR-009](ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md) | Modulo communications per i gruppi di destinatari | Proposto | US-24/#16, estende ADR-001 e ADR-007, AB-13, OQ-12, [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md) |
-| [ADR-010](ADR-010-struttura-del-modulo-communications.md) | Struttura unica del modulo communications | Proposto | EPIC-05/#28: US-12 (#124, #125, #126), US-13/#17, US-14/#18, US-24/#16; completa ADR-007 e ADR-009 |
+| [ADR-009](ADR-009-modulo-communications-per-i-gruppi-di-destinatari.md) | Modulo communications per i gruppi di destinatari | Accettato | US-24/#16, estende ADR-001 e ADR-007, AB-13, OQ-12, [guida US-24](../sviluppo/17-us-24-gruppi-destinatari.md) |
+| [ADR-010](ADR-010-struttura-del-modulo-communications.md) | Struttura unica del modulo communications | Accettato | EPIC-05/#28: US-12 (#124, #125, #126), US-13/#17, US-14/#18, US-24/#16; completa ADR-007 e ADR-009 |
 
 ## Decisione EPIC-06 sulla rendicontazione trimestrale
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
-| [ADR-011](ADR-011-confine-reporting-e-ciclo-trimestrale.md) | Confine del modulo reporting e ciclo trimestrale | Proposto | EPIC-06/#29, [#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143), QS-04/QS-06/QS-07, AB-04/05/13 |
+| [ADR-011](ADR-011-confine-reporting-e-ciclo-trimestrale.md) | Confine del modulo reporting e ciclo trimestrale | Accettato | EPIC-06/#29, [#143](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/143), QS-04/QS-06/QS-07, AB-04/05/13 |
 
 ## Decisione #149 sul testo delle comunicazioni
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
 | [ADR-012](ADR-012-testo-formattato-nelle-comunicazioni.md) | Testo formattato nelle comunicazioni del Banco | Accettato | [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149), US-12/US-13/US-14, US-30/#192, QS-03/QS-05/QS-09; estende ADR-007 e ADR-010, aggiunge una libreria secondo ADR-008 |
+
+## Stato delle approvazioni (verifica S3 del 02/12/2026, #184)
+
+| ADR | Nel codice | Approvazione registrata |
+| --- | --- | --- |
+| 001…008 | Attuate. La produzione di ADR-004 (PostgreSQL, migrazioni) e l'HTTPS di ADR-005 non sono realizzati | Sprint Review S2 del 20/11/2026 |
+| 009, 010, 011 | Attuate. Una deviazione nota da ADR-011: `shell` usa `reporting.api`, da rimuovere con [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211) | 02/12/2026, [decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617) |
+| 012 | Attuata | Un revisore, con la PR #207 del 01/12/2026. Conferma collegiale da registrare |
+
+Le risposte del committente (OQ-06, OQ-14, OQ-15, OQ-16) non si chiudono con un'approvazione del gruppo. Dettagli in [12-verifica-viste-s3.md](../architecture/12-verifica-viste-s3.md).

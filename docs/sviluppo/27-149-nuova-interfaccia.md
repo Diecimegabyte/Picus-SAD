@@ -26,7 +26,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 | Pagina di benvenuto | `shell.web.HomeController` (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto`), `shell.web.MappaBenvenuto` (mappa decorativa senza dati), `templates/shell/benvenuto.html` |
 | Comunicazioni | `templates/communications/schede.html` (le tre schede), `banco-list.html` (Scrivi), `banco-sent.html` (Inviate, `GET /banco/communications/sent`) |
 | Testo formattato | [ADR-012](../adr/ADR-012-testo-formattato-nelle-comunicazioni.md): `RichTextPolicy`, `ContentFormat`, `Communication.plainTextOf`, controllo del codice fiscale in `CommunicationService.checkedContent` |
-| Badge schede da sollecitare | `reporting.api.QuarterlySheetReminderQueryService` (Proposta, [09-api §6](../architecture/09-api-dei-moduli.md)), letto da `ShellModelAdvice` |
+| Badge schede da sollecitare | `reporting.api.QuarterlySheetReminderQueryService` ([09-api §6](../architecture/09-api-dei-moduli.md)), letto da `ShellModelAdvice`. Il gruppo ha deciso di rimuovere questa dipendenza ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)) |
 | Notifiche | `POST /opt/notifications/seen` (`OutcomeNotificationService.markAllSeen`) |
 | Registro di lettura in CSV | `GET /banco/communications/{id}/receipts.csv` (`ReadReceiptCsv`) |
 
@@ -53,7 +53,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 
 ## 5. Prova manuale
 
-1. Apri `http://localhost:8080/` senza accesso: vedi la pagina di benvenuto; «Accedi» porta al login.
+1. Apri `http://localhost:8081/` senza accesso: vedi la pagina di benvenuto; «Accedi» porta al login.
 2. Entra come `operatore-banco` (`picus-demo`): menu laterale con le sezioni, badge sulla coda e sulle schede da sollecitare. Restringi la finestra sotto 960 px: compare la barra in basso.
 3. Coda richieste: cerca, ordina una colonna, clicca il numero di una richiesta: si apre il pannello con le azioni.
 4. Comunicazioni › Scrivi: scegli i destinatari, scrivi un testo con titolo, grassetto e un colore, invia. In Inviate apri la comunicazione e scarica il registro in CSV.
