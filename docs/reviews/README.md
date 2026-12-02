@@ -6,7 +6,9 @@ Sprint Review, Retrospective, Planning e burndown di ogni Sprint.
 | --- | --- | --- | --- | --- |
 | S1 | - | 5 novembre 2026 | [20 novembre 2026 (#32)](S1-retrospettiva.md) (completata con 3 azioni concordate A1-A3) | [S1-burndown.md](S1-burndown.md) |
 | S2 (6–19 novembre) | [13 novembre 2026](S2-planning.md) | [20 novembre 2026 (#46)](S2-registro-review.md) (conclusa con successo; [preparazione](S2-preparazione-review-mvp.md)) | Da pianificare per S3, distinta dalla retrospettiva S1 | [burndown-S2](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S2.md) (automatico, finale al 19/11: 28 issue, 90 punti, 0 rimasti) |
-| S3 (20 novembre – 3 dicembre) | [proposte S3](S3-proposte-user-story.md) | [3 dicembre 2026 (preparazione)](S3-preparazione-review.md) · [piano finale (#182)](S3-piano-finale.md) | Da svolgere al termine di S3 | [burndown-S3](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/tree/burndown) (automatico) |
+| S3 (20 novembre – 3 dicembre) | [proposte S3](S3-proposte-user-story.md) (nessun verbale di planning formale) | [3 dicembre 2026 (preparazione)](S3-preparazione-review.md) · [consuntivo (#178)](S3-consuntivo.md) · [piano finale (#182)](S3-piano-finale.md) | Da svolgere al termine di S3 | [burndown-S3](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S3.md) (automatico al 02/12: 38 issue, 63 punti, 20 rimasti, 29 senza stima) |
+
+Il [consuntivo S3](S3-consuntivo.md) riporta il riscontro dei numeri sullo [snapshot automatico del 02/12 (`8aeb37d`)](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/8aeb37d/burndown-S3.md), la riconciliazione dei test (**912** sulla baseline `823af4d`; **913** dopo `#208` in `fa9ffe6`; **917** su `main` dopo `#212` in `1052281` e `#201` in `dfbe767`) e le **quattro azioni ancora aperte** sul Project #13. La verifica documentale non certifica l'allineamento live della board.
 
 [Riscontro della Sprint Review S1 (#33)](S1-feedback-review.md) con decisioni documentate, allineamenti e verifiche ancora aperte.
 
