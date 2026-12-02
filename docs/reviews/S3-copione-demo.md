@@ -73,11 +73,11 @@ mvn -Dtest=BancoSheetsReminderFlowTests,CommunicationReadReceiptFlowTests,Operat
 - Con un solo operatore pagato dal Banco nei seed, il sollecito di gruppo e i totali su più schede non si vedono dal vivo: li coprono `BancoSheetsReminderFlowTests` (due operatori) e `OperatorQuarterlySheetFlowTests`.
 - I trimestri dei seed dipendono dalla data di avvio. Da gennaio 2027 la bozza da sollecitare sarà sul 4° trimestre 2026 e i numeri di questa pagina non varranno più per quel trimestre.
 - I due limiti del 01/12 sono risolti su `main`: il riepilogo è nel menu principale come **Riepilogo per il portale** e la favicon non dà più 404.
-- La prova è stata eseguita con il browser integrato e un solo processo applicativo, nella copia di lavoro dell'autore. La ripetizione da parte di un compagno su un clone pulito, richiesta da #181, **non è ancora registrata**: va aggiunta qui sotto.
+- La prova dell'autore è stata eseguita con il browser integrato e un solo processo applicativo, nella sua copia di lavoro. La ripetizione da parte di un compagno su un clone pulito, richiesta da #181, è registrata qui sotto.
 
 ## 5. Prove da clone pulito (#181)
 
 | Data | Chi | Commit | Build | Avvio e scenario | Lacune trovate |
 |---|---|---|---|---|---|
 | 02/12/2026 | autore del README, copia di lavoro aggiornata (non un clone pulito) | `823af4d` + documentazione | `clean verify` ok, 912 test, 3:46 min | ok, passi 1–10 e isolamento | `java` nel `Path` era Java 8 mentre Maven usava Java 21: `java -jar` non sarebbe partito. Aggiunta la nota nel README |
-| | compagno verificatore, clone pulito | | | | |
+| 02/12/2026 | compagno verificatore, clone pulito, senza file locali né spiegazioni aggiuntive | `main` a `823af4d`, seguendo README e copione della PR #201 | ok | ok, scenario completato | nessuna segnalata |
