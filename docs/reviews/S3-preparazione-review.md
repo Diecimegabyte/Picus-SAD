@@ -1,15 +1,22 @@
 # S3 — Preparazione della review e presentazione (3 dicembre 2026)
 
-> **Bozza del 26/11/2026**, in preparazione della Sprint Review S3 (Iteration 3: 20 novembre – 3 dicembre 2026). Questo file prepara contenuti, evidenze tecniche e punti di discussione per il gruppo; data finale della riunione, partecipanti, feedback e approvazioni vanno registrati dopo lo svolgimento.
+> **Aggiornata al 02/12/2026 (bozza iniziale del 26/11/2026)**, in preparazione della Sprint Review S3 (Iteration 3: 20 novembre – 3 dicembre 2026). Questo file prepara contenuti, evidenze tecniche e punti di discussione per il gruppo; data finale della riunione, partecipanti, feedback e approvazioni vanno registrati dopo lo svolgimento.
 
 ## 1. Perimetro Sprint S3 da presentare
 
-- **Funzionalità applicative (Milestone `R2 - Comunicazioni` / `R3 - Rendicontazione` / evoluzioni richieste):**
-  - Blocco comunicazioni e conferma di lettura (US-12a/b/c/d, US-13, US-14, US-24).
-  - Affinamento ordine candidati e mappatura (US-08b).
-  - Avvio blocco rendicontazione trimestrale (ADR-011 e US-21).
+- **Funzionalità applicative (`R2 - Comunicazioni`, `R3 - Rendicontazione`, `Release successive` / UI):**
+  - Blocco comunicazioni e conferma di lettura (`US-12a/b/c/d`, `US-13`, `US-14`, `US-24`; `ADR-009`, `ADR-010`, `ADR-012`).
+  - Blocco rendicontazione trimestrale completo (`ADR-011`, `#143`, `US-21`, `US-15` con `#164`, `US-16`, `US-17`, `US-18`, integrato da `#200`/`#202`/`#203`/`#205` su scadenze, trimestri precedenti e stato `Scaduta`; resta aperto `#166` per conferma aggregati ministeriali).
+  - Profilazione operatori, affinamento ordine candidati con mappe e import CSV (`US-06`, `US-08b`, `US-19` con tracciato SAP provvisorio `OQ-05`).
+  - Ridisegno dell'interfaccia, usabilità e fix responsive (`#133`, `#149`).
 - **Miglioramento tecnico e sostenibilità CI:**
   - **Ottimizzazione del workflow `Persistence spike` e gestione `concurrency` su GitHub Actions** ([#155](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/155)).
+
+### Sintesi in 1 minuto (consuntivo S3 rispetto a S2)
+
+In S2 (`dbf39a9`, 462 test) avevamo chiuso l'MVP delle richieste con accesso per ruolo e isolamento tra OPT. In S3 (`823af4d`, **912 test verdi su `main`**) non aggiungiamo nuovo perimetro al flusso richieste base, salvo il ranking evoluto (`US-08b`) e le mappe, ma costruiamo sopra quella base i due moduli `communications` (invio mirato con gruppi, allegati, testo formattato, promemoria e conferma di lettura CSV) e `reporting` (Sezione 1, scheda operatore protetta, dashboard scadenze `Scaduta`, riepilogo ed export 3 CSV ministeriali), insieme a `US-06`, `US-19` e al restyling UI (`#149`). Segnaliamo con trasparenza che in planning mancava uno Sprint Goal formale e che restano aperti residui reali su `#166`/`US-17`, `OQ-05`/`US-19` e `OQ-06`/`OQ-16`/`US-16`. Sul burndown automatico al 02/12 risultano `63` punti su `38` issue (`29` senza stima), con `20` punti residui dovuti a `11` task produzione/GDPR rinviati dalla demo, `8` attività della review e `#166`.
+
+- **Evidenze collegate:** [consuntivo S3 (#178)](S3-consuntivo.md) · [registro S2](S2-registro-review.md) · [piano finale S3 (#182)](S3-piano-finale.md) · [burndown-S3](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S3.md) · [documentazione tecnica](../sviluppo/README.md).
 
 ---
 
@@ -56,6 +63,7 @@ flowchart LR
 - Validazione delle storie completate in Iteration 3 (demo su ambiente pulito con dati fittizi e lettura del burndown finale S3 dal branch `burndown`).
 - Revisione aperta su eventuali ADR/decisioni introdotte nello sprint (es. `ADR-011` e `OQ-14` per Sezione 1).
 - Conferma del piano finale MUST / FIX / FINISH, delle stime proposte e del rischio principale: [S3-piano-finale.md](S3-piano-finale.md) (#182).
+- Validazione del consuntivo S3 (lacuna Sprint Goal di planning, sintesi consuntiva, stato effettivo/residui di `#2`, `#21`, `#22` e allineamento di Project GR-04): [S3-consuntivo.md](S3-consuntivo.md) (#178).
 
 ---
 
