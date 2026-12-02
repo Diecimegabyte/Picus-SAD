@@ -88,7 +88,7 @@ La formattazione cambia la natura del dato: il contenuto smette di essere testo 
 
 | Punto | Dove |
 | --- | --- |
-| Lista chiusa di tag | `communications.application.RichTextPolicy` (OWASP Java HTML Sanitizer 20240325.1): blocchi `p`, `div`, `br`, `h3`, `h4`, liste; `b`, `strong`, `i`, `em`, `u`, `s`, `strike`; `a` solo `https` con `rel="noopener noreferrer nofollow"`; `span` solo con le classi della tavolozza. |
+| Lista chiusa di tag | `communications.application.RichTextPolicy` (OWASP Java HTML Sanitizer 20261110.1): blocchi `p`, `div`, `br`, `h3`, `h4`, liste; `b`, `strong`, `i`, `em`, `u`, `s`, `strike`; `a` solo `https` con `rel="noopener noreferrer nofollow"`; `span` solo con le classi della tavolozza. |
 | Pulizia sul server | `CommunicationService.checkedContent`, prima di creare la `Communication`. |
 | Codice fiscale e limiti | Sul testo senza tag (`Communication.plainTextOf`), per **entrambi** i formati: chiude anche la lacuna del testo semplice. Al massimo 10.000 caratteri visibili e 50.000 salvati. |
 | Formato salvato | `ContentFormat` (`PLAIN`, `HTML`) nella colonna `content_format`, predefinito `PLAIN`. |

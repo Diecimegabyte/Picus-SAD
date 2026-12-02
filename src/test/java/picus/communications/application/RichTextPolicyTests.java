@@ -56,4 +56,13 @@ class RichTextPolicyTests {
 
         assertThat(text).isEqualTo("RSSMRA80A01F839X");
     }
+
+    @Test
+    void noscriptAndStylePayloadsFromCve202566021AreStripped() {
+        String noscriptPayload = RichTextPolicy.sanitize("<noscript><style></noscript><script>alert(1)</script>");
+        String stylePayload = RichTextPolicy.sanitize("<p><style></p><script>alert(1)</script>");
+
+        assertThat(noscriptPayload).doesNotContain("noscript", "style", "script", "alert(1)");
+        assertThat(stylePayload).doesNotContain("style", "script", "alert(1)");
+    }
 }
