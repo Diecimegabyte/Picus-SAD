@@ -44,6 +44,10 @@ Questa sezione basta per compilare, avviare e provare PICUS da un clone pulito. 
 | Maven | 3.9 o successiva | Scarica da Maven Central tutte le dipendenze alla prima build (serve la connessione) |
 | Git | recente | Per clonare la repository |
 
+Le altre dipendenze (Spring Boot, Thymeleaf, Spring Security, H2, Lombok…) sono nel `pom.xml` e le scarica Maven: non si installa altro.
+
+Se `mvn -v` mostra Java 21 ma `java -version` no, Maven usa il JDK indicato da `JAVA_HOME` mentre `java` nel `Path` è un'altra versione: `java -jar` allora non parte. In quel caso avviare con `mvn spring-boot:run` oppure correggere il `Path` come nella [guida ambiente](docs/sviluppo/01-ambiente-e-comandi.md#la-versione-di-java-è-sbagliata).
+
 Non serve installare un database: l'applicazione usa **H2 incorporato, in memoria**. Non serve nemmeno un frontend separato: le pagine sono template **Thymeleaf** serviti dalla stessa applicazione Spring Boot, senza Node o npm.
 
 Facoltativi, solo per lo spike di persistenza su PostgreSQL ([ADR-004](docs/adr/ADR-004-strategia-di-persistenza.md)): PostgreSQL 18 con `psql` e Python 3, usati da `python3 tools/spike/run_persistence_spike.py`. La demo e la build ordinaria non ne hanno bisogno.
@@ -56,7 +60,9 @@ Dalla cartella che contiene `pom.xml`:
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
-Compila, esegue i test unitari, MockMvc e di architettura (`ProductionArchitectureTests`, che fanno fallire la build se una dependency rule tra moduli o livelli è violata) e controlla le soglie JaCoCo. Produce `target/picus-0.0.1-SNAPSHOT.jar`. I test `*IT` su PostgreSQL non fanno parte di questo comando.
+Compila, esegue i test unitari, MockMvc e di architettura (`ProductionArchitectureTests`, che fanno fallire la build se una dependency rule tra moduli o livelli è violata) e controlla le soglie JaCoCo. Produce `target/picus-0.0.1-SNAPSHOT.jar`. I test `*IT` su PostgreSQL non fanno parte di questo comando. Il 02/12/2026 ha eseguito 912 test senza errori in circa 4 minuti; la prima build richiede in più il download delle dipendenze.
+
+Per ricreare il jar senza rieseguire i test: `mvn -DskipTests package`.
 
 ### Avviare
 
@@ -76,18 +82,52 @@ Si entra con username o email di un account demo; la password di tutti è `picus
 | `operatore-pagato-dal-banco` | Operatore pagato dal Banco | `/operatore` |
 | `amministratore-account` | Amministratore degli account | `/admin` |
 
-Le email sono `<username>@picus.example`. Porta, indirizzo, URL del database, password del seed e SMTP si cambiano con variabili d'ambiente (`SERVER_PORT`, `SPRING_DATASOURCE_URL`, `PICUS_SECURITY_DEMO_PASSWORD`, `SPRING_MAIL_HOST`…), senza modificare file tracciati: elenco ed esempi in [Configurazione tramite variabili d'ambiente](docs/sviluppo/01-ambiente-e-comandi.md#configurazione-tramite-variabili-dambiente). Per un'altra porta: `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8082`.
+Le email sono `<username>@picus.example`.
+
+### Cambiare la configurazione
+
+I valori di `src/main/resources/application.yml` si sostituiscono con variabili d'ambiente o argomenti di avvio, senza modificare file tracciati. I più usati:
+
+| Variabile | Uso | Predefinito |
+|---|---|---|
+| `SERVER_PORT` | Porta HTTP | `8081` |
+| `SPRING_DATASOURCE_URL` | URL JDBC | `jdbc:h2:mem:picus` |
+| `PICUS_SECURITY_DEMO_PASSWORD` | Password degli account demo creati all'avvio | `picus-demo` |
+| `PICUS_BASE_URL` | Indirizzo usato nei link di reset password | `http://localhost:8081` |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP per il reset password, facoltativo | non configurato |
+| `PICUS_DEMO_MANY_OPTS`, `PICUS_DEMO_MANY_REQUESTS`, `PICUS_DEMO_MANY_COMMUNICATIONS`, `PICUS_DEMO_REPORTING` | `false` spegne il seed demo corrispondente | `true` |
+
+Esempio su un'altra porta, in PowerShell:
+
+```powershell
+$env:SERVER_PORT = "8082"
+mvn spring-boot:run
+```
+
+Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qualsiasi shell: `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8082`. Il file `.env` non viene caricato. Elenco completo ed esempi con il jar: [Configurazione tramite variabili d'ambiente](docs/sviluppo/01-ambiente-e-comandi.md#configurazione-tramite-variabili-dambiente).
 
 ### Dati iniziali
 
-- **Seed automatici, a ogni avvio:** i cinque account demo, le organizzazioni OPT Alpha e Beta più circa 60 OPT fittizie sui comuni della Campania (`picus.demo.many-opts`), il catalogo delle misure, gli erogatori, quattro richieste dell'OPT Alpha (una per stato), le misure offerte con le fasce orarie e i gruppi di destinatari. Sono tutti dati fittizi.
-- **Nessun seed per la rendicontazione:** schede trimestrali, Sezione 1 e comunicazioni partono vuote. Lo scenario della demo si prepara dall'interfaccia, come indicato nel copione.
-- **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Dopo un riavvio va ripetuta la preparazione.
+- **Seed automatici, a ogni avvio** (tutti dati fittizi, nessun dato personale di assistiti):
+  - i cinque account demo, le OPT Alpha e Beta, circa 60 OPT demo sui comuni della Campania e alcune OPT con nome (parrocchie, comuni, protezioni civili);
+  - il catalogo delle misure, gli erogatori, le misure offerte con le fasce orarie e cinque liste di destinatari;
+  - quattro richieste dell'OPT Alpha, una per stato, più decine di richieste demo in tutti gli stati;
+  - nove comunicazioni già inviate dal Banco, con aperture e conferme di lettura;
+  - la rendicontazione dei **tre trimestri chiusi prima di quello corrente**. Per `operatore-pagato-dal-banco` (scheda intestata a Giulia Esposito) ci sono una scheda inviata nei termini, una inviata oltre scadenza e, nell'ultimo trimestre chiuso, una **bozza non inviata**. Le OPT hanno i dati quantitativi (Sezione 1) inviati, in bozza o mancanti.
+- **I trimestri dipendono dalla data di avvio.** Dal 02/12/2026 al 31/12/2026 l'ultimo trimestre chiuso è il **3° trimestre 2026**, e la bozza appare come **Scaduta** perché la scadenza indicativa (07/10/2026) è passata. Da gennaio 2027 il seed sposta i dati di un trimestre e il copione va letto con il trimestre corrispondente.
+- **Passi manuali:** nessuno per preparare la demo. Il sollecito, la lettura, la conferma e l'invio della scheda sono le azioni dello scenario, fatte dall'interfaccia.
+- **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Per lo stesso motivo, per ripetere lo scenario da capo basta fermare e riavviare l'applicazione.
 - Senza SMTP configurato nessuna email parte: il link di «Password dimenticata?» compare nel log, in una riga che inizia con `SMTP non configurato`.
 
 ### Provare lo scenario della Sprint Review S3
 
-Il [copione della demo S3](docs/reviews/S3-copione-demo.md) porta passo per passo, con account, URL, dati d'esempio e risultato atteso, dal sollecito del Banco per una scheda trimestrale non inviata fino al riepilogo e al CSV aggiornati. Le [evidenze tecniche S3](docs/reviews/S3-evidenze-tecniche-2026-12-01.md) registrano build, test, copertura, CI e limiti sullo stesso commit.
+Il [copione della demo S3](docs/reviews/S3-copione-demo.md) porta passo per passo, con account, URL, dati d'esempio e risultato atteso, dal sollecito del Banco per la scheda trimestrale non inviata fino al riepilogo e al CSV aggiornati. In breve, sul 3° trimestre 2026:
+
+1. `operatore-banco` apre **Schede operatori**: 0 / 1 inviate, 1 Scaduta, totali a zero. **Prepara il sollecito (1)** e lo invia.
+2. `operatore-pagato-dal-banco` apre la comunicazione da **Comunicazioni**, poi conferma la lettura e da **Scheda trimestrale** firma e invia la bozza già compilata.
+3. `operatore-banco` vede conferme 1 su 1, scheda «Inviata · Oltre scadenza», totali con 96.00 ore e € 2352.00, la riga Esposito Giulia in **Riepilogo per il portale** e il CSV `picus-operatori-2026-Q3.csv`.
+
+Le [evidenze tecniche S3](docs/reviews/S3-evidenze-tecniche-2026-12-01.md) registrano build, test, copertura, CI e limiti sul commit indicato nel file.
 
 ## Repository visibility and licensing
 
