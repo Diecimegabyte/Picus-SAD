@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('La mia area — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('La mia area')}"></header>
+<header th:replace="~{fragments/layout :: header('Home')}"></header>
 <main id="contenuto">
 <h1>La mia area</h1>
 <p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>
@@ -33,7 +33,7 @@
 <section aria-labelledby="shortcuts-title">
 <h2 id="shortcuts-title">Scorciatoie</h2>
 <nav aria-labelledby="shortcuts-title">
-    <p><a th:href="@{/opt/measures}">Misure e capacità</a> <a th:href="@{/opt/notifications}">Notifiche degli esiti</a></p>
+    <div class="actions-row"><a class="button button-secondary" th:href="@{/opt/measures}"><svg th:replace="~{fragments/icone :: icona('apple')}"></svg> Misure e capacità</a> <a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti</a></div>
 </nav>
 </section>
 </main>

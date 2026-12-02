@@ -21,6 +21,7 @@ import java.util.stream.Collectors;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -56,6 +57,7 @@ public class SectionOneService {
     private final OrganizationQueryService organizations;
     private final CatalogQueryService catalog;
     private final Clock clock;
+    private final int submissionGraceDays;
 
     @Autowired
     public SectionOneService(
@@ -63,8 +65,10 @@ public class SectionOneService {
             IdentityQueryService identity,
             OrganizationQueryService organizations,
             CatalogQueryService catalog,
-            ObjectProvider<Clock> clockProvider) {
-        this(reports, identity, organizations, catalog, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)));
+            ObjectProvider<Clock> clockProvider,
+            @Value("${picus.reporting.submission-grace-days:7}") int submissionGraceDays) {
+        this(reports, identity, organizations, catalog, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)),
+                submissionGraceDays);
     }
 
     SectionOneService(
@@ -81,11 +85,25 @@ public class SectionOneService {
             OrganizationQueryService organizations,
             CatalogQueryService catalog,
             Clock clock) {
+        this(reports, identity, organizations, catalog, clock, OperatorQuarterlySheetService.DEFAULT_SUBMISSION_GRACE_DAYS);
+    }
+
+    SectionOneService(
+            SectionOneReportRepository reports,
+            IdentityQueryService identity,
+            OrganizationQueryService organizations,
+            CatalogQueryService catalog,
+            Clock clock,
+            int submissionGraceDays) {
+        if (submissionGraceDays < 0) {
+            throw new IllegalArgumentException("I giorni di tolleranza non possono essere negativi.");
+        }
+        this.submissionGraceDays = submissionGraceDays;
         this.reports = Objects.requireNonNull(reports, "Repository obbligatorio");
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
         this.organizations = Objects.requireNonNull(organizations, "OrganizationQueryService obbligatorio");
         this.catalog = Objects.requireNonNull(catalog, "CatalogQueryService obbligatorio");
-        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio").withZone(ROME_ZONE);
     }
 
     /**
@@ -114,26 +132,28 @@ public class SectionOneService {
                 .map(r -> new SectionOneHistoryItemView(
                         r.getQuarter().code(),
                         r.getQuarter().label(),
-                        toDisplayStatus(r.getStatus()),
+                        displayStatus(r.getStatus(), r.getQuarter()),
                         r.getUpdatedAt(),
-                        r.getSubmittedAt()))
+                        r.getSubmittedAt(),
+                        r.isSubmittedLate(submissionGraceDays)))
                 .toList();
 
         String organizationName = organizations.findById(organizationId)
                 .map(OrganizationView::name)
                 .orElse("OPT");
-        SectionOneDisplayStatus status = current
-                .map(r -> toDisplayStatus(r.getStatus()))
-                .orElse(SectionOneDisplayStatus.MISSING);
+        SectionOneDisplayStatus status = displayStatus(
+                current.map(SectionOneReport::getStatus).orElse(null), quarter);
 
         ReportingQuarter currentQuarter = currentQuarter();
         return new SectionOneReportView(
                 organizationName,
                 quarter.code(),
                 quarter.label(),
+                quarter.submissionDeadline(submissionGraceDays),
                 status,
                 current.map(SectionOneReport::getUpdatedAt).orElse(null),
                 current.map(SectionOneReport::getSubmittedAt).orElse(null),
+                current.map(r -> r.isSubmittedLate(submissionGraceDays)).orElse(false),
                 rows,
                 history,
                 quarter.isClosedAt(currentQuarter),
@@ -154,7 +174,7 @@ public class SectionOneService {
         UUID organizationId = user.organizationId();
         if (command.quarter().isFutureAt(currentQuarter())) {
             throw new IllegalArgumentException(
-                    "Non è possibile salvare i dati di Sezione 1 per un trimestre futuro ("
+                    "Non è possibile salvare i dati quantitativi per un trimestre futuro ("
                             + command.quarter().label() + ").");
         }
 
@@ -246,20 +266,25 @@ public class SectionOneService {
                 .toList();
 
         int submitted = 0;
+        int lateSubmitted = 0;
         int draft = 0;
         int missing = 0;
+        int expired = 0;
         List<SectionOneOptStatusView> optStatuses = new ArrayList<>(allOpts.size());
         for (OrganizationView org : allOpts) {
             SectionOneReport report = reportsByOrg.get(org.id());
-            SectionOneDisplayStatus status = report == null
-                    ? SectionOneDisplayStatus.MISSING
-                    : toDisplayStatus(report.getStatus());
-            if (status == SectionOneDisplayStatus.SUBMITTED) {
-                submitted++;
-            } else if (status == SectionOneDisplayStatus.DRAFT) {
-                draft++;
-            } else {
-                missing++;
+            SectionOneDisplayStatus status = displayStatus(report == null ? null : report.getStatus(), quarter);
+            boolean late = report != null && report.isSubmittedLate(submissionGraceDays);
+            switch (status) {
+                case SUBMITTED -> {
+                    submitted++;
+                    if (late) {
+                        lateSubmitted++;
+                    }
+                }
+                case DRAFT -> draft++;
+                case EXPIRED -> expired++;
+                case MISSING -> missing++;
             }
             optStatuses.add(new SectionOneOptStatusView(
                     org.id(),
@@ -267,16 +292,20 @@ public class SectionOneService {
                     org.municipality(),
                     status,
                     report == null ? null : report.getUpdatedAt(),
-                    report == null ? null : report.getSubmittedAt()));
+                    report == null ? null : report.getSubmittedAt(),
+                    late));
         }
 
         return new SectionOneBancoOverview(
                 quarter.code(),
                 quarter.label(),
+                quarter.submissionDeadline(submissionGraceDays),
                 allOpts.size(),
                 submitted,
+                lateSubmitted,
                 draft,
                 missing,
+                expired,
                 aggregatedRows,
                 Map.copyOf(totalsByCategory),
                 List.copyOf(optStatuses));
@@ -405,10 +434,8 @@ public class SectionOneService {
         return map;
     }
 
-    private static SectionOneDisplayStatus toDisplayStatus(SubmissionStatus status) {
-        return status == SubmissionStatus.SUBMITTED
-                ? SectionOneDisplayStatus.SUBMITTED
-                : SectionOneDisplayStatus.DRAFT;
+    private SectionOneDisplayStatus displayStatus(SubmissionStatus status, ReportingQuarter quarter) {
+        return SectionOneDisplayStatus.of(status, LocalDate.now(clock).isAfter(quarter.submissionDeadline(submissionGraceDays)));
     }
 
     /**

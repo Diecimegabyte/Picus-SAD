@@ -2,7 +2,7 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Account e accessi — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Account')}"></header>
+<header th:replace="~{fragments/layout :: header('Account e accessi')}"></header>
 <main id="contenuto">
 <h1>Account e accessi</h1>
 <p>Le credenziali non vengono inviate dal sistema: comunica username e password iniziale all'utente fuori dall'applicazione. Al primo accesso l'utente deve cambiare la password.</p>
@@ -13,7 +13,7 @@
 <p class="flash flash-ok" role="status" th:if="${revoked}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</span></p>
 <p class="flash flash-ok" role="status" th:if="${param.optUpdated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Anagrafica dell'OPT modificata.</span></p>
 
-<p><a th:href="@{/admin/accounts/import}">Importa account da CSV</a> · <a th:href="@{/admin/accounts/new-opt}">Nuovo account OPT</a> · <a th:href="@{/admin/accounts/new-operator}">Nuovo account operatore</a></p>
+<p class="actions-row"><a class="button" th:href="@{/admin/accounts/new-opt}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account OPT</a> <a class="button" th:href="@{/admin/accounts/new-operator}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account operatore</a> <a class="button button-secondary" th:href="@{/admin/accounts/import}"><svg th:replace="~{fragments/icone :: icona('arrowUp')}"></svg> Importa account da CSV</a></p>
 
 <div class="table-scroll">
 <table>

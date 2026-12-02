@@ -42,18 +42,20 @@ public class BancoQuarterlySummaryController {
      * Mostra le tre tabelle del riepilogo per il trimestre scelto, predefinito il trimestre corrente.
      *
      * @param quarter codice trimestre facoltativo ({@code YYYY-Q#})
+     * @param anno anno scelto nel selettore, facoltativo (con {@code trimestre} prevale su {@code quarter})
+     * @param trimestre trimestre da 1 a 4 scelto nel selettore, facoltativo
      * @param model modello della vista
      * @return vista del riepilogo trimestrale
      */
     @GetMapping
-    public String summary(@RequestParam(required = false) String quarter, Model model) {
+    public String summary(@RequestParam(required = false) String quarter,
+                          @RequestParam(required = false) Integer anno, @RequestParam(required = false) Integer trimestre, Model model) {
         ReportingQuarter currentQuarter = summaryService.currentQuarter();
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, anno, trimestre, currentQuarter);
 
         model.addAttribute("summary", summaryService.summaryFor(selectedQuarter));
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
-        model.addAttribute("selectedQuarter", selectedQuarter.code());
+        ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         model.addAttribute("sections", SummarySection.values());
         return "reporting/banco-quarterly-summary";
     }

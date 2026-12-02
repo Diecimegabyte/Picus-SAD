@@ -1,0 +1,81 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Liste di destinatari — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        /* Solo per questa pagina del mockup. */
+        .group { display: grid; gap: 1rem; padding: 1.25rem; }
+        .group header { display: flex; gap: .875rem; align-items: flex-start; }
+        .group h2 { font-size: 1.1rem; }
+        .group .how { display: flex; gap: .5rem; align-items: center; font-size: .9rem; color: var(--muted); }
+        .faces { display: flex; align-items: center; }
+        .faces span { display: grid; place-items: center; width: 2.1rem; height: 2.1rem; margin-left: -.5rem; border-radius: 50%; border: 2px solid #fff; background: var(--beige); color: var(--olive-deep); font: 700 .72rem var(--display); }
+        .faces span:first-child { margin-left: 0; }
+        .faces .more { background: var(--olive-deep); color: #fff; }
+        .group footer { display: flex; justify-content: space-between; align-items: center; gap: .75rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+        .new-group { display: grid; place-items: center; gap: .5rem; min-height: 14rem; border: 2px dashed var(--line-strong); border-radius: var(--radius-lg); color: var(--olive); text-decoration: none; font: 700 1rem var(--display); transition: border-color .2s, background .2s; }
+        .new-group:hover { border-color: var(--olive); background: var(--surface); }
+        .new-group .ic-round { width: 3rem; height: 3rem; }
+    </style>
+</head>
+<body data-role="banco" data-page="comunicazioni" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><a href="comunicazioni.html">Comunicazioni</a><span aria-hidden="true">/</span><span>Liste di destinatari</span></p>
+            <h1>Comunicazioni</h1>
+            <p>Le liste di destinatari che usi spesso, per esempio «tutte le Parrocchie». Quelle per tipologia si aggiornano da sole quando cambia l'anagrafica.</p>
+        </div>
+        <a class="btn btn-primary" href="gruppo.html"><i data-icon="plus"></i> Nuova lista</a>
+    </div>
+    <nav class="subnav" aria-label="Sezioni delle comunicazioni">
+        <a href="comunicazioni.html"><i data-icon="send"></i> Scrivi</a>
+        <a href="inviate.html"><i data-icon="chat"></i> Inviate <span class="n">3</span></a>
+        <a href="gruppi.html" aria-current="page"><i data-icon="users"></i> Liste di destinatari <span class="n">5</span></a>
+    </nav>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#groups" role="group" aria-label="Filtra per destinatari">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutti <span class="n">5</span></button>
+        <button class="chip" type="button" data-value="opt" aria-pressed="false">OPT <span class="n">4</span></button>
+        <button class="chip" type="button" data-value="operatori" aria-pressed="false">Operatori <span class="n">1</span></button>
+    </div>
+
+    <div class="list-tools" data-for="#groups" data-fields="nome:Nome,destinatari:Destinatari:num,composizione:Composizione" data-default="nome:asc" data-placeholder="Cerca una lista o una tipologia"></div>
+
+    <div class="grid grid-3" id="groups">
+        <article class="card lift group" data-status="opt" data-sort-nome="Parrocchie" data-sort-destinatari="3" data-sort-composizione="Tutte le OPT di tipologia «Parrocchia»">
+            <header><span class="ic-round"><i data-icon="heart"></i></span><div><h2>Parrocchie</h2><p class="how"><i data-icon="sparkle"></i> Tutte le OPT di tipologia «Parrocchia»</p></div></header>
+            <div class="faces" aria-label="3 OPT"><span title="OPT Alpha">OA</span><span title="Parrocchia Santa Lucia">SL</span><span title="Parrocchia San Vito">SV</span></div>
+            <footer><span class="small"><strong>3</strong> OPT oggi</span><a class="btn btn-ghost" href="gruppo.html?id=parrocchie">Apri <i data-icon="chevron"></i></a></footer>
+        </article>
+        <article class="card lift group" data-status="opt" data-sort-nome="Comuni" data-sort-destinatari="2" data-sort-composizione="Tutte le OPT di tipologia «Comune»">
+            <header><span class="ic-round"><i data-icon="map"></i></span><div><h2>Comuni</h2><p class="how"><i data-icon="sparkle"></i> Tutte le OPT di tipologia «Comune»</p></div></header>
+            <div class="faces" aria-label="2 OPT"><span title="OPT Beta">OB</span><span title="Comune di Casalnuovo">CC</span></div>
+            <footer><span class="small"><strong>2</strong> OPT oggi</span><a class="btn btn-ghost" href="gruppo.html?id=parrocchie">Apri <i data-icon="chevron"></i></a></footer>
+        </article>
+        <article class="card lift group" data-status="opt" data-sort-nome="Protezioni Civili" data-sort-destinatari="2" data-sort-composizione="Tutte le OPT di tipologia «Protezione Civile»">
+            <header><span class="ic-round orange"><i data-icon="alert"></i></span><div><h2>Protezioni Civili</h2><p class="how"><i data-icon="sparkle"></i> Tutte le OPT di tipologia «Protezione Civile»</p></div></header>
+            <div class="faces" aria-label="2 OPT"><span title="Protezione Civile Pozzuoli">PP</span><span title="Protezione Civile Portici">PT</span></div>
+            <footer><span class="small"><strong>2</strong> OPT oggi</span><a class="btn btn-ghost" href="gruppo.html?id=parrocchie">Apri <i data-icon="chevron"></i></a></footer>
+        </article>
+        <article class="card lift group" data-status="opt" data-sort-nome="Napoli e Pozzuoli" data-sort-destinatari="3" data-sort-composizione="Scelte una per una">
+            <header><span class="ic-round"><i data-icon="check"></i></span><div><h2>Napoli e Pozzuoli</h2><p class="how"><i data-icon="hand"></i> Scelte una per una</p></div></header>
+            <div class="faces" aria-label="3 OPT"><span title="Parrocchia Santa Lucia">SL</span><span title="Parrocchia San Vito">SV</span><span title="Protezione Civile Pozzuoli">PP</span></div>
+            <footer><span class="small"><strong>3</strong> OPT</span><a class="btn btn-ghost" href="gruppo.html?id=parrocchie">Apri <i data-icon="chevron"></i></a></footer>
+        </article>
+        <article class="card lift group" data-status="operatori" data-sort-nome="Operatori interni" data-sort-destinatari="1" data-sort-composizione="Tutti gli operatori di tipologia «Interno»">
+            <header><span class="ic-round"><i data-icon="users"></i></span><div><h2>Operatori interni</h2><p class="how"><i data-icon="sparkle"></i> Tutti gli operatori di tipologia «Interno»</p></div></header>
+            <div class="faces" aria-label="1 operatore"><span title="Luca Esposito">LE</span></div>
+            <footer><span class="small"><strong>1</strong> operatore oggi</span><a class="btn btn-ghost" href="gruppo.html?id=parrocchie">Apri <i data-icon="chevron"></i></a></footer>
+        </article>
+        <a class="new-group" data-list-ignore href="gruppo.html"><span class="ic-round"><i data-icon="plus"></i></span>Crea una lista</a>
+    </div>
+</div>
+</main>
+</body>
+</html>

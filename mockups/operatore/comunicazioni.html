@@ -1,0 +1,90 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comunicazioni — Operatore — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        /* Solo per questa pagina del mockup: comunicazioni espandibili, non lette in evidenza. */
+        .msg summary { list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: .875rem; align-items: center; padding: 1rem 1.25rem; cursor: pointer; }
+        .msg summary::-webkit-details-marker { display: none; }
+        .msg .dot { width: .7rem; height: .7rem; border-radius: 50%; background: transparent; border: 2px solid var(--line-strong); transition: all .3s; }
+        .msg[data-unread] .dot { background: var(--orange); border-color: var(--orange); box-shadow: 0 0 0 4px rgba(242,140,40,.18); }
+        .msg[data-unread] summary strong { color: var(--olive-deep); }
+        .msg summary strong { font-family: var(--display); color: var(--ink); }
+        .msg[open] summary { border-bottom: 1px solid var(--line); }
+        .msg .content { padding: 1.25rem; display: grid; gap: 1rem; animation: rise .35s var(--ease); }
+        .msg .content p { max-width: 65ch; }
+        .msg .meta { font-size: .85rem; color: var(--muted); }
+        .deadline { display: inline-flex; gap: .375rem; align-items: center; padding: .15rem .6rem; border-radius: 999px; background: var(--orange-soft); color: var(--orange-ink); border: 1px solid #F3C48F; font: 700 .78rem/1.6 var(--display); }
+        @media (max-width: 600px) { .msg summary { grid-template-columns: auto 1fr; } .msg summary .tag-soft, .msg summary .deadline { grid-column: 2; justify-self: start; } }
+    </style>
+</head>
+<body data-role="operatore" data-page="comunicazioni" data-root="../">
+<main>
+<div class="page reveal" style="max-width:60rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">La mia area</a><span aria-hidden="true">/</span><span>Comunicazioni</span></p>
+            <h1>Comunicazioni dal Banco</h1>
+            <p><span id="unread-text">Hai 1 comunicazione non letta.</span> Toccane una per leggerla: il Banco vede che l'hai aperta.</p>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#inbox" role="group" aria-label="Filtra le comunicazioni">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">2</span></button>
+        <button class="chip" type="button" data-value="unread" aria-pressed="false">Non lette <span class="n" id="chip-unread">1</span></button>
+        <button class="chip" type="button" data-value="reminder" aria-pressed="false">Promemoria <span class="n">1</span></button>
+    </div>
+
+    <div class="list-tools" data-for="#inbox" data-fields="data:Data:date,oggetto:Oggetto,letta:Da leggere prima:num" data-default="data:desc" data-placeholder="Cerca nelle comunicazioni"></div>
+
+    <div class="grid" id="inbox" style="gap:.75rem">
+        <details class="card msg" data-unread data-status="reminder unread" data-sort-data="2026-11-27T11:05" data-sort-oggetto="Sollecito: scheda trimestrale del 4° trimestre 2026" data-sort-letta="0">
+            <summary><span class="dot" aria-hidden="true"></span><span><span class="meta">oggi, 11:05 · Promemoria</span><br><strong>Sollecito: scheda trimestrale del 4° trimestre 2026</strong></span><span class="deadline"><i data-icon="clock"></i> scade il 07/01</span></summary>
+            <div class="content">
+                <p>Non risulta ancora inviata la tua scheda trimestrale del 4° trimestre 2026. La scadenza indicativa è il 07/01/2027. Puoi completarla e inviarla dalla voce «Scheda trimestrale» della tua area. Se l'hai già inviata, ignora questo messaggio.</p>
+                <p class="meta">Inviata dal Banco a: 2 operatori scelti</p>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem"><button class="btn btn-primary" type="button" data-confirm-read><i data-icon="check"></i> Confermo di averla letta</button><a class="btn btn-ghost" href="scheda.html">Vai alla scheda</a></div>
+            </div>
+        </details>
+        <details class="card msg" data-status="read" data-sort-data="2026-11-20T09:00" data-sort-oggetto="Turni di dicembre" data-sort-letta="1">
+            <summary><span class="dot" aria-hidden="true"></span><span><span class="meta">20/11 · Comunicazione</span><br><strong>Turni di dicembre</strong></span><span class="tag-soft">Gruppo «Operatori interni»</span></summary>
+            <div class="content"><p>Il calendario dei turni di dicembre è disponibile in sede.</p><p class="meta">Letta il 20/11 · confermata</p></div>
+        </details>
+    </div>
+</div>
+</main>
+<script>
+    // Mockup: aprire una comunicazione la segna come letta (in PICUS sarà un POST, ADR-010 §7) e aggiorna il badge del menu.
+    document.addEventListener('DOMContentLoaded', function () {
+        function unread() { return document.querySelectorAll('.msg[data-unread]').length; }
+        function sync() {
+            var n = unread();
+            document.getElementById('unread-text').textContent = n === 0 ? 'Hai letto tutto.' : n === 1 ? 'Hai 1 comunicazione non letta.' : 'Hai ' + n + ' comunicazioni non lette.';
+            document.getElementById('chip-unread').textContent = n;
+            document.querySelectorAll('.nav-link[href="comunicazioni.html"] .count, .tabbar a[href="comunicazioni.html"] .count').forEach(function (c) {
+                if (n === 0) { c.remove(); } else { c.textContent = n; c.setAttribute('aria-label', n + ' non lette'); }
+            });
+        }
+        document.querySelectorAll('.msg').forEach(function (m) {
+            m.addEventListener('toggle', function () {
+                if (m.open && m.hasAttribute('data-unread')) {
+                    m.removeAttribute('data-unread');
+                    m.dataset.status = m.dataset.status.replace('unread', 'read');
+                    m.dataset.sortLetta = "1";
+                    sync();
+                }
+            });
+        });
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-confirm-read]'); if (!b) { return; }
+            b.outerHTML = '<p class="alert alert-ok" style="margin:0">' + window.picusIcon('check') + '<span>Lettura confermata adesso. Il Banco la vede tra le conferme.</span></p>';
+            window.picusToast('Lettura confermata.');
+        });
+    });
+</script>
+</body>
+</html>

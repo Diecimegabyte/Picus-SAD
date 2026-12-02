@@ -73,7 +73,7 @@ class GroupCommunicationFlowTests {
         UUID betaComune = UUID.fromString("22222222-2222-2222-2222-222222222222");
         assertThat(titles(communications.listForOrganization(betaComune))).doesNotContain("Raccolta alimentare di dicembre");
 
-        mvc.perform(get("/banco/communications").with(banco()))
+        mvc.perform(get("/banco/communications/sent").with(banco()))
             .andExpect(content().string(containsString("Gruppo «Parrocchie», tranne 1")));
     }
 

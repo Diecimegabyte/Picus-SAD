@@ -135,6 +135,29 @@ class OutcomeNotificationFlowTests {
         assertThat(notifications.findByRequestIdAndOrganizationId(requestId,ALPHA).orElseThrow().isUnseenBy(alphaUser)).isTrue();
     }
 
+    @Test void markAllSeenIsPersonalAndStaysInsideTheOrganization() throws Exception {
+        accept();
+        var colleague=accounts.save(new UserAccount("collega-opt-tutte","collega-opt-tutte@picus.example",encoder.encode(UUID.randomUUID().toString()),Role.OPERATORE_OPT,ALPHA,false));
+        reload();
+        // #149: un solo clic per tutte; la beta non tocca le notifiche di alpha.
+        mvc.perform(post("/opt/notifications/seen").with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        reload();
+        mvc.perform(post("/opt/notifications/seen").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf()))
+            .andExpect(status().isFound());
+        reload();
+        mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(model().attribute("unseenCount",0L));
+        mvc.perform(get("/opt/notifications").with(user("collega-opt-tutte").roles("OPERATORE_OPT")))
+            .andExpect(model().attribute("unseenCount",1L));
+        assertThat(colleague.getId()).isNotNull();
+    }
+
+    @Test void markAllSeenNeedsCsrf() throws Exception {
+        mvc.perform(post("/opt/notifications/seen").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isForbidden());
+    }
+
     @Test void seenIsPersonalIdempotentAndCannotBeSetForAnotherUser() throws Exception {
         accept();
         var colleague=accounts.save(new UserAccount("collega-opt","collega-opt@picus.example",encoder.encode(UUID.randomUUID().toString()),Role.OPERATORE_OPT,ALPHA,false));

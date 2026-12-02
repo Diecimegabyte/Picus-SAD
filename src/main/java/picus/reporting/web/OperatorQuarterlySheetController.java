@@ -41,13 +41,16 @@ public class OperatorQuarterlySheetController {
      * Mostra la scheda trimestrale dell'operatore autenticato per il trimestre scelto e il suo storico.
      *
      * @param quarter codice trimestre facoltativo ({@code YYYY-Q#}), predefinito il trimestre corrente
+     * @param anno anno scelto nel selettore, facoltativo (con {@code trimestre} prevale su {@code quarter})
+     * @param trimestre trimestre da 1 a 4 scelto nel selettore, facoltativo
      * @param model modello della vista
      * @return vista della scheda trimestrale
      */
     @GetMapping
-    public String view(@RequestParam(required = false) String quarter, Model model) {
+    public String view(@RequestParam(required = false) String quarter,
+                       @RequestParam(required = false) Integer anno, @RequestParam(required = false) Integer trimestre, Model model) {
         ReportingQuarter currentQuarter = sheetService.currentQuarter();
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, anno, trimestre, currentQuarter);
         OperatorQuarterlySheetView sheet = sheetService.loadForCurrentOperator(selectedQuarter);
         populateModel(model, currentQuarter, selectedQuarter, sheet,
                 OperatorQuarterlySheetFormState.fromContent(sheet.content()), List.of());
@@ -161,8 +164,7 @@ public class OperatorQuarterlySheetController {
         model.addAttribute("employmentTypes", OperatorEmploymentType.values());
         model.addAttribute("categories", SectionOneCategory.values());
         model.addAttribute("networkNodes", ServiceNetworkNode.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
-        model.addAttribute("selectedQuarter", selectedQuarter.code());
+        ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         model.addAttribute("errors", errors);
     }
 }

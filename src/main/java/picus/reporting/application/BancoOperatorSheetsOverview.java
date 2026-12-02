@@ -19,6 +19,7 @@ public record BancoOperatorSheetsOverview(
         int lateSubmittedCount,
         int draftCount,
         int missingCount,
+        int expiredCount,
         BigDecimal totalHoursWorked,
         BigDecimal totalEstimatedGrossCost,
         long totalHouseholdsCount,

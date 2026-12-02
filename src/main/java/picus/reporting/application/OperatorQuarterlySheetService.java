@@ -78,7 +78,7 @@ public class OperatorQuarterlySheetService {
             int submissionGraceDays) {
         this.sheets = Objects.requireNonNull(sheets, "Repository obbligatorio");
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
-        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
+        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio").withZone(ROME_ZONE);
         if (submissionGraceDays < 0) {
             throw new IllegalArgumentException("I giorni di tolleranza non possono essere negativi.");
         }
@@ -114,15 +114,14 @@ public class OperatorQuarterlySheetService {
                         .map(s -> new OperatorQuarterlySheetHistoryItemView(
                                 s.getQuarter().code(),
                                 s.getQuarter().label(),
-                                toDisplayStatus(s.getStatus()),
+                                displayStatus(s.getStatus(), s.getQuarter()),
                                 s.getUpdatedAt(),
                                 s.getSubmittedAt(),
                                 s.isSubmittedLate(submissionGraceDays)))
                         .toList();
 
-        SectionOneDisplayStatus status = current
-                .map(s -> toDisplayStatus(s.getStatus()))
-                .orElse(SectionOneDisplayStatus.MISSING);
+        SectionOneDisplayStatus status = displayStatus(
+                current.map(OperatorQuarterlySheet::getStatus).orElse(null), quarter);
 
         ReportingQuarter currentQuarter = currentQuarter();
         LocalDate deadline = quarter.submissionDeadline(submissionGraceDays);
@@ -260,6 +259,7 @@ public class OperatorQuarterlySheetService {
         int lateSubmitted = 0;
         int draft = 0;
         int missing = 0;
+        int expired = 0;
         BigDecimal totalHours = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         BigDecimal totalCost = BigDecimal.ZERO.setScale(2, RoundingMode.HALF_UP);
         long totalHouseholds = 0L;
@@ -270,7 +270,7 @@ public class OperatorQuarterlySheetService {
         for (OperatorAccountView op : activeOperators.values()) {
             OperatorQuarterlySheet sheet = sheetsByOperator.get(op.id());
             OperatorQuarterlySheetStatusRowView row = toStatusRow(
-                    op.id(), op.username(), op.displayName(), op.operatorType(), true, sheet);
+                    op.id(), op.username(), op.displayName(), op.operatorType(), true, quarter, sheet);
             rows.add(row);
             if (row.status() == SectionOneDisplayStatus.SUBMITTED) {
                 submitted++;
@@ -279,6 +279,8 @@ public class OperatorQuarterlySheetService {
                 }
             } else if (row.status() == SectionOneDisplayStatus.DRAFT) {
                 draft++;
+            } else if (row.status() == SectionOneDisplayStatus.EXPIRED) {
+                expired++;
             } else {
                 missing++;
             }
@@ -302,6 +304,7 @@ public class OperatorQuarterlySheetService {
                         displayName,
                         typeLabel,
                         false,
+                        quarter,
                         sheet));
             }
 
@@ -335,6 +338,7 @@ public class OperatorQuarterlySheetService {
                 lateSubmitted,
                 draft,
                 missing,
+                expired,
                 totalHours,
                 totalCost,
                 totalHouseholds,
@@ -396,13 +400,14 @@ public class OperatorQuarterlySheetService {
             String displayName,
             String typeLabel,
             boolean activeAccount,
+            ReportingQuarter quarter,
             OperatorQuarterlySheet sheet) {
         if (sheet == null) {
             return new OperatorQuarterlySheetStatusRowView(
                     accountId, null, username, displayName, typeLabel, activeAccount,
-                    SectionOneDisplayStatus.MISSING, null, null, false, null, null);
+                    displayStatus(null, quarter), null, null, false, null, null);
         }
-        SectionOneDisplayStatus displayStatus = toDisplayStatus(sheet.getStatus());
+        SectionOneDisplayStatus displayStatus = displayStatus(sheet.getStatus(), quarter);
         boolean submitted = sheet.isSubmitted();
         return new OperatorQuarterlySheetStatusRowView(
                 accountId,
@@ -466,10 +471,8 @@ public class OperatorQuarterlySheetService {
         return map;
     }
 
-    private static SectionOneDisplayStatus toDisplayStatus(SubmissionStatus status) {
-        return status == SubmissionStatus.SUBMITTED
-                ? SectionOneDisplayStatus.SUBMITTED
-                : SectionOneDisplayStatus.DRAFT;
+    private SectionOneDisplayStatus displayStatus(SubmissionStatus status, ReportingQuarter quarter) {
+        return SectionOneDisplayStatus.of(status, today().isAfter(quarter.submissionDeadline(submissionGraceDays)));
     }
 
     /**

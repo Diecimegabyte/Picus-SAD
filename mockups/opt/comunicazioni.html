@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Comunicazioni — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        /* Solo per questa pagina del mockup: comunicazioni espandibili, non lette in evidenza. */
+        .msg summary { list-style: none; display: grid; grid-template-columns: auto 1fr auto; gap: .875rem; align-items: center; padding: 1rem 1.25rem; cursor: pointer; }
+        .msg summary::-webkit-details-marker { display: none; }
+        .msg .dot { width: .7rem; height: .7rem; border-radius: 50%; background: transparent; border: 2px solid var(--line-strong); transition: all .3s; }
+        .msg[data-unread] .dot { background: var(--orange); border-color: var(--orange); box-shadow: 0 0 0 4px rgba(242,140,40,.18); }
+        .msg[data-unread] summary strong { color: var(--olive-deep); }
+        .msg summary strong { font-family: var(--display); color: var(--ink); }
+        .msg[open] summary { border-bottom: 1px solid var(--line); }
+        .msg .content { padding: 1.25rem; display: grid; gap: 1rem; animation: rise .35s var(--ease); }
+        .msg .content p { max-width: 65ch; }
+        .msg .meta { font-size: .85rem; color: var(--muted); }
+        .deadline { display: inline-flex; gap: .375rem; align-items: center; padding: .15rem .6rem; border-radius: 999px; background: var(--orange-soft); color: var(--orange-ink); border: 1px solid #F3C48F; font: 700 .78rem/1.6 var(--display); }
+        @media (max-width: 600px) { .msg summary { grid-template-columns: auto 1fr; } .msg summary .tag-soft, .msg summary .deadline { grid-column: 2; justify-self: start; } }
+    </style>
+</head>
+<body data-role="opt" data-page="comunicazioni" data-root="../">
+<main>
+<div class="page reveal" style="max-width:60rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Comunicazioni</span></p>
+            <h1>Comunicazioni dal Banco</h1>
+            <p><span id="unread-text">Hai 2 comunicazioni non lette.</span> Toccane una per leggerla: il Banco vede che l'hai aperta.</p>
+        </div>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#inbox" role="group" aria-label="Filtra le comunicazioni">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">4</span></button>
+        <button class="chip" type="button" data-value="unread" aria-pressed="false">Non lette <span class="n" id="chip-unread">2</span></button>
+        <button class="chip" type="button" data-value="reminder" aria-pressed="false">Promemoria <span class="n">1</span></button>
+    </div>
+
+    <div class="list-tools" data-for="#inbox" data-fields="data:Data:date,oggetto:Oggetto,letta:Da leggere prima:num" data-default="data:desc" data-placeholder="Cerca nelle comunicazioni"></div>
+
+    <div class="grid" id="inbox" style="gap:.75rem">
+        <details class="card msg" data-unread data-status="reminder unread" data-sort-data="2026-11-22T16:10" data-sort-oggetto="Scheda trimestrale entro il 15/12" data-sort-letta="0">
+            <summary><span class="dot" aria-hidden="true"></span><span><span class="meta">ieri, 16:10 · Promemoria</span><br><strong>Scheda trimestrale entro il 15/12</strong></span><span class="deadline"><i data-icon="clock"></i> scade tra 22 giorni</span></summary>
+            <div class="content">
+                <p>Ricordiamo a tutte le Parrocchie di compilare le persone raggiunte del quarto trimestre entro il 15 dicembre. Servono solo dati aggregati: nessun dato personale degli assistiti.</p>
+                <p class="meta">Inviata dal Banco a: Gruppo «Parrocchie»</p>
+                <p><a class="chip-link" href="#" data-toast="Download sicuro: solo per i destinatari di questa comunicazione (US-13).">istruzioni-sezione-1.pdf · 212 KB</a></p>
+                <div style="display:flex;flex-wrap:wrap;gap:.5rem"><button class="btn btn-primary" type="button" data-confirm-read><i data-icon="check"></i> Confermo di averla letta</button><a class="btn btn-ghost" href="sezione-1.html">Compila le persone raggiunte</a></div>
+            </div>
+        </details>
+        <details class="card msg" data-unread data-status="unread" data-sort-data="2026-11-23T09:30" data-sort-oggetto="Raccolta alimentare di dicembre" data-sort-letta="0">
+            <summary><span class="dot" aria-hidden="true"></span><span><span class="meta">oggi, 09:30 · Comunicazione</span><br><strong>Raccolta alimentare di dicembre</strong></span><span class="tag-soft">Tutte le OPT</span></summary>
+            <div class="content">
+                <p>Sabato 6 dicembre il centro di raccolta di Napoli resta aperto dalle 8 alle 18. Chi può dare una mano con i volontari lo segnali entro giovedì.</p>
+                <p class="meta">Inviata dal Banco a: Tutte le OPT</p>
+                <div><button class="btn btn-primary" type="button" data-confirm-read><i data-icon="check"></i> Confermo di averla letta</button></div>
+            </div>
+        </details>
+        <details class="card msg" data-status="read" data-sort-data="2026-11-18T10:00" data-sort-oggetto="Nuova misura nel catalogo" data-sort-letta="1">
+            <summary><span class="dot" aria-hidden="true"></span><span><span class="meta">18/11 · Comunicazione</span><br><strong>Nuova misura nel catalogo</strong></span><span class="tag-soft">Tutte le OPT</span></summary>
+            <div class="content"><p>Nel catalogo è disponibile «Sostegno educativo agli adulti». Puoi già sceglierla nelle nuove richieste.</p><p class="meta">Letta il 18/11 · confermata</p></div>
+        </details>
+        <details class="card msg" data-status="read" data-sort-data="2026-11-15T10:00" data-sort-oggetto="Orari del Banco nelle festività" data-sort-letta="1">
+            <summary><span class="dot" aria-hidden="true"></span><span><span class="meta">15/11 · Comunicazione</span><br><strong>Orari del Banco nelle festività</strong></span><span class="tag-soft">Tutte le OPT</span></summary>
+            <div class="content"><p>Dal 24 dicembre al 6 gennaio il Banco risponde solo la mattina, dalle 9 alle 13.</p><p class="meta">Letta il 16/11</p></div>
+        </details>
+    </div>
+</div>
+</main>
+<script>
+    // Mockup: aprire una comunicazione la segna come letta (in PICUS sarà un POST, ADR-010 §7) e aggiorna il badge del menu.
+    document.addEventListener('DOMContentLoaded', function () {
+        function unread() { return document.querySelectorAll('.msg[data-unread]').length; }
+        function sync() {
+            var n = unread();
+            document.getElementById('unread-text').textContent = n === 0 ? 'Hai letto tutto.' : n === 1 ? 'Hai 1 comunicazione non letta.' : 'Hai ' + n + ' comunicazioni non lette.';
+            document.getElementById('chip-unread').textContent = n;
+            document.querySelectorAll('.nav-link[href="comunicazioni.html"] .count, .tabbar a[href="comunicazioni.html"] .count').forEach(function (c) {
+                if (n === 0) { c.remove(); } else { c.textContent = n; c.setAttribute('aria-label', n + ' non lette'); }
+            });
+        }
+        document.querySelectorAll('.msg').forEach(function (m) {
+            m.addEventListener('toggle', function () {
+                if (m.open && m.hasAttribute('data-unread')) {
+                    m.removeAttribute('data-unread');
+                    m.dataset.status = m.dataset.status.replace('unread', 'read');
+                    m.dataset.sortLetta = "1";
+                    sync();
+                }
+            });
+        });
+        document.addEventListener('click', function (e) {
+            var b = e.target.closest('[data-confirm-read]'); if (!b) { return; }
+            b.outerHTML = '<p class="alert alert-ok" style="margin:0">' + window.picusIcon('check') + '<span>Lettura confermata adesso. Il Banco la vede tra le conferme.</span></p>';
+            window.picusToast('Lettura confermata.');
+        });
+    });
+</script>
+</body>
+</html>

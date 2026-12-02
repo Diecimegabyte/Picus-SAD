@@ -5,7 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Dichiarazione misura')}"></header>
 <main id="contenuto">
 <h1>Dichiarazione misura erogata e capacità</h1>
-<p><a th:href="@{/opt/measures}">Torna all'elenco</a></p>
+<p><a class="button button-ghost" th:href="@{/opt/measures}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna all'elenco</a></p>
 
 <form th:action="@{/opt/measures}" method="post" th:object="${form}">
     <ul class="error" th:if="${#fields.hasGlobalErrors()}">

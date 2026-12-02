@@ -130,7 +130,7 @@ class CommunicationAttachmentFlowTests {
                 .id();
 
         // Banco vede i link degli allegati nello storico e può scaricarli dal proprio endpoint
-        mvc.perform(get("/banco/communications").with(banco()))
+        mvc.perform(get("/banco/communications/sent").with(banco()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("circolare-2026.pdf")))
                 .andExpect(content().string(containsString("modulo-rendiconto.xlsx")))

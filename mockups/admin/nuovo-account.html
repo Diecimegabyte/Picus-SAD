@@ -1,0 +1,102 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nuovo account — Amministrazione — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+    </style>
+</head>
+<body data-role="admin" data-page="nuovo" data-root="../">
+<main>
+<div class="page reveal" style="max-width:60rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Account e accessi</a><span aria-hidden="true">/</span><span id="crumb">Nuovo account</span></p>
+            <h1 id="title">Nuovo account</h1>
+            <p>Scegli il ruolo, compila i dati e una password iniziale: l'utente la cambierà al primo accesso.</p>
+        </div>
+    </div>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Ruolo del nuovo account">
+        <button role="tab" type="button" id="t-opt" aria-controls="p-opt" aria-selected="true">OPT</button>
+        <button role="tab" type="button" id="t-op" aria-controls="p-op" aria-selected="false">Operatore pagato dal Banco</button>
+    </div>
+
+    <form class="card card-pad" id="p-opt" role="tabpanel" aria-labelledby="t-opt" style="display:grid;gap:1.25rem" novalidate>
+        <h2 style="font-size:1.1rem">Anagrafica dell'OPT</h2>
+        <div class="form-grid">
+            <div class="field wide"><label for="o-name">Ragione sociale</label><input class="input" id="o-name" required></div>
+            <div class="field"><label for="o-city">Comune</label><input class="input" id="o-city" list="comuni" required placeholder="Cerca tra i 550 comuni"><datalist id="comuni"><option>Napoli</option><option>Pozzuoli</option><option>Portici</option><option>Casalnuovo di Napoli</option><option>Caserta</option><option>Salerno</option></datalist></div>
+            <div class="field"><label for="o-addr">Indirizzo della sede</label><input class="input" id="o-addr" required></div>
+            <div class="field"><label for="o-cf">Codice fiscale dell'ente</label><input class="input" id="o-cf" required maxlength="16"></div>
+            <div class="field"><label for="o-ref">Referente</label><input class="input" id="o-ref" required></div>
+            <div class="field"><label for="o-cat">Tipologia</label><input class="input" id="o-cat" list="cats" placeholder="Es. Parrocchia"><datalist id="cats"><option>Parrocchia</option><option>Comune</option><option>Protezione Civile</option><option>Associazione</option></datalist><p class="hint">Facoltativa. Serve al Banco per i gruppi di destinatari.</p></div>
+        </div>
+        <h2 style="font-size:1.1rem">Accesso</h2>
+        <div class="form-grid" data-access></div>
+        <div class="wizard-actions"><a class="btn btn-ghost" href="index.html">Annulla</a><button class="btn btn-primary btn-lg" type="submit"><i data-icon="check"></i> Crea account</button></div>
+    </form>
+
+    <form class="card card-pad" id="p-op" role="tabpanel" aria-labelledby="t-op" style="display:grid;gap:1.25rem" novalidate hidden>
+        <h2 style="font-size:1.1rem">Operatore</h2>
+        <div class="form-grid">
+            <div class="field"><label for="p-name">Nome e cognome</label><input class="input" id="p-name" required></div>
+            <div class="field"><label for="p-type">Tipologia</label><select class="select" id="p-type"><option>Interno</option><option>Esterno sul territorio</option></select></div>
+            <div class="field"><label for="p-phone">Telefono</label><input class="input" id="p-phone" type="tel"></div>
+        </div>
+        <h2 style="font-size:1.1rem">Accesso</h2>
+        <div class="form-grid" data-access></div>
+        <div class="wizard-actions"><a class="btn btn-ghost" href="index.html">Annulla</a><button class="btn btn-primary btn-lg" type="submit"><i data-icon="check"></i> Crea account</button></div>
+    </form>
+    <p class="lock-note"><i data-icon="shield"></i> La creazione resta nel registro con il tuo nome, la data e l'ora (QS-02).</p>
+</div>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var TAKEN = ['operatore-opt', 'operatore-banco', 'santalucia-operatore'];
+        document.querySelectorAll('[data-access]').forEach(function (box, n) {
+            var p = 'a' + n;
+            box.innerHTML = '<div class="field"><label for="' + p + 'u">Username <span class="muted small">(senza @)</span></label><input class="input" id="' + p + 'u" required autocomplete="off"></div>'
+                + '<div class="field"><label for="' + p + 'm">Email</label><input class="input" id="' + p + 'm" type="email" required></div>'
+                + '<div class="field"><label for="' + p + 'p">Password iniziale</label><input class="input" id="' + p + 'p" type="password" required autocomplete="new-password"><ul class="pwd-rules"><li data-r="len">' + window.picusIcon('check') + ' da 12 a 64 caratteri</li></ul></div>'
+                + '<div class="field"><label for="' + p + 'r">Ripeti la password</label><input class="input" id="' + p + 'r" type="password" required autocomplete="new-password"><ul class="pwd-rules"><li data-r="same">' + window.picusIcon('check') + ' le due password coincidono</li></ul></div>';
+        });
+        function rules(form) {
+            if (!form.querySelector('[id^=a][id$=p]')) { return true; }
+            var pw = form.querySelector('[id^=a][id$=p]').value, rp = form.querySelector('[id^=a][id$=r]').value;
+            var len = pw.length >= 12 && pw.length <= 64, same = pw !== '' && pw === rp;
+            form.querySelector('[data-r=len]').dataset.ok = len; form.querySelector('[data-r=same]').dataset.ok = same;
+            return len && same;
+        }
+        document.querySelectorAll('form').forEach(function (form) {
+            form.addEventListener('input', function () { rules(form); });
+            form.addEventListener('submit', function (e) {
+                e.preventDefault();
+                var empty = Array.prototype.filter.call(form.querySelectorAll('[required]'), function (f) { return !f.value.trim(); });
+                if (empty.length) { empty[0].focus(); window.picusToast('Compila i campi obbligatori.'); return; }
+                var u = form.querySelector('[id^=a][id$=u]');
+                if (!u) { window.picusToast('Modifiche salvate e registrate nel registro.'); setTimeout(function () { location.href = 'index.html'; }, 1400); return; }
+                if (/@/.test(u.value)) { u.focus(); window.picusToast('Lo username non può contenere @.'); return; }
+                if (TAKEN.indexOf(u.value.trim()) >= 0) { u.focus(); window.picusToast('Lo username «' + u.value.trim() + '» è già usato.'); return; }
+                if (!rules(form)) { window.picusToast('Controlla la password: da 12 a 64 caratteri e uguale nei due campi.'); return; }
+                window.picusToast('Account creato. Comunica la password iniziale all\'utente di persona o al telefono, mai per email.');
+                setTimeout(function () { location.href = 'index.html'; }, 1600);
+            });
+        });
+        if (new URLSearchParams(location.search).get('modifica')) {
+            document.getElementById('title').textContent = 'Modifica account';
+            document.getElementById('crumb').textContent = 'Modifica';
+            document.getElementById('o-name').value = 'Parrocchia Santa Lucia'; document.getElementById('o-city').value = 'Napoli';
+            document.getElementById('o-addr').value = 'Via dei Tribunali 1'; document.getElementById('o-cf').value = '94000000000';
+            document.getElementById('o-ref').value = 'don Antonio'; document.getElementById('o-cat').value = 'Parrocchia';
+            document.querySelector('#p-opt h2:nth-of-type(2)').nextElementSibling.innerHTML = '<p class="small muted wide">Lo username e la password non si cambiano da qui: la password la reimposta l\'utente con «Hai dimenticato la password?».</p>';
+            document.querySelector('#p-opt [type=submit]').innerHTML = window.picusIcon('check') + ' Salva';
+            document.querySelector('[data-tabs]').hidden = true;
+        }
+    });
+</script>
+</body>
+</html>

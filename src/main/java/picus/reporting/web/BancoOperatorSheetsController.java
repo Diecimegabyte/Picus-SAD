@@ -40,16 +40,19 @@ public class BancoOperatorSheetsController {
      * Mostra l'elenco degli operatori attesi per il trimestre e gli aggregati delle schede inviate.
      *
      * @param quarter codice trimestre facoltativo ({@code YYYY-Q#}), predefinito il trimestre corrente
+     * @param anno anno scelto nel selettore, facoltativo (con {@code trimestre} prevale su {@code quarter})
+     * @param trimestre trimestre da 1 a 4 scelto nel selettore, facoltativo
      * @param stato filtro facoltativo dell'elenco per stato, predefinito {@link StatusFilter#TUTTI}
      * @param model modello della vista
      * @return vista del riepilogo Banco
      */
     @GetMapping
     public String overview(@RequestParam(required = false) String quarter,
+                           @RequestParam(required = false) Integer anno, @RequestParam(required = false) Integer trimestre,
                            @RequestParam(required = false) StatusFilter stato,
                            Model model) {
         ReportingQuarter currentQuarter = sheetService.currentQuarter();
-        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, currentQuarter);
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, anno, trimestre, currentQuarter);
         BancoOperatorSheetsOverview overview = sheetService.overviewForBanco(selectedQuarter);
         StatusFilter filter = stato != null ? stato : StatusFilter.TUTTI;
         List<OperatorQuarterlySheetStatusRowView> toRemind = overview.operatorStatuses().stream()
@@ -67,9 +70,21 @@ public class BancoOperatorSheetsController {
         model.addAttribute("submissionOpensOn", selectedQuarter.endDate().plusDays(1));
         model.addAttribute("reminder", quarterOpen || toRemind.isEmpty() ? null : reminder(overview, toRemind));
         model.addAttribute("categories", SectionOneCategory.values());
-        model.addAttribute("quarters", ReportingQuarterSupport.selectableQuarters(selectedQuarter, currentQuarter));
-        model.addAttribute("selectedQuarter", selectedQuarter.code());
+        ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         return "reporting/banco-operator-sheets";
+    }
+
+    /**
+     * Schede da sollecitare dell'ultimo trimestre chiuso: lo stesso trimestre contato dal badge del menu e dalla
+     * Scrivania ({@code QuarterlySheetReminderQueryServiceImpl}). Prima il collegamento apriva il trimestre corrente,
+     * ancora aperto, dove nessuno è in ritardo e il sollecito non c'è (revisione della PR #207).
+     *
+     * @return reindirizzamento all'elenco del trimestre precedente, filtrato sulle schede da sollecitare
+     */
+    @GetMapping("/da-sollecitare")
+    public String toRemind() {
+        return "redirect:/banco/reporting/sheets?quarter=" + sheetService.currentQuarter().previous().code()
+            + "&stato=" + StatusFilter.DA_SOLLECITARE.name();
     }
 
     /**
@@ -91,7 +106,7 @@ public class BancoOperatorSheetsController {
         return "reporting/banco-operator-sheet-detail";
     }
 
-    /** Da sollecitare: account attivo e scheda non ancora inviata (bozza o mancante). */
+    /** Da sollecitare: account attivo e scheda non ancora inviata (bozza, mancante o scaduta). */
     private static boolean toRemind(OperatorQuarterlySheetStatusRowView row) {
         return row.activeAccount() && row.status() != SectionOneDisplayStatus.SUBMITTED;
     }
@@ -123,12 +138,13 @@ public class BancoOperatorSheetsController {
     public record ReminderDraft(String title, String content, List<UUID> selectedIds) {
     }
 
-    /** Filtro dell'elenco per stato della scheda; «Da sollecitare» unisce bozze e mancanti degli account attivi. */
+    /** Filtro dell'elenco per stato della scheda; «Da sollecitare» unisce bozze, mancanti e scadute degli account attivi. */
     public enum StatusFilter {
         TUTTI("Tutti"),
         DA_SOLLECITARE("Da sollecitare"),
         MISSING("Mancante"),
         DRAFT("Bozza"),
+        EXPIRED("Scaduta"),
         SUBMITTED("Inviata");
 
         private final String label;

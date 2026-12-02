@@ -38,6 +38,11 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Risposta del candidato con account (`POST /opt/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | Solo se la proposta è verso la propria organizzazione | No | No | No |
 | Risposta del candidato con account (`POST /operatore/proposals/{requestId}/{proposalId}/accept` e `/refuse`) | No | No | Solo se la proposta è verso il proprio account | No |
 | Rifiuto finale (`POST /banco/requests/{id}/reject`) | No | Sì, motivazione facoltativa | No | No |
+| Storico proposte Banco (`GET /banco/history`) | No | Sì, paginato con filtro `esito` | No | No |
+| Storico OPT (`GET /opt/history`) | Solo esiti richieste della propria organizzazione e proposte ricevute dai propri erogatori | No | No | No |
+| Storico operatore (`GET /operatore/history`) | No | No | Solo proposte ricevute dal proprio account | No |
+
+L'accesso ai percorsi `/history` per tutti i quattro ruoli è verificato in `RoleAccessMatrixTests`; paginazione, filtri e isolamento dell'erogatore sono verificati in `ProposalHistoryFlowTests`.
 
 La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.
 
@@ -120,7 +125,7 @@ Le schede sono nel modulo `providers`; le rotte stanno sotto `/banco/**`, quindi
 
 [Guida US-06](21-us-06-profilazione-operatori.md).
 
-## Sezione 1 OPT — Rendicontazione trimestrale (US-21, #20)
+## Dati quantitativi OPT (Sezione 1) — Rendicontazione trimestrale (US-21, #20)
 
 Ogni riga è verificata da `RoleAccessMatrixTests` e `SectionOneFlowTests` (MockMvc, Spring Security e H2 reali).
 
@@ -206,3 +211,16 @@ L'accesso dei quattro ruoli ai tre percorsi è in `RoleAccessMatrixTests`; i con
 | --- | --- |
 | Reset (`GET` e `POST /password-reset/request` e `/password-reset`) | Pubblico, scritture con CSRF (`PasswordResetFlowTests`) |
 | Cambio password (`GET` e `POST /account/password`) | Ogni utente autenticato, con CSRF (`PasswordChangeFlowTests`) |
+
+## Nuova interfaccia (#149)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Pagina di benvenuto `GET /benvenuto`; `GET /` per chi non ha fatto l'accesso | Pubblica, senza dati | Pubblica, senza dati | Pubblica, senza dati | Pubblica, senza dati |
+| Comunicazioni inviate `GET /banco/communications/sent` | No (403) | Sì | No (403) | No (403) |
+| Registro di lettura in CSV `GET /banco/communications/{id}/receipts.csv` | No (403) | Sì; comunicazione inesistente `404` | No (403) | No (403) |
+| Testo formattato nel `POST /banco/communications` (`contentFormat=HTML`) | No (403) | Sì, con CSRF; HTML pulito dal server, codice fiscale bloccato | No (403) | No (403) |
+| Segna tutte come viste `POST /opt/notifications/seen` | Sì, con CSRF, solo per sé e nella propria OPT | No (403) | No (403) | No (403) |
+| Badge «Schede operatori» (contatore nel menu) | — | Sì | — | — |
+
+Verifiche: `HomeControllerTests`, `RichTextCommunicationFlowTests`, `ReadReceiptCsvFlowTests`, `OutcomeNotificationFlowTests`, `ShellUserTests`, `RecipientGroupFlowTests`. Guida: [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md).

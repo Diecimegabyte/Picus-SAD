@@ -30,7 +30,7 @@
     <a th:if="${closed.hasNext}" th:href="@{/banco/requests/closed(esito=${esito},pagina=${closed.page + 1})}">Meno recenti</a>
 </nav>
 
-<a th:href="@{/banco/requests}">Torna alle richieste ricevute</a>
+<a class="button button-ghost" th:href="@{/banco/requests}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alle richieste ricevute</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

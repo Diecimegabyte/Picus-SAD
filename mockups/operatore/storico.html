@@ -1,0 +1,49 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Storico — Operatore — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="operatore" data-page="storico" data-root="../">
+<main>
+<div class="page reveal" style="max-width:62rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">La mia area</a><span aria-hidden="true">/</span><span>Storico</span></p>
+            <h1>Storico</h1>
+            <p>Le proposte a cui hai risposto e le schede trimestrali inviate.</p>
+        </div>
+    </div>
+    <div class="tabs" data-tabs role="tablist" aria-label="Cosa mostrare">
+        <button role="tab" type="button" id="t-p" aria-controls="p-p" aria-selected="true">Proposte</button>
+        <button role="tab" type="button" id="t-s" aria-controls="p-s" aria-selected="false">Schede trimestrali</button>
+    </div>
+    <section id="p-p" role="tabpanel" aria-labelledby="t-p" class="card">
+        <div class="list-tools" data-for="#h-p" data-default="data:desc" data-placeholder="Cerca per numero, misura o OPT"></div>
+        <div class="table-wrap"><table class="table stack" id="h-p">
+            <thead><tr><th scope="col" data-sort-key="ref">Proposta</th><th scope="col" data-sort-key="opt">OPT richiedente</th><th scope="col" data-sort-key="risposta">Risposta</th><th scope="col" data-sort-key="data" data-sort-type="date">Il</th></tr></thead>
+            <tbody>
+            <tr data-sort-data="2026-11-19"><td><span class="ref">R-00101</span><br><span class="small muted">Sostegno scolastico</span></td><td>Parrocchia Santa Lucia</td><td><span class="state state-accettata">Accettata</span></td><td>19/11/2026</td></tr>
+            <tr data-sort-data="2026-11-13"><td><span class="ref">R-00099</span><br><span class="small muted">Educativa alimentare</span></td><td>OPT Beta</td><td><span class="state state-rifiutata">Rifiutata</span></td><td>13/11/2026</td></tr>
+            <tr data-sort-data="2026-10-21"><td><span class="ref">R-00078</span><br><span class="small muted">Sostegno scolastico</span></td><td>OPT Alpha</td><td><span class="state state-accettata">Accettata</span></td><td>21/10/2026</td></tr>
+            </tbody>
+        </table></div>
+        <nav class="pager" data-for="#h-p" data-total="27" aria-label="Pagine delle proposte concluse"></nav>
+    </section>
+    <section id="p-s" role="tabpanel" aria-labelledby="t-s" class="card" hidden>
+        <div class="list-tools" data-for="#h-s" data-default="trimestre:desc" data-placeholder="Cerca un trimestre"></div>
+        <div class="table-wrap"><table class="table stack" id="h-s">
+            <thead><tr><th scope="col" data-sort-key="trimestre" data-sort-type="date">Trimestre</th><th scope="col" data-sort-key="ore" data-sort-type="num" class="num">Ore</th><th scope="col" data-sort-key="inviata" data-sort-type="date">Inviata il</th><th scope="col"><span class="visually-hidden">Ricevuta</span></th></tr></thead>
+            <tbody>
+            <tr data-sort-trimestre="2026-Q3" data-sort-inviata="2026-10-02"><td>3° trimestre 2026</td><td class="num">110</td><td>02/10/2026, 17:12</td><td><a href="#" data-toast="Si scaricherebbe la ricevuta di invio in PDF.">Ricevuta</a></td></tr>
+            <tr data-sort-trimestre="2026-Q2" data-sort-inviata="2026-07-04"><td>2° trimestre 2026</td><td class="num">102</td><td>04/07/2026, 10:30</td><td><a href="#" data-toast="Si scaricherebbe la ricevuta di invio in PDF.">Ricevuta</a></td></tr>
+            </tbody>
+        </table></div>
+    </section>
+</div>
+</main>
+</body>
+</html>

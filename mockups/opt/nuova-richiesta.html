@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Nuova richiesta — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="opt" data-page="nuova" data-root="../">
+<main>
+<div class="page" style="max-width:56rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Nuova richiesta</span></p>
+            <h1>Nuova richiesta</h1>
+            <p>Tre passi, circa due minuti. Il Banco la riceve subito e la mette in coda in ordine di arrivo.</p>
+        </div>
+    </div>
+
+    <form class="card card-pad" data-wizard novalidate style="display:grid;gap:1.75rem" id="wizard">
+        <ol class="steps" aria-label="Passi">
+            <li><span>Misura</span></li>
+            <li><span>Bisogno</span></li>
+            <li><span>Conferma</span></li>
+        </ol>
+
+        <section class="wizard-panel" aria-labelledby="s1">
+            <div><h2 id="s1">Di che aiuto c'è bisogno?</h2><p class="muted">Scegli la misura più vicina al bisogno. Se nessuna va bene, scegli «Altro».</p></div>
+            <div class="list-tools compact" data-for="#measures" data-fields="nome:Nome" data-default="" data-placeholder="Cerca una misura, es. scuola, lavoro, medico"></div>
+            <div class="choices" id="measures" role="radiogroup" aria-labelledby="s1">
+                <label class="choice" data-sort-nome="Accoglienza e ascolto"><input type="radio" name="measure" value="Accoglienza e ascolto"><span class="ic"><i data-icon="chat"></i></span><strong>Accoglienza e ascolto</strong><span class="desc">Un primo colloquio per capire la situazione</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Accompagnamento ai servizi"><input type="radio" name="measure" value="Accompagnamento ai servizi"><span class="ic"><i data-icon="compass"></i></span><strong>Accompagnamento ai servizi</strong><span class="desc">Uffici, ASL, scuole, patronati</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Sostegno psicologico"><input type="radio" name="measure" value="Sostegno psicologico"><span class="ic"><i data-icon="heart"></i></span><strong>Sostegno psicologico</strong><span class="desc">Colloqui con uno specialista</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Educativa alimentare"><input type="radio" name="measure" value="Educativa alimentare"><span class="ic"><i data-icon="apple"></i></span><strong>Educativa alimentare</strong><span class="desc">Cucinare sano con quello che c'è</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Gestione del bilancio familiare"><input type="radio" name="measure" value="Gestione del bilancio familiare"><span class="ic"><i data-icon="wallet"></i></span><strong>Bilancio familiare</strong><span class="desc">Organizzare spese e scadenze</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Sostegno scolastico"><input type="radio" name="measure" value="Sostegno scolastico"><span class="ic"><i data-icon="school"></i></span><strong>Sostegno scolastico</strong><span class="desc">Compiti e studio per ragazzi</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Orientamento alla ricerca di lavoro"><input type="radio" name="measure" value="Orientamento alla ricerca di lavoro"><span class="ic"><i data-icon="briefcase"></i></span><strong>Ricerca di lavoro</strong><span class="desc">Curriculum, offerte, colloqui</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Prima assistenza medica"><input type="radio" name="measure" value="Prima assistenza medica"><span class="ic"><i data-icon="cross"></i></span><strong>Prima assistenza medica</strong><span class="desc">Visite e orientamento sanitario</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Tutela legale"><input type="radio" name="measure" value="Tutela legale"><span class="ic"><i data-icon="scale"></i></span><strong>Tutela legale</strong><span class="desc">Consulenza su contratti e diritti</span><span class="tick"><i data-icon="check"></i></span></label>
+                <label class="choice" data-sort-nome="Altro da definire"><input type="radio" name="measure" value="Altro da definire"><span class="ic"><i data-icon="dots"></i></span><strong>Altro</strong><span class="desc">Lo descrivi al passo successivo</span><span class="tick"><i data-icon="check"></i></span></label>
+            </div>
+            <div class="wizard-actions"><a class="btn btn-ghost" href="index.html">Annulla</a><button class="btn btn-primary btn-lg" type="button" data-next id="next-1" disabled>Continua <i data-icon="chevron"></i></button></div>
+        </section>
+
+        <section class="wizard-panel" aria-labelledby="s2">
+            <div><h2 id="s2">Descrivi il bisogno</h2><p class="muted">Cosa serve, quando, per quante persone. Il Banco lo legge per trovare chi può aiutare.</p></div>
+            <div class="alert alert-warn"><i data-icon="shield"></i><p><strong>Descrivi il bisogno, non la persona.</strong> Non scrivere nome, cognome, codice fiscale o indirizzo dell'assistito.</p></div>
+            <div class="field">
+                <label for="note">Nota per il Banco</label>
+                <textarea class="textarea" id="note" maxlength="1000" aria-describedby="note-hint note-check" placeholder="Es. due ragazzi delle medie hanno bisogno di aiuto con matematica, due pomeriggi a settimana."></textarea>
+                <p class="hint" id="note-hint">Facoltativa ma utile. <span class="counter" id="note-count">0 / 1000</span></p>
+                <p id="note-check" aria-live="polite"></p>
+            </div>
+            <div class="wizard-actions"><button class="btn btn-ghost" type="button" data-prev><i data-icon="back"></i> Indietro</button><button class="btn btn-primary btn-lg" type="button" data-next id="next-2">Continua <i data-icon="chevron"></i></button></div>
+        </section>
+
+        <section class="wizard-panel" aria-labelledby="s3">
+            <div><h2 id="s3">Controlla e invia</h2><p class="muted">Dopo l'invio puoi seguire la richiesta da «Le mie richieste».</p></div>
+            <dl class="dl card card-pad" style="box-shadow:none;background:var(--beige-soft)">
+                <dt>Misura</dt><dd id="sum-measure">—</dd>
+                <dt>Nota</dt><dd id="sum-note" style="font-weight:400">—</dd>
+                <dt>Da</dt><dd>Parrocchia Santa Lucia, Napoli</dd>
+            </dl>
+            <ol class="timeline" aria-label="Cosa succede dopo">
+                <li><span class="bullet"><i data-icon="send"></i></span><div><strong>Arriva al Banco</strong><time>subito, in fondo alla coda</time></div></li>
+                <li><span class="bullet"><i data-icon="users"></i></span><div><strong>Il Banco cerca un erogatore</strong><time>di solito in 2–3 giorni</time></div></li>
+                <li><span class="bullet"><i data-icon="bell"></i></span><div><strong>Ricevi l'esito</strong><time>qui e nella Home</time></div></li>
+            </ol>
+            <div class="wizard-actions"><button class="btn btn-ghost" type="button" data-prev><i data-icon="back"></i> Modifica</button><button class="btn btn-accent btn-lg" type="button" id="send"><i data-icon="send"></i> Invia la richiesta</button></div>
+        </section>
+
+        <section class="wizard-panel" aria-labelledby="s4">
+            <div class="empty" style="color:var(--ink)">
+                <svg class="success-mark" viewBox="0 0 52 52" aria-hidden="true"><circle cx="26" cy="26" r="24"/><path d="M15 27l7 7 15-15"/></svg>
+                <h2 id="s4">Richiesta inviata</h2>
+                <p class="muted" style="max-width:40ch">È la <strong>R-00124</strong>, quinta nella coda del Banco. Ti avvisiamo appena viene presa in carico.</p>
+                <div style="display:flex;gap:.75rem;flex-wrap:wrap;justify-content:center"><a class="btn btn-primary" href="richieste.html">Segui la richiesta</a><a class="btn btn-secondary" href="nuova-richiesta.html">Nuova richiesta</a></div>
+            </div>
+        </section>
+    </form>
+</div>
+</main>
+<script>
+    // Mockup: abilita «Continua» dopo la scelta, controlla la nota mentre si scrive, riempie il riepilogo.
+    document.addEventListener('DOMContentLoaded', function () {
+        var next1 = document.getElementById('next-1');
+        document.querySelectorAll('input[name=measure]').forEach(function (r) {
+            r.addEventListener('change', function () { next1.disabled = false; });
+        });
+        var note = document.getElementById('note');
+        var check = document.getElementById('note-check');
+        var cf = /\b[A-Z]{6}\d{2}[A-Z]\d{2}[A-Z]\d{3}[A-Z]\b/i;
+        var names = /\b(sig\.?|signor[ae]?|via|viale|piazza)\s+[A-Z]/;
+        note.addEventListener('input', function () {
+            document.getElementById('note-count').textContent = note.value.length + ' / 1000';
+            var bad = cf.test(note.value) ? 'Sembra un codice fiscale: toglilo prima di continuare.'
+                : names.test(note.value) ? 'Sembra un nome o un indirizzo: descrivi il bisogno senza dati della persona.' : '';
+            note.setAttribute('aria-invalid', bad ? 'true' : 'false');
+            check.className = bad ? 'alert alert-danger' : '';
+            check.innerHTML = bad ? window.picusIcon('alert') + '<span>' + bad + '</span>' : '';
+            document.getElementById('next-2').disabled = !!bad;
+        });
+        document.getElementById('wizard').addEventListener('wizard:step', function (e) {
+            if (e.detail === 2) {
+                document.getElementById('sum-measure').textContent = document.querySelector('input[name=measure]:checked').value;
+                document.getElementById('sum-note').textContent = note.value.trim() || 'Nessuna nota';
+            }
+        });
+        document.getElementById('send').addEventListener('click', function () {
+            var steps = document.querySelectorAll('.steps li');
+            steps.forEach(function (s) { s.dataset.state = 'done'; s.removeAttribute('aria-current'); });
+            document.querySelectorAll('.wizard-panel').forEach(function (p) { p.classList.remove('is-active'); });
+            var done = document.querySelector('[aria-labelledby=s4]');
+            done.classList.add('is-active');
+            done.querySelector('h2').tabIndex = -1;
+            done.querySelector('h2').focus();
+        });
+    });
+</script>
+</body>
+</html>

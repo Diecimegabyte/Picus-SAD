@@ -6,7 +6,7 @@
 <main id="contenuto">
 <h1>Misure erogate e capacità</h1>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<p><a th:href="@{/opt/measures/new}">Dichiara una nuova misura</a> | <a th:href="@{/opt}">Torna alla mia area</a></p>
+<p class="actions-row"><a class="button" th:href="@{/opt/measures/new}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Dichiara una nuova misura</a></p>
 
 <div class="table-scroll"><table>
     <thead>

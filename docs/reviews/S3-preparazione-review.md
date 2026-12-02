@@ -55,6 +55,7 @@ flowchart LR
 - Conferma con il team (e reviewer Matteo) della configurazione CI **Opzione C** (incluso `src/main/resources/geo/*.csv` tra i path di persistenza e verificato in review che il ruleset `protect-main` richiede solo una approvazione e nessun check CI obbligatorio).
 - Validazione delle storie completate in Iteration 3 (demo su ambiente pulito con dati fittizi e lettura del burndown finale S3 dal branch `burndown`). Copione della demo reporting–communications: [S3-copione-demo.md](S3-copione-demo.md) (#179); build, test, copertura, CI e limiti sullo stesso commit: [S3-evidenze-tecniche-2026-12-01.md](S3-evidenze-tecniche-2026-12-01.md) (#180).
 - Revisione aperta su eventuali ADR/decisioni introdotte nello sprint (es. `ADR-011` e `OQ-14` per Sezione 1).
+- Conferma del piano finale MUST / FIX / FINISH, delle stime proposte e del rischio principale: [S3-piano-finale.md](S3-piano-finale.md) (#182).
 
 ---
 

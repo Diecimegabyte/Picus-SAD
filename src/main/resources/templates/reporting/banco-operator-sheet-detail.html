@@ -94,7 +94,7 @@
     <dd><time th:text="${@dates.format(detail.signedAt())}"></time></dd>
 </dl>
 
-<p><a th:href="@{/banco/reporting/sheets(quarter=${detail.quarterCode()})}">Torna all'elenco schede del trimestre</a></p>
+<p><a class="button button-ghost" th:href="@{/banco/reporting/sheets(quarter=${detail.quarterCode()})}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna all'elenco schede del trimestre</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

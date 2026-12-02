@@ -84,7 +84,7 @@
 
         <th:block th:if="${comuneScelto == null and provinciaScelta != null}">
             <h2 id="pannello-titolo" th:text="${'Provincia di ' + provinciaScelta.name}">Provincia</h2>
-            <p class="pannello-sottotitolo"><a th:href="@{/banco/offered-measures(misura=${misuraScelta?.id})}">Torna a tutta la Campania</a></p>
+            <p class="pannello-sottotitolo"><a class="button button-ghost" th:href="@{/banco/offered-measures(misura=${misuraScelta?.id})}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna a tutta la Campania</a></p>
             <p class="empty" th:if="${#lists.isEmpty(comuniConOfferta)}">Nessun comune della provincia ha OPT con questa offerta.</p>
             <table th:unless="${#lists.isEmpty(comuniConOfferta)}">
                 <caption>Comuni con offerta, dal più servito</caption>
@@ -112,7 +112,7 @@
         </th:block>
     </section>
 </div>
-<p><a th:href="@{/banco}">Torna alla mia area</a></p>
+<p><a class="button button-ghost" th:href="@{/banco}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script defer th:src="@{/js/filtro-mappa.js}"></script>

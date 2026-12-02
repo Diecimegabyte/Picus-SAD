@@ -1,54 +1,74 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<!-- Parti comuni di ogni pagina. Uso: th:replace="~{fragments/layout :: head('Titolo — PICUS')}", "~{fragments/layout :: header('Voce del percorso')}" e "~{fragments/layout :: footer}" dopo </main>. -->
+<!-- Parti comuni di ogni pagina (DESIGN.md, Guscio delle aree). Uso: th:replace="~{fragments/layout :: head('Titolo — PICUS')}",
+     "~{fragments/layout :: header('Voce del percorso')}" prima di <main id="contenuto"> e "~{fragments/layout :: footer}" dopo. -->
 <head th:fragment="head(title)">
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title th:text="${title}">PICUS</title>
     <link rel="preload" th:href="@{/fonts/titillium-web-latin-400-normal.woff2}" as="font" type="font/woff2" crossorigin>
     <link rel="preload" th:href="@{/fonts/poppins-latin-800-normal.woff2}" as="font" type="font/woff2" crossorigin>
+    <link rel="icon" type="image/svg+xml" th:href="@{/img/favicon.svg}">
     <link rel="stylesheet" th:href="@{/css/picus.css}">
     <script defer th:src="@{/js/confirm.js}"></script>
+    <script defer th:src="@{/js/guscio.js}"></script>
+    <script defer th:src="@{/js/elenchi.js}"></script>
+    <script defer th:src="@{/js/pannello.js}"></script>
 </head>
 <body>
-<header th:fragment="header(trail)">
+<th:block th:fragment="header(trail)">
     <a class="skip" href="#contenuto">Vai al contenuto</a>
-    <div class="ente">
-        <div class="wrap">
-            <p class="mantra" th:if="${shellUser != null}">PICUS, una rete per chi ha bisogno.</p>
-            <div class="ente-actions" th:if="${shellUser != null}">
-                <details class="account">
-                    <summary><span class="avatar" aria-hidden="true" th:text="${shellUser.initials}">MR</span><span class="account-name" th:text="${shellUser.name}">mrossi</span><span class="account-role" th:text="${shellUser.roleLabel}">Banco</span></summary>
-                    <div class="account-panel">
-                        <p>Accesso effettuato come <strong th:text="${shellUser.name}"></strong></p>
-                        <p class="account-role-line" th:text="${shellUser.roleLabel}"></p>
-                        <a th:href="@{/account/password}">Cambia password</a>
-                        <form th:action="@{/logout}" method="post"><button type="submit">Esci</button></form>
-                    </div>
-                </details>
+    <svg th:replace="~{fragments/icone :: simboli}"></svg>
+    <header class="topbar">
+        <a class="wordmark" th:href="@{/}" aria-label="PICUS, pagina iniziale">PIC<span>US</span></a>
+        <span class="tagline">Programma Integrativo<br>Contro Urgenze Sociali</span>
+        <span class="spacer"></span>
+        <a class="icon-btn notices" th:if="${shellArea != null and shellArea.noticesPath() != null}" th:href="@{${shellArea.noticesPath()}}"
+           th:with="n=${shellBadges != null ? shellBadges.get(shellArea.noticesPath()) : null}"
+           th:aria-label="${n != null ? 'Avvisi, ' + n + ' nuovi' : 'Avvisi'}">
+            <svg th:replace="~{fragments/icone :: icona('bell')}"></svg><span class="dot" th:if="${n != null}" aria-hidden="true"></span>
+        </a>
+        <details class="account" th:if="${shellUser != null}">
+            <summary th:aria-label="${'Menu account di ' + shellUser.name}"><span class="avatar" aria-hidden="true" th:text="${shellUser.initials}">MR</span><span class="account-who"><span class="account-name" th:text="${shellUser.name}">mrossi</span><span class="account-role" th:text="${shellUser.roleLabel}">Banco</span></span></summary>
+            <div class="account-panel">
+                <p class="account-id">Accesso effettuato come <strong th:text="${shellUser.name}"></strong><span class="account-role-line" th:text="${shellUser.roleLabel}"></span></p>
+                <a class="account-item" th:href="@{/account/password}"><svg th:replace="~{fragments/icone :: icona('key')}"></svg><span>Cambia password</span></a>
+                <form th:action="@{/logout}" method="post" data-logout><button class="account-item" type="submit"><svg th:replace="~{fragments/icone :: icona('logout')}"></svg><span>Esci</span></button></form>
             </div>
-        </div>
-    </div>
-    <div class="brand">
-        <div class="wrap">
-            <a class="wordmark" th:href="@{/}" aria-label="PICUS, pagina iniziale">PIC<span>US</span></a>
-            <span class="tagline">Programma Integrativo<br>Contro Urgenze Sociali</span>
-        </div>
-    </div>
-    <nav class="area-nav" th:if="${shellArea != null and !#lists.isEmpty(shellArea.links)}" th:aria-label="${'Menu ' + shellArea.label}">
-        <div class="wrap">
-            <a th:each="link : ${shellArea.links}" th:href="@{${link.path}}"
-               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
-        </div>
+        </details>
+    </header>
+    <nav class="side" th:if="${shellArea != null}" th:aria-label="${'Menu ' + shellArea.label}">
+        <p class="side-role" th:if="${shellUser != null}" th:text="${'Area ' + shellUser.roleLabel}">Area Banco</p>
+        <th:block th:each="section : ${shellArea.sections()}">
+            <p class="side-section" th:unless="${#strings.isEmpty(section.title)}" th:text="${section.title}">Sezione</p>
+            <a class="nav-link" th:each="link : ${section.links}" th:href="@{${link.path}}"
+               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
+        </th:block>
+        <form class="side-logout" th:action="@{/logout}" method="post" data-logout><button class="nav-link" type="submit"><svg th:replace="~{fragments/icone :: icona('logout')}"></svg><span>Esci</span></button></form>
     </nav>
-    <nav class="band" aria-label="Percorso">
-        <ol class="wrap">
+    <nav class="crumbs" aria-label="Percorso">
+        <ol>
             <li th:if="${shellArea != null}" th:attr="aria-current=${trail == shellArea.label ? 'page' : null}"><a th:href="@{${shellArea.path}}" th:text="${shellArea.label}">Area</a></li>
             <li th:unless="${shellArea != null}">PICUS</li>
             <li aria-current="page" th:unless="${shellArea != null and trail == shellArea.label}" th:text="${trail}">Pagina</li>
         </ol>
     </nav>
-</header>
+    <nav class="tabbar" th:if="${shellArea != null and !#lists.isEmpty(shellArea.tabs())}" aria-label="Menu rapido">
+        <a th:each="link : ${shellArea.tabs()}" th:href="@{${link.path}}"
+           th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.shortLabel}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}" aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span></a>
+        <!-- «Altro»: sul telefono il menu laterale è nascosto, qui ci sono tutte le voci dell'area (anche senza JavaScript, è un details). -->
+        <details class="tab-more" th:unless="${#lists.isEmpty(shellArea.more())}" th:with="moreCount=${shellArea.moreBadgeTotal(shellBadges)}">
+            <summary th:classappend="${shellArea.currentInMore() ? 'is-current' : ''}"><svg th:replace="~{fragments/icone :: icona('dots')}"></svg><span>Altro</span><span class="badge" th:if="${moreCount > 0}" aria-hidden="true" th:text="${moreCount}">1</span><span class="visually-hidden" th:if="${moreCount > 0}" th:text="${', ' + moreCount + ' da gestire'}"></span></summary>
+            <div class="more-panel">
+                <th:block th:each="section : ${shellArea.sections()}">
+                    <p class="side-section" th:unless="${#strings.isEmpty(section.title)}" th:text="${section.title}">Sezione</p>
+                    <a class="nav-link" th:each="link : ${section.links}" th:href="@{${link.path}}"
+                       th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
+                </th:block>
+            </div>
+        </details>
+    </nav>
+</th:block>
 <!-- Esito di pagina: va subito dopo il titolo. Legge le chiavi flash "success" ed "error". -->
 <div th:fragment="flash" class="flash-area">
     <p class="flash flash-ok" role="status" th:if="${success}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span th:text="${success}">Fatto.</span></p>
@@ -56,9 +76,7 @@
 </div>
 <svg th:fragment="icona-ok" aria-hidden="true" viewBox="0 0 20 20" width="20" height="20"><path d="M4 10.5l4 4 8-9" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>
 <footer th:fragment="footer" class="site-footer">
-    <div class="wrap">
-        <p>Per assistenza sull'account rivolgiti all'amministrazione account del Banco.</p>
-    </div>
+    <p>Per assistenza sull'account rivolgiti all'amministrazione account del Banco.</p>
 </footer>
 </body>
 </html>

@@ -1,0 +1,85 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Stato di lettura — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .reading { display: flex; gap: 1.5rem; align-items: center; flex-wrap: wrap; padding: 1.25rem 1.5rem; }
+        .reading .legend-row { display: flex; flex-wrap: wrap; gap: .5rem 1.5rem; font-size: .92rem; }
+        .who-row { display: flex; gap: .75rem; align-items: center; padding: .7rem 1.25rem; border-bottom: 1px solid var(--line); }
+        .who-row:last-child { border-bottom: 0; }
+        .who-row .mini { margin-left: auto; font-size: .85rem; color: var(--muted); text-align: right; }
+    </style>
+</head>
+<body data-role="banco" data-page="comunicazioni" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><a href="comunicazioni.html">Comunicazioni</a><span aria-hidden="true">/</span><span>Stato di lettura</span></p>
+            <h1>Scheda trimestrale entro il 15/12</h1>
+            <p class="kv-inline"><span>Inviata <strong>22/11/2026, 16:10</strong></span><span>Tipologia <strong>Promemoria scheda trimestrale</strong></span><span>A <strong>Gruppo «Parrocchie»</strong></span><span>Da <strong>Maria Rossi</strong></span></p>
+        </div>
+        <span class="qs-badge"><i data-icon="shield"></i> QS-09 · registro non modificabile</span>
+    </div>
+    <nav class="subnav" aria-label="Sezioni delle comunicazioni">
+        <a href="comunicazioni.html"><i data-icon="send"></i> Scrivi</a>
+        <a href="inviate.html" aria-current="page"><i data-icon="chat"></i> Inviate <span class="n">3</span></a>
+        <a href="gruppi.html"><i data-icon="users"></i> Liste di destinatari <span class="n">5</span></a>
+    </nav>
+
+    <section class="card reading" aria-label="Riepilogo delle letture">
+        <div class="progress-ring" style="--p:67"><span>67%</span></div>
+        <div style="display:grid;gap:.5rem;flex:1;min-width:14rem">
+            <h2 style="font-size:1.15rem">2 destinatari su 3 hanno confermato la lettura</h2>
+            <div class="legend-row"><span><strong>3</strong> destinatari</span><span><strong>3</strong> l'hanno aperta</span><span><strong>2</strong> hanno confermato</span><span style="color:var(--orange-ink)"><strong>1</strong> deve ancora confermare</span></div>
+            <p class="small muted">Si aggiorna appena un destinatario conferma: l'elenco qui sotto non aspetta più di un minuto (QS-09).</p>
+        </div>
+    </section>
+
+    <div class="grid grid-2">
+        <section class="card" aria-labelledby="pending-title">
+            <div class="card-head"><h2 id="pending-title">Non hanno ancora confermato</h2></div>
+            <div class="who-row"><span class="ic-round orange" style="width:2.2rem;height:2.2rem"><i data-icon="clock"></i></span><div><strong>Parrocchia San Vito</strong><br><span class="small muted">Pozzuoli</span></div><span class="mini">aperta il 23/11, 08:41<br>non confermata</span></div>
+            <div class="card-pad" style="display:flex;gap:.5rem;flex-wrap:wrap;border-top:1px solid var(--line)">
+                <a class="btn btn-secondary" href="comunicazioni.html"><i data-icon="send"></i> Scrivi un nuovo avviso</a>
+                <span class="small muted" style="align-self:center">Il sollecito è manuale (OQ-13): il sistema non scrive da solo.</span>
+            </div>
+        </section>
+
+        <section class="card" aria-labelledby="body-title">
+            <div class="card-head"><h2 id="body-title">Testo inviato</h2></div>
+            <div class="card-pad" style="display:grid;gap:.75rem">
+                <p>Ricordiamo a tutte le Parrocchie di compilare le persone raggiunte del quarto trimestre entro il 15 dicembre. Servono solo dati aggregati: nessun dato personale degli assistiti.</p>
+                <ul class="files" style="list-style:none;margin:0;padding:0;display:grid;gap:.375rem">
+                    <li style="display:flex;gap:.5rem;align-items:center;padding:.4rem .75rem;border:1px solid var(--line);border-radius:var(--radius)"><i data-icon="file"></i><a href="#" data-toast="Download dell'allegato: solo Banco e destinatari, con nome del file e intestazioni sicure (US-13).">istruzioni-sezione-1.pdf</a><span class="small muted" style="margin-left:auto">212 KB</span></li>
+                </ul>
+                <p class="lock-note"><i data-icon="shield"></i> Dopo l'invio testo, destinatari e allegati non si modificano.</p>
+            </div>
+        </section>
+    </div>
+
+    <section class="card" aria-labelledby="log-title">
+        <div class="card-head"><h2 id="log-title">Registro di lettura</h2><a class="small" href="#" data-toast="Si scaricherebbe il registro in CSV: data, ora, destinatario e account che ha confermato.">Scarica CSV</a></div>
+        <div class="list-tools" data-for="#log" data-default="quando:desc" data-placeholder="Cerca un destinatario o un account"></div>
+        <div class="table-wrap">
+            <table class="table stack audit" id="log">
+                <thead><tr><th scope="col" data-sort-key="quando" data-sort-type="date">Quando</th><th scope="col" data-sort-key="dest">Destinatario</th><th scope="col" data-sort-key="evento">Evento</th><th scope="col" data-sort-key="account">Account</th></tr></thead>
+                <tbody>
+                <tr data-sort-quando="2026-11-23T08:41"><td><time>23/11/2026 08:41</time></td><td>Parrocchia San Vito</td><td><span class="state state-inviata">Aperta</span></td><td>sanvito-referente</td></tr>
+                <tr data-sort-quando="2026-11-22T19:02"><td><time>22/11/2026 19:02</time></td><td>Parrocchia Santa Lucia</td><td><span class="state state-accettata">Lettura confermata</span></td><td>santalucia-operatore</td></tr>
+                <tr data-sort-quando="2026-11-22T18:57"><td><time>22/11/2026 18:57</time></td><td>Parrocchia Santa Lucia</td><td><span class="state state-inviata">Aperta</span></td><td>santalucia-operatore</td></tr>
+                <tr data-sort-quando="2026-11-22T17:30"><td><time>22/11/2026 17:30</time></td><td>OPT Alpha</td><td><span class="state state-accettata">Lettura confermata</span></td><td>operatore-opt</td></tr>
+                <tr data-sort-quando="2026-11-22T17:28"><td><time>22/11/2026 17:28</time></td><td>OPT Alpha</td><td><span class="state state-inviata">Aperta</span></td><td>operatore-opt</td></tr>
+                </tbody>
+            </table>
+        </div>
+        <p class="card-pad small muted" style="border-top:1px solid var(--line)">Si registrano la prima apertura e la prima conferma: un secondo clic non cambia l'orario. Nessuno, nemmeno il Banco, può modificare il registro.</p>
+    </section>
+</div>
+</main>
+</body>
+</html>

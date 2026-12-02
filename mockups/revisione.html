@@ -1,0 +1,193 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Revisione di fattibilità — Mockup PICUS</title>
+    <link rel="stylesheet" href="assets/mockup.css">
+    <script defer src="assets/mockup.js"></script>
+    <style>
+        .hub { max-width: 82rem; }
+        .feas { display: inline-flex; align-items: center; gap: .375rem; padding: .15rem .6rem; border-radius: 999px; font: 700 .76rem/1.6 var(--display); border: 1px solid; white-space: nowrap; }
+        .feas::before { content: ""; width: .55rem; height: .55rem; border-radius: 2px; background: currentColor; }
+        .f-verde { color: var(--olive); background: var(--olive-soft); border-color: #C9D3AE; }
+        .f-giallo { color: #6B5800; background: #FFF6CC; border-color: #E8D57A; }
+        .f-giallo::before { border-radius: 50%; }
+        .f-arancio { color: var(--orange-ink); background: var(--orange-soft); border-color: #F3C48F; }
+        .f-arancio::before { clip-path: polygon(50% 0, 100% 100%, 0 100%); border-radius: 0; }
+        .f-rosso { color: var(--danger); background: var(--danger-soft); border-color: #E8BDB9; }
+        .f-rosso::before { clip-path: polygon(20% 0, 50% 30%, 80% 0, 100% 20%, 70% 50%, 100% 80%, 80% 100%, 50% 70%, 20% 100%, 0 80%, 30% 50%, 0 20%); border-radius: 0; }
+        .legend-grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(16rem, 1fr)); gap: .75rem; }
+        .legend-grid div { display: grid; gap: .375rem; padding: .875rem 1rem; border: 1px solid var(--line); border-radius: var(--radius); background: var(--surface); }
+        #features td { vertical-align: top; font-size: .9rem; }
+        #features td:first-child strong { display: block; }
+        .qs-list { display: grid; gap: 1rem; }
+        .qs-item { display: grid; grid-template-columns: 7rem 1fr; gap: 1rem; padding: 1rem 1.25rem; border-bottom: 1px solid var(--line); }
+        .qs-item:last-child { border-bottom: 0; }
+        .qs-item h3 { font-size: 1rem; }
+        @media (max-width: 720px) { .qs-item { grid-template-columns: 1fr; } }
+        .order li { margin-bottom: .5rem; }
+    </style>
+</head>
+<body>
+<main class="hub">
+    <header class="reveal" style="display:grid;gap:.75rem">
+        <p class="crumbs"><a href="index.html">Mockup</a><span aria-hidden="true">/</span><span>Revisione di fattibilità</span></p>
+        <h1>Revisione del mockup definitivo</h1>
+        <p class="muted" style="max-width:72ch">Ogni funzione del mockup confrontata con PICUS com'è oggi (main del 01/12/2026, commit <code>6a7cf6b</code>, con le PR #167 e #186–#190) e con le regole dell'architettura: monolite modulare con livelli web/application/domain/infrastructure/api (ADR-002, ADR-003), dipendenze tra moduli solo tramite <code>api</code> e verificate da ArchUnit, Thymeleaf lato server, JavaScript solo come miglioramento progressivo. Serve per la issue #149.</p>
+    </header>
+
+    <section class="card card-pad" style="display:grid;gap:1rem" aria-labelledby="legend-title">
+        <h2 id="legend-title">Come leggere la fattibilità</h2>
+        <div class="legend-grid">
+            <div><span class="feas f-verde">Verde</span><span class="small">Solo template Thymeleaf, CSS o un piccolo script. Nessuna modifica a Java oltre al controller della pagina.</span></div>
+            <div><span class="feas f-giallo">Giallo</span><span class="small">Piccola modifica dentro un solo modulo (un campo, un metodo, un endpoint). Nessuna nuova dipendenza tra moduli.</span></div>
+            <div><span class="feas f-arancio">Arancione</span><span class="small">Serve un metodo nuovo in un contratto <code>api</code> (registrato in 09-api §6), una tabella nuova o un pattern nuovo per il progetto. Fattibile, da pianificare.</span></div>
+            <div><span class="feas f-rosso">Rosso</span><span class="small">Va contro un ADR o un quality scenario, o costa troppo per il valore. Nel mockup è stato tolto o ridimensionato.</span></div>
+        </div>
+        <div class="grid grid-4" aria-label="Riepilogo">
+            <div class="card kpi"><span class="label">Verdi</span><span class="value" id="k-verde">0</span></div>
+            <div class="card kpi"><span class="label">Gialle</span><span class="value" id="k-giallo">0</span></div>
+            <div class="card kpi"><span class="label">Arancioni</span><span class="value" id="k-arancio">0</span></div>
+            <div class="card kpi"><span class="label">Rosse</span><span class="value" id="k-rosso">0</span></div>
+        </div>
+    </section>
+
+    <section style="display:grid;gap:1rem" aria-labelledby="feat-title">
+        <h2 id="feat-title">Funzioni del mockup</h2>
+        <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#features" role="group" aria-label="Filtra per fattibilità">
+            <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte</button>
+            <button class="chip" type="button" data-value="verde" aria-pressed="false">Verdi</button>
+            <button class="chip" type="button" data-value="giallo" aria-pressed="false">Gialle</button>
+            <button class="chip" type="button" data-value="arancio" aria-pressed="false">Arancioni</button>
+            <button class="chip" type="button" data-value="rosso" aria-pressed="false">Rosse</button>
+        </div>
+        <div class="card">
+            <div class="list-tools" data-for="#features" data-default="area:asc" data-placeholder="Cerca una funzione, una pagina, una storia o un QS"></div>
+            <div class="table-wrap"><table class="table stack" id="features">
+                <thead><tr><th scope="col" data-sort-key="funzione">Funzione</th><th scope="col" data-sort-key="area">Area e pagina</th><th scope="col" data-sort-key="oggi">Nell'app oggi</th><th scope="col" data-sort-key="fatt" data-sort-type="num">Fattibilità</th><th scope="col" data-sort-key="serve">Cosa serve</th><th scope="col" data-sort-key="qs">QS</th></tr></thead>
+                <tbody id="rows"></tbody>
+            </table></div>
+        </div>
+    </section>
+
+    <section class="card" aria-labelledby="qs-title">
+        <div class="card-head"><h2 id="qs-title">Quality scenarios: come li rispetta il mockup</h2></div>
+        <div class="qs-list" id="qs"></div>
+    </section>
+
+    <section class="card card-pad" style="display:grid;gap:.75rem" aria-labelledby="changed-title">
+        <h2 id="changed-title">Cosa ho tolto o cambiato rispetto al primo mockup, e perché</h2>
+        <ul style="margin:0;padding-left:1.25rem;display:grid;gap:.5rem">
+            <li><strong>Anteprima del ruolo nel login, tolta.</strong> Mostrava «entrerai nell'area Banco» mentre si scriveva lo username, quindi diceva se un account esiste prima della password (enumerazione degli account, QS-02). Ora l'area si sceglie solo dopo l'accesso.</li>
+            <li><strong>Ricerca globale nella testata, tolta.</strong> Cercare pratiche, OPT e misure in un colpo farebbe dipendere <code>shell</code> da quasi tutti i moduli. Restano le ricerche di ogni elenco; il tasto «/» porta a quella della pagina.</li>
+            <li><strong>Allineamento al main del 01/12.</strong> Aggiunti import da CSV (US-19), cambio password al primo accesso, richieste chiuse paginate (#189) e mappa dei candidati nel pannello della coda (#190). Le storie nuove US-29…US-35 (#191–#197) al 01/12 sono tutte aperte, senza assegnatario, branch o PR: non sono nel mockup, si aggiungono quando vengono sviluppate. Il registro degli account resta come anteprima di US-35.</li>
+            <li><strong>Difetto trovato nel controllo responsive, vale anche per l'app.</strong> Un testo per i lettori di schermo dentro una tabella che scorre (<code>.visually-hidden</code>, in posizione assoluta) usciva dal riquadro e faceva scorrere tutta la pagina sui tablet. Basta <code>position: relative</code> sul contenitore: in <code>picus.css</code> va aggiunto a <code>.table-scroll</code> e <code>.history</code> (es. intestazione «Azione» delle richieste chiuse).</li>
+            <li><strong>«Sezione 1» rinominata.</strong> Per l'OPT «Dati quantitativi», per il Banco «Dati quantitativi OPT»; il nome del portale resta come sottotitolo.</li>
+            <li><strong>PR #177 (aperta): nomi lunghi nel menu account e storico fuori intervallo.</strong> Il mockup applica già le stesse regole: nome troncato nella testata e intero nel menu, voci alte 44px, «Prima pagina» invece di un errore.</li>
+            <li><strong>Riapertura delle persone raggiunte da parte del Banco, non promessa.</strong> Il testo diceva che il Banco può riaprirla: non esiste nell'app (è solo una proposta di ADR-011). Ora dice di scrivere al Banco.</li>
+            <li><strong>Accessi negati nel registro: da decidere.</strong> QS-01 e QS-04 chiedono di registrare i tentativi; oggi vanno nel log del server. Mostrarli in una pagina richiede di salvarli in una tabella (vedi riga «Registro delle modifiche»).</li>
+            <li><strong>Ricevuta di invio in PDF.</strong> Una libreria PDF è una dipendenza nuova: proposta di una pagina di ricevuta stampabile dal browser, che dà lo stesso risultato.</li>
+            <li><strong>Sollecito delle OPT.</strong> «Operatori scelti» vale solo per gli operatori (ADR-010, aggiornamento US-18). Per le OPT il sollecito resta con un gruppo o «Tutte le OPT» con esclusioni.</li>
+        </ul>
+    </section>
+
+    <section class="card card-pad" style="display:grid;gap:.75rem" aria-labelledby="order-title">
+        <h2 id="order-title">Ordine consigliato per la issue #149</h2>
+        <ol class="order" style="margin:0;padding-left:1.25rem">
+            <li><strong>Guscio e stile comune</strong> (verde): testata, menu laterale per sezioni, barra in basso sul telefono, colori, stati con forma e testo. Tocca solo <code>fragments/layout.html</code>, CSS e <code>ShellModelAdvice</code>, che ha già menu e badge per ruolo.</li>
+            <li><strong>Componente elenco</strong> (verde): un unico script per ricerca, ordinamento con freccia e «Azzera filtri», come <code>communication-form.js</code>. L'ordine di partenza resta quello del server.</li>
+            <li><strong>Pagine a modulo singolo</strong> (verdi e gialle): catalogo, operatori, gruppi, misure, proposte, notifiche, comunicazioni, schede, persone raggiunte, riepilogo, account. Ogni PR tocca un modulo.</li>
+            <li><strong>Pannelli e conferme</strong> (gialle): pannello laterale della coda Banco e salvataggio automatico, solo come miglioramento: senza JavaScript si usano le pagine di oggi.</li>
+            <li><strong>Scrivanie con numeri di più moduli</strong> (arancioni): nuovi metodi nei contratti <code>api</code>, da registrare in 09-api §6 con i test ArchUnit.</li>
+        </ol>
+    </section>
+</main>
+<script>
+    // Una riga per funzione: [funzione, dettaglio, area, pagina, oggi, fattibilità, cosa serve, QS]
+    var F = [
+        ['Pagina di benvenuto pubblica', 'Per le OPT: finalità del progetto, come funziona per loro, domande. Sobria, senza animazioni né dati.', 'Comune', 'benvenuto.html', 'Assente (/ porta al login)', 'giallo', 'Template statico senza dati, raggiungibile senza accesso: una regola permitAll in SecurityConfig per / (o /benvenuto) e il frammento mappa-campania già esistente. Nessun dato dal database: i segnali sulla mappa sono decorativi, non richieste vere (QS-01, QS-03). Le animazioni si spengono con «riduci movimento».', 'QS-03, QS-05'],
+        ['Accesso unico e area per ruolo', 'Dopo il login si entra nell\'area del proprio ruolo.', 'Comune', 'login.html', 'Presente', 'verde', 'Solo grafica della pagina di login.', 'QS-02'],
+        ['Recupero password', 'Messaggio uguale per ogni email; nuova password 12–64 caratteri.', 'Comune', 'recupero-password.html', 'Presente', 'verde', 'Solo grafica. Verificare che il messaggio sia già uguale per email esistenti e non.', 'QS-02'],
+        ['Guscio: testata, menu laterale per sezioni, barra in basso', 'Menu per ruolo con sezioni e conteggi.', 'Comune', 'tutte', 'Presente (menu semplice)', 'verde', 'fragments/layout.html, CSS; i menu sono già in ShellModelAdvice.', 'QS-05'],
+        ['Badge su coda, proposte, notifiche, comunicazioni', 'Numeri accanto alle voci di menu.', 'Comune', 'tutte', 'Presente', 'verde', 'Già calcolati da ShellModelAdvice (PendingWork e CommunicationInboxQueryService).', 'QS-05'],
+        ['Badge «schede da sollecitare» nel menu del Banco', 'Numero accanto a Schede operatori.', 'Banco', 'schede.html', 'Assente', 'arancio', 'Nuovo metodo in reporting.api (conteggio) e uso da ShellModelAdvice; registrazione in 09-api §6 e ApiContractsTests.', 'QS-09'],
+        ['Ricerca globale nella testata', 'Tolta dal mockup.', 'Comune', 'tutte', 'Assente', 'rosso', 'Farebbe dipendere shell da tutti i moduli. Sostituita dalle ricerche di ogni elenco; il tasto «/» porta alla ricerca dell\'elenco in pagina.', ''],
+        ['Menu account: cambia password ed esci', 'Sull\'avatar, anche dal telefono; avviso se ci sono modifiche non salvate. Nomi lunghi troncati nella testata e interi nel menu, voci alte 44px.', 'Comune', 'tutte', 'Presente (PR #177 aperta per i nomi lunghi)', 'verde', 'Solo grafica di fragments/layout.html: /account/password e il form POST /logout con CSRF ci sono già. Riprendere le regole CSS della PR #177 (.account-name, .account-panel).', 'QS-02, QS-05'],
+        ['Storici paginati dal server', '25 righe per pagina con Più recenti / Meno recenti; una pagina inesistente offre «Prima pagina».', 'Banco, OPT, Operatore', 'storico.html', 'Presente (pagina fuori intervallo: PR #177 aperta)', 'verde', 'Solo grafica di requests/history.html: pagina e totale vengono dal server. Ricerca e ordinamento lavorano sulla pagina mostrata.', 'QS-06'],
+        ['Cambio password al primo accesso', 'Obbligatorio per gli account creati o importati; regole 12–64 e «diversa dall\'attuale» in vista.', 'Comune', 'cambia-password.html', 'Presente (identity/change-password)', 'verde', 'Solo grafica; le regole restano validate dal server.', 'QS-02'],
+        ['Elenchi: ricerca, ordinamento con freccia, Azzera filtri', 'Su tutti gli elenchi, anche da tastiera.', 'Comune', 'tutte', 'Parziale (filtro mappa)', 'verde', 'Uno script comune in static/js, attivato da attributi data-*. Sugli elenchi paginati dal server (richieste chiuse, #189) lavora sulla pagina mostrata: nessun caricamento di tutto lo storico.', 'QS-05'],
+        ['Richieste chiuse paginate', 'Accettate e Rifiutate: 50 per pagina, dalla più recente; la coda mostra solo le 50 più recenti.', 'Banco', 'banco/chiuse.html', 'Presente (PR #189)', 'verde', 'Solo grafica di requests/banco-closed.html: paginazione e totali vengono già dal server.', 'QS-06'],
+        ['Mappa dei candidati con zoom sul comune scelto', 'Comuni dei candidati in verde; clic su un comune filtra i candidati.', 'Banco', 'banco/richieste.html (pannello)', 'Presente (PR #190)', 'verde', 'Già nell\'app (mappa-candidati.js sul frammento mappa-campania). Nel pannello laterale va caricata insieme al frammento del dettaglio.', 'QS-05'],
+        ['Filtri a pillola con conteggi', 'Tutti / per stato.', 'Comune', 'tutte', 'Parziale', 'verde', 'Script comune; i conteggi li passa già il controller o si contano lato client.', 'QS-05'],
+        ['Conferme prima delle azioni definitive', 'Finestra con Annulla e azione.', 'Comune', 'tutte', 'Presente (confirm.js)', 'verde', 'Estendere lo stile di confirm.js; il server resta l\'unica verifica.', 'QS-02, QS-09'],
+        ['Blocco del codice fiscale nei testi liberi', 'Avviso mentre si scrive e invio bloccato.', 'Comune', 'nuova-richiesta, comunicazioni, scheda', 'Presente lato server solo per la nota della richiesta', 'giallo', 'Lato client: script comune. Lato server per comunicazioni e scheda: la stessa regola in ogni modulo (communications non può usare requests), oppure un validatore in shared.', 'QS-03'],
+        ['Animazioni brevi, riduci movimento', 'Entrate, contatori, righe aggiornate.', 'Comune', 'tutte', 'Assente', 'verde', 'Solo CSS; si spengono con prefers-reduced-motion.', 'QS-05'],
+        ['Scrivania del Banco con numeri del giorno', 'In coda, in lavorazione, proposte aperte, esiti.', 'Banco', 'banco/index.html', 'Parziale', 'giallo', 'I numeri della coda sono in requests (PendingWork). Restano nel modulo requests.', 'QS-05'],
+        ['Scrivania con dati di più moduli (schede, comunicazioni)', 'Riquadri di reporting e communications nella home.', 'Banco, Operatore', 'banco/index, operatore/index', 'Assente', 'arancio', 'La home sta in un modulo; per mostrare dati di altri serve comporla in shell con nuovi metodi api (lettura soltanto).', ''],
+        ['Coda richieste con pannello laterale', 'Dettaglio e candidati senza cambiare pagina.', 'Banco', 'banco/richieste.html', 'Presente come pagina di dettaglio', 'giallo', 'Il link resta alla pagina di dettaglio; con JavaScript si carica un frammento Thymeleaf dello stesso controller. Primo uso di fetch nel progetto: definire il pattern con CSRF.', 'QS-05'],
+        ['Azioni del Banco nel pannello secondo lo stato', 'Prendi in carico (solo la più vecchia), proponi, registra accettazione o rifiuto del candidato, rifiuta con motivazione, storico delle proposte.', 'Banco', 'banco/richieste.html (pannello)', 'Presente (requests/detail.html)', 'verde', 'Stesse azioni e stesse conferme della pagina di dettaglio; il pannello carica il frammento del dettaglio.', 'QS-01'],
+        ['Dettaglio della richiesta per l\'OPT in un pannello', 'Avanzamento, passaggi, nota, erogatore che ha accettato o motivazione del rifiuto.', 'OPT', 'opt/richieste.html', 'Presente come pagina (GET /opt/requests/{id})', 'giallo', 'Il link resta alla pagina di dettaglio; il pannello carica lo stesso frammento con fetch (come quello del Banco). La cronologia dei passaggi richiede che il dettaglio esponga le date di presa in carico e di proposta, oggi non tutte nella vista OPT.', 'QS-01, QS-05'],
+        ['Comunicazioni in tre schede: Scrivi, Inviate, Liste', 'Oggi form e storico stanno nella stessa pagina e i gruppi in un\'altra voce di menu.', 'Banco', 'comunicazioni, inviate, gruppi', 'Presente in due pagine', 'verde', 'Una vista in più nello stesso controller (GET /banco/communications/sent) e una voce di menu in meno. Nessun cambio al modulo.', 'QS-05'],
+        ['Destinatari prima del testo', 'Si sceglie a chi scrivere, poi si scrive; barra di invio sempre in vista con quanti la ricevono.', 'Banco', 'banco/comunicazioni.html', 'Ordine inverso', 'verde', 'Solo l\'ordine dei campi nel template e il riepilogo nella barra.', 'QS-05'],
+        ['Testo formattato (editor tipo Word)', 'Titoli, grassetto, corsivo, sottolineato, barrato, 6 colori leggibili, evidenziato, elenchi, allineamento, collegamenti https.', 'Banco', 'banco/comunicazioni.html', 'Assente (solo testo)', 'arancio', 'Il contenuto diventa HTML: il server deve tenere solo i tag ammessi (p, h3, h4, b, i, u, s, ul, ol, li, a con https, span con i 6 colori) prima di salvarlo, altrimenti è XSS. Serve una libreria di sanitizzazione (es. OWASP Java HTML Sanitizer, dipendenza nuova) o un sottoinsieme Markdown. Il controllo del codice fiscale va fatto sul testo senza tag. Proposta in docs/adr/ADR-012 (opzione A, da validare con il gruppo); vale anche per le email di US-30.', 'QS-03'],
+        ['Ordine suggerito dei candidati e «perché»', 'Spiegazione dell\'ordine.', 'Banco', 'banco/richieste.html', 'Presente (US-08a/b)', 'verde', 'Solo testo nel template.', ''],
+        ['Mappa interattiva dell\'offerta', '550 comuni, filtri per misura, provincia, comune.', 'Banco', 'banco/offerta.html', 'Presente', 'verde', 'Già nell\'app (mappa-campania, filtro-mappa.js); allineare lo stile.', 'QS-05'],
+        ['Storico richieste con esito ed erogatore', 'Sola lettura, 25 per pagina. Il pulsante CSV è tolto finché la US-33 non è sviluppata.', 'Banco, OPT', 'storico.html', 'Presente (senza CSV)', 'giallo', 'Export CSV nel modulo requests, come quello di US-17. È la US-33 (#195), aperta: fuori dalla #149.', ''],
+        ['Schede operatore (US-06)', 'Comuni coperti, misure, operatori delle OPT.', 'Banco', 'banco/operatori.html', 'Presente', 'verde', 'Grafica a schede e finestra di modifica sul form esistente.', 'QS-04'],
+        ['Catalogo misure con disattivazione', 'Nuova misura subito selezionabile.', 'Banco', 'banco/catalogo.html', 'Presente', 'verde', 'Solo grafica; il comportamento QS-08 c\'è già.', 'QS-08'],
+        ['Liste di destinatari (oggi «Gruppi destinatari») e form', 'Per tipologia o scelte a mano, anteprima membri, eliminazione con conferma.', 'Banco', 'gruppi.html, gruppo.html', 'Presente', 'verde', 'Solo grafica e testi: il nome «gruppo» resta nel codice (RecipientGroup), cambia solo l'etichetta. Anteprima già in recipient-group-form.js.', 'QS-03'],
+        ['Invio comunicazioni con esclusioni e gruppi', 'Conteggio di chi la riceve.', 'Banco', 'banco/comunicazioni.html', 'Presente', 'verde', 'Solo grafica.', 'QS-09'],
+        ['Destinatari «operatori scelti» e sollecito precompilato', 'Dalle schede al form già pronto.', 'Banco', 'schede.html → comunicazioni.html', 'Presente (PR #167)', 'verde', 'Già fatto con US-18.', 'QS-09'],
+        ['Allegati con controllo formato e dimensione', 'PDF, DOCX, XLSX fino a 10 MB.', 'Banco, OPT, Operatore', 'comunicazioni', 'Presente (US-13)', 'verde', 'Solo grafica; il controllo resta sul server.', ''],
+        ['Stato di lettura: percentuale, non lettori, registro', 'Registro non modificabile.', 'Banco', 'banco/comunicazione.html', 'Presente (US-14)', 'verde', 'Solo grafica.', 'QS-09'],
+        ['Registro di lettura in CSV', 'Scarica il registro.', 'Banco', 'banco/comunicazione.html', 'Assente', 'giallo', 'Endpoint di export nel modulo communications.', 'QS-09'],
+        ['Schede trimestrali: stato, filtro, sollecito', 'Bozza, Inviata, Mancante, oltre scadenza.', 'Banco', 'banco/schede.html', 'Presente (US-15, US-18)', 'verde', 'Solo grafica.', 'QS-04, QS-09'],
+        ['Totali per categoria con barre', 'Solo schede inviate.', 'Banco', 'schede, sezione-1', 'Presente (tabelle)', 'verde', 'Barre in CSS sui numeri già calcolati.', 'QS-06'],
+        ['Riepilogo per il portale in tre schede', 'Tre CSV.', 'Banco', 'banco/riepilogo.html', 'Presente (US-17)', 'verde', 'Solo grafica.', 'QS-06'],
+        ['Dati quantitativi (Sezione 1) a griglia con totali', 'Bozza, invio, trimestri precedenti.', 'OPT', 'opt/sezione-1.html', 'Presente (US-21)', 'verde', 'Totali live con section-one-form.js esistente.', 'QS-03, QS-06'],
+        ['Salvataggio automatico delle bozze', 'Ogni 1,5 s dopo l\'ultima modifica.', 'OPT, Operatore', 'sezione-1, scheda', 'Assente (salvataggio manuale)', 'giallo', 'POST all\'endpoint bozza già esistente, con CSRF. Attenzione a QS-06: con 100 utenti nell\'ultimo giorno servono il ritardo e un solo salvataggio in volo. In alternativa: avviso «modifiche non salvate» all\'uscita, senza traffico in più.', 'QS-06, QS-07'],
+        ['Scheda operatore a sezioni con avanzamento', 'Sei sezioni, indice laterale, controlli.', 'Operatore', 'operatore/scheda.html', 'Presente (form unico)', 'verde', 'Stesso form, indice e stato delle sezioni in JavaScript; la validazione resta sul server.', 'QS-04, QS-05'],
+        ['Firma e ricevuta di invio', 'Ricevuta con data e ora.', 'Operatore', 'operatore/scheda.html', 'Presente (ricevuta a schermo)', 'giallo', 'Pagina di ricevuta stampabile. Un PDF vero richiede una libreria nuova: sconsigliato.', 'QS-09'],
+        ['Proposte ricevute: accetta o rifiuta', 'Con conferma.', 'OPT, Operatore', 'proposte.html', 'Presente', 'verde', 'Solo grafica.', 'QS-01'],
+        ['Misure e capacità con fasce orarie', 'Aggiungi, modifica, togli.', 'OPT', 'opt/misure.html', 'Presente (US-05)', 'verde', 'Solo grafica; offered-measures-form.js c\'è già.', ''],
+        ['Notifiche con «segna tutte come viste»', 'Filtro nuove.', 'OPT', 'opt/notifiche.html', 'Presente (una alla volta)', 'giallo', 'Un endpoint in requests per segnarle tutte.', ''],
+        ['Comunicazioni ricevute aperte nella lista', 'Si espande e conta come aperta.', 'OPT, Operatore', 'comunicazioni.html', 'Presente come pagina di dettaglio', 'giallo', 'L\'apertura è un POST (ADR-010 §7): con JavaScript si fa il POST all\'espansione, senza resta il dettaglio. Primo uso di fetch.', 'QS-09'],
+        ['Storico operatore con schede inviate', 'Proposte e schede in due schede.', 'Operatore', 'operatore/storico.html', 'Parziale (in due pagine)', 'arancio', 'Proposte (requests) e schede (reporting) sono in moduli diversi: una pagina unica va composta in shell. Più semplice: un link alla cronologia nella pagina della scheda.', ''],
+        ['Account: elenco, filtri, revoca con conferma', 'Revocato resta nello storico.', 'Amministrazione', 'admin/index.html', 'Presente', 'verde', 'Solo grafica.', 'QS-02'],
+        ['Nuovo account con regole della password in vista', 'OPT od operatore.', 'Amministrazione', 'admin/nuovo-account.html', 'Presente (due pagine)', 'verde', 'Una pagina con due schede o le due pagine di oggi.', 'QS-02'],
+        ['Import account da CSV con esito riga per riga', 'Trascina il file, vedi importate e scartate con il motivo.', 'Amministrazione', 'admin/importa.html', 'Presente (US-19, PR #188)', 'verde', 'Solo grafica di identity/account-import.html: la zona di trascinamento migliora il normale campo file, l\'esito è già nel modello.', 'QS-02'],
+        ['Registro delle modifiche agli account', 'Chi, cosa, quando.', 'Amministrazione', 'admin/registro.html', 'Parziale (solo ultima modifica e revoca)', 'arancio', 'Tabella nuova in identity con gli eventi (creazione, modifica, revoca), secondo ADR-004. Serve davvero per QS-02: oggi si conserva solo l\'ultima modifica. È la US-35 (#197), aperta: questa pagina non va fatta con la #149.', 'QS-02'],
+        ['Accessi negati visibili nel registro', 'Tentativi su dati di altri.', 'Amministrazione', 'admin/registro.html', 'Solo nel log del server', 'rosso', 'Andrebbero salvati da ogni modulo in una tabella comune: dipendenze nuove verso un modulo di audit. Per ora restano nel log (QS-01, QS-04 lo chiedono già così).', 'QS-01, QS-04'],
+        ['Anteprima del ruolo prima della password', 'Tolta.', 'Comune', 'login.html', 'Assente', 'rosso', 'Rivelerebbe quali account esistono. Non va fatta.', 'QS-02']
+    ];
+    var RANK = { verde: 1, giallo: 2, arancio: 3, rosso: 4 };
+    var LABEL = { verde: 'Verde', giallo: 'Giallo', arancio: 'Arancione', rosso: 'Rosso' };
+    document.getElementById('rows').innerHTML = F.map(function (f) {
+        return '<tr data-status="' + f[5] + '" data-sort-fatt="' + RANK[f[5]] + '" data-sort-funzione="' + f[0] + '" data-sort-area="' + f[2] + ' ' + f[0] + '">'
+            + '<td><strong>' + f[0] + '</strong><span class="small muted">' + f[1] + '</span></td>'
+            + '<td>' + f[2] + '<br><span class="small muted">' + f[3] + '</span></td>'
+            + '<td>' + f[4] + '</td>'
+            + '<td><span class="feas f-' + f[5] + '">' + LABEL[f[5]] + '</span></td>'
+            + '<td>' + f[6] + '</td>'
+            + '<td>' + (f[7] ? f[7].split(', ').map(function (q) { return '<span class="qs-badge">' + q + '</span>'; }).join(' ') : '<span class="muted">—</span>') + '</td></tr>';
+    }).join('');
+    ['verde', 'giallo', 'arancio', 'rosso'].forEach(function (k) { document.getElementById('k-' + k).textContent = F.filter(function (f) { return f[5] === k; }).length; });
+
+    var QS = [
+        ['QS-01', 'Isolamento dei dati tra OPT', 'Ogni OPT vede solo le proprie richieste, proposte, notifiche e comunicazioni: nessun elenco del mockup mostra dati di altre OPT. Le pagine di dettaglio di oggi restano il punto di accesso (404 uniforme).', 'Test di isolamento esistenti; nessun nuovo endpoint senza controllo di proprietà.'],
+        ['QS-02', 'Gestione degli account', 'Gli account si creano, modificano e revocano solo nell\'area amministrazione, sempre con conferma. Il login non rivela quali account esistono. Il recupero password risponde allo stesso modo per ogni email. Il registro mostra autore, data e ora.', 'Il registro completo degli eventi richiede la tabella nuova (riga arancione).'],
+        ['QS-03', 'Nessun dato degli assistiti', 'Nessun campo strutturato per nome, codice fiscale o indirizzo degli assistiti. I testi liberi (nota, comunicazioni, rete dei servizi) avvisano e bloccano i codici fiscali; la Sezione 1 e la scheda chiedono solo numeri aggregati.', 'Estendere il controllo lato server alle comunicazioni e alla scheda (riga gialla).'],
+        ['QS-04', 'Protezione dei dati degli operatori', 'La scheda in bozza è dichiarata privata e il Banco non la apre; i dati anagrafici restano nella scheda completa. Le altre OPT non vedono mai le schede.', 'Test dei permessi di US-16 già presenti.'],
+        ['QS-05', 'Usabilità da telefono', 'Barra in basso da 375 px, tabelle che diventano schede, nessuno scroll orizzontale salvo la griglia della Sezione 1 (dichiarata e scorrevole). Nuova richiesta in tre passi entro sei interazioni.', 'Test con 5 utenti al primo utilizzo, come da QS-05.'],
+        ['QS-06', 'Carico trimestrale', 'Salvataggio di bozza leggero e, se attivato, automatico con ritardo e un solo invio alla volta. Totali e riepiloghi calcolati sul server una volta per pagina.', 'Se si adotta il salvataggio automatico, prova di carico con 100 utenti (P95 sotto 2 s).'],
+        ['QS-07', 'Disponibilità', 'Le bozze salvate non si perdono e l\'avviso «modifiche non salvate» evita di chiudere la pagina per sbaglio.', 'Vale solo con un database persistente (oggi H2 in memoria).'],
+        ['QS-08', 'Catalogo misure', 'Nuova misura da una finestra con tre campi, subito selezionabile, nessuna cancellazione (solo disattivazione).', 'Cronometrare l\'aggiunta: meno di 3 minuti.'],
+        ['QS-09', 'Prova di lettura', 'Apertura e conferma distinte, registro con data, ora e account, non modificabile; elenco di chi non ha confermato; sollecito manuale dalle schede.', 'Test di US-14 e US-18 già presenti.']
+    ];
+    document.getElementById('qs').innerHTML = QS.map(function (q) {
+        return '<div class="qs-item"><span class="qs-badge" style="align-self:start">' + q[0] + '</span><div style="display:grid;gap:.375rem"><h3>' + q[1] + '</h3><p class="small">' + q[2] + '</p><p class="small muted"><strong>Da verificare:</strong> ' + q[3] + '</p></div></div>';
+    }).join('');
+</script>
+</body>
+</html>

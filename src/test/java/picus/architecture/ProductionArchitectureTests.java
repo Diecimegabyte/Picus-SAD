@@ -64,6 +64,9 @@ class ProductionArchitectureTests {
                         ROOT + ".communications..",
                         ROOT + ".organizations.api..",
                         ROOT + ".identity.api..",
+                        // ADR-012: rilevatore del codice fiscale comune (come requests e reporting) e lista chiusa di tag.
+                        ROOT + ".shared.domain..",
+                        "org.owasp.html..",
                         "java..",
                         "jakarta..",
                         "org.springframework..",

@@ -1,0 +1,122 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Operatori — Banco — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        dialog.form-dialog { width: min(44rem, calc(100vw - 2rem)); max-height: calc(100vh - 2rem); overflow-y: auto; }
+        .op { display: grid; gap: .75rem; padding: 1.25rem; }
+        .op header { display: flex; gap: .875rem; align-items: center; }
+        .op .avatar { width: 2.6rem; height: 2.6rem; flex: none; }
+        .op footer { display: flex; justify-content: space-between; align-items: center; gap: .5rem; padding-top: .75rem; border-top: 1px solid var(--line); }
+        .tags { display: flex; flex-wrap: wrap; gap: .375rem; }
+        .checks { display: grid; grid-template-columns: repeat(auto-fit, minmax(13rem, 1fr)); gap: .375rem .75rem; }
+        .checks label { display: flex; gap: .5rem; align-items: center; font-size: .92rem; }
+    </style>
+</head>
+<body data-role="banco" data-page="operatori" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Area Banco</a><span aria-hidden="true">/</span><span>Operatori</span></p>
+            <h1>Operatori</h1>
+            <p>Chi eroga le misure oltre alle OPT: operatori interni, esterni sul territorio e operatori delle OPT. Per ognuno: comuni coperti e misure che può erogare, usati per suggerire i candidati.</p>
+        </div>
+        <button class="btn btn-primary" type="button" id="add"><i data-icon="plus"></i> Nuova scheda</button>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#ops" role="group" aria-label="Filtra per tipologia">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutti <span class="n">5</span></button>
+        <button class="chip" type="button" data-value="interno" aria-pressed="false">Interni <span class="n">2</span></button>
+        <button class="chip" type="button" data-value="esterno" aria-pressed="false">Esterni sul territorio <span class="n">1</span></button>
+        <button class="chip" type="button" data-value="opt" aria-pressed="false">Operatori delle OPT <span class="n">2</span></button>
+    </div>
+    <div class="list-tools" data-for="#ops" data-fields="nome:Nome,comuni:Comuni coperti:num,carico:Appuntamenti in corso:num" data-default="nome:asc" data-placeholder="Cerca per nome, comune o misura"></div>
+
+    <div class="grid grid-3" id="ops">
+        <article class="card lift op" data-status="interno" data-sort-nome="Luca Esposito" data-sort-comuni="3" data-sort-carico="1">
+            <header><span class="avatar">LE</span><div><h2 style="font-size:1.05rem">Luca Esposito</h2><span class="small muted">Interno · educatore</span></div></header>
+            <p class="kv-inline"><span><strong>3</strong> comuni</span><span>in presenza</span><span><strong>1</strong> appuntamento in corso</span></p>
+            <div class="tags"><span class="tag-soft">Sostegno scolastico</span><span class="tag-soft">Educativa alimentare</span></div>
+            <footer><span class="small muted">Napoli, Pozzuoli, Portici</span><button class="btn btn-ghost" type="button" data-toast="Si aprirebbe la scheda in modifica: contatti, qualifica, comuni e misure.">Modifica</button></footer>
+        </article>
+        <article class="card lift op" data-status="interno" data-sort-nome="Anna Russo" data-sort-comuni="2" data-sort-carico="3">
+            <header><span class="avatar">AR</span><div><h2 style="font-size:1.05rem">Anna Russo</h2><span class="small muted">Interno · psicologa</span></div></header>
+            <p class="kv-inline"><span><strong>2</strong> comuni</span><span>in presenza e da remoto</span><span><strong>3</strong> appuntamenti</span></p>
+            <div class="tags"><span class="tag-soft">Sostegno psicologico</span></div>
+            <footer><span class="small muted">Napoli, Casalnuovo di Napoli</span><button class="btn btn-ghost" type="button" data-toast="Si aprirebbe la scheda in modifica: contatti, qualifica, comuni e misure.">Modifica</button></footer>
+        </article>
+        <article class="card lift op" data-status="esterno" data-sort-nome="Marco De Luca" data-sort-comuni="4" data-sort-carico="0">
+            <header><span class="avatar">MD</span><div><h2 style="font-size:1.05rem">Marco De Luca</h2><span class="small muted">Esterno sul territorio · avvocato</span></div></header>
+            <p class="kv-inline"><span><strong>4</strong> comuni</span><span>in presenza</span><span>nessun appuntamento</span></p>
+            <div class="tags"><span class="tag-soft">Tutela legale</span></div>
+            <footer><span class="small muted">Pozzuoli, Bacoli, Monte di Procida, Quarto</span><button class="btn btn-ghost" type="button" data-toast="Si aprirebbe la scheda in modifica: contatti, qualifica, comuni e misure.">Modifica</button></footer>
+        </article>
+        <article class="card lift op" data-status="opt" data-sort-nome="Teresa Gallo" data-sort-comuni="1" data-sort-carico="2">
+            <header><span class="avatar">TG</span><div><h2 style="font-size:1.05rem">Teresa Gallo</h2><span class="small muted">Operatrice di Associazione Mensa Solidale</span></div></header>
+            <p class="kv-inline"><span><strong>1</strong> comune</span><span>in presenza</span><span><strong>2</strong> appuntamenti</span></p>
+            <div class="tags"><span class="tag-soft">Orientamento al lavoro</span></div>
+            <footer><span class="small muted">Napoli · risponde l'OPT</span><button class="btn btn-ghost" type="button" data-toast="Si aprirebbe la scheda in modifica: contatti, qualifica, comuni e misure.">Modifica</button></footer>
+        </article>
+        <article class="card lift op" data-status="opt" data-sort-nome="Ciro Marino" data-sort-comuni="2" data-sort-carico="0">
+            <header><span class="avatar">CM</span><div><h2 style="font-size:1.05rem">Ciro Marino</h2><span class="small muted">Operatore di Parrocchia San Vito</span></div></header>
+            <p class="kv-inline"><span><strong>2</strong> comuni</span><span>in presenza</span><span>nessun appuntamento</span></p>
+            <div class="tags"><span class="tag-soft">Accompagnamento ai servizi</span></div>
+            <footer><span class="small muted">Pozzuoli, Quarto · risponde l'OPT</span><button class="btn btn-ghost" type="button" data-toast="Si aprirebbe la scheda in modifica: contatti, qualifica, comuni e misure.">Modifica</button></footer>
+        </article>
+    </div>
+    <p class="lock-note"><i data-icon="shield"></i> La scheda operatore non è l'account di accesso: l'account lo crea l'Amministratore Account (QS-02).</p>
+</div>
+</main>
+
+<dialog class="confirm form-dialog" id="op-dialog" aria-labelledby="op-title">
+    <form class="in" id="op-form" novalidate>
+        <h2 id="op-title">Nuova scheda operatore</h2>
+        <div class="field"><span class="label" id="t-label">Tipologia</span>
+            <div class="seg" role="radiogroup" aria-labelledby="t-label"><label><input type="radio" name="t" value="Interno" checked>Interno</label><label><input type="radio" name="t" value="Esterno sul territorio">Esterno sul territorio</label><label><input type="radio" name="t" value="OPT">Operatore di un'OPT</label></div>
+        </div>
+        <div class="field" id="opt-field" hidden><label for="o-opt">OPT di appartenenza</label><select class="select" id="o-opt"><option>Associazione Mensa Solidale</option><option>Parrocchia San Vito</option><option>OPT Alpha</option></select><p class="hint">Le proposte per questo operatore arrivano all'OPT, che risponde per lui.</p></div>
+        <div class="form-grid">
+            <div class="field"><label for="o-name">Nome e cognome</label><input class="input" id="o-name" required></div>
+            <div class="field"><label for="o-role">Qualifica</label><input class="input" id="o-role" placeholder="Es. educatore"></div>
+            <div class="field"><label for="o-phone">Telefono</label><input class="input" id="o-phone" type="tel"></div>
+            <div class="field"><label for="o-mail">Email</label><input class="input" id="o-mail" type="email"></div>
+        </div>
+        <div class="field"><span class="label" id="m-label">Modalità</span><div class="seg" role="radiogroup" aria-labelledby="m-label"><label><input type="radio" name="m" checked>In presenza</label><label><input type="radio" name="m">Da remoto</label><label><input type="radio" name="m">Entrambe</label></div></div>
+        <div class="field"><label for="o-city">Comuni coperti</label><input class="input" id="o-city" list="comuni" placeholder="Cerca un comune e premi Invio"><datalist id="comuni"><option>Napoli</option><option>Pozzuoli</option><option>Portici</option><option>Casalnuovo di Napoli</option><option>Quarto</option></datalist><div class="tags" id="cities" style="margin-top:.5rem"></div></div>
+        <fieldset style="border:0;padding:0;margin:0"><legend class="label">Misure erogabili</legend><div class="checks">
+            <label><input type="checkbox"> Sostegno scolastico</label><label><input type="checkbox"> Accompagnamento ai servizi</label><label><input type="checkbox"> Educativa alimentare</label><label><input type="checkbox"> Tutela legale</label><label><input type="checkbox"> Sostegno psicologico</label><label><input type="checkbox"> Sostegno educativo agli adulti</label>
+        </div></fieldset>
+        <footer><button class="btn btn-ghost" type="button" value="no">Annulla</button><button class="btn btn-primary" type="submit"><i data-icon="check"></i> Salva la scheda</button></footer>
+    </form>
+</dialog>
+
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var dialog = document.getElementById('op-dialog'), form = document.getElementById('op-form');
+        document.getElementById('add').addEventListener('click', function () { form.reset(); document.getElementById('cities').innerHTML = ''; document.getElementById('opt-field').hidden = true; dialog.showModal(); });
+        dialog.addEventListener('click', function (e) { if (e.target.closest('[value=no]')) { dialog.close(); } });
+        form.addEventListener('change', function (e) { if (e.target.name === 't') { document.getElementById('opt-field').hidden = e.target.value !== 'OPT'; } });
+        document.getElementById('o-city').addEventListener('keydown', function (e) {
+            if (e.key !== 'Enter' || !this.value.trim()) { return; }
+            e.preventDefault();
+            var tag = document.createElement('button'); tag.type = 'button'; tag.className = 'chip-link'; tag.textContent = this.value.trim() + ' ×';
+            tag.setAttribute('aria-label', 'Togli ' + this.value.trim());
+            tag.onclick = function () { tag.remove(); };
+            document.getElementById('cities').appendChild(tag); this.value = '';
+        });
+        form.addEventListener('submit', function (e) {
+            e.preventDefault();
+            var name = document.getElementById('o-name').value.trim();
+            if (!name) { window.picusToast('Scrivi nome e cognome.'); document.getElementById('o-name').focus(); return; }
+            dialog.close();
+            window.picusToast('Scheda di ' + name + ' salvata: da ora compare tra i candidati delle sue misure.');
+        });
+    });
+</script>
+</body>
+</html>

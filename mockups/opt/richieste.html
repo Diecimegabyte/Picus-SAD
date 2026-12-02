@@ -1,0 +1,194 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Le mie richieste — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .req { display: grid; grid-template-columns: 1fr auto auto; gap: 1rem; align-items: center; padding: 1.125rem 1.25rem; cursor: pointer; transition: box-shadow .2s, transform .2s var(--ease); }
+        .req:hover { box-shadow: var(--shadow-lg, 0 8px 24px rgba(0,0,0,.08)); }
+        .req:focus-visible { outline: 3px solid var(--orange); outline-offset: 2px; }
+        .req .title { font-family: var(--display); color: var(--olive-deep); }
+        .req .next { grid-column: 1 / -1; margin: 0; font-size: .9rem; color: var(--muted); }
+        @media (max-width: 600px) { .req { grid-template-columns: 1fr auto; } .req .chev { display: none; } }
+    </style>
+</head>
+<body data-role="opt" data-page="richieste" data-root="../">
+<!-- Nell'app: GET /opt/requests (elenco) e GET /opt/requests/{id} (requests/detail.html, vista OPT).
+     Il pannello è un miglioramento: il link della scheda resta la pagina di dettaglio. -->
+<main>
+<div class="page reveal" style="max-width:60rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Le mie richieste</span></p>
+            <h1>Le mie richieste</h1>
+            <p>Tocca una richiesta per aprire il dettaglio con tutti i passaggi. Solo la tua organizzazione le vede.</p>
+        </div>
+        <a class="btn btn-primary" href="nuova-richiesta.html"><i data-icon="plus"></i> Nuova richiesta</a>
+    </div>
+
+    <div style="display:flex;flex-wrap:wrap;gap:.5rem" data-filter-group="#list" role="group" aria-label="Filtra le richieste">
+        <button class="chip" type="button" data-value="all" aria-pressed="true">Tutte <span class="n">5</span></button>
+        <button class="chip" type="button" data-value="inviata" aria-pressed="false">Inviate <span class="n">1</span></button>
+        <button class="chip" type="button" data-value="lavorazione" aria-pressed="false">In lavorazione <span class="n">2</span></button>
+        <button class="chip" type="button" data-value="accettata" aria-pressed="false">Accettate <span class="n">1</span></button>
+        <button class="chip" type="button" data-value="rifiutata" aria-pressed="false">Rifiutate <span class="n">1</span></button>
+    </div>
+
+    <div class="list-tools" data-for="#list" data-fields="data:Data di invio:date,misura:Misura,stato:Stato:num" data-default="data:desc" data-placeholder="Cerca per numero o misura"></div>
+
+    <div class="grid" id="list" style="gap:.875rem">
+        <!-- 1. Inviata, in coda -->
+        <article class="card req" data-open data-status="inviata" data-state-label="Inviata" data-ref="R-00118" data-measure="Sostegno scolastico" data-sent="21/11/2026, 9:14" data-recipient="Nucleo familiare" data-note="Due ragazzi delle medie hanno bisogno di aiuto con i compiti di matematica, due pomeriggi a settimana." data-sort-data="2026-11-21" data-sort-misura="Sostegno scolastico" data-sort-stato="1">
+            <div><p class="small muted">R-00118 · inviata il 21/11</p><strong class="title">Sostegno scolastico</strong></div>
+            <span class="state state-inviata">Inviata</span>
+            <i data-icon="chevron" class="chev muted"></i>
+            <p class="next">Prima nella coda del Banco: verrà presa in carico a breve.</p>
+            <template class="detail">
+                <ol class="tracker" aria-label="Avanzamento">
+                    <li data-state="current"><span class="node"></span>Inviata</li>
+                    <li><span class="node"></span>Presa in carico</li>
+                    <li><span class="node"></span>Proposta</li>
+                    <li><span class="node"></span>Esito</li>
+                </ol>
+                <div class="alert alert-info"><i data-icon="clock"></i><p>È la <strong>prima</strong> nella coda del Banco. Le richieste si prendono in carico in ordine di arrivo, senza priorità.</p></div>
+                <ol class="timeline">
+                    <li><span class="bullet"><i data-icon="file"></i></span><div><strong>Inviata</strong><time>21/11, 9:14</time></div></li>
+                </ol>
+            </template>
+        </article>
+
+        <!-- 2. In lavorazione, proposta in attesa -->
+        <article class="card req" data-open data-status="lavorazione" data-state-label="In lavorazione" data-ref="R-00115" data-measure="Sostegno psicologico" data-sent="19/11/2026, 10:00" data-recipient="Persona singola" data-note="Supporto per un adulto che ha perso il lavoro da poco." data-sort-data="2026-11-19" data-sort-misura="Sostegno psicologico" data-sort-stato="2">
+            <div><p class="small muted">R-00115 · inviata il 19/11</p><strong class="title">Sostegno psicologico</strong></div>
+            <span class="state state-lavorazione">In lavorazione</span>
+            <i data-icon="chevron" class="chev muted"></i>
+            <p class="next">Proposta a un erogatore il 22/11: si aspetta la sua risposta.</p>
+            <template class="detail">
+                <ol class="tracker" aria-label="Avanzamento">
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Inviata</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Presa in carico</li>
+                    <li data-state="current"><span class="node"></span>Proposta</li>
+                    <li><span class="node"></span>Esito</li>
+                </ol>
+                <div class="alert alert-info"><i data-icon="hand"></i><p>Il Banco l'ha proposta a un erogatore della zona. Saprai chi è quando accetta: ti arriva una notifica.</p></div>
+                <ol class="timeline">
+                    <li><span class="bullet"><i data-icon="send"></i></span><div><strong>Proposta a un erogatore</strong><time>22/11, 9:40 · in attesa della risposta</time></div></li>
+                    <li><span class="bullet"><i data-icon="hand"></i></span><div><strong>Presa in carico dal Banco</strong><time>20/11, 10:12</time></div></li>
+                    <li><span class="bullet"><i data-icon="file"></i></span><div><strong>Inviata</strong><time>19/11, 10:00</time></div></li>
+                </ol>
+            </template>
+        </article>
+
+        <!-- 3. In lavorazione, primo candidato ha rifiutato -->
+        <article class="card req" data-open data-status="lavorazione" data-state-label="In lavorazione" data-ref="R-00117" data-measure="Orientamento al lavoro" data-sent="20/11/2026, 15:42" data-recipient="Persona singola" data-note="Aiuto a preparare un curriculum e a cercare offerte nella zona." data-sort-data="2026-11-20" data-sort-misura="Orientamento al lavoro" data-sort-stato="2">
+            <div><p class="small muted">R-00117 · inviata il 20/11</p><strong class="title">Orientamento al lavoro</strong></div>
+            <span class="state state-lavorazione">In lavorazione</span>
+            <i data-icon="chevron" class="chev muted"></i>
+            <p class="next">Il primo erogatore non era disponibile: il Banco ne cerca un altro.</p>
+            <template class="detail">
+                <ol class="tracker" aria-label="Avanzamento">
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Inviata</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Presa in carico</li>
+                    <li data-state="current"><span class="node"></span>Proposta</li>
+                    <li><span class="node"></span>Esito</li>
+                </ol>
+                <div class="alert alert-warn"><i data-icon="info"></i><p>Il primo erogatore proposto non era disponibile. Non devi fare nulla: il Banco la propone a un altro.</p></div>
+                <ol class="timeline">
+                    <li><span class="bullet"><i data-icon="x"></i></span><div><strong>Erogatore non disponibile</strong><time>24/11, 16:05</time></div></li>
+                    <li><span class="bullet"><i data-icon="send"></i></span><div><strong>Proposta a un erogatore</strong><time>23/11, 11:20</time></div></li>
+                    <li><span class="bullet"><i data-icon="hand"></i></span><div><strong>Presa in carico dal Banco</strong><time>23/11, 9:02</time></div></li>
+                    <li><span class="bullet"><i data-icon="file"></i></span><div><strong>Inviata</strong><time>20/11, 15:42</time></div></li>
+                </ol>
+            </template>
+        </article>
+
+        <!-- 4. Accettata -->
+        <article class="card req" data-open data-status="accettata" data-state-label="Accettata" data-ref="R-00112" data-measure="Educativa alimentare" data-sent="14/11/2026, 11:30" data-recipient="Nucleo familiare" data-note="Laboratorio per famiglie su pasti equilibrati con i prodotti del pacco alimentare." data-sort-data="2026-11-14" data-sort-misura="Educativa alimentare" data-sort-stato="3">
+            <div><p class="small muted">R-00112 · inviata il 14/11</p><strong class="title">Educativa alimentare</strong></div>
+            <span class="state state-accettata">Accettata</span>
+            <i data-icon="chevron" class="chev muted"></i>
+            <p class="next">Se ne occupa Associazione Mensa Solidale, Napoli.</p>
+            <template class="detail">
+                <ol class="tracker" aria-label="Avanzamento">
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Inviata</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Presa in carico</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Proposta</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Accettata</li>
+                </ol>
+                <section style="display:grid;gap:.5rem">
+                    <h3>Erogatore che ha accettato</h3>
+                    <dl class="dl">
+                        <dt>Erogatore</dt><dd>Associazione Mensa Solidale</dd>
+                        <dt>Tipo</dt><dd>OPT erogatrice</dd>
+                        <dt>Comune</dt><dd>Napoli</dd>
+                    </dl>
+                    <div class="alert alert-ok"><i data-icon="check"></i><p>Vi contatterà per fissare il primo incontro. Se non succede entro una settimana, scrivete al Banco.</p></div>
+                </section>
+                <ol class="timeline">
+                    <li><span class="bullet"><i data-icon="check"></i></span><div><strong>Accettata da Associazione Mensa Solidale</strong><time>20/11, 14:10</time></div></li>
+                    <li><span class="bullet"><i data-icon="send"></i></span><div><strong>Proposta a un erogatore</strong><time>17/11, 9:30</time></div></li>
+                    <li><span class="bullet"><i data-icon="hand"></i></span><div><strong>Presa in carico dal Banco</strong><time>15/11, 10:00</time></div></li>
+                    <li><span class="bullet"><i data-icon="file"></i></span><div><strong>Inviata</strong><time>14/11, 11:30</time></div></li>
+                </ol>
+            </template>
+        </article>
+
+        <!-- 5. Rifiutata -->
+        <article class="card req" data-open data-status="rifiutata" data-state-label="Rifiutata" data-ref="R-00101" data-measure="Tutela legale" data-sent="10/11/2026, 16:20" data-recipient="Persona singola" data-note="Consulenza su un contratto di affitto in scadenza." data-sort-data="2026-11-10" data-sort-misura="Tutela legale" data-sort-stato="4">
+            <div><p class="small muted">R-00101 · inviata il 10/11</p><strong class="title">Tutela legale</strong></div>
+            <span class="state state-rifiutata">Rifiutata</span>
+            <i data-icon="chevron" class="chev muted"></i>
+            <p class="next">Nessun erogatore disponibile in zona: puoi inviarla di nuovo.</p>
+            <template class="detail">
+                <ol class="tracker" aria-label="Avanzamento">
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Inviata</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Presa in carico</li>
+                    <li data-state="done"><span class="node"><i data-icon="check"></i></span>Proposta</li>
+                    <li data-state="done"><span class="node"><i data-icon="x"></i></span>Rifiutata</li>
+                </ol>
+                <div class="alert alert-danger"><i data-icon="info"></i><div><strong>Motivazione del Banco:</strong> al momento nessun erogatore offre tutela legale nella tua zona. Puoi inviarla di nuovo tra qualche settimana.</div></div>
+                <p><a class="btn btn-secondary" href="nuova-richiesta.html"><i data-icon="plus"></i> Invia di nuovo</a></p>
+                <ol class="timeline">
+                    <li><span class="bullet"><i data-icon="x"></i></span><div><strong>Rifiutata dal Banco</strong><time>18/11, 12:00</time></div></li>
+                    <li><span class="bullet"><i data-icon="send"></i></span><div><strong>Proposta a 2 erogatori, nessuno disponibile</strong><time>12/11 – 17/11</time></div></li>
+                    <li><span class="bullet"><i data-icon="hand"></i></span><div><strong>Presa in carico dal Banco</strong><time>11/11, 9:15</time></div></li>
+                    <li><span class="bullet"><i data-icon="file"></i></span><div><strong>Inviata</strong><time>10/11, 16:20</time></div></li>
+                </ol>
+            </template>
+        </article>
+    </div>
+</div>
+</main>
+
+<div class="scrim" data-close-drawer></div>
+<aside class="drawer" role="dialog" aria-modal="true" aria-labelledby="drawer-title" aria-hidden="true">
+    <header>
+        <div style="display:grid;gap:.375rem">
+            <p class="small muted" data-fill="ref">R-00000</p>
+            <h2 id="drawer-title" data-fill="measure">Misura</h2>
+            <span class="state" data-fill="state">Stato</span>
+        </div>
+        <button class="icon-btn" type="button" data-close-drawer aria-label="Chiudi il dettaglio"><i data-icon="x"></i></button>
+    </header>
+    <div class="body">
+        <div data-detail-slot style="display:grid;gap:1.25rem"></div>
+        <dl class="dl">
+            <dt>Inviata il</dt><dd data-fill="sent"></dd>
+            <dt>Destinatario</dt><dd data-fill="recipient"></dd>
+        </dl>
+        <div style="display:grid;gap:.375rem">
+            <h3>La vostra nota</h3>
+            <p class="card card-pad" style="box-shadow:none;background:var(--beige-soft)" data-fill="note"></p>
+            <p class="small muted" style="display:flex;gap:.375rem;align-items:center"><i data-icon="shield"></i> Solo la vostra organizzazione e il Banco la leggono.</p>
+        </div>
+    </div>
+    <footer>
+        <a class="btn btn-ghost" href="notifiche.html"><i data-icon="bell"></i> Notifiche degli esiti</a>
+        <button class="btn btn-secondary" type="button" data-close-drawer>Chiudi</button>
+    </footer>
+</aside>
+</body>
+</html>

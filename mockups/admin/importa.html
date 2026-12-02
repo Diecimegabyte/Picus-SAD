@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Importa da CSV — Amministrazione — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+    <style>
+        .drop { display: grid; justify-items: center; gap: .5rem; padding: 2rem 1rem; border: 2px dashed var(--line); border-radius: var(--radius-lg); background: var(--beige-soft); text-align: center; transition: border-color .2s, background .2s; }
+        .drop.over { border-color: var(--olive); background: var(--olive-soft); }
+        .drop .ico { width: 2rem; height: 2rem; color: var(--olive); }
+        .file-chip { display: inline-flex; align-items: center; gap: .5rem; padding: .375rem .75rem; border-radius: 999px; background: var(--surface); border: 1px solid var(--line); font-weight: 600; }
+        pre.trace { white-space: pre-wrap; word-break: break-all; background: var(--beige-soft); padding: .75rem; border-radius: var(--radius); font-size: .82rem; }
+    </style>
+</head>
+<body data-role="admin" data-page="importa" data-root="../">
+<main>
+<div class="page reveal">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Account e accessi</a><span aria-hidden="true">/</span><span>Importa da CSV</span></p>
+            <h1>Importa account da CSV</h1>
+            <p>Carica il file esportato da SAP per creare in una volta gli account delle OPT e degli operatori. Le righe con errori vengono scartate una per una: le altre entrano comunque.</p>
+        </div>
+        <span class="qs-badge"><i data-icon="shield"></i> QS-02 · US-19</span>
+    </div>
+
+    <div class="alert alert-info"><i data-icon="shield"></i><p><strong>Le password del file non restano in chiaro.</strong> Servono solo a creare gli account e vengono salvate come hash. PICUS non invia le credenziali: le consegnate voi. Al primo accesso ognuno deve sceglierne una nuova (<a href="../cambia-password.html?primo">vedi la pagina</a>).</p></div>
+
+    <form class="card card-pad" id="import-form" style="display:grid;gap:1rem" novalidate>
+        <h2>1. Scegli il file</h2>
+        <label class="drop" id="drop" for="file">
+            <i data-icon="arrowUp"></i>
+            <strong>Trascina qui il file CSV o clicca per sceglierlo</strong>
+            <span class="small muted">UTF-8, separato da punto e virgola, al massimo 5 MB</span>
+            <input class="visually-hidden" id="file" name="file" type="file" accept=".csv,text/csv">
+        </label>
+        <p id="chosen" hidden><span class="file-chip"><i data-icon="file"></i><span id="chosen-name"></span></span> <button class="btn btn-ghost" type="button" id="clear"><i data-icon="x"></i> Cambia file</button></p>
+        <p class="small muted">Solo mockup: <button class="btn btn-ghost" type="button" id="sample" style="padding:.25rem .5rem">usa il file di esempio (12 righe)</button></p>
+        <div class="wizard-actions">
+            <button class="btn btn-primary btn-lg" type="submit" id="go" disabled><i data-icon="arrowUp"></i> Importa account</button>
+        </div>
+    </form>
+
+    <section class="card card-pad" id="result" hidden aria-labelledby="result-title" style="display:grid;gap:1rem">
+        <h2 id="result-title">2. Esito dell'importazione</h2>
+        <div class="grid grid-3">
+            <div class="card kpi"><span class="label"><i data-icon="check"></i> Importate</span><strong class="value" id="n-ok">9</strong><span class="small muted">account attivi, cambio password al primo accesso</span></div>
+            <div class="card kpi"><span class="label"><i data-icon="alert"></i> Scartate</span><strong class="value" id="n-ko">3</strong><span class="small muted">vedi il motivo riga per riga</span></div>
+            <div class="card kpi"><span class="label"><i data-icon="file"></i> Righe lette</span><strong class="value">12</strong><span class="small muted">esclusa l'intestazione</span></div>
+        </div>
+        <p role="status" class="alert alert-ok" id="status"><i data-icon="check"></i><span>Importazione completata: 9 account creati, 3 righe scartate. Correggi le righe scartate nel file e ricaricalo: quelle già importate verranno riconosciute come duplicate.</span></p>
+        <div class="list-tools compact" data-for="#discarded" data-default="riga:asc" data-placeholder="Cerca nel motivo"></div>
+        <div class="table-wrap"><table class="table stack" id="discarded">
+            <thead><tr><th scope="col" data-sort-key="riga" data-sort-type="num" class="num">Riga</th><th scope="col" data-sort-key="tipo">Tipo</th><th scope="col" data-sort-key="motivo">Motivo dello scarto</th></tr></thead>
+            <tbody>
+            <tr data-sort-riga="4"><td class="num">4</td><td>OPT</td><td>OPT cessata: non viene importata (<code>stato_opt</code> = CESSATA).</td></tr>
+            <tr data-sort-riga="7"><td class="num">7</td><td>OPERATORE</td><td>Username già presente in archivio: <code>luca-esposito</code>.</td></tr>
+            <tr data-sort-riga="11"><td class="num">11</td><td>OPT</td><td>Codice fiscale già presente alla riga 3 dello stesso file.</td></tr>
+            </tbody>
+        </table></div>
+        <p><a class="btn btn-secondary" href="index.html"><i data-icon="users"></i> Vai agli account</a></p>
+    </section>
+
+    <details class="card card-pad">
+        <summary style="cursor:pointer;font-weight:700;color:var(--olive-deep)">Tracciato CSV provvisorio</summary>
+        <div style="display:grid;gap:.5rem;margin-top:.75rem">
+            <p>Intestazioni richieste (l'ordine può variare):</p>
+            <pre class="trace">tipo;username;email;password;ragione_sociale;codice_comune;indirizzo;codice_fiscale;referente;stato_opt;tipologia_operatore;nome_completo;telefono</pre>
+            <ul style="margin:0;padding-left:1.25rem;display:grid;gap:.25rem">
+                <li><code>tipo</code>: <code>OPT</code> oppure <code>OPERATORE</code>. Username, email e password iniziale sono sempre richiesti.</li>
+                <li>OPT: anagrafica completa; <code>stato_opt</code> è <code>ATTIVA</code> o <code>CESSATA</code>, le cessate vengono scartate.</li>
+                <li>Operatori: <code>tipologia_operatore</code> è <code>INTERNO</code> o <code>ESTERNO</code>, più nome completo e telefono.</li>
+                <li>Scartate le righe con username o email già usati, o con codice fiscale OPT già presente nel file o in archivio.</li>
+            </ul>
+            <p class="small muted">Il formato SAP effettivo e la gestione delle OPT cessate sono da confermare con il committente (OQ-05).</p>
+        </div>
+    </details>
+</div>
+</main>
+<script>
+    document.addEventListener('DOMContentLoaded', function () {
+        var file = document.getElementById('file'), drop = document.getElementById('drop'), go = document.getElementById('go');
+        function choose(name) {
+            var bad = name && !/\.csv$/i.test(name);
+            if (bad) { window.picusToast('Serve un file .csv: «' + name + '» non lo è.'); return; }
+            document.getElementById('chosen').hidden = !name;
+            drop.hidden = !!name;
+            document.getElementById('chosen-name').textContent = name || '';
+            go.disabled = !name;
+        }
+        file.addEventListener('change', function () { choose(file.files[0] && file.files[0].name); });
+        ['dragenter', 'dragover'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.add('over'); }); });
+        ['dragleave', 'drop'].forEach(function (t) { drop.addEventListener(t, function (e) { e.preventDefault(); drop.classList.remove('over'); }); });
+        drop.addEventListener('drop', function (e) { var f = e.dataTransfer.files[0]; if (f) { choose(f.name); } });
+        document.getElementById('sample').addEventListener('click', function () { choose('account-sap-novembre.csv'); });
+        document.getElementById('clear').addEventListener('click', function () { file.value = ''; choose(''); document.getElementById('result').hidden = true; });
+        document.getElementById('import-form').addEventListener('submit', function (e) {
+            e.preventDefault();
+            go.disabled = true; go.innerHTML = window.picusIcon('clock') + ' Importazione in corso…';
+            setTimeout(function () {
+                var r = document.getElementById('result'); r.hidden = false;
+                go.innerHTML = window.picusIcon('arrowUp') + ' Importa account';
+                r.scrollIntoView({ behavior: 'smooth', block: 'start' });
+                window.picusToast('9 account creati, 3 righe scartate.');
+            }, 700);
+        });
+    });
+</script>
+</body>
+</html>

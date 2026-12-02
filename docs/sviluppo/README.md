@@ -39,6 +39,7 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [24-us-17-export-portale.md](24-us-17-export-portale.md) | Design di US-17: riepilogo trimestrale Banco (schede, attività per OPT, Sezione 1), anteprima e CSV per il portale, nuovo contratto `requests.api` | Per rivedere o validare US-17 (#22) con il committente |
 | [25-us-18-dashboard-scadenze.md](25-us-18-dashboard-scadenze.md) | Dashboard delle schede con filtro per stato e sollecito a chi non ha inviato tramite il form comunicazioni («Operatori scelti uno per uno») | Mentre sviluppi o verifichi US-18 (#23) o tocchi i destinatari delle comunicazioni |
 | [26-us-19-import-csv.md](26-us-19-import-csv.md) | Tracciato tecnico provvisorio SAP, validazione strutturale e regole di importazione degli account | Mentre sviluppi o verifichi US-19; da validare con il committente (OQ-05) |
+| [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md) | Passaggio dalla grafica della prima versione a quella dei mockup: guscio, componenti, pannello, comunicazioni in tre schede, testo formattato, pagina di benvenuto | Prima di toccare template, CSS o script dell'interfaccia (#149) |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 

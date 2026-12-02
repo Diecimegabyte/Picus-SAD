@@ -6,6 +6,7 @@ import jakarta.validation.constraints.Size;
 import org.springframework.validation.BindingResult;
 import picus.communications.domain.AudienceType;
 import picus.communications.domain.CommunicationCategory;
+import picus.communications.domain.ContentFormat;
 
 import java.util.Set;
 import java.util.UUID;
@@ -21,6 +22,7 @@ import java.util.UUID;
  * @param excludedIds destinatari spuntati da escludere; mai {@code null}
  * @param communicationId identificativo dell'invio, generato all'apertura del form: due POST uguali creano una sola comunicazione
  * @param selectedIds operatori spuntati come destinatari, solo per {@link AudienceType#OPERATORI_SCELTI}; mai {@code null}
+ * @param contentFormat formato del testo: HTML quando lo scrive l'editor (ADR-012), testo semplice senza JavaScript
  */
 public record CreateCommunicationForm(
         @NotBlank(message = "Scrivi l'oggetto")
@@ -31,12 +33,14 @@ public record CreateCommunicationForm(
         UUID groupId,
         Set<UUID> excludedIds,
         UUID communicationId,
-        Set<UUID> selectedIds) {
+        Set<UUID> selectedIds,
+        ContentFormat contentFormat) {
 
     /** Nessuna casella spuntata arriva come {@code null}: diventa un insieme vuoto. */
     public CreateCommunicationForm {
         excludedIds = excludedIds == null ? Set.of() : Set.copyOf(excludedIds);
         selectedIds = selectedIds == null ? Set.of() : Set.copyOf(selectedIds);
+        contentFormat = contentFormat == null ? ContentFormat.PLAIN : contentFormat;
     }
 
     /**
@@ -46,7 +50,7 @@ public record CreateCommunicationForm(
      */
     static CreateCommunicationForm empty() {
         return new CreateCommunicationForm(null, null, CommunicationCategory.INSTITUTIONAL, AudienceType.TUTTE_LE_OPT,
-                null, Set.of(), UUID.randomUUID(), Set.of());
+                null, Set.of(), UUID.randomUUID(), Set.of(), ContentFormat.PLAIN);
     }
 
     /**
@@ -66,7 +70,7 @@ public record CreateCommunicationForm(
         return new CreateCommunicationForm(title, content,
                 category != null ? category : empty.category(),
                 audience != null ? audience : empty.audience(),
-                null, Set.of(), empty.communicationId(), selectedIds);
+                null, Set.of(), empty.communicationId(), selectedIds, ContentFormat.PLAIN);
     }
 
     /**
@@ -75,7 +79,8 @@ public record CreateCommunicationForm(
      * @return copia del form con un id appena generato
      */
     CreateCommunicationForm withNewCommunicationId() {
-        return new CreateCommunicationForm(title, content, category, audience, groupId, excludedIds, UUID.randomUUID(), selectedIds);
+        return new CreateCommunicationForm(title, content, category, audience, groupId, excludedIds, UUID.randomUUID(), selectedIds,
+                contentFormat);
     }
 
     /**

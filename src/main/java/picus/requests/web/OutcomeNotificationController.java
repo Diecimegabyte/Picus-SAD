@@ -25,6 +25,12 @@ public class OutcomeNotificationController {
         return "requests/notifications";
     }
 
+    @PostMapping("/seen")
+    String markAllSeen() {
+        notifications.markAllSeen();
+        return "redirect:/opt/notifications";
+    }
+
     @PostMapping("/{requestId}/seen")
     String markSeen(@PathVariable UUID requestId) {
         notifications.markSeen(requestId);

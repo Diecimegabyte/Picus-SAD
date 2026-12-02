@@ -58,7 +58,7 @@ public final class QuarterlySummaryCsv {
     }
 
     private static void renderOpts(QuarterlySummaryView view, StringBuilder out) {
-        List<String> header = new ArrayList<>(List.of(text("OPT"), text("Sezione 1 inviata")));
+        List<String> header = new ArrayList<>(List.of(text("OPT"), text("Dati quantitativi inviati")));
         for (SectionOneCategory category : SectionOneCategory.values()) {
             header.add(text(category.getLabel()));
         }

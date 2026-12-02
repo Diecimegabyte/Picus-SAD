@@ -1,0 +1,51 @@
+<!DOCTYPE html>
+<html lang="it">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title>Storico — OPT — PICUS (mockup)</title>
+    <link rel="stylesheet" href="../assets/mockup.css">
+    <script defer src="../assets/mockup.js"></script>
+</head>
+<body data-role="opt" data-page="storico" data-root="../">
+<main>
+<div class="page reveal" style="max-width:62rem">
+    <div class="page-head">
+        <div>
+            <p class="crumbs"><a href="index.html">Home</a><span aria-hidden="true">/</span><span>Storico</span></p>
+            <h1>Storico</h1>
+            <p>Le vostre richieste chiuse e le proposte a cui avete risposto. Vedete solo quelle della vostra organizzazione.</p>
+        </div>
+    </div>
+
+    <div class="tabs" data-tabs role="tablist" aria-label="Cosa mostrare">
+        <button role="tab" type="button" id="t-req" aria-controls="p-req" aria-selected="true">Richieste fatte</button>
+        <button role="tab" type="button" id="t-prop" aria-controls="p-prop" aria-selected="false">Proposte ricevute</button>
+    </div>
+
+    <section id="p-req" role="tabpanel" aria-labelledby="t-req" class="card">
+        <div class="list-tools" data-for="#h-req" data-default="chiusa:desc" data-placeholder="Cerca per numero o misura"></div>
+        <div class="table-wrap"><table class="table stack" id="h-req">
+            <thead><tr><th scope="col" data-sort-key="ref">Richiesta</th><th scope="col" data-sort-key="erogatore">Erogatore</th><th scope="col" data-sort-key="esito">Esito</th><th scope="col" data-sort-key="chiusa" data-sort-type="date">Chiusa il</th></tr></thead>
+            <tbody>
+            <tr data-sort-chiusa="2026-11-20"><td><span class="ref">R-00112</span><br><span class="small muted">Educativa alimentare</span></td><td>Associazione Mensa Solidale</td><td><span class="state state-accettata">Accettata</span></td><td>20/11/2026</td></tr>
+            <tr data-sort-chiusa="2026-11-19"><td><span class="ref">R-00101</span><br><span class="small muted">Sostegno scolastico</span></td><td>Luca Esposito</td><td><span class="state state-accettata">Accettata</span></td><td>19/11/2026</td></tr>
+            <tr data-sort-chiusa="2026-10-30"><td><span class="ref">R-00084</span><br><span class="small muted">Tutela legale</span></td><td class="muted">—</td><td><span class="state state-rifiutata">Rifiutata da tutti</span></td><td>30/10/2026</td></tr>
+            </tbody>
+        </table></div>
+    </section>
+    <section id="p-prop" role="tabpanel" aria-labelledby="t-prop" class="card" hidden>
+        <div class="list-tools" data-for="#h-prop" data-default="data:desc" data-placeholder="Cerca per misura"></div>
+        <div class="table-wrap"><table class="table stack" id="h-prop">
+            <thead><tr><th scope="col" data-sort-key="ref">Proposta</th><th scope="col" data-sort-key="per">Per</th><th scope="col" data-sort-key="risposta">Risposta</th><th scope="col" data-sort-key="data" data-sort-type="date">Il</th></tr></thead>
+            <tbody>
+            <tr data-sort-data="2026-11-20"><td><span class="ref">R-00112</span><br><span class="small muted">Educativa alimentare</span></td><td>L'OPT</td><td><span class="state state-accettata">Accettata</span></td><td>20/11/2026</td></tr>
+            <tr data-sort-data="2026-11-13"><td><span class="ref">R-00099</span><br><span class="small muted">Sostegno psicologico</span></td><td>L'OPT</td><td><span class="state state-rifiutata">Rifiutata</span></td><td>13/11/2026</td></tr>
+            </tbody>
+        </table></div>
+        <nav class="pager" data-for="#h-prop" data-total="31" aria-label="Pagine delle proposte concluse"></nav>
+    </section>
+</div>
+</main>
+</body>
+</html>
