@@ -65,7 +65,7 @@ Isolamento (facoltativo, 30 secondi): come `operatore-opt`, l'indirizzo della co
 Se la demo dal vivo si blocca (porta occupata, build lenta, rete), si usano le evidenze della prova del 02/12 in questo file, dichiarandole come **registrazione di una prova precedente** e non come esecuzione dal vivo. In alternativa, gli stessi passi sono coperti in automatico da `BancoSheetsReminderFlowTests`, `CommunicationReadReceiptFlowTests`, `OperatorQuarterlySheetFlowTests` e `QuarterlySummaryFlowTests`, lanciabili con:
 
 ```bash
-mvn -Dtest=BancoSheetsReminderFlowTests,CommunicationReadReceiptFlowTests,OperatorQuarterlySheetFlowTests,QuarterlySummaryFlowTests test
+mvn "-Dtest=BancoSheetsReminderFlowTests,CommunicationReadReceiptFlowTests,OperatorQuarterlySheetFlowTests,QuarterlySummaryFlowTests" test
 ```
 
 ## 4. Limiti osservati

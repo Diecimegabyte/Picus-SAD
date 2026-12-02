@@ -60,7 +60,7 @@ Dalla cartella che contiene `pom.xml`:
 mvn --batch-mode --no-transfer-progress clean verify
 ```
 
-Compila, esegue i test unitari, MockMvc e di architettura (`ProductionArchitectureTests`, che fanno fallire la build se una dependency rule tra moduli o livelli è violata) e controlla le soglie JaCoCo. Produce `target/picus-0.0.1-SNAPSHOT.jar`. I test `*IT` su PostgreSQL non fanno parte di questo comando. Il 02/12/2026 ha eseguito 912 test senza errori in circa 4 minuti; la prima build richiede in più il download delle dipendenze.
+Compila, esegue i test unitari, MockMvc e di architettura (`ProductionArchitectureTests`, che fanno fallire la build se una dependency rule tra moduli o livelli è violata) e controlla le soglie JaCoCo. Produce `target/picus-0.0.1-SNAPSHOT.jar`. I test `*IT` su PostgreSQL non fanno parte di questo comando. Il 02/12/2026, sul codice della baseline `823af4d`, ha eseguito 912 test senza errori in circa 4 minuti (conteggio riferito a quella versione; confronti successivi nelle [evidenze tecniche](docs/reviews/S3-evidenze-tecniche-2026-12-01.md#1-versione-e-ambiente)); la prima build richiede in più il download delle dipendenze.
 
 Per ricreare il jar senza rieseguire i test: `mvn -DskipTests package`.
 
@@ -104,7 +104,7 @@ $env:SERVER_PORT = "8082"
 mvn spring-boot:run
 ```
 
-Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qualsiasi shell: `mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8082`. Il file `.env` non viene caricato. Elenco completo ed esempi con il jar: [Configurazione tramite variabili d'ambiente](docs/sviluppo/01-ambiente-e-comandi.md#configurazione-tramite-variabili-dambiente).
+Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qualsiasi shell: `mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8082"`. Il file `.env` non viene caricato. Elenco completo ed esempi con il jar: [Configurazione tramite variabili d'ambiente](docs/sviluppo/01-ambiente-e-comandi.md#configurazione-tramite-variabili-dambiente).
 
 ### Dati iniziali
 
