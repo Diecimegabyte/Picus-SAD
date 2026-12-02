@@ -1,6 +1,6 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 1 dicembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 2 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **63 punti** su 38 issue.
 * Issue senza stima (contate 1 punto): 29.
-* Lavoro rimasto a oggi: **24 punti**.
+* Lavoro rimasto a oggi: **20 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -25,15 +25,15 @@
 | 28/11 | 24 | 24.23 |
 | 29/11 | 24 | 19.38 |
 | 30/11 | 24 | 14.54 |
-| 01/12 | 24 | 9.69 |
-| 02/12 | - | 4.85 |
+| 01/12 | 21 | 9.69 |
+| 02/12 | 20 | 4.85 |
 | 03/12 | - | 0 |
 
 ## Issue dello Sprint
 
 | Issue | Titolo | Punti | Stato | Chiusa il |
 | --- | --- | --- | --- | --- |
-| #2 | [USER STORY] US-19 Import degli Account da File CSV | 1 (senza stima) | Todo (Ready) | - |
+| #2 | [USER STORY] US-19 Import degli Account da File CSV | 1 (senza stima) | Done | 01/12 |
 | #8 | [USER STORY] US-06 Profilazione e Mappatura degli Operatori | 5 | Done | 26/11 |
 | #12 | [USER STORY] US-08b Affinamento dell'Ordine dei Candidati | 5 | Done | 23/11 |
 | #15 | [USER STORY] US-12 Invio Comunicazioni da parte del Banco | 1 | Done | 23/11 |
@@ -42,15 +42,15 @@
 | #18 | [USER STORY] US-14 Notifiche e Conferma di Lettura | 5 | Done | 25/11 |
 | #19 | [USER STORY] US-15 Compilazione Digitale della Scheda Trimestrale | 1 (senza stima) | Done | 27/11 |
 | #20 | [USER STORY] US-21 Inserimento dei Dati Quantitativi di Sezione 1 da parte delle OPT | 1 (senza stima) | Done | 26/11 |
-| #21 | [USER STORY] US-16 Protezione dei Dati Personali dell'Operatore nella Scheda | 1 (senza stima) | In Progress | - |
+| #21 | [USER STORY] US-16 Protezione dei Dati Personali dell'Operatore nella Scheda | 1 (senza stima) | Done | 01/12 |
 | #22 | [USER STORY] US-17 Esportazione Dati per l'Inserimento nel Portale Ministeriale | 1 (senza stima) | Done | 27/11 |
-| #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | In Progress | 27/11 |
+| #23 | [USER STORY] US-18 Dashboard di Controllo e Scadenze Trimestrali | 1 (senza stima) | Done | 27/11 |
 | #124 | [USER STORY] US-12a Composizione e invio della comunicazione dal Banco | 3 | Done | 23/11 |
 | #125 | [USER STORY] US-12b Area comunicazioni dei destinatari | 2 | Done | 23/11 |
 | #126 | [USER STORY] US-12c Notifica ai destinatari e promemoria trimestrale | 3 | Done | 23/11 |
-| #133 | Correggere il menu account con username lunghi e i limiti della paginazione dello storico | 1 (senza stima) | In Review | - |
+| #133 | Correggere il menu account con username lunghi e i limiti della paginazione dello storico | 1 (senza stima) | Done | 01/12 |
 | #147 | [USER STORY] US-12d Area comunicazioni dei destinatari: snapshot, accesso e apertura | 1 (senza stima) | Done | 24/11 |
-| #149 | [TECHNICAL TASK] Miglioramento della grafica e dell'usabilità del sito | 1 (senza stima) | In Progress | - |
+| #149 | [TECHNICAL TASK] Miglioramento della grafica e dell'usabilità del sito | 1 (senza stima) | Done | 02/12 |
 | #157 | [TECHNICAL TASK] HTTPS e rate limiting in Spring Boot | 1 (senza stima) | Todo (Ready) | - |
 | #158 | [TECHNICAL TASK] Migrazione a PostgreSQL ed eliminazione dei dati demo | 1 (senza stima) | Todo (Ready) | - |
 | #159 | [TECHNICAL TASK] Log applicativo per il fault tracking | 1 (senza stima) | Todo (Ready) | - |
