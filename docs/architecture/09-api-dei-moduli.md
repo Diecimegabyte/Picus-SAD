@@ -1,12 +1,14 @@
 # API dei moduli
 
-> **Versione 0.4 del 24/11/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
+> **Versione 0.5 del 02/12/2026** · Stato: **proposta del PO, da validare con il gruppo** · Fonti: slide ADD della docente "Designing the PICUS Architecture", [03-module-view.md](03-module-view.md), [07-mvp.md](../requirements/07-mvp.md), [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
 
 Questo documento elenca le interfacce con cui ogni modulo espone il proprio servizio agli altri, con i tipi che scambiano. Le firme sono una **Proposta** del team. Le regole d'uso riprendono le slide e sono una **Fonte**.
 
 **Stato di implementazione (14/11/2026):** `identity.api` è implementata da US-02. `requests.api` è implementata da `RequestQueryServiceImpl`: i due metodi richiedono un Operatore OPT autenticato e applicano il filtro della sua organizzazione; `findById` restituisce `Optional.empty()` per pratica assente o altrui e `findByRequestingOrganization` nega un identificativo di organizzazione diverso da quello corrente. `providers.api` è implementata da `ProviderQueryServiceImpl`, con erogatori e misure offerte nel database e dati demo precaricati; `requests` usa il filtro per misura sia nella consultazione Banco sia prima di registrare una proposta. `catalog` (`CatalogQueryServiceImpl`) e `organizations` (`OrganizationQueryServiceImpl`, US-01) sono implementate, vedi §5. Le firme API restano invariate. I contratti sono verificati dal test [ApiContractsTests](../../src/test/java/picus/architecture/ApiContractsTests.java).
 
 **Aggiornamento del 22/11/2026 (US-24/#16):** nuovo contratto `communications.api` (§3.6) e due metodi nuovi in `identity.api` e `organizations.api`, registrati al §6 e da approvare con il gruppo prima del merge.
+
+**Verifica S3 del 02/12/2026 (#184), commit `823af4d`:** controllato con una ricerca degli import chi usa ogni contratto. Esito in breve: `RequestStatisticsQueryService` è usato da `reporting` (US-17); `PendingWorkQueryService`, `CommunicationInboxQueryService` e `QuarterlySheetReminderQueryService` solo da `shell`; `RecipientGroupQueryService` solo dentro `communications`; `RequestQueryService` e `SectionOneQueryService` non hanno consumatori. `ApiContractsTests`: 14 test superati.
 
 ## 1. Perché le API in un monolite
 
@@ -100,7 +102,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 
 ### 3.5 `requests`
 
-Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP nessun altro modulo chiama queste interfacce: sono l'esempio delle slide (**Fonte**) e il punto di lettura per i moduli che arriveranno dopo.
+Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP nessun altro modulo le chiamava. Oggi `reporting` usa `RequestStatisticsQueryService` per il riepilogo di US-17 e `shell` usa `PendingWorkQueryService`. `RequestQueryService`, l'esempio delle slide (**Fonte**), resta senza consumatori.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -120,7 +122,7 @@ Implementazione: livello `application` di `requests` (**Proposta**). Nell'MVP ne
 
 ### 3.6 `communications`
 
-Implementazione: `RecipientGroupQueryServiceImpl` nel livello `application` di `communications` (**Proposta**, US-24/#16). Oggi nessun altro modulo la chiama, e `ProductionArchitectureTests` lo vieta: è il punto di lettura del futuro invio US-12, che starà nello stesso modulo.
+Implementazione: `RecipientGroupQueryServiceImpl` nel livello `application` di `communications` (**Proposta**, US-24/#16). La usa solo la pagina di invio dello stesso modulo (`BancoCommunicationController`); `ProductionArchitectureTests` vieta agli altri moduli di dominio di dipendere da `communications`.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -141,7 +143,7 @@ La risoluzione legge ogni volta OPT e operatori da `organizations.api` e `identi
 
 ### 3.7 `reporting`
 
-Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `reporting` (**Proposta**, US-21/#20, [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Predisposta per il consolidamento trimestrale della futura US-17; nessun altro modulo di dominio la invoca ancora (`ProductionArchitectureTests`).
+Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `reporting` (**Proposta**, US-21/#20, [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). US-17 è stata realizzata dentro `reporting` e usa direttamente `SectionOneService`, quindi `SectionOneQueryService` non ha consumatori. Nessun modulo di dominio può dipendere da `reporting` (`ProductionArchitectureTests`); `shell` ne usa solo il conteggio dei solleciti.
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
@@ -156,7 +158,7 @@ Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `repo
 
 ## 4. Chi usa cosa nell'MVP
 
-Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 01/12/2026, verificato da ArchUnit (nessun ciclo, regola 6); `shell`, che non è un modulo, non è disegnato.
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 02/12/2026, verificato da ArchUnit (nessun ciclo, regola 6). `shell`, che non è un modulo, non è disegnato: usa `requests.api`, `communications.api` e `reporting.api`.
 
 ```mermaid
 flowchart TD
@@ -220,15 +222,15 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 
 **Modifica registrata (US-19, 30/11/2026):** `OrganizationQueryService.existsOptByTaxCode(String)` (§3.2) consente a `identity` di scartare gli account OPT con codice fiscale già presente. `ApiContractsTests` è aggiornato; nessun metodo esistente cambia.
 
-**Modifica registrata (#149, 01/12/2026):** nuovo contratto `reporting.api.QuarterlySheetReminderQueryService` con il solo metodo `operatorsToRemind()` (§3.7). Chi lo usa: `shell` (`ShellModelAdvice`) per il contatore della voce «Schede operatori» del Banco, come già fa con `CommunicationInboxQueryService`; nessun modulo di dominio lo usa. Stessa regola della dashboard di US-18 (account attivo, scheda non inviata, trimestre chiuso). Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Issue: #149. Il gruppo deve approvare il nuovo contratto prima del merge.
+**Modifica registrata (#149, 01/12/2026):** nuovo contratto `reporting.api.QuarterlySheetReminderQueryService` con il solo metodo `operatorsToRemind()` (§3.7). Chi lo usa: `shell` (`ShellModelAdvice`) per il contatore della voce «Schede operatori» del Banco, come già fa con `CommunicationInboxQueryService`; nessun modulo di dominio lo usa. Stessa regola della dashboard di US-18 (account attivo, scheda non inviata, trimestre chiuso). Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Issue: #149. Il contratto è arrivato in `main` con la [PR #207](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/207), approvata da un revisore il 01/12/2026; la conferma collegiale resta da registrare.
 
 ## 7. Punti aperti
 
 - `IdentityQueryService.currentUser()` non restituisce `null`. Senza utente autenticato lancia `AuthenticationCredentialsNotFoundException` di Spring Security (**Proposta**, US-02 del 14/11). Nella pratica non succede, perché ogni pagina richiede il login.
 - `OrganizationQueryService.exists` verifica solo l'esistenza. La module view parla di OPT "esistente e attiva": lo stato di attività non è ancora nel contratto. Con US-01 la revoca riguarda solo l'account dell'OPT, non la sua anagrafica.
 - `OrganizationAdministrationService` introduce una dipendenza `identity → organizations.api`. Per non creare il ciclo inverso, `organizations` controlla il ruolo con `@PreAuthorize` di Spring Security e non tramite `identity.api`.
-- `RequestQueryService` non ha consumatori nell'MVP: va confermato che serva davvero in questa forma.
-- `RecipientGroupQueryService` non ha ancora consumatori: le firme vanno confermate quando si progetta l'invio US-12, insieme a OQ-12 (gruppi persistenti e conservazione dei destinatari effettivi).
+- `RequestQueryService` e `SectionOneQueryService` non hanno consumatori: il gruppo decide se tenerli come punto di lettura futuro o toglierli.
+- `RecipientGroupQueryService` è usata solo dentro `communications`: come contratto tra moduli non serve ancora. Resta da confermare OQ-12.
 - Il nome dei valori di `RequestState` e di `RequestStatus` è una **Proposta** da allineare con il committente (C8, OQ-19, vedi [07-mvp.md](../requirements/07-mvp.md)).
 
 **Modifica registrata (US-06, 24/11/2026):** due aggiunte che non rompono i chiamanti. `IdentityQueryService.findOperatorContact(UUID)` con il record `OperatorContactView` (§3.1), usato dal livello `application` di `providers` per la scheda operatore del Banco. Nuovo valore `ProviderType.OPERATORE_OPT` (§3.4): in `requests` il suo rango di ordinamento è quello delle OPT erogatrici (US-08b). Il gruppo deve approvare la modifica prima del merge.

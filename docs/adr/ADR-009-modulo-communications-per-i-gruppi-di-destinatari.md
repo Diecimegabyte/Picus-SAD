@@ -1,6 +1,6 @@
 # ADR-009 — Modulo communications per i gruppi di destinatari
 
-**Stato:** Proposto (da validare con il gruppo prima del merge della PR di US-24).
+**Stato:** Proposto. Attuato in `main` con US-24; la verifica S3 del 02/12/2026 (#184) lo conferma nel codice, ma la validazione collegiale non è ancora registrata.
 
 **Data:** 22/11/2026.
 

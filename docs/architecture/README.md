@@ -11,15 +11,17 @@ Architettura di PICUS: monolite modulare Spring Boot. La baseline del primo roun
 | [01-driver-architetturali.md](01-driver-architetturali.md) | Input del round, driver e concern, ASR, utility tree, scenari scelti |
 | [02-iterazione-add.md](02-iterazione-add.md) | I sette passi ADD compilati per questo round |
 | [03-module-view.md](03-module-view.md) | Moduli, responsabilità, struttura interna, dependency rules, uses view |
-| [04-component-connector-view.md](04-component-connector-view.md) | Componenti e connettori a runtime, sequenza "OPT invia una richiesta" |
-| [05-deployment-view.md](05-deployment-view.md) | Nodi, artefatti e percorsi di comunicazione |
+| [04-component-connector-view.md](04-component-connector-view.md) | Componenti e connettori a runtime, sequenza "OPT invia una richiesta" e percorso della demo S3 (sollecito, lettura, scheda, riepilogo) |
+| [05-deployment-view.md](05-deployment-view.md) | Nodi, artefatti e percorsi di comunicazione: demo reale e produzione prevista |
 | [06-walkthrough-mvp-e-walking-skeleton.md](06-walkthrough-mvp-e-walking-skeleton.md) | Walkthrough del flusso MVP, analisi di QS-01 e QS-03, specifica del walking skeleton |
 | [07-architecture-backlog.md](07-architecture-backlog.md) | Rischi e decisioni aperte |
 | [08-percorso-baseline.md](08-percorso-baseline.md) | Percorso proposto per stabilire la baseline di architettura |
 | [09-api-dei-moduli.md](09-api-dei-moduli.md) | Interfacce API dei moduli, tipi scambiati, chi usa cosa, stato dei contratti |
 | [10-persistenza-comunicazione-e-dati.md](10-persistenza-comunicazione-e-dati.md) | S2-11: quattro deliverable, proprietà/privacy dei dati, OQ e verifiche (ADR-004, ADR-007) |
 | [11-spike-persistenza.md](11-spike-persistenza.md) | S2-14: esiti dello spike di persistenza su H2 e PostgreSQL |
-| [../adr/](../adr/README.md) | Undici ADR: 001…008 accettati, 009…011 proposti |
+| [12-verifica-viste-s3.md](12-verifica-viste-s3.md) | Verifica S3 delle tre viste: baseline, implementazione, motivo ed evidenza (#184) |
+| [../Diagrams/](../Diagrams/README.md) | Diagrammi esportati, con l'indicazione di quali sono storici |
+| [../adr/](../adr/README.md) | Dodici ADR: 001…008 e 012 accettati, 009…011 proposti |
 
 ## Definition of Done della baseline (slide)
 

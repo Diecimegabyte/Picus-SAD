@@ -53,7 +53,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 
 ## 5. Prova manuale
 
-1. Apri `http://localhost:8080/` senza accesso: vedi la pagina di benvenuto; «Accedi» porta al login.
+1. Apri `http://localhost:8081/` senza accesso: vedi la pagina di benvenuto; «Accedi» porta al login.
 2. Entra come `operatore-banco` (`picus-demo`): menu laterale con le sezioni, badge sulla coda e sulle schede da sollecitare. Restringi la finestra sotto 960 px: compare la barra in basso.
 3. Coda richieste: cerca, ordina una colonna, clicca il numero di una richiesta: si apre il pannello con le azioni.
 4. Comunicazioni › Scrivi: scegli i destinatari, scrivi un testo con titolo, grassetto e un colore, invia. In Inviate apri la comunicazione e scarica il registro in CSV.

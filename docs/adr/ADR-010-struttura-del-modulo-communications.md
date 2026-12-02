@@ -1,6 +1,6 @@
 # ADR-010 — Struttura unica del modulo communications
 
-**Stato:** Proposto (da accettare con il gruppo prima delle PR di US-12, US-13 e US-14).
+**Stato:** Proposto. Attuato in `main` con US-12, US-13, US-14, US-18 e US-24; la verifica S3 del 02/12/2026 (#184) conferma le dipendenze del §3, ma la validazione collegiale non è ancora registrata.
 
 **Data:** 23/11/2026.
 

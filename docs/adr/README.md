@@ -49,3 +49,15 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
 | [ADR-012](ADR-012-testo-formattato-nelle-comunicazioni.md) | Testo formattato nelle comunicazioni del Banco | Accettato | [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149), US-12/US-13/US-14, US-30/#192, QS-03/QS-05/QS-09; estende ADR-007 e ADR-010, aggiunge una libreria secondo ADR-008 |
+
+## Attuate, accettate, in attesa (verifica S3 del 02/12/2026, #184)
+
+Attuata nel codice e accettata dal gruppo sono due cose diverse:
+
+| ADR | Nel codice | Approvazione registrata |
+| --- | --- | --- |
+| 001…008 | Attuate. La produzione di ADR-004 (PostgreSQL, migrazioni) e l'HTTPS di ADR-005 non sono realizzati | Sprint Review S2 del 20/11/2026 |
+| 009, 010, 011 | Attuate | **Nessuna.** Da portare alla review S3 del 3 dicembre |
+| 012 | Attuata | Un revisore, con la PR #207 del 01/12/2026. Conferma collegiale da registrare |
+
+Le risposte del committente (OQ-06, OQ-14, OQ-15, OQ-16) non si chiudono con un'approvazione del gruppo. Dettagli in [12-verifica-viste-s3.md](../architecture/12-verifica-viste-s3.md).

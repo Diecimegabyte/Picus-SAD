@@ -70,3 +70,17 @@ Fonte e stato delle ipotesi sono nel [registro delle questioni aperte](../requir
 Partire da US-15 e US-16 insieme. US-21 fornisce la seconda fonte necessaria a US-17. Per US-18 si aggiunge la dashboard al flusso manuale di US-12 già disponibile. Le prove eseguite e le decisioni accettate vanno collegate alle rispettive storie.
 
 **Modifica registrata (US-17/#22, 26/11/2026):** `reporting` può leggere `requests.api`, cioè il solo contratto `RequestStatisticsQueryService` (conteggi delle richieste per OPT, [09 §3.5](../architecture/09-api-dei-moduli.md#35-requests)), necessario a US-17 per il consolidamento trimestrale. Il confine resta invariato: `reporting` non accede alle classi interne di `requests` (`domain`, `application`, `infrastructure`, `web`), e la regola ArchUnit in `ProductionArchitectureTests` lo verifica. Nessun'altra dipendenza cambia. Il gruppo deve approvare la modifica prima del merge.
+
+## Verifica S3 del 02/12/2026 (#184)
+
+Lo stato resta **Proposto**: la verifica dice che il codice segue la proposta, non che il gruppo o il committente l'abbiano approvata.
+
+| Punto della proposta | Nel codice di `823af4d` | Esito |
+| --- | --- | --- |
+| `reporting` possiede schede, conteggi e stati di consegna | Cinque tabelle, nessuna letta da altri moduli | Confermato |
+| Usa solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` | `reportingDependsOnlyOnAllowedModuleApis` e `reportingDoesNotReachRequestsInternals` verdi | Confermato |
+| Nessun arco con `communications` per i solleciti | Il Banco passa dal form, con una POST dal browser ([C&C §4.2](../architecture/04-component-connector-view.md#42-dalla-dashboard-al-sollecito-inviato)) | Confermato |
+| Nessun modulo dipende da `reporting` | Vero per i moduli di dominio. `shell`, che non è un modulo, usa dal 01/12 `QuarterlySheetReminderQueryService` per il contatore del menu (#149) | Deviazione registrata, da confermare |
+| Consolidato | Vista ricalcolata e CSV, senza copia del consegnato | Ipotesi adottata, OQ-15 aperta |
+
+**Residui.** L'issue #143 è chiusa dal 25/11 e non va riaperta. Le domande del committente sono seguite da [#166](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/166) (OQ-14, OQ-15), [#174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174) (OQ-06) e [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) (OQ-16). Periodo, rettifiche (nessuna riapertura dopo l'invio) e carico reale (OQ-20) restano ipotesi.
