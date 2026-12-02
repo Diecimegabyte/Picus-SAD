@@ -21,7 +21,6 @@ import org.thymeleaf.spring6.SpringTemplateEngine;
 import org.thymeleaf.templatemode.TemplateMode;
 import org.thymeleaf.templateresolver.ClassLoaderTemplateResolver;
 import picus.communications.api.CommunicationInboxQueryService;
-import picus.reporting.api.QuarterlySheetReminderQueryService;
 import picus.requests.api.PendingWorkQueryService;
 
 class AccountMenuRegressionTests {
@@ -100,8 +99,7 @@ class AccountMenuRegressionTests {
         var beans = new StaticListableBeanFactory();
         return new ShellModelAdvice(
             beans.getBeanProvider(PendingWorkQueryService.class),
-            beans.getBeanProvider(CommunicationInboxQueryService.class),
-            beans.getBeanProvider(QuarterlySheetReminderQueryService.class));
+            beans.getBeanProvider(CommunicationInboxQueryService.class));
     }
 
     private static String ruleBlock(String css, String selector) {

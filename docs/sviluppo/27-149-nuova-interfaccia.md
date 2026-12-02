@@ -26,7 +26,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 | Pagina di benvenuto | `shell.web.HomeController` (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto`), `shell.web.MappaBenvenuto` (mappa decorativa senza dati), `templates/shell/benvenuto.html` |
 | Comunicazioni | `templates/communications/schede.html` (le tre schede), `banco-list.html` (Scrivi), `banco-sent.html` (Inviate, `GET /banco/communications/sent`) |
 | Testo formattato | [ADR-012](../adr/ADR-012-testo-formattato-nelle-comunicazioni.md): `RichTextPolicy`, `ContentFormat`, `Communication.plainTextOf`, controllo del codice fiscale in `CommunicationService.checkedContent` |
-| Badge schede da sollecitare | `reporting.api.QuarterlySheetReminderQueryService` ([09-api §6](../architecture/09-api-dei-moduli.md)), letto da `ShellModelAdvice`. Il gruppo ha deciso di rimuovere questa dipendenza ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)) |
+| Badge schede da sollecitare | `reporting.web.SheetReminderMenuAdvice` mette il numero nella pagina (`menuBadges`); `ShellModelAdvice.Area.badges` lo unisce agli altri contatori. Fino a [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211) lo leggeva lo shell da `reporting.api` |
 | Notifiche | `POST /opt/notifications/seen` (`OutcomeNotificationService.markAllSeen`) |
 | Registro di lettura in CSV | `GET /banco/communications/{id}/receipts.csv` (`ReadReceiptCsv`) |
 
@@ -34,7 +34,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 
 - **Niente `style` né `script` nei template** (DESIGN.md): stile in `picus.css` e `benvenuto.css`, comportamento in `static/js`. Gli unici `style` sono quelli che `editor.js` scrive sui pulsanti dei colori.
 - **Miglioramento progressivo**: senza JavaScript il menu account è un `details` nativo, le tabelle restano nell'ordine del server, i link di dettaglio aprono la pagina, il testo delle comunicazioni è semplice.
-- **Moduli (ADR-001, ADR-010, ADR-011)**: un solo contratto nuovo (`reporting.api`), usato solo dallo shell come il contatore delle comunicazioni; le scrivanie usano i contatori del guscio, senza nuovi archi tra moduli di dominio. La regola ArchUnit di `communications` si allarga a `shared.domain` e `org.owasp.html` (ADR-010, aggiornamento del 01/12).
+- **Moduli (ADR-001, ADR-010, ADR-011)**: nessun contratto nuovo e nessun nuovo arco tra moduli. Il contatore delle schede arriva da `reporting` attraverso la pagina ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)); gli altri contatori delle scrivanie sono quelli del guscio. La regola ArchUnit di `communications` si allarga a `shared.domain` e `org.owasp.html` (ADR-010, aggiornamento del 01/12).
 - **QS-03**: nessun dato degli assistiti a schermo, nei CSV o nella pagina pubblica; il codice fiscale ora è bloccato dal server anche nelle comunicazioni.
 - **QS-05 e WCAG 2.1 AA**: verificato da 320 a 1920 px senza scorrimento orizzontale; stato mai solo a colori; focus arancio; animazioni spente con «riduci movimento»; nessuna voce di menu fuori schermo.
 
@@ -83,5 +83,5 @@ Test: `LoginRedirectAndErrorPageTests`.
 | Problema segnalato | Correzione | Test |
 | --- | --- | --- |
 | Da telefono alcune voci non si raggiungevano: il menu laterale è nascosto e la barra in basso ha solo le voci principali | Voce «Altro» nella barra: apre dal basso il menu completo dell'area, con sezioni e contatori; si evidenzia quando la pagina aperta è una delle voci fuori dalla barra; Esc e clic fuori la chiudono | `MobileMenuTests` |
-| «Prepara il sollecito» contava le schede del trimestre chiuso ma apriva quello corrente, senza sollecito | La Scrivania punta a `/banco/reporting/sheets/da-sollecitare`, che rimanda al trimestre precedente con il filtro «Da sollecitare»: la regola del trimestre resta dentro `reporting`, il contratto `reporting.api` non cambia | `BancoSheetsReminderFlowTests` |
+| «Prepara il sollecito» contava le schede del trimestre chiuso ma apriva quello corrente, senza sollecito | La Scrivania punta a `/banco/reporting/sheets/da-sollecitare`, che rimanda al trimestre precedente con il filtro «Da sollecitare»: la regola del trimestre resta dentro `reporting` | `BancoSheetsReminderFlowTests` |
 | Il pannello di dettaglio si dichiarava modale ma il Tab usciva | Sfondo inerte mentre il pannello è aperto (restano attivi i dialog di conferma), Tab e Maiusc+Tab girano nel pannello, alla chiusura il focus torna al link | verificato nel browser: 50 tasti Tab senza uscire dal pannello |

@@ -1,7 +1,9 @@
 # Module view
 
-> **Versione 1.3 del 02/12/2026** · Stato: **verificata sul codice, da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
+> **Versione 1.4 del 02/12/2026** · Stato: **verificata sul codice, da validare con il gruppo** · Fonti: slide ADD della docente (decomposizione iniziale, struttura interna dei moduli, dependency rules, module view), [04-product-backlog.md](../requirements/04-product-backlog.md), [07-mvp.md](../requirements/07-mvp.md).
 
+> **Revisione del 2 dicembre 2026 (v1.4, #211):** tolto l'arco `shell → reporting.api` entrato con #149. Il contatore delle schede da sollecitare lo mette nella pagina `reporting`. I contratti ammessi per `shell` sono ora un elenco chiuso in `ProductionArchitectureTests`.
+>
 > **Revisione del 2 dicembre 2026 (v1.3, #184):** verifica S3 sul commit `823af4d`. Aggiunti l'arco `shell → reporting.api` (#149), il ruolo di `shell` e di `shared.domain` (§1), le storie US-06, US-16, US-17 e US-18 nella mappa, la riga di `shell` nella matrice (§4) e i controlli che ArchUnit non fa (§3). Confronto con la baseline ed evidenze in [12-verifica-viste-s3.md](12-verifica-viste-s3.md).
 >
 > **Revisione del 1 dicembre 2026 (v1.2):** ripristinate le sezioni 3-7 (dependency rules, uses view, coesione), perse nel commit `842ad23` del 23/11, e allineate al codice; aggiornato lo stato di US-16 e US-18.
@@ -46,7 +48,7 @@ Due package stanno fuori dai sette moduli funzionali, perché non hanno storie n
 
 | Package | Ruolo | Cosa usa | Chi lo usa |
 | --- | --- | --- | --- |
-| `shell` | Guscio dell'interfaccia: menu e contatori per ruolo (`ShellModelAdvice`), pagina di benvenuto e rinvio alla propria area (`HomeController`), formati delle date. Nessuna regola di business, nessuna tabella | Solo contratti di lettura: `requests.api` (`PendingWorkQueryService`), `communications.api` (`CommunicationInboxQueryService`), `reporting.api` (`QuarterlySheetReminderQueryService`; deviazione da ADR-011, si rimuove con [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)). Riceve conteggi, non dati | Nessun modulo (`modulesDoNotDependOnShell`) |
+| `shell` | Guscio dell'interfaccia: menu e contatori per ruolo (`ShellModelAdvice`), pagina di benvenuto e rinvio alla propria area (`HomeController`), formati delle date. Nessuna regola di business, nessuna tabella | Solo contratti di lettura: `requests.api` (`PendingWorkQueryService`), `communications.api` (`CommunicationInboxQueryService`). Riceve conteggi, non dati. Mostra anche i contatori che un modulo mette nella pagina (attributo `menuBadges`), senza sapere da chi arrivano | Nessun modulo (`modulesDoNotDependOnShell`) |
 | `shared.domain` | Regole pure comuni, oggi il riconoscimento del codice fiscale (QS-03) | Nessun modulo | `requests`, `reporting` e `communications` |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
@@ -107,7 +109,7 @@ Le colonne «Moduli usati via api» elencano le dipendenze del modulo che realiz
 | `providers` | `picus.providers.api` | `ProviderQueryService` | Erogatori per misura e comune |
 | `requests` | `picus.requests.api` | `RequestQueryService`, `RequestStatisticsQueryService`, `PendingWorkQueryService` | Consultare le richieste da altri moduli (esempio nelle slide), conteggi per il riepilogo trimestrale (`reporting`), contatori del menu (`shell`) |
 | `communications` | `picus.communications.api` | `RecipientGroupQueryService`, `CommunicationInboxQueryService` | Gruppi di destinatari e badge delle comunicazioni non lette (`shell`) |
-| `reporting` | `picus.reporting.api` | `SectionOneQueryService`, `QuarterlySheetReminderQueryService` | Aggregati trimestrali di Sezione 1 (solo consegne `Inviata`, senza dati PII; nessun consumatore per ora) e numero di operatori da sollecitare (`shell`) |
+| `reporting` | `picus.reporting.api` | `SectionOneQueryService` | Aggregati trimestrali di Sezione 1 (solo consegne `Inviata`, senza dati PII); nessun consumatore per ora |
 
 Firme complete, tipi scambiati, storie servite da ciascuna API e stato dei contratti e delle implementazioni: [09-api-dei-moduli.md](09-api-dei-moduli.md).
 
@@ -156,7 +158,7 @@ Estensione **Proposta** (decisione del PO dell'11/11, da confermare nella sessio
 
 * i collegamenti che passano dal browser (indirizzi e nomi dei campi nei template), come il sollecito di US-18 (AB-15);
 * la proprietà delle tabelle. Nessun modulo usa SQL nativo e le query JPQL leggono solo entità del proprio modulo: verificato a mano il 02/12/2026;
-* quali contratti usa `shell`: la regola 4 gli impone di passare dalle `api`, ma non c'è un elenco chiuso come per `communications` e `reporting`. Per questo è potuto entrare l'arco verso `reporting.api`, che il gruppo ha deciso di rimuovere (AB-16, [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211));
+* il nome dell'attributo `menuBadges`, con cui `reporting` passa il contatore alla pagina: è un accordo tra il codice Java e i template. Lo controlla `BancoSheetsReminderFlowTests` (AB-16);
 * il significato dei contratti: `ApiContractsTests` verifica nomi e assenza di dati identificativi, non cosa restituiscono.
 
 **Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come il riconoscimento sintattico prudenziale e la validazione completa dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).
@@ -184,7 +186,6 @@ flowchart TD
   RE -->|"uses"| RA["requests.api"]
   SH["shell (guscio)"] -->|"uses"| RA
   SH -->|"uses"| COA["communications.api"]
-  SH -->|"uses"| REA["reporting.api"]
 ```
 
 `requests`, `reporting` e `communications` usano anche il kernel `shared.domain`, che non è un modulo. `requests` usa `organizations.api` per l'elenco dei comuni (`MunicipalityDirectory`) nella mappa dei candidati.
@@ -193,7 +194,7 @@ flowchart TD
 
 ### Matrice delle dipendenze ammesse e vietate
 
-Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests` < `reporting`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena: `ProductionArchitectureTests` gli consente solo le loro api (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). Allo stesso modo `reporting` può usare solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` e `shared.domain` (`reportingDependsOnlyOnAllowedModuleApis`), e nessun modulo di dominio può usarlo (`noDomainModuleDependsOnReporting`). Nessun modulo dipende da `shell` (`modulesDoNotDependOnShell`): per questo `shell` può leggere dai moduli più in alto senza creare cicli. Che un arco non crei cicli non basta ad ammetterlo: `shell → reporting.api` è una deviazione nota, da rimuovere ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)).
+Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests` < `reporting`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena: `ProductionArchitectureTests` gli consente solo le loro api (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). Allo stesso modo `reporting` può usare solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` e `shared.domain` (`reportingDependsOnlyOnAllowedModuleApis`), e nessun modulo di dominio può usarlo (`noDomainModuleDependsOnReporting`). Nessun modulo dipende da `shell` (`modulesDoNotDependOnShell`): per questo `shell` può leggere dai moduli più in alto senza creare cicli. Può leggere però solo `requests.api` e `communications.api` (`shellDependsOnlyOnAllowedModuleApis`).
 
 `organizations` non usa `identity.api`: per il controllo dei ruoli usa `@PreAuthorize` (Spring Security, vedi [09-api-dei-moduli.md](09-api-dei-moduli.md)), proprio per evitare un ciclo con `identity`, che usa `organizations`.
 
@@ -208,7 +209,7 @@ Righe: modulo che usa. Colonne: api usata.
 | `requests` | ✓ | ✓ | ✓ | ✓ | — | ✗ | ✗ |
 | `communications` | ✓ | ✓ | ✗ | ✗ | ✗ | — | ✗ |
 | `reporting` | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | — |
-| `shell` (guscio) | – | – | – | – | ✓ | ✓ | ✓ (da rimuovere, #211) |
+| `shell` (guscio) | – | – | – | – | ✓ | ✓ | ✗ |
 
 Legenda: ✓ usata · – ammessa, non usata · ✗ vietata (creerebbe un ciclo, oppure è esclusa dai test di architettura) · — stesso modulo.
 
@@ -232,4 +233,4 @@ Ogni modulo tiene insieme dati e regole che cambiano per le stesse ragioni (coes
 * **`providers`**: erogatori, misure offerte e disponibilità, che cambiano insieme con le dichiarazioni delle OPT. Espone `ProviderQueryService` (erogatori per misura e comune); usa `identity`, `catalog` e `organizations` solo tramite le loro api.
 * **`requests`**: ciclo di vita della richiesta e notifiche di esito ([ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md)). Espone `RequestQueryService`, `RequestStatisticsQueryService` e `PendingWorkQueryService`; il modulo non contiene dati identificativi dell'assistito (QS-03), e misure e OPT compaiono solo come UUID.
 * **`communications`**: gruppi di destinatari e comunicazioni del Banco, che cambiano insieme con le esigenze di comunicazione. Espone `RecipientGroupQueryService` (gruppi e risoluzione dei destinatari con esclusioni puntuali) e `CommunicationInboxQueryService` (comunicazioni non lette, per `shell`). Un solo componente interno, `RecipientResolver`, decide chi riceve un invio (ADR-010 §2). OPT e operatori compaiono solo come UUID, fissati al momento dell'invio; nomi e tipologie si leggono da `organizations.api` e `identity.api`.
-* **`reporting`**: schede trimestrali, dati di Sezione 1 e riepilogo per il portale, che cambiano insieme con la rendicontazione ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Espone `SectionOneQueryService` e `QuarterlySheetReminderQueryService` (un solo numero, per il menu); legge le richieste solo tramite `requests.api`.
+* **`reporting`**: schede trimestrali, dati di Sezione 1 e riepilogo per il portale, che cambiano insieme con la rendicontazione ([ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). Espone `SectionOneQueryService`; legge le richieste solo tramite `requests.api`.

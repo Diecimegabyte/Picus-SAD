@@ -8,7 +8,7 @@ Questo documento elenca le interfacce con cui ogni modulo espone il proprio serv
 
 **Aggiornamento del 22/11/2026 (US-24/#16):** nuovo contratto `communications.api` (§3.6) e due metodi nuovi in `identity.api` e `organizations.api`, registrati al §6 e da approvare con il gruppo prima del merge.
 
-**Verifica S3 del 02/12/2026 (#184), commit `823af4d`:** controllato con una ricerca degli import chi usa ogni contratto. Esito in breve: `RequestStatisticsQueryService` è usato da `reporting` (US-17); `PendingWorkQueryService`, `CommunicationInboxQueryService` e `QuarterlySheetReminderQueryService` solo da `shell`; `RecipientGroupQueryService` solo dentro `communications`; `RequestQueryService` e `SectionOneQueryService` non hanno consumatori. `ApiContractsTests`: 14 test superati.
+**Verifica S3 del 02/12/2026 (#184), commit `823af4d`:** controllato con una ricerca degli import chi usa ogni contratto. Esito in breve: `RequestStatisticsQueryService` è usato da `reporting` (US-17); `PendingWorkQueryService` e `CommunicationInboxQueryService` solo da `shell`; `RecipientGroupQueryService` solo dentro `communications`; `RequestQueryService` e `SectionOneQueryService` non hanno consumatori. Dopo quella verifica #211 ha tolto `QuarterlySheetReminderQueryService` (§6), quindi `ApiContractsTests` passa da 14 a 13 test.
 
 ## 1. Perché le API in un monolite
 
@@ -143,12 +143,11 @@ La risoluzione legge ogni volta OPT e operatori da `organizations.api` e `identi
 
 ### 3.7 `reporting`
 
-Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `reporting` (**Proposta**, US-21/#20, [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). US-17 è stata realizzata dentro `reporting` e usa direttamente `SectionOneService`, quindi `SectionOneQueryService` non ha consumatori. Nessun modulo di dominio può dipendere da `reporting` (`ProductionArchitectureTests`); `shell` ne usa solo il conteggio dei solleciti.
+Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `reporting` (**Proposta**, US-21/#20, [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md)). US-17 è stata realizzata dentro `reporting` e usa direttamente `SectionOneService`, quindi `SectionOneQueryService` non ha consumatori. Nessun modulo di dominio può dipendere da `reporting` (`ProductionArchitectureTests`), e nemmeno `shell` lo usa (#211).
 
 | Interfaccia | Firma | Cosa restituisce | Storia |
 | --- | --- | --- | --- |
 | `SectionOneQueryService` | `SectionOneAggregateView aggregateForQuarter(int year, int quarter)` | Aggregati per misura e categoria calcolati sulle sole consegne `Inviata` dalle OPT nel trimestre; nessun dato personale degli assistiti (`QS-03`). Richiede ruolo `OPERATORE_BANCO` | US-21, US-17 |
-| `QuarterlySheetReminderQueryService` | `long operatorsToRemind()` | Operatori attivi con la scheda dell'ultimo trimestre chiuso in bozza o mancante: solo un numero. Usato da `shell` per il badge «Schede operatori» del menu del Banco. Richiede ruolo `OPERATORE_BANCO` (**Proposta**, #149) | US-18, #149 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -158,7 +157,7 @@ Implementazione: `SectionOneQueryServiceImpl` nel livello `application` di `repo
 
 ## 4. Chi usa cosa nell'MVP
 
-Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 02/12/2026, verificato da ArchUnit (nessun ciclo, regola 6). `shell`, che non è un modulo, non è disegnato: usa `requests.api`, `communications.api` e `reporting.api`.
+Coerente con la uses view di [03-module-view.md](03-module-view.md) §4. Le slide mostrano il primo flusso, in cui solo `requests` usa le API degli altri moduli (**Fonte**). Il grafo sotto è quello reale del codice al 02/12/2026, verificato da ArchUnit (nessun ciclo, regola 6). `shell`, che non è un modulo, non è disegnato: usa `requests.api` e `communications.api`, e nient'altro (`shellDependsOnlyOnAllowedModuleApis`).
 
 ```mermaid
 flowchart TD
@@ -222,7 +221,9 @@ Chi li usa: il livello `application` di `communications`. `ApiContractsTests` è
 
 **Modifica registrata (US-19, 30/11/2026):** `OrganizationQueryService.existsOptByTaxCode(String)` (§3.2) consente a `identity` di scartare gli account OPT con codice fiscale già presente. `ApiContractsTests` è aggiornato; nessun metodo esistente cambia.
 
-**Modifica registrata (#149, 01/12/2026):** nuovo contratto `reporting.api.QuarterlySheetReminderQueryService` con il solo metodo `operatorsToRemind()` (§3.7). Chi lo usa: `shell` (`ShellModelAdvice`) per il contatore della voce «Schede operatori» del Banco, come già fa con `CommunicationInboxQueryService`; nessun modulo di dominio lo usa. Stessa regola della dashboard di US-18 (account attivo, scheda non inviata, trimestre chiuso). Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Issue: #149. Il contratto è arrivato in `main` con la [PR #207](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/207), approvata da un revisore il 01/12/2026. **Il 02/12/2026 il gruppo ha deciso di rimuovere la dipendenza** di `shell` da `reporting.api` ([decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617)): il contatore va ottenuto in un altro modo, da scegliere in [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211). Fino ad allora il contratto resta, perché il codice lo usa.
+**Modifica registrata (#149, 01/12/2026):** nuovo contratto `reporting.api.QuarterlySheetReminderQueryService` con il solo metodo `operatorsToRemind()` (§3.7). Chi lo usa: `shell` (`ShellModelAdvice`) per il contatore della voce «Schede operatori» del Banco, come già fa con `CommunicationInboxQueryService`; nessun modulo di dominio lo usa. Stessa regola della dashboard di US-18 (account attivo, scheda non inviata, trimestre chiuso). Nessuna firma esistente cambia. `ApiContractsTests` è aggiornato. Issue: #149. Il contratto è arrivato in `main` con la [PR #207](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/207), approvata da un revisore il 01/12/2026. **Il 02/12/2026 il gruppo ha deciso di rimuovere la dipendenza** di `shell` da `reporting.api` ([decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617)): vedi la modifica qui sotto.
+
+**Contratto rimosso ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211), 02/12/2026):** `reporting.api.QuarterlySheetReminderQueryService` non esiste più. Lo usava solo `shell`. Il conteggio è ora un servizio interno di `reporting` (`QuarterlySheetReminderService`) e arriva al menu con `SheetReminderMenuAdvice`, che lo mette nella pagina. Stessa regola, stesso valore. Nessun altro contratto cambia; `ApiContractsTests` e `ProductionArchitectureTests` sono aggiornati.
 
 ## 7. Punti aperti
 

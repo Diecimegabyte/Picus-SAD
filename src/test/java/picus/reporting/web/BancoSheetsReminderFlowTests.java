@@ -13,7 +13,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import java.time.Instant;
 import java.util.List;
+import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -216,6 +218,32 @@ class BancoSheetsReminderFlowTests {
 
     private static List<String> titles(List<CommunicationSummaryView> list) {
         return list.stream().map(CommunicationSummaryView::title).toList();
+    }
+
+    /**
+     * #211: il contatore del menu arriva da reporting anche nelle pagine degli altri moduli, con lo stesso valore della
+     * dashboard, e sparisce quando non c'è nessuno da sollecitare. Gli altri ruoli non lo ricevono.
+     */
+    @Test
+    void menuCounterFollowsTheDashboardOnEveryBancoPage() throws Exception {
+        for (String page : List.of("/banco/catalog", "/banco/requests", "/banco/communications", "/banco/reporting/summary")) {
+            mvc.perform(get(page).with(banco()))
+                    .andExpect(status().isOk())
+                    .andExpect(model().attribute("menuBadges", Map.of("/banco/reporting/sheets", 2L)))
+                    .andExpect(content().string(containsString(", 2 da gestire")));
+        }
+
+        submitSheetOfFirstOperator();
+        mvc.perform(get("/banco/catalog").with(banco()))
+                .andExpect(model().attribute("menuBadges", Map.of("/banco/reporting/sheets", 1L)));
+
+        var lateAccount = userAccounts.findById(late).orElseThrow();
+        lateAccount.revoke("amministratore-account", Instant.now());
+        userAccounts.save(lateAccount);
+        mvc.perform(get("/banco/catalog").with(banco())).andExpect(model().attribute("menuBadges", Map.of()));
+
+        mvc.perform(get("/opt/requests").with(user("operatore-opt").roles(UserRole.OPERATORE_OPT.name())))
+                .andExpect(model().attribute("menuBadges", Map.of()));
     }
 
     /**

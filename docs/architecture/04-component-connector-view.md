@@ -42,7 +42,7 @@ flowchart LR
 
 Dalle slide (**Fonte**): il browser invia una richiesta a un controller Spring MVC. Il controller traduce la richiesta web e delega all'application service. L'application service coordina il caso d'uso e invoca il domain model, dove stanno le regole e le transizioni di stato. Per i dati persistenti usa un'interfaccia di repository, che un adattatore JPA implementa e collega al database relazionale. Il risultato torna al controller e poi alla vista.
 
-A ogni pagina `shell` aggiunge il menu dell'area e i contatori: `ShellModelAdvice` li legge da `requests.api`, `communications.api` e, per il Banco, `reporting.api`. Quest'ultima lettura è una deviazione nota, da rimuovere ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)).
+A ogni pagina `shell` aggiunge il menu dell'area e i contatori: `ShellModelAdvice` li legge da `requests.api` e `communications.api`. Il contatore delle schede da sollecitare segue il verso opposto: lo mette nella pagina `reporting`, con `SheetReminderMenuAdvice`, e il menu lo mostra senza conoscere il modulo ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)).
 
 ## 3. Caso d'uso della baseline: l'OPT richiedente invia la richiesta al Banco (US-07)
 
