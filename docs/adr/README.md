@@ -55,7 +55,7 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 | ADR | Nel codice | Approvazione registrata |
 | --- | --- | --- |
 | 001…008 | Attuate. La produzione di ADR-004 (PostgreSQL, migrazioni) e l'HTTPS di ADR-005 non sono realizzati | Sprint Review S2 del 20/11/2026 |
-| 009, 010, 011 | Attuate. Una deviazione nota da ADR-011: `shell` usa `reporting.api`, da rimuovere con [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211) | 02/12/2026, [decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617) |
+| 009, 010, 011 | Attuate. La sola deviazione trovata, `shell` verso `reporting.api`, è stata rimossa con [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211) | 02/12/2026, [decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617) |
 | 012 | Attuata | Un revisore, con la PR #207 del 01/12/2026. Conferma collegiale da registrare |
 
 Le risposte del committente (OQ-06, OQ-14, OQ-15, OQ-16) non si chiudono con un'approvazione del gruppo. Dettagli in [12-verifica-viste-s3.md](../architecture/12-verifica-viste-s3.md).

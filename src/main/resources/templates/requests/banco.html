@@ -20,8 +20,8 @@
     </li>
 </ul>
 <p class="empty" th:if="${next == null and #lists.isEmpty(inProgress)}">Nessuna richiesta in coda. Le nuove richieste delle OPT compaiono qui appena arrivano.</p>
-<!-- Dal modulo reporting, tramite il contatore del menu (ShellModelAdvice, reporting.api): nessun nuovo arco tra moduli. -->
-<th:block th:with="remind=${shellBadges != null ? shellBadges.get('/banco/reporting/sheets') : null}">
+<!-- Contatore messo nella pagina da reporting (SheetReminderMenuAdvice): requests non dipende da reporting. -->
+<th:block th:with="remind=${menuBadges != null ? menuBadges.get('/banco/reporting/sheets') : null}">
 <ul class="todo" th:if="${remind != null}">
     <li>
         <span class="todo-text"><strong th:text="${remind}">2</strong> <span th:text="${remind == 1 ? 'operatore non ha ancora inviato' : 'operatori non hanno ancora inviato'}">operatori non hanno ancora inviato</span> la scheda dell'ultimo trimestre</span>

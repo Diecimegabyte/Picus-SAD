@@ -16,7 +16,8 @@
     <script defer th:src="@{/js/pannello.js}"></script>
 </head>
 <body>
-<th:block th:fragment="header(trail)">
+<!-- badges: contatori dello shell (shellBadges) più quelli messi nella pagina da un modulo (menuBadges), #211. -->
+<th:block th:fragment="header(trail)" th:with="badges=${shellArea != null ? shellArea.badges(shellBadges, menuBadges) : null}">
     <a class="skip" href="#contenuto">Vai al contenuto</a>
     <svg th:replace="~{fragments/icone :: simboli}"></svg>
     <header class="topbar">
@@ -24,7 +25,7 @@
         <span class="tagline">Programma Integrativo<br>Contro Urgenze Sociali</span>
         <span class="spacer"></span>
         <a class="icon-btn notices" th:if="${shellArea != null and shellArea.noticesPath() != null}" th:href="@{${shellArea.noticesPath()}}"
-           th:with="n=${shellBadges != null ? shellBadges.get(shellArea.noticesPath()) : null}"
+           th:with="n=${badges != null ? badges.get(shellArea.noticesPath()) : null}"
            th:aria-label="${n != null ? 'Avvisi, ' + n + ' nuovi' : 'Avvisi'}">
             <svg th:replace="~{fragments/icone :: icona('bell')}"></svg><span class="dot" th:if="${n != null}" aria-hidden="true"></span>
         </a>
@@ -42,7 +43,7 @@
         <th:block th:each="section : ${shellArea.sections()}">
             <p class="side-section" th:unless="${#strings.isEmpty(section.title)}" th:text="${section.title}">Sezione</p>
             <a class="nav-link" th:each="link : ${section.links}" th:href="@{${link.path}}"
-               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
+               th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${badges != null and badges.containsKey(link.path)}"><span aria-hidden="true" th:text="${badges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + badges.get(link.path) + ' da gestire'}"></span></span></a>
         </th:block>
         <form class="side-logout" th:action="@{/logout}" method="post" data-logout><button class="nav-link" type="submit"><svg th:replace="~{fragments/icone :: icona('logout')}"></svg><span>Esci</span></button></form>
     </nav>
@@ -55,15 +56,15 @@
     </nav>
     <nav class="tabbar" th:if="${shellArea != null and !#lists.isEmpty(shellArea.tabs())}" aria-label="Menu rapido">
         <a th:each="link : ${shellArea.tabs()}" th:href="@{${link.path}}"
-           th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.shortLabel}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}" aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span></a>
+           th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.shortLabel}">Voce</span><span class="badge" th:if="${badges != null and badges.containsKey(link.path)}" aria-hidden="true" th:text="${badges.get(link.path)}">2</span></a>
         <!-- «Altro»: sul telefono il menu laterale è nascosto, qui ci sono tutte le voci dell'area (anche senza JavaScript, è un details). -->
-        <details class="tab-more" th:unless="${#lists.isEmpty(shellArea.more())}" th:with="moreCount=${shellArea.moreBadgeTotal(shellBadges)}">
+        <details class="tab-more" th:unless="${#lists.isEmpty(shellArea.more())}" th:with="moreCount=${shellArea.moreBadgeTotal(badges)}">
             <summary th:classappend="${shellArea.currentInMore() ? 'is-current' : ''}"><svg th:replace="~{fragments/icone :: icona('dots')}"></svg><span>Altro</span><span class="badge" th:if="${moreCount > 0}" aria-hidden="true" th:text="${moreCount}">1</span><span class="visually-hidden" th:if="${moreCount > 0}" th:text="${', ' + moreCount + ' da gestire'}"></span></summary>
             <div class="more-panel">
                 <th:block th:each="section : ${shellArea.sections()}">
                     <p class="side-section" th:unless="${#strings.isEmpty(section.title)}" th:text="${section.title}">Sezione</p>
                     <a class="nav-link" th:each="link : ${section.links}" th:href="@{${link.path}}"
-                       th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${shellBadges != null and shellBadges.containsKey(link.path)}"><span aria-hidden="true" th:text="${shellBadges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + shellBadges.get(link.path) + ' da gestire'}"></span></span></a>
+                       th:attr="aria-current=${shellArea.isCurrent(link) ? 'page' : null}"><svg th:replace="~{fragments/icone :: icona(${link.icon})}"></svg><span th:text="${link.label}">Voce</span><span class="badge" th:if="${badges != null and badges.containsKey(link.path)}"><span aria-hidden="true" th:text="${badges.get(link.path)}">2</span><span class="visually-hidden" th:text="${', ' + badges.get(link.path) + ' da gestire'}"></span></span></a>
                 </th:block>
             </div>
         </details>

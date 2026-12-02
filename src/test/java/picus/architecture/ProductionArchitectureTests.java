@@ -57,6 +57,26 @@ class ProductionArchitectureTests {
                 .check(production());
     }
 
+    /**
+     * Elenco chiuso dei contratti letti dal guscio (AB-16, #211). Nessun modulo dipende da shell, quindi un arco da shell
+     * non crea cicli e le altre regole non lo vedono: senza questo elenco era entrato quello verso reporting.
+     */
+    @Test
+    void shellDependsOnlyOnAllowedModuleApis() {
+        classes().that().resideInAPackage(ROOT + ".shell..")
+                .should().onlyDependOnClassesThat().resideInAnyPackage(
+                        ROOT + ".shell..",
+                        ROOT + ".requests.api..",
+                        ROOT + ".communications.api..",
+                        "java..",
+                        "jakarta..",
+                        "org.springframework..",
+                        "org.slf4j..",
+                        "lombok..")
+                .allowEmptyShould(true)
+                .check(production());
+    }
+
     @Test
     void communicationsDependsOnlyOnAllowedModuleApis() {
         classes().that().resideInAPackage(ROOT + ".communications..")

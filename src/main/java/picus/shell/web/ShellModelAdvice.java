@@ -11,6 +11,7 @@ import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Locale;
 import java.util.Map;
+import java.util.Objects;
 import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
@@ -22,35 +23,32 @@ import org.springframework.web.bind.annotation.ControllerAdvice;
 import org.springframework.web.bind.annotation.ModelAttribute;
 import picus.communications.api.CommunicationInboxQueryService;
 import picus.requests.api.PendingWork;
-import picus.reporting.api.QuarterlySheetReminderQueryService;
 import picus.requests.api.PendingWorkQueryService;
 
 /**
  * Dati della testata comune ({@code templates/fragments/layout.html}): l'area del ruolo, il suo menu, la voce corrente,
  * l'utente che ha fatto l'accesso e i contatori del lavoro in attesa.
  *
- * <p>Legge gli altri moduli solo tramite il loro package {@code api} (ArchUnit): lo shell non importa i loro tipi interni.
+ * <p>Legge solo {@code requests.api} e {@code communications.api} (elenco chiuso, verificato da ArchUnit). Un altro modulo
+ * che vuole un contatore nel menu lo mette da sé nella pagina, nell'attributo {@code menuBadges}: lo shell lo mostra senza
+ * sapere da chi arriva (#211).
  */
 @ControllerAdvice
 public class ShellModelAdvice {
 
     private final ObjectProvider<PendingWorkQueryService> pendingWork;
     private final ObjectProvider<CommunicationInboxQueryService> inbox;
-    private final ObjectProvider<QuarterlySheetReminderQueryService> sheetReminders;
 
     /**
      * I servizi dei conteggi sono opzionali: le slice di test web che non li caricano ottengono menu senza contatori.
      *
      * @param pendingWork fornitore del servizio dei conteggi delle richieste, se presente
      * @param inbox fornitore del conteggio delle comunicazioni non lette (ADR-010 §5), se presente
-     * @param sheetReminders fornitore del conteggio delle schede da sollecitare (#149, US-18), se presente
      */
     ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
-            ObjectProvider<CommunicationInboxQueryService> inbox,
-            ObjectProvider<QuarterlySheetReminderQueryService> sheetReminders) {
+            ObjectProvider<CommunicationInboxQueryService> inbox) {
         this.pendingWork = pendingWork;
         this.inbox = inbox;
-        this.sheetReminders = sheetReminders;
     }
 
     /**
@@ -147,6 +145,20 @@ public class ShellModelAdvice {
          */
         public boolean currentInMore() {
             return more().stream().anyMatch(this::isCurrent);
+        }
+
+        /**
+         * Contatori da mostrare nel menu: quelli calcolati dallo shell e quelli che un modulo ha messo nella pagina.
+         *
+         * @param shellBadges contatori di {@link ShellModelAdvice}, anche {@code null}
+         * @param menuBadges contatori aggiunti da un modulo ({@code menuBadges}), anche {@code null}
+         * @return contatori maggiori di zero per percorso, solo per le voci di quest'area
+         */
+        public Map<String, Long> badges(Map<String, Long> shellBadges, Map<String, Long> menuBadges) {
+            Set<String> paths = links.stream().map(Link::path).collect(Collectors.toSet());
+            return Stream.of(shellBadges, menuBadges).filter(Objects::nonNull).flatMap(m -> m.entrySet().stream())
+                .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, Long::sum));
         }
 
         /**
@@ -308,18 +320,7 @@ public class ShellModelAdvice {
         } catch (AuthenticationCredentialsNotFoundException absent) {
             unreadCommunications = 0;
         }
-        long toRemind = 0;
-        QuarterlySheetReminderQueryService reminders = sheetReminders.getIfAvailable();
-        if (reminders != null && "/banco".equals(area.path())) {
-            try {
-                toRemind = reminders.operatorsToRemind();
-            } catch (RuntimeException unavailable) {
-                // Il contatore è accessorio: se reporting non risponde la pagina si apre senza badge.
-                toRemind = 0;
-            }
-        }
         Map<String, Long> counts = Map.of(
-            "/banco/reporting/sheets", toRemind,
             "/banco/requests", work.submittedInQueue(),
             "/opt/proposals", work.pendingProposals(),
             "/operatore/proposals", work.pendingProposals(),
