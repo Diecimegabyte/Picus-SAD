@@ -16,6 +16,8 @@
 
 In S2 (`dbf39a9`, 462 test) avevamo chiuso l'MVP delle richieste con accesso per ruolo e isolamento tra OPT. In S3 (`823af4d`, **912 test verdi su `main`**) non aggiungiamo nuovo perimetro al flusso richieste base, salvo il ranking evoluto (`US-08b`) e le mappe, ma costruiamo sopra quella base i due moduli `communications` (invio mirato con gruppi, allegati, testo formattato, promemoria e conferma di lettura CSV) e `reporting` (Sezione 1, scheda operatore protetta, dashboard scadenze `Scaduta`, riepilogo ed export 3 CSV ministeriali), insieme a `US-06`, `US-19` e al restyling UI (`#149`). Segnaliamo con trasparenza che in planning mancava uno Sprint Goal formale e che restano aperti residui reali su `#166`/`US-17`, `OQ-05`/`US-19` e `OQ-06`/`OQ-16`/`US-16`. Sul burndown automatico al 02/12 risultano `63` punti su `38` issue (`29` senza stima), con `20` punti residui dovuti a `11` task produzione/GDPR rinviati dalla demo, `8` attività della review e `#166`.
 
+Il totale **912** è confermato sia dalla CI di `main` (`823af4d`) sia dalla PR `#201` (`e84a5bc`); i **913** riportati dalla PR `#208` includono un test aggiuntivo non ancora su `main`. I dati del burndown sono stati ricontrollati sullo snapshot `8aeb37d`; le **quattro azioni sul Project #13 restano tutte aperte**, con verifica live e applicazione da parte del team ancora da svolgere. Dettagli ed evidenze nel [consuntivo (§3.1, §4 e §5)](S3-consuntivo.md).
+
 - **Evidenze collegate:** [consuntivo S3 (#178)](S3-consuntivo.md) · [registro S2](S2-registro-review.md) · [piano finale S3 (#182)](S3-piano-finale.md) · [burndown-S3](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/blob/burndown/burndown-S3.md) · [documentazione tecnica](../sviluppo/README.md).
 
 ---
