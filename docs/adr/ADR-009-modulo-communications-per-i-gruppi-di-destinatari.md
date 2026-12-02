@@ -33,7 +33,7 @@ US-24 chiede al Banco di definire gruppi di OPT e di operatori, per tipologia o 
 
 - Il monolite resta un solo `picus.jar`. Cambiano la module view (v0.4), il documento delle API (v0.3, §3.6 e §6) e la matrice dei permessi. Le viste C&C e di deployment non mostrano ancora il modulo.
 - Le modifiche ai contratti `identity.api` e `organizations.api` sono solo aggiunte; i chiamanti esistenti non cambiano. Vanno approvate secondo la procedura di [09-api-dei-moduli.md](../architecture/09-api-dei-moduli.md) §6.
-- Questa ADR non cambia ADR-001 e ADR-007: estende la baseline con un modulo che la module view prevedeva già tra i rimandati. Se il gruppo la accetta, l'indice va aggiornato per segnalare che ADR-001 conta sei moduli.
+- Questa ADR non cambia ADR-001 e ADR-007: estende la baseline con un modulo che la module view prevedeva già tra i rimandati. Con l'accettazione del 02/12/2026, la nota in testa ad [ADR-001](ADR-001-monolite-modulare.md) segnala che i moduli sono sette, con `communications` e `reporting`.
 - OQ-12 resta aperta con il committente: questa ADR applica l'ipotesi «gruppi salvati con filtri o scelte a mano».
 
 ## Verifica
