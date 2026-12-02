@@ -1,6 +1,6 @@
 # ADR-009 — Modulo communications per i gruppi di destinatari
 
-**Stato:** Proposto. Attuato in `main` con US-24; la verifica S3 del 02/12/2026 (#184) lo conferma nel codice, ma la validazione collegiale non è ancora registrata.
+**Stato:** Accettato il 02/12/2026 ([decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617)). Attuato in `main` con US-24 e verificato da `ProductionArchitectureTests`.
 
 **Data:** 22/11/2026.
 
@@ -14,7 +14,7 @@ ADR-001 organizza PICUS in cinque moduli. La module view elenca tra i moduli rim
 
 US-24 chiede al Banco di definire gruppi di OPT e di operatori, per tipologia o a mano, e di escludere singoli destinatari da un invio. I gruppi servono solo alle comunicazioni (US-12) e non appartengono a nessuno dei cinque moduli: `organizations` possiede l'anagrafica delle OPT, `identity` gli account, ma un gruppo li combina per uno scopo di comunicazione.
 
-## Decisione proposta
+## Decisione
 
 1. Si attiva il modulo `communications`, il sesto, con i cinque livelli di ADR-003. Per ora contiene solo i gruppi di destinatari (tabelle `recipient_groups` e `recipient_group_members`). Invio, allegati e conferma di lettura (US-12, US-13, US-14) entreranno nello stesso modulo con le loro storie.
 2. `communications` usa solo `identity.api` (operatori attivi) e `organizations.api` (OPT e loro tipologia). Nessun altro modulo usa `communications.api` finché US-12 non lo richiede. `ProductionArchitectureTests` verifica entrambe le regole.

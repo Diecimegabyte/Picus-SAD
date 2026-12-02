@@ -1,6 +1,6 @@
 # ADR-011 — Confine del modulo reporting e ciclo trimestrale
 
-**Stato:** Proposto, da validare con il gruppo.
+**Stato:** Accettato il 02/12/2026 ([decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617)). L'accettazione riguarda il confine del modulo, le dipendenze e le regole di invio già attuate. Le voci in «Decisioni ancora aperte» restano ipotesi fino alla risposta del committente.
 
 **Data:** 23/11/2026. **Revisione:** 24/11/2026.
 
@@ -12,7 +12,7 @@ Il Banco raccoglie le schede trimestrali degli operatori che retribuisce e i con
 
 Il round riprende [QS-04](../quality-scenarios/QS-04-protezione-dati-operatori.md) per la riservatezza, [QS-06](../quality-scenarios/QS-06-carico-trimestrale.md) per il picco di invii e [QS-07](../quality-scenarios/QS-07-disponibilita.md) per la disponibilità e il ripristino. Si applicano anche l'isolamento tra OPT di [QS-01](../quality-scenarios/QS-01-isolamento-dati.md) e il vincolo sui dati degli assistiti di [QS-03](../quality-scenarios/QS-03-assenza-dati-assistiti.md).
 
-## Decisione proposta
+## Decisione
 
 ### Confine e proprietà dei dati
 
@@ -73,14 +73,14 @@ Partire da US-15 e US-16 insieme. US-21 fornisce la seconda fonte necessaria a U
 
 ## Verifica S3 del 02/12/2026 (#184)
 
-Lo stato resta **Proposto**: la verifica dice che il codice segue la proposta, non che il gruppo o il committente l'abbiano approvata.
+La verifica confronta la decisione con il codice. Le risposte del committente sono un'altra cosa: vedi i residui in fondo.
 
-| Punto della proposta | Nel codice di `823af4d` | Esito |
+| Punto della decisione | Nel codice di `823af4d` | Esito |
 | --- | --- | --- |
 | `reporting` possiede schede, conteggi e stati di consegna | Cinque tabelle, nessuna letta da altri moduli | Confermato |
 | Usa solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` | `reportingDependsOnlyOnAllowedModuleApis` e `reportingDoesNotReachRequestsInternals` verdi | Confermato |
 | Nessun arco con `communications` per i solleciti | Il Banco passa dal form, con una POST dal browser ([C&C §4.2](../architecture/04-component-connector-view.md#42-dalla-dashboard-al-sollecito-inviato)) | Confermato |
-| Nessun modulo dipende da `reporting` | Vero per i moduli di dominio. `shell`, che non è un modulo, usa dal 01/12 `QuarterlySheetReminderQueryService` per il contatore del menu (#149) | Deviazione registrata, da confermare |
+| Nessun modulo dipende da `reporting` | Vero per i moduli di dominio. `shell`, che non è un modulo, usa dal 01/12 `QuarterlySheetReminderQueryService` per il contatore del menu (#149) | **Deviazione, non ammessa da questa ADR.** Il gruppo ha deciso di rimuoverla: [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211) |
 | Consolidato | Vista ricalcolata e CSV, senza copia del consegnato | Ipotesi adottata, OQ-15 aperta |
 
 **Residui.** L'issue #143 è chiusa dal 25/11 e non va riaperta. Le domande del committente sono seguite da [#166](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/166) (OQ-14, OQ-15), [#174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174) (OQ-06) e [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) (OQ-16). Periodo, rettifiche (nessuna riapertura dopo l'invio) e carico reale (OQ-20) restano ipotesi.

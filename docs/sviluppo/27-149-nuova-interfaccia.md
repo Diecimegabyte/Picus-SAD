@@ -26,7 +26,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 | Pagina di benvenuto | `shell.web.HomeController` (`GET /` per chi non ha fatto l'accesso, `GET /benvenuto`), `shell.web.MappaBenvenuto` (mappa decorativa senza dati), `templates/shell/benvenuto.html` |
 | Comunicazioni | `templates/communications/schede.html` (le tre schede), `banco-list.html` (Scrivi), `banco-sent.html` (Inviate, `GET /banco/communications/sent`) |
 | Testo formattato | [ADR-012](../adr/ADR-012-testo-formattato-nelle-comunicazioni.md): `RichTextPolicy`, `ContentFormat`, `Communication.plainTextOf`, controllo del codice fiscale in `CommunicationService.checkedContent` |
-| Badge schede da sollecitare | `reporting.api.QuarterlySheetReminderQueryService` (Proposta, [09-api §6](../architecture/09-api-dei-moduli.md)), letto da `ShellModelAdvice` |
+| Badge schede da sollecitare | `reporting.api.QuarterlySheetReminderQueryService` ([09-api §6](../architecture/09-api-dei-moduli.md)), letto da `ShellModelAdvice`. Il gruppo ha deciso di rimuovere questa dipendenza ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)) |
 | Notifiche | `POST /opt/notifications/seen` (`OutcomeNotificationService.markAllSeen`) |
 | Registro di lettura in CSV | `GET /banco/communications/{id}/receipts.csv` (`ReadReceiptCsv`) |
 

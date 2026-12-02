@@ -71,7 +71,7 @@ stateDiagram-v2
 
 ## Ipotesi di lavoro adottate (OQ-14 e ADR-011)
 
-Le scelte operative seguenti sono implementate come ipotesi di lavoro in attesa della validazione formale di [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) con committente, Banco e OPT (#143):
+Le scelte operative seguenti sono implementate come ipotesi di lavoro in attesa delle risposte di committente, Banco e OPT. [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) è accettata dal gruppo dal 02/12/2026, ma le sue decisioni aperte restano ipotesi (#166):
 
 - **Origine dei conteggi:** inserimento manuale da parte dell'Operatore OPT autenticato per trimestre (`YYYY-Q#`), su tutte le misure attive del catalogo (`CatalogQueryService.activeMeasures()`), così `reporting` non dipende da `providers` o `requests` e copre anche gli accessi diretti e le attività di volontari/personale.
 - **Categorie sovrapponibili (`SectionOneCategory`):** `Donne`, `Uomini`, `Minori (under 18)`, `Anziani (over 65)`, `Persone con disabilità`, `Cittadini stranieri / migranti`, `Persone senza dimora`, `Persone accompagnate ai servizi`. La stessa persona può essere contata in più colonne; i totali per categoria non vanno sommati come totale di persone distinte.

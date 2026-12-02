@@ -8,7 +8,7 @@
 
 - **L'architettura regge.** È ancora un monolite modulare con gli stessi livelli e senza cicli. I moduli sono passati da cinque a sette, dentro lo stesso `picus.jar`.
 - **Le viste erano rimaste indietro, non il codice.** C&C e Deployment descrivevano previsioni dell'11/11. Ora descrivono ciò che gira.
-- **Una deviazione da confermare:** il guscio `shell` legge un conteggio anche da `reporting`.
+- **Una deviazione nota, da rimuovere:** il guscio `shell` legge un conteggio anche da `reporting` ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)).
 
 ## 2. Baseline → implementazione → motivo
 
@@ -18,7 +18,7 @@ Solo le differenze significative.
 | --- | --- | --- | --- |
 | Module | Cinque moduli; comunicazioni e reporting rimandati | Sette: aggiunti `communications` e `reporting` | Storie di EPIC-05 ed EPIC-06 entrate nello sprint. ADR-009, ADR-010, ADR-011; [03 §1](03-module-view.md#1-moduli) |
 | Module | `requests.api` senza consumatori | `reporting → requests.api`, solo conteggi per OPT | Riepilogo di US-17. Registrato in ADR-011 e in [09 §6](09-api-dei-moduli.md#6-come-si-modifica-un-contratto); `reportingDoesNotReachRequestsInternals` |
-| Module | `shell` non usa tipi dei moduli (PDF del 18/11) | `shell` usa `requests.api`, `communications.api` e, da #149, `reporting.api` | Contatori del menu. Riceve solo numeri. **Deviazione** rispetto ad ADR-011: l'arco verso `reporting.api` va confermato dal gruppo (AB-16) |
+| Module | `shell` non usa tipi dei moduli (PDF del 18/11) | `shell` usa `requests.api`, `communications.api` e, da #149, `reporting.api` | Contatori del menu. Riceve solo numeri. **Deviazione** rispetto ad ADR-011: il gruppo ha deciso di rimuovere l'arco verso `reporting.api` ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211), AB-16) |
 | Module | Nessun codice condiviso | `shared.domain` per il codice fiscale, usato da tre moduli | Una sola regola di QS-03 invece di tre copie; `sharedDomainDoesNotDependOnAnyModule` |
 | C&C | Un solo percorso: US-07 | Aggiunto il percorso della demo: sollecito, lettura, scheda, riepilogo | È il flusso presentato (#179); [04 §4](04-component-connector-view.md#4-percorso-della-demo-s3-dal-sollecito-al-riepilogo-179) |
 | C&C | US-07 chiama anche `organizations.api`; controller `RequestController` | L'organizzazione arriva da `identity.api`; controller `OptController` | L'utente autenticato porta già la sua OPT (QS-01), quindi la chiamata non serviva |
@@ -83,9 +83,9 @@ Scenario di #179 percorso il 02/12/2026, 12:40 CET, con Chrome automatizzato sul
 | Cosa | Stato |
 | --- | --- |
 | ADR-001…008 | Accettate nella Sprint Review S2 del 20/11/2026 |
-| ADR-009, ADR-010, ADR-011 | **Attuate ma Proposte**: nessuna approvazione collegiale registrata |
+| ADR-009, ADR-010, ADR-011 | Accettate il 02/12/2026, [decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617) |
 | ADR-012 | Accettata con la PR #207 da un revisore; conferma collegiale da registrare |
-| Contratto `QuarterlySheetReminderQueryService` e arco `shell → reporting.api` | In `main` con la PR #207; conferma collegiale da registrare |
+| Arco `shell → reporting.api` e contratto `QuarterlySheetReminderQueryService` | In `main` con la PR #207, **non accettato**: si rimuove con [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211). Fino ad allora resta nelle viste, perché il codice lo contiene |
 
 | Residuo | Chi decide | Dove si segue |
 | --- | --- | --- |
@@ -93,7 +93,8 @@ Scenario di #179 percorso il 02/12/2026, 12:40 CET, con Chrome automatizzato sul
 | Campi e firma della scheda operatore (OQ-06) | Committente | #174 |
 | Conservazione dei dati (OQ-16) | Committente e responsabile privacy | #173 |
 | HTTPS, PostgreSQL e migrazioni, log, SMTP reale | Gruppo, solo se si decide un rilascio reale | #157, #158, #159, #169 |
-| Accordo implicito dashboard → form, contratti ammessi per `shell` | Gruppo | AB-15, AB-16 |
+| Rimozione di `shell → reporting.api`, con una regola ArchUnit che impedisca di reintrodurlo | Gruppo, deciso il 02/12 | #211, AB-16 |
+| Accordo implicito dashboard → form | Gruppo | AB-15 |
 
 Le decisioni di #143 (chiusa il 25/11) sono riusate, non riaperte.
 
@@ -102,4 +103,4 @@ Le decisioni di #143 (chiusa il 25/11) sono riusate, non riaperte.
 1. **Module view.** «Siamo passati da cinque a sette moduli senza cambiare architettura: un solo jar, nessun ciclo, controllato a ogni build.»
 2. **C&C view.** «Il sollecito parte da `reporting` e finisce in `communications`, ma i due moduli non si conoscono: il dato passa dal browser, e il Banco rilegge prima di inviare.»
 3. **Deployment view.** «Quello che vedete gira in locale, in HTTP, con un database in memoria. HTTPS e PostgreSQL sono previsti, non realizzati.»
-4. **Decisione cambiata.** «La previsione era un'architettura a cinque moduli con HTTPS; la differenza è motivata riga per riga, e tre ADR aspettano ancora l'approvazione del gruppo.»
+4. **Decisione cambiata.** «La previsione era un'architettura a cinque moduli con HTTPS; la differenza è motivata riga per riga. Resta una deviazione nota: il menu legge un conteggio da `reporting`, e abbiamo deciso di toglierla.»

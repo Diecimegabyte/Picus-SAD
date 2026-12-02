@@ -46,7 +46,7 @@ Due package stanno fuori dai sette moduli funzionali, perché non hanno storie n
 
 | Package | Ruolo | Cosa usa | Chi lo usa |
 | --- | --- | --- | --- |
-| `shell` | Guscio dell'interfaccia: menu e contatori per ruolo (`ShellModelAdvice`), pagina di benvenuto e rinvio alla propria area (`HomeController`), formati delle date. Nessuna regola di business, nessuna tabella | Solo contratti di lettura: `requests.api` (`PendingWorkQueryService`), `communications.api` (`CommunicationInboxQueryService`), `reporting.api` (`QuarterlySheetReminderQueryService`). Riceve conteggi, non dati | Nessun modulo (`modulesDoNotDependOnShell`) |
+| `shell` | Guscio dell'interfaccia: menu e contatori per ruolo (`ShellModelAdvice`), pagina di benvenuto e rinvio alla propria area (`HomeController`), formati delle date. Nessuna regola di business, nessuna tabella | Solo contratti di lettura: `requests.api` (`PendingWorkQueryService`), `communications.api` (`CommunicationInboxQueryService`), `reporting.api` (`QuarterlySheetReminderQueryService`; deviazione da ADR-011, si rimuove con [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)). Riceve conteggi, non dati | Nessun modulo (`modulesDoNotDependOnShell`) |
 | `shared.domain` | Regole pure comuni, oggi il riconoscimento del codice fiscale (QS-03) | Nessun modulo | `requests`, `reporting` e `communications` |
 
 Nota sull'isolamento: l'isolamento dei dati tra OPT (QS-01) è imposto dai repository, che richiedono `organizationId` obbligatorio (AB-01, decisione K6, in [07-architecture-backlog.md](07-architecture-backlog.md)).
@@ -156,7 +156,7 @@ Estensione **Proposta** (decisione del PO dell'11/11, da confermare nella sessio
 
 * i collegamenti che passano dal browser (indirizzi e nomi dei campi nei template), come il sollecito di US-18 (AB-15);
 * la proprietà delle tabelle. Nessun modulo usa SQL nativo e le query JPQL leggono solo entità del proprio modulo: verificato a mano il 02/12/2026;
-* quali contratti usa `shell`: la regola 4 gli impone di passare dalle `api`, ma non c'è un elenco chiuso come per `communications` e `reporting` (AB-16);
+* quali contratti usa `shell`: la regola 4 gli impone di passare dalle `api`, ma non c'è un elenco chiuso come per `communications` e `reporting`. Per questo è potuto entrare l'arco verso `reporting.api`, che il gruppo ha deciso di rimuovere (AB-16, [#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211));
 * il significato dei contratti: `ApiContractsTests` verifica nomi e assenza di dati identificativi, non cosa restituiscono.
 
 **Eccezione controllata (`picus.shared.domain`)**: il package `picus.shared.domain` ospita esclusivamente value object e regole di dominio pure condivise da più moduli (come il riconoscimento sintattico prudenziale e la validazione completa dei codici fiscali italiani per `QS-03`). Non può dipendere da alcun modulo applicativo né da infrastruttura o framework web (verificato da `ModuleRules` e `ProductionArchitectureTests`).
@@ -193,7 +193,7 @@ flowchart TD
 
 ### Matrice delle dipendenze ammesse e vietate
 
-Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests` < `reporting`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena: `ProductionArchitectureTests` gli consente solo le loro api (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). Allo stesso modo `reporting` può usare solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` e `shared.domain` (`reportingDependsOnlyOnAllowedModuleApis`), e nessun modulo di dominio può usarlo (`noDomainModuleDependsOnReporting`). Nessun modulo dipende da `shell` (`modulesDoNotDependOnShell`): per questo `shell` può leggere dai moduli più in alto senza creare cicli.
+Ordine a strati, dal più basso al più alto: `organizations` < `identity` < `catalog` < `providers` < `requests` < `reporting`. Ogni modulo può usare solo le api dei moduli più in basso. `communications` (US-24) sta sopra `identity` e `organizations` ed è fuori dalla catena: `ProductionArchitectureTests` gli consente solo le loro api (`communicationsDependsOnlyOnAllowedModuleApis`) e vieta agli altri moduli di usarlo (`noDomainModuleDependsOnCommunications`). Allo stesso modo `reporting` può usare solo `identity.api`, `organizations.api`, `catalog.api`, `requests.api` e `shared.domain` (`reportingDependsOnlyOnAllowedModuleApis`), e nessun modulo di dominio può usarlo (`noDomainModuleDependsOnReporting`). Nessun modulo dipende da `shell` (`modulesDoNotDependOnShell`): per questo `shell` può leggere dai moduli più in alto senza creare cicli. Che un arco non crei cicli non basta ad ammetterlo: `shell → reporting.api` è una deviazione nota, da rimuovere ([#211](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/211)).
 
 `organizations` non usa `identity.api`: per il controllo dei ruoli usa `@PreAuthorize` (Spring Security, vedi [09-api-dei-moduli.md](09-api-dei-moduli.md)), proprio per evitare un ciclo con `identity`, che usa `organizations`.
 
@@ -208,7 +208,7 @@ Righe: modulo che usa. Colonne: api usata.
 | `requests` | ✓ | ✓ | ✓ | ✓ | — | ✗ | ✗ |
 | `communications` | ✓ | ✓ | ✗ | ✗ | ✗ | — | ✗ |
 | `reporting` | ✓ | ✓ | ✓ | ✗ | ✓ | ✗ | — |
-| `shell` (guscio) | – | – | – | – | ✓ | ✓ | ✓ |
+| `shell` (guscio) | – | – | – | – | ✓ | ✓ | ✓ (da rimuovere, #211) |
 
 Legenda: ✓ usata · – ammessa, non usata · ✗ vietata (creerebbe un ciclo, oppure è esclusa dai test di architettura) · — stesso modulo.
 

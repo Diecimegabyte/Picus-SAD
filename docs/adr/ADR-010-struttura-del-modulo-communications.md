@@ -1,6 +1,6 @@
 # ADR-010 — Struttura unica del modulo communications
 
-**Stato:** Proposto. Attuato in `main` con US-12, US-13, US-14, US-18 e US-24; la verifica S3 del 02/12/2026 (#184) conferma le dipendenze del §3, ma la validazione collegiale non è ancora registrata.
+**Stato:** Accettato il 02/12/2026 ([decisione del gruppo nella PR #210](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/210#issuecomment-7345821617)). Attuato in `main` con US-12, US-13, US-14, US-18 e US-24; le dipendenze del §3 sono verificate da `ProductionArchitectureTests`.
 
 **Data:** 23/11/2026.
 
@@ -28,7 +28,7 @@ Ne derivano tre problemi concreti:
 
 Serve un'unica struttura del modulo che ogni storia completi senza ridefinirla.
 
-## Decisione proposta
+## Decisione
 
 ### 1. Un modulo, un modello: la comunicazione con i suoi destinatari
 

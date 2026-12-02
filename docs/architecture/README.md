@@ -21,7 +21,7 @@ Architettura di PICUS: monolite modulare Spring Boot. La baseline del primo roun
 | [11-spike-persistenza.md](11-spike-persistenza.md) | S2-14: esiti dello spike di persistenza su H2 e PostgreSQL |
 | [12-verifica-viste-s3.md](12-verifica-viste-s3.md) | Verifica S3 delle tre viste: baseline, implementazione, motivo ed evidenza (#184) |
 | [../Diagrams/](../Diagrams/README.md) | Diagrammi esportati, con l'indicazione di quali sono storici |
-| [../adr/](../adr/README.md) | Dodici ADR: 001…008 e 012 accettati, 009…011 proposti |
+| [../adr/](../adr/README.md) | Dodici ADR, tutte accettate (001…008 il 20/11/2026, 012 il 01/12, 009…011 il 02/12) |
 
 ## Definition of Done della baseline (slide)
 
