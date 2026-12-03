@@ -1,6 +1,6 @@
 # Burndown Sprint S3
 
-> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 2 dicembre 2026 · unità: story point
+> Iteration 3 · dal 20 novembre 2026 al 3 dicembre 2026 · generato il 3 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S3](burndown-S3.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **63 punti** su 38 issue.
 * Issue senza stima (contate 1 punto): 29.
-* Lavoro rimasto a oggi: **16 punti**.
+* Lavoro rimasto a oggi: **15 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -26,8 +26,8 @@
 | 29/11 | 24 | 19.38 |
 | 30/11 | 24 | 14.54 |
 | 01/12 | 21 | 9.69 |
-| 02/12 | 16 | 4.85 |
-| 03/12 | - | 0 |
+| 02/12 | 15 | 4.85 |
+| 03/12 | 15 | 0 |
 
 ## Issue dello Sprint
 
@@ -63,13 +63,13 @@
 | #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 1 (senza stima) | Todo (Ready) | - |
 | #175 | [TECHNICAL TASK] Diritti degli interessati: export e cancellazione dei dati di un account | 1 (senza stima) | Todo (Ready) | - |
 | #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 1 (senza stima) | Todo (Ready) | - |
-| #178 | [TECHNICAL TASK] S3-REV-01 — Consuntivo dello sprint e incremento rispetto alla review S2 | 1 (senza stima) | In Progress | - |
+| #178 | [TECHNICAL TASK] S3-REV-01 — Consuntivo dello sprint e incremento rispetto alla review S2 | 1 (senza stima) | Done | 02/12 |
 | #179 | [TECHNICAL TASK] S3-REV-02 — Preparare e provare la demo integrata reporting–communications | 1 (senza stima) | In Progress | - |
 | #180 | [TECHNICAL TASK] S3-REV-04 — Raccogliere evidenze di test, gestione errori, build e integrazione | 1 (senza stima) | Done | 02/12 |
 | #181 | [TECHNICAL TASK] S3-REV-05 — Rendere il README sufficiente per avviare e provare PICUS | 1 (senza stima) | Done | 02/12 |
 | #182 | [TECHNICAL TASK] S3-REV-06 — Definire il piano finale MUST / FIX / FINISH e il rischio principale | 1 (senza stima) | In Progress | 02/12 |
 | #183 | [TECHNICAL TASK] S3-REV-07 — Preparare presentazione e prova generale entro 8 minuti | 1 (senza stima) | Todo (Ready) | - |
-| #184 | [ARCHITECTURE] S3-REV-03 — Verificare Module, C&C e Deployment View sull’incremento S3 | 1 (senza stima) | In Progress | 02/12 |
+| #184 | [ARCHITECTURE] S3-REV-03 — Verificare Module, C&C e Deployment View sull’incremento S3 | 1 (senza stima) | Done | 02/12 |
 | #185 | [TECHNICAL TASK] S3-REV-08 — Registrare feedback della terza review e aggiornare il backlog | 1 (senza stima) | Todo (Ready) | - |
 
 ## Note e limiti
