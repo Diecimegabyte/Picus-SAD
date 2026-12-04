@@ -213,7 +213,7 @@ public class SectionOneReport {
      * @param category categoria della Sezione 1
      * @return conteggio salvato o {@code 0}
      */
-    public int countFor(UUID measureId, SectionOneCategory category) {
+    public int countFor(UUID measureId, RecipientCategory category) {
         if (measureId == null || category == null) {
             return 0;
         }
@@ -244,7 +244,7 @@ public class SectionOneReport {
     }
 
     /** Chiave composita (misura, categoria) per l'aggiornamento dei conteggi. */
-    public record MeasureCategoryKey(UUID measureId, SectionOneCategory category) {
+    public record MeasureCategoryKey(UUID measureId, RecipientCategory category) {
 
         public MeasureCategoryKey {
             Objects.requireNonNull(measureId, "La misura è obbligatoria");

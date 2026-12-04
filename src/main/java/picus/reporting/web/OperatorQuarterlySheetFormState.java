@@ -14,7 +14,7 @@ import java.util.regex.Pattern;
 import org.springframework.util.MultiValueMap;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorSheetContent;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneEntry;
 import picus.reporting.domain.ServiceNetworkNode;
 
@@ -47,7 +47,7 @@ public record OperatorQuarterlySheetFormState(
 
     static OperatorQuarterlySheetFormState fromContent(OperatorSheetContent content) {
         Map<String, String> counts = new LinkedHashMap<>();
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        for (RecipientCategory category : RecipientCategory.values()) {
             int value = content.categoryCounts().getOrDefault(category, 0);
             counts.put(category.name(), Integer.toString(value));
         }
@@ -107,8 +107,8 @@ public record OperatorQuarterlySheetFormState(
         Integer directAccessCount = parseCount(directAccessRaw, "Il numero di accessi diretti", errors);
 
         Map<String, String> rawCategoryCounts = new LinkedHashMap<>();
-        Map<SectionOneCategory, Integer> parsedCategoryCounts = new EnumMap<>(SectionOneCategory.class);
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        Map<RecipientCategory, Integer> parsedCategoryCounts = new EnumMap<>(RecipientCategory.class);
+        for (RecipientCategory category : RecipientCategory.values()) {
             String rawVal = raw(params, COUNT_PREFIX + category.name());
             rawCategoryCounts.put(category.name(), rawVal);
             if (!rawVal.isEmpty()) {
@@ -187,7 +187,7 @@ public record OperatorQuarterlySheetFormState(
         return new ParseResult(formState, content, List.copyOf(errors));
     }
 
-    public String categoryValue(SectionOneCategory category) {
+    public String categoryValue(RecipientCategory category) {
         return categoryCounts.getOrDefault(category.name(), "0");
     }
 

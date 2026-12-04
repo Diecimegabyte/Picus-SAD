@@ -36,7 +36,7 @@ import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -143,62 +143,70 @@ class DemoReportingInitializer implements ApplicationRunner {
 
         // Trimestre q3 (3 trimestri fa): tutte le OPT selezionate hanno inviato.
         saveSectionOne(OPT_ALPHA_ID, q3, true, alphaActor, timestamp(q3, 3, 10, 0), counts(measuresByName,
-                entry("Accoglienza e ascolto", SectionOneCategory.DONNE, 12),
-                entry("Accoglienza e ascolto", SectionOneCategory.UOMINI, 9),
-                entry("Accoglienza e ascolto", SectionOneCategory.STRANIERI, 5),
-                entry("Educativa alimentare", SectionOneCategory.MINORI, 8),
-                entry("Educativa alimentare", SectionOneCategory.DONNE, 7),
-                entry("Accompagnamento ai servizi", SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 10),
-                entry("Accompagnamento ai servizi", SectionOneCategory.ANZIANI, 4)));
+                entry("Accoglienza e ascolto", RecipientCategory.DONNE, 12),
+                entry("Accoglienza e ascolto", RecipientCategory.UOMINI, 9),
+                entry("Accoglienza e ascolto", RecipientCategory.CITTADINI_PAESI_TERZI, 3),
+                entry("Accoglienza e ascolto", RecipientCategory.STRANIERI_E_MINORANZE, 5),
+                entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 8),
+                entry("Educativa alimentare", RecipientCategory.ETA_18_29, 4),
+                entry("Educativa alimentare", RecipientCategory.DONNE, 7),
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 10),
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 3),
+                entry("Accompagnamento ai servizi", RecipientCategory.ETA_OVER_65, 4)));
         saveSectionOne(OPT_BETA_ID, q3, true, betaActor, timestamp(q3, 4, 11, 30), counts(measuresByName,
-                entry("Sostegno scolastico", SectionOneCategory.MINORI, 14),
-                entry("Sostegno scolastico", SectionOneCategory.STRANIERI, 4),
-                entry("Sostegno psicologico", SectionOneCategory.DONNE, 6),
-                entry("Sostegno psicologico", SectionOneCategory.UOMINI, 5),
-                entry("Accoglienza e ascolto", SectionOneCategory.ANZIANI, 3)));
+                entry("Sostegno scolastico", RecipientCategory.ETA_UNDER_18, 14),
+                entry("Sostegno scolastico", RecipientCategory.STRANIERI_E_MINORANZE, 4),
+                entry("Sostegno psicologico", RecipientCategory.DONNE, 6),
+                entry("Sostegno psicologico", RecipientCategory.UOMINI, 5),
+                entry("Sostegno psicologico", RecipientCategory.ETA_30_64, 7),
+                entry("Accoglienza e ascolto", RecipientCategory.ETA_OVER_65, 3)));
         saveSectionOne(OPT_SANTA_LUCIA_ID, q3, true, santaLuciaActor, timestamp(q3, 5, 9, 45), counts(measuresByName,
-                entry("Accoglienza e ascolto", SectionOneCategory.DONNE, 8),
-                entry("Accoglienza e ascolto", SectionOneCategory.ANZIANI, 6),
-                entry("Educativa alimentare", SectionOneCategory.MINORI, 5)));
+                entry("Accoglienza e ascolto", RecipientCategory.DONNE, 8),
+                entry("Accoglienza e ascolto", RecipientCategory.ETA_OVER_65, 6),
+                entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 5)));
         saveSectionOne(OPT_CASALNUOVO_ID, q3, true, casalnuovoActor, timestamp(q3, 6, 15, 15), counts(measuresByName,
-                entry("Accompagnamento ai servizi", SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 7),
-                entry("Orientamento alla ricerca di lavoro", SectionOneCategory.UOMINI, 6),
-                entry("Orientamento alla ricerca di lavoro", SectionOneCategory.DONNE, 4)));
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 7),
+                entry("Orientamento alla ricerca di lavoro", RecipientCategory.UOMINI, 6),
+                entry("Orientamento alla ricerca di lavoro", RecipientCategory.ETA_18_29, 5),
+                entry("Orientamento alla ricerca di lavoro", RecipientCategory.DONNE, 4)));
 
         // Trimestre q2 (2 trimestri fa): tutte le OPT selezionate hanno inviato.
         saveSectionOne(OPT_ALPHA_ID, q2, true, alphaActor, timestamp(q2, 2, 11, 0), counts(measuresByName,
-                entry("Accoglienza e ascolto", SectionOneCategory.DONNE, 15),
-                entry("Accoglienza e ascolto", SectionOneCategory.UOMINI, 11),
-                entry("Accoglienza e ascolto", SectionOneCategory.SENZA_DIMORA, 3),
-                entry("Educativa alimentare", SectionOneCategory.MINORI, 10),
-                entry("Educativa alimentare", SectionOneCategory.DONNE, 9),
-                entry("Accompagnamento ai servizi", SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 13)));
+                entry("Accoglienza e ascolto", RecipientCategory.DONNE, 15),
+                entry("Accoglienza e ascolto", RecipientCategory.UOMINI, 11),
+                entry("Accoglienza e ascolto", RecipientCategory.SENZA_DIMORA, 3),
+                entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 10),
+                entry("Educativa alimentare", RecipientCategory.ETA_30_64, 8),
+                entry("Educativa alimentare", RecipientCategory.DONNE, 9),
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 13)));
         saveSectionOne(OPT_BETA_ID, q2, true, betaActor, timestamp(q2, 5, 14, 20), counts(measuresByName,
-                entry("Sostegno scolastico", SectionOneCategory.MINORI, 16),
-                entry("Sostegno psicologico", SectionOneCategory.DONNE, 8),
-                entry("Sostegno psicologico", SectionOneCategory.PERSONE_CON_DISABILITA, 3),
-                entry("Tutela legale", SectionOneCategory.STRANIERI, 5)));
+                entry("Sostegno scolastico", RecipientCategory.ETA_UNDER_18, 16),
+                entry("Sostegno psicologico", RecipientCategory.DONNE, 8),
+                entry("Sostegno psicologico", RecipientCategory.PERSONE_CON_DISABILITA, 3),
+                entry("Tutela legale", RecipientCategory.CITTADINI_PAESI_TERZI, 2),
+                entry("Tutela legale", RecipientCategory.STRANIERI_E_MINORANZE, 5)));
         saveSectionOne(OPT_SANTA_LUCIA_ID, q2, true, santaLuciaActor, timestamp(q2, 6, 10, 15), counts(measuresByName,
-                entry("Accoglienza e ascolto", SectionOneCategory.DONNE, 9),
-                entry("Accoglienza e ascolto", SectionOneCategory.ANZIANI, 7),
-                entry("Educativa alimentare", SectionOneCategory.MINORI, 6)));
+                entry("Accoglienza e ascolto", RecipientCategory.DONNE, 9),
+                entry("Accoglienza e ascolto", RecipientCategory.ETA_OVER_65, 7),
+                entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 6)));
         saveSectionOne(OPT_POZZUOLI_ID, q2, true, pozzuoliActor, timestamp(q2, 8, 17, 0), counts(measuresByName,
-                entry("Prima assistenza medica", SectionOneCategory.ANZIANI, 5),
-                entry("Prima assistenza medica", SectionOneCategory.STRANIERI, 4),
-                entry("Accompagnamento ai servizi", SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 6)));
+                entry("Prima assistenza medica", RecipientCategory.ETA_OVER_65, 5),
+                entry("Prima assistenza medica", RecipientCategory.STRANIERI_E_MINORANZE, 4),
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 6),
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 2)));
 
         // Trimestre q1 (trimestre chiuso più recente): mix di Inviata, In bozza e Mancante.
         saveSectionOne(OPT_ALPHA_ID, q1, true, alphaActor, timestamp(q1, 3, 9, 30), counts(measuresByName,
-                entry("Accoglienza e ascolto", SectionOneCategory.DONNE, 11),
-                entry("Accoglienza e ascolto", SectionOneCategory.UOMINI, 8),
-                entry("Educativa alimentare", SectionOneCategory.MINORI, 9),
-                entry("Accompagnamento ai servizi", SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 11)));
+                entry("Accoglienza e ascolto", RecipientCategory.DONNE, 11),
+                entry("Accoglienza e ascolto", RecipientCategory.UOMINI, 8),
+                entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 9),
+                entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 11)));
         saveSectionOne(OPT_SANTA_LUCIA_ID, q1, true, santaLuciaActor, timestamp(q1, 4, 12, 0), counts(measuresByName,
-                entry("Accoglienza e ascolto", SectionOneCategory.DONNE, 7),
-                entry("Educativa alimentare", SectionOneCategory.ANZIANI, 5)));
+                entry("Accoglienza e ascolto", RecipientCategory.DONNE, 7),
+                entry("Educativa alimentare", RecipientCategory.ETA_OVER_65, 5)));
         saveSectionOne(OPT_BETA_ID, q1, false, betaActor, timestamp(q1, 2, 15, 0), counts(measuresByName,
-                entry("Sostegno scolastico", SectionOneCategory.MINORI, 12),
-                entry("Sostegno psicologico", SectionOneCategory.DONNE, 5)));
+                entry("Sostegno scolastico", RecipientCategory.ETA_UNDER_18, 12),
+                entry("Sostegno psicologico", RecipientCategory.DONNE, 5)));
     }
 
     private void saveSectionOne(
@@ -242,12 +250,16 @@ class DemoReportingInitializer implements ApplicationRunner {
                 26,
                 6,
                 categories(
-                        cat(SectionOneCategory.DONNE, 15),
-                        cat(SectionOneCategory.UOMINI, 11),
-                        cat(SectionOneCategory.MINORI, 7),
-                        cat(SectionOneCategory.ANZIANI, 4),
-                        cat(SectionOneCategory.STRANIERI, 5),
-                        cat(SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 12)),
+                        cat(RecipientCategory.DONNE, 15),
+                        cat(RecipientCategory.UOMINI, 11),
+                        cat(RecipientCategory.ETA_UNDER_18, 7),
+                        cat(RecipientCategory.ETA_18_29, 6),
+                        cat(RecipientCategory.ETA_30_64, 9),
+                        cat(RecipientCategory.ETA_OVER_65, 4),
+                        cat(RecipientCategory.CITTADINI_PAESI_TERZI, 3),
+                        cat(RecipientCategory.STRANIERI_E_MINORANZE, 5),
+                        cat(RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 8),
+                        cat(RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 4)),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI, ServiceNetworkNode.ASL_SERVIZI_SANITARI),
                 "Raccordo territoriale periodico con i servizi sociali comunali e il distretto sanitario (dato demo).",
                 true,
@@ -260,14 +272,18 @@ class DemoReportingInitializer implements ApplicationRunner {
                 31,
                 8,
                 categories(
-                        cat(SectionOneCategory.DONNE, 17),
-                        cat(SectionOneCategory.UOMINI, 14),
-                        cat(SectionOneCategory.MINORI, 9),
-                        cat(SectionOneCategory.ANZIANI, 5),
-                        cat(SectionOneCategory.PERSONE_CON_DISABILITA, 3),
-                        cat(SectionOneCategory.STRANIERI, 6),
-                        cat(SectionOneCategory.SENZA_DIMORA, 2),
-                        cat(SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 15)),
+                        cat(RecipientCategory.DONNE, 17),
+                        cat(RecipientCategory.UOMINI, 14),
+                        cat(RecipientCategory.ETA_UNDER_18, 9),
+                        cat(RecipientCategory.ETA_18_29, 7),
+                        cat(RecipientCategory.ETA_30_64, 10),
+                        cat(RecipientCategory.ETA_OVER_65, 5),
+                        cat(RecipientCategory.PERSONE_CON_DISABILITA, 3),
+                        cat(RecipientCategory.CITTADINI_PAESI_TERZI, 4),
+                        cat(RecipientCategory.STRANIERI_E_MINORANZE, 6),
+                        cat(RecipientCategory.SENZA_DIMORA, 2),
+                        cat(RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 10),
+                        cat(RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 5)),
                 Set.of(
                         ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI,
                         ServiceNetworkNode.ETS_TERZO_SETTORE,
@@ -283,10 +299,11 @@ class DemoReportingInitializer implements ApplicationRunner {
                 19,
                 4,
                 categories(
-                        cat(SectionOneCategory.DONNE, 10),
-                        cat(SectionOneCategory.UOMINI, 9),
-                        cat(SectionOneCategory.MINORI, 5),
-                        cat(SectionOneCategory.ACCOMPAGNATI_AI_SERVIZI, 8)),
+                        cat(RecipientCategory.DONNE, 10),
+                        cat(RecipientCategory.UOMINI, 9),
+                        cat(RecipientCategory.ETA_UNDER_18, 5),
+                        cat(RecipientCategory.ETA_30_64, 8),
+                        cat(RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 6)),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Bozza trimestrale in compilazione per il raccordo con i servizi sociali (dato demo).",
                 false,
@@ -316,7 +333,7 @@ class DemoReportingInitializer implements ApplicationRunner {
             int assistedHouseholds,
             int totalBeneficiaries,
             int directAccesses,
-            Map<SectionOneCategory, Integer> categoryCounts,
+            Map<RecipientCategory, Integer> categoryCounts,
             Set<ServiceNetworkNode> networkNodes,
             String notes,
             boolean signatureAccepted,
@@ -385,25 +402,25 @@ class DemoReportingInitializer implements ApplicationRunner {
         return result;
     }
 
-    private static MeasureSeed entry(String measureName, SectionOneCategory category, int count) {
+    private static MeasureSeed entry(String measureName, RecipientCategory category, int count) {
         return new MeasureSeed(measureName, category, count);
     }
 
-    private static Map<SectionOneCategory, Integer> categories(CategorySeed... entries) {
-        Map<SectionOneCategory, Integer> result = new EnumMap<>(SectionOneCategory.class);
+    private static Map<RecipientCategory, Integer> categories(CategorySeed... entries) {
+        Map<RecipientCategory, Integer> result = new EnumMap<>(RecipientCategory.class);
         for (CategorySeed item : entries) {
             result.put(item.category(), item.count());
         }
         return result;
     }
 
-    private static CategorySeed cat(SectionOneCategory category, int count) {
+    private static CategorySeed cat(RecipientCategory category, int count) {
         return new CategorySeed(category, count);
     }
 
-    private record MeasureSeed(String measureName, SectionOneCategory category, int count) {
+    private record MeasureSeed(String measureName, RecipientCategory category, int count) {
     }
 
-    private record CategorySeed(SectionOneCategory category, int count) {
+    private record CategorySeed(RecipientCategory category, int count) {
     }
 }

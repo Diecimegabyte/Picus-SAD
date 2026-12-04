@@ -26,25 +26,25 @@ class SectionOneReportTests {
                 ORG,
                 Q4,
                 Map.of(
-                        new MeasureCategoryKey(MEASURE, SectionOneCategory.DONNE), 12,
-                        new MeasureCategoryKey(MEASURE, SectionOneCategory.MINORI), 0),
+                        new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 12,
+                        new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_UNDER_18), 0),
                 ACTOR,
                 t1);
 
         assertThat(report.getStatus()).isEqualTo(SubmissionStatus.DRAFT);
         assertThat(report.isSubmitted()).isFalse();
         assertThat(report.getEntries()).hasSize(1);
-        assertThat(report.countFor(MEASURE, SectionOneCategory.DONNE)).isEqualTo(12);
-        assertThat(report.countFor(MEASURE, SectionOneCategory.MINORI)).isZero();
+        assertThat(report.countFor(MEASURE, RecipientCategory.DONNE)).isEqualTo(12);
+        assertThat(report.countFor(MEASURE, RecipientCategory.ETA_UNDER_18)).isZero();
 
         report.updateDraft(
-                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.MINORI), 5),
+                Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_UNDER_18), 5),
                 OTHER_ACTOR,
                 t2);
 
         assertThat(report.getEntries()).hasSize(1);
-        assertThat(report.countFor(MEASURE, SectionOneCategory.DONNE)).isZero();
-        assertThat(report.countFor(MEASURE, SectionOneCategory.MINORI)).isEqualTo(5);
+        assertThat(report.countFor(MEASURE, RecipientCategory.DONNE)).isZero();
+        assertThat(report.countFor(MEASURE, RecipientCategory.ETA_UNDER_18)).isEqualTo(5);
         assertThat(report.getUpdatedAt()).isEqualTo(t2);
         assertThat(report.getUpdatedByAccountId()).isEqualTo(OTHER_ACTOR);
     }
@@ -57,11 +57,11 @@ class SectionOneReportTests {
 
         SectionOneReport report = SectionOneReport.draft(ORG, Q4, Map.of(), ACTOR, t1);
         boolean first = report.submit(
-                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 7),
+                Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_OVER_65), 7),
                 ACTOR,
                 t2);
         boolean secondIdentical = report.submit(
-                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 7),
+                Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_OVER_65), 7),
                 OTHER_ACTOR,
                 t3);
 
@@ -70,15 +70,15 @@ class SectionOneReportTests {
         assertThat(report.isSubmitted()).isTrue();
         assertThat(report.getSubmittedAt()).isEqualTo(t2);
         assertThat(report.getSubmittedByAccountId()).isEqualTo(ACTOR);
-        assertThat(report.countFor(MEASURE, SectionOneCategory.ANZIANI)).isEqualTo(7);
+        assertThat(report.countFor(MEASURE, RecipientCategory.ETA_OVER_65)).isEqualTo(7);
 
         assertThatThrownBy(() -> report.submit(
-                Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.ANZIANI), 99),
+                Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_OVER_65), 99),
                 OTHER_ACTOR,
                 t3))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("già stata inviata e non può essere modificata");
-        assertThat(report.countFor(MEASURE, SectionOneCategory.ANZIANI)).isEqualTo(7);
+        assertThat(report.countFor(MEASURE, RecipientCategory.ETA_OVER_65)).isEqualTo(7);
         assertThat(report.getSubmittedAt()).isEqualTo(t2);
 
         assertThatThrownBy(() -> report.updateDraft(Map.of(), OTHER_ACTOR, t3))
@@ -90,13 +90,13 @@ class SectionOneReportTests {
         Instant now = Instant.parse("2026-11-25T10:00:00Z");
 
         assertThatThrownBy(() -> SectionOneReport.draft(
-                ORG, Q4, Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.DONNE), -1), ACTOR, now))
+                ORG, Q4, Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), -1), ACTOR, now))
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> SectionOneReport.draft(
-                ORG, Q4, Map.of(new MeasureCategoryKey(MEASURE, SectionOneCategory.DONNE), SectionOneEntry.MAX_COUNT + 1),
+                ORG, Q4, Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), SectionOneEntry.MAX_COUNT + 1),
                 ACTOR, now))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SectionOneEntry(MEASURE, SectionOneCategory.DONNE, 0))
+        assertThatThrownBy(() -> new SectionOneEntry(MEASURE, RecipientCategory.DONNE, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 }

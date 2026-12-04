@@ -97,7 +97,7 @@ class SectionOneFlowTests {
                         .with(csrf())
                         .param("quarter", quarter)
                         .param("count_" + measureId + "_DONNE", "12")
-                        .param("count_" + measureId + "_MINORI", "4"))
+                        .param("count_" + measureId + "_ETA_UNDER_18", "4"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
                 .andExpect(flash().attribute("success", containsString("Bozza")));
@@ -123,7 +123,7 @@ class SectionOneFlowTests {
                         .with(csrf())
                         .param("quarter", quarter)
                         .param("count_" + measureId + "_DONNE", "15")
-                        .param("count_" + measureId + "_STRANIERI", "5"))
+                        .param("count_" + measureId + "_STRANIERI_E_MINORANZE", "5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
                 .andExpect(flash().attribute("success", containsString("inviati al Banco")));
@@ -139,7 +139,7 @@ class SectionOneFlowTests {
                         .with(csrf())
                         .param("quarter", quarter)
                         .param("count_" + measureId + "_DONNE", "15")
-                        .param("count_" + measureId + "_STRANIERI", "5"))
+                        .param("count_" + measureId + "_STRANIERI_E_MINORANZE", "5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
                 .andExpect(flash().attribute("success", containsString("già inviati")));
@@ -188,7 +188,7 @@ class SectionOneFlowTests {
                         .with(optAlpha())
                         .with(csrf())
                         .param("quarter", "2026-Q1")
-                        .param("count_" + measureId + "_ANZIANI", "9"))
+                        .param("count_" + measureId + "_ETA_OVER_65", "9"))
                 .andExpect(status().is3xxRedirection());
 
         SecurityContextHolder.getContext().setAuthentication(

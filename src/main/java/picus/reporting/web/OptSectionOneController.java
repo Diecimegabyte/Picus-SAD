@@ -25,7 +25,7 @@ import picus.reporting.application.SectionOneReportView;
 import picus.reporting.application.SectionOneService;
 import picus.reporting.application.SubmitSectionOneResult;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneEntry;
 
 /**
@@ -112,7 +112,7 @@ public class OptSectionOneController {
         ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarterCode, currentQuarter);
         Map<String, String> rawValues = new LinkedHashMap<>();
         Set<String> errors = new LinkedHashSet<>();
-        Map<UUID, Map<SectionOneCategory, Integer>> counts = parseCounts(allParams, rawValues, errors);
+        Map<UUID, Map<RecipientCategory, Integer>> counts = parseCounts(allParams, rawValues, errors);
 
         if (!errors.isEmpty()) {
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
@@ -159,11 +159,11 @@ public class OptSectionOneController {
     }
 
     private static boolean matchesSavedCounts(
-            Map<UUID, Map<SectionOneCategory, Integer>> submitted,
+            Map<UUID, Map<RecipientCategory, Integer>> submitted,
             SectionOneReportView report) {
-        Map<UUID, Map<SectionOneCategory, Long>> savedByMeasure = new HashMap<>();
+        Map<UUID, Map<RecipientCategory, Long>> savedByMeasure = new HashMap<>();
         for (var row : report.rows()) {
-            Map<SectionOneCategory, Long> positive = new EnumMap<>(SectionOneCategory.class);
+            Map<RecipientCategory, Long> positive = new EnumMap<>(RecipientCategory.class);
             row.countsByCategory().forEach((cat, val) -> {
                 if (val != null && val > 0L) {
                     positive.put(cat, val);
@@ -173,9 +173,9 @@ public class OptSectionOneController {
                 savedByMeasure.put(row.measureId(), positive);
             }
         }
-        Map<UUID, Map<SectionOneCategory, Long>> submittedPositive = new HashMap<>();
+        Map<UUID, Map<RecipientCategory, Long>> submittedPositive = new HashMap<>();
         submitted.forEach((measureId, cats) -> {
-            Map<SectionOneCategory, Long> positive = new EnumMap<>(SectionOneCategory.class);
+            Map<RecipientCategory, Long> positive = new EnumMap<>(RecipientCategory.class);
             cats.forEach((cat, val) -> {
                 if (val != null && val > 0) {
                     positive.put(cat, val.longValue());
@@ -188,11 +188,11 @@ public class OptSectionOneController {
         return savedByMeasure.equals(submittedPositive);
     }
 
-    private static Map<UUID, Map<SectionOneCategory, Integer>> parseCounts(
+    private static Map<UUID, Map<RecipientCategory, Integer>> parseCounts(
             Map<String, String> allParams,
             Map<String, String> rawValues,
             Set<String> errors) {
-        Map<UUID, Map<SectionOneCategory, Integer>> counts = new LinkedHashMap<>();
+        Map<UUID, Map<RecipientCategory, Integer>> counts = new LinkedHashMap<>();
         for (Map.Entry<String, String> entry : allParams.entrySet()) {
             String key = entry.getKey();
             if (!key.startsWith(COUNT_PREFIX)) {
@@ -205,10 +205,10 @@ public class OptSectionOneController {
                 continue;
             }
             UUID measureId;
-            SectionOneCategory category;
+            RecipientCategory category;
             try {
                 measureId = UUID.fromString(rest.substring(0, separator));
-                category = SectionOneCategory.valueOf(rest.substring(separator + 1));
+                category = RecipientCategory.valueOf(rest.substring(separator + 1));
             } catch (IllegalArgumentException ex) {
                 errors.add("Misura o categoria non valida nei dati inviati.");
                 continue;
@@ -224,7 +224,7 @@ public class OptSectionOneController {
                 if (parsed < 0 || parsed > SectionOneEntry.MAX_COUNT) {
                     errors.add("Ogni conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
                 } else {
-                    counts.computeIfAbsent(measureId, ignored -> new EnumMap<>(SectionOneCategory.class))
+                    counts.computeIfAbsent(measureId, ignored -> new EnumMap<>(RecipientCategory.class))
                             .put(category, parsed);
                 }
             } catch (NumberFormatException ex) {
@@ -242,7 +242,7 @@ public class OptSectionOneController {
             Map<String, String> rawValues,
             List<String> errors) {
         model.addAttribute("report", report);
-        model.addAttribute("categories", SectionOneCategory.values());
+        model.addAttribute("categories", RecipientCategory.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         model.addAttribute("rawValues", rawValues);
         model.addAttribute("errors", errors);

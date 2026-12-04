@@ -19,7 +19,7 @@ import picus.reporting.application.OperatorQuarterlySheetService;
 import picus.reporting.application.OperatorQuarterlySheetStatusRowView;
 import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Consultazione delle schede trimestrali degli operatori pagati dal Banco (US-15, US-16, ADR-011).
@@ -69,7 +69,7 @@ public class BancoOperatorSheetsController {
         model.addAttribute("quarterOpen", quarterOpen);
         model.addAttribute("submissionOpensOn", selectedQuarter.endDate().plusDays(1));
         model.addAttribute("reminder", quarterOpen || toRemind.isEmpty() ? null : reminder(overview, toRemind));
-        model.addAttribute("categories", SectionOneCategory.values());
+        model.addAttribute("categories", RecipientCategory.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         return "reporting/banco-operator-sheets";
     }
@@ -102,7 +102,7 @@ public class BancoOperatorSheetsController {
                         HttpStatus.NOT_FOUND, "Scheda trimestrale non trovata o non ancora inviata."));
 
         model.addAttribute("detail", detail);
-        model.addAttribute("categories", SectionOneCategory.values());
+        model.addAttribute("categories", RecipientCategory.values());
         return "reporting/banco-operator-sheet-detail";
     }
 

@@ -29,7 +29,7 @@ public class SectionOneEntry {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 40)
-    private SectionOneCategory category;
+    private RecipientCategory category;
 
     @Column(name = "people_count", nullable = false)
     private int peopleCount;
@@ -41,7 +41,7 @@ public class SectionOneEntry {
      * @param category categoria della Sezione 1
      * @param peopleCount numero di persone (tra 1 e {@value #MAX_COUNT})
      */
-    public SectionOneEntry(UUID measureId, SectionOneCategory category, int peopleCount) {
+    public SectionOneEntry(UUID measureId, RecipientCategory category, int peopleCount) {
         this.measureId = Objects.requireNonNull(measureId, "La misura è obbligatoria");
         this.category = Objects.requireNonNull(category, "La categoria è obbligatoria");
         if (peopleCount < 1 || peopleCount > MAX_COUNT) {
