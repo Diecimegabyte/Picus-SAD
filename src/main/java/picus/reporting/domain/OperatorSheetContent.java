@@ -88,8 +88,12 @@ public record OperatorSheetContent(
             throw new IllegalArgumentException(
                     "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
         }
-        checkLength(contractType, MAX_CONTRACT_LENGTH, "La tipologia contrattuale");
-        checkLength(contractLevel, MAX_CONTRACT_LENGTH, "L'area o livello");
+        if (contractType != null && OperatorContractType.fromLabel(contractType).isEmpty()) {
+            throw new IllegalArgumentException("Scegli una tipologia contrattuale tra quelle della scheda.");
+        }
+        if (contractLevel != null && OperatorContractLevel.fromLabel(contractLevel).isEmpty()) {
+            throw new IllegalArgumentException("Scegli un'area o livello tra quelli della scheda.");
+        }
         checkRange(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
         checkRange(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
         checkNonNegativeCount(assistedHouseholdsCount, "Il numero di nuclei familiari");

@@ -26,8 +26,8 @@ class OperatorQuarterlySheetTests {
                 LocalDate.of(1985, 8, 1),
                 "rssmra85m01f839k",
                 OperatorEmploymentType.ESTERNO_TERRITORIO,
-                "Collaborazione coordinata e continuativa (Co.co.co.)",
-                "Area sociale / Livello D1",
+                "Contratto Co.Co.Co.",
+                "Livello D1",
                 new BigDecimal("25.50"),
                 new BigDecimal("120.00"),
                 14,
@@ -41,6 +41,25 @@ class OperatorQuarterlySheetTests {
                 "Raccordo settimanale con l'ambito sociale territoriale.",
                 true,
                 "Mario Rossi");
+    }
+
+    @Test
+    void contractTypeAndLevelMustBeOneOfTheOfficialChoices() {
+        OperatorSheetContent freeText = new OperatorSheetContent(
+                "Mario", "Rossi", null, null, null,
+                OperatorEmploymentType.INTERNO, "Tempo indeterminato", null,
+                null, null, null, null, null,
+                Map.of(), Set.of(), null, false, null);
+        OperatorSheetContent badLevel = new OperatorSheetContent(
+                "Mario", "Rossi", null, null, null,
+                OperatorEmploymentType.INTERNO, null, "Livello C1",
+                null, null, null, null, null,
+                Map.of(), Set.of(), null, false, null);
+
+        assertThatThrownBy(() -> freeText.validateForDraft(TODAY))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("tipologia contrattuale");
+        assertThatThrownBy(() -> badLevel.validateForDraft(TODAY))
+                .isInstanceOf(IllegalArgumentException.class).hasMessageContaining("area o livello");
     }
 
     @Test

@@ -18,6 +18,8 @@ import picus.reporting.application.OperatorQuarterlySheetView;
 import picus.reporting.application.SaveOperatorQuarterlySheetCommand;
 import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.application.SubmitOperatorQuarterlySheetResult;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SectionOneCategory;
@@ -162,6 +164,8 @@ public class OperatorQuarterlySheetController {
         model.addAttribute("sheet", sheet);
         model.addAttribute("form", form);
         model.addAttribute("employmentTypes", OperatorEmploymentType.values());
+        model.addAttribute("contractTypes", OperatorContractType.values());
+        model.addAttribute("contractLevels", OperatorContractLevel.values());
         model.addAttribute("categories", SectionOneCategory.values());
         model.addAttribute("networkNodes", ServiceNetworkNode.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);

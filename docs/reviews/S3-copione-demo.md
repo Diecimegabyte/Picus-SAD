@@ -27,7 +27,7 @@ Dati della bozza creata dal seed (tutti fittizi):
 | Luogo e data di nascita | Napoli, 14/05/1988 |
 | Codice fiscale | `SPSGLI88E54F839Z` (fittizio) |
 | Tipologia | Operatore interno pagato dal Banco |
-| Tipologia contrattuale, livello | Collaborazione coordinata e continuativa (Co.co.co.), Area sociale / Livello D1 |
+| Tipologia contrattuale, livello | Contratto Co.Co.Co., Livello D1 |
 | Costo orario lordo, ore prestate | 24.50, 96.00 |
 | Nuclei, destinatari, accessi diretti | 11, 19, 4 |
 | Categorie | Donne 10, Uomini 9, Minori 5, Accompagnati ai servizi 8, le altre 0 |
@@ -50,7 +50,7 @@ Ogni cambio di account avviene dal menu account in alto a destra → **Esci**, p
 | 7 | `operatore-banco` | **Comunicazioni** → **Inviate**, poi apri il sollecito | Conferme **1 su 1 (100%)**. Nel dettaglio: «Aperta da 1 destinatario», «Tutti i destinatari hanno confermato la lettura» e il registro con data di apertura e di conferma di `operatore-pagato-dal-banco` |
 | 8 | `operatore-banco` | **Schede operatori**, `2026-Q3` | «Schede inviate: 1 / 1 (di cui 1 oltre scadenza) · Scadute: 0», «non c'è nessuno da sollecitare». Totali: ore **96.00**, costo **€ 2352.00**, nuclei **11**, destinatari **19**, accessi diretti **4**; categorie Donne 10, Uomini 9, Minori 5, Accompagnati ai servizi 8. La riga ha **Apri scheda** |
 | 9 | `operatore-banco` | **Riepilogo per il portale** (`/banco/reporting/summary`), `2026-Q3` | In «Schede degli operatori» la riga Esposito Giulia ha 24.50, 96.00, 2352.00, 11, 19, 4 e la riga «Totale (1 schede)». La sezione OPT mostra i dati quantitativi del seed (OPT Alpha e Parrocchia Santa Lucia) |
-| 10 | `operatore-banco` | **Scarica schede operatori (CSV)** | File `picus-operatori-2026-Q3.csv`, `text/csv;charset=UTF-8`, con BOM e separatore `;`: `Esposito;Giulia;Operatore interno pagato dal Banco;Collaborazione coordinata e continuativa (Co.co.co.);Area sociale / Livello D1;24,50;96,00;2352,00;11;19;4` e la riga `TOTALE;;;;;;96,00;2352,00;11;19;4` |
+| 10 | `operatore-banco` | **Scarica schede operatori (CSV)** | File `picus-operatori-2026-Q3.csv`, `text/csv;charset=UTF-8`, con BOM e separatore `;`: `Esposito;Giulia;Operatore interno pagato dal Banco;Contratto Co.Co.Co.;Livello D1;24,50;96,00;2352,00;11;19;4` e la riga `TOTALE;;;;;;96,00;2352,00;11;19;4` |
 
 Isolamento (facoltativo, 30 secondi): come `operatore-opt`, l'indirizzo della comunicazione dell'operatore (`/communications/<id>`) risponde **404**, mentre `/banco/reporting/summary` e il CSV rispondono **403**. Il log registra «Accesso negato a GET /banco/reporting/summary per l'utente operatore-opt».
 

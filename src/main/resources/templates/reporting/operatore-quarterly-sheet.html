@@ -89,29 +89,19 @@
         <div class="sheet-field-grid">
             <div>
                 <label for="contractType">Tipologia contrattuale</label>
-                <input id="contractType" name="contractType" type="text" maxlength="120"
-                       list="contract-type-suggestions" th:value="${form.contractType()}"
-                       placeholder="Es. Tempo indeterminato, Co.co.co., Partita IVA">
-                <datalist id="contract-type-suggestions">
-                    <option value="Tempo indeterminato"></option>
-                    <option value="Tempo determinato"></option>
-                    <option value="Collaborazione coordinata e continuativa (Co.co.co.)"></option>
-                    <option value="Partita IVA / Libero professionista"></option>
-                    <option value="Prestazione occasionale"></option>
-                </datalist>
+                <select id="contractType" name="contractType">
+                    <option value="">Seleziona</option>
+                    <option th:each="t : ${contractTypes}" th:value="${t.label}" th:text="${t.label}"
+                            th:selected="${t.label == form.contractType()}">Contratto</option>
+                </select>
             </div>
             <div>
                 <label for="contractLevel">Area o livello</label>
-                <input id="contractLevel" name="contractLevel" type="text" maxlength="120"
-                       list="contract-level-suggestions" th:value="${form.contractLevel()}"
-                       placeholder="Es. Area D / Livello 2">
-                <datalist id="contract-level-suggestions">
-                    <option value="Area sociale / Livello C1"></option>
-                    <option value="Area sociale / Livello D1"></option>
-                    <option value="Area psicologica / Livello D2"></option>
-                    <option value="Area sanitaria / Livello D3"></option>
-                    <option value="Inquadramento professionale autonomo"></option>
-                </datalist>
+                <select id="contractLevel" name="contractLevel">
+                    <option value="">Seleziona</option>
+                    <option th:each="l : ${contractLevels}" th:value="${l.label}" th:text="${l.label}"
+                            th:selected="${l.label == form.contractLevel()}">Livello</option>
+                </select>
             </div>
         </div>
     </fieldset>
