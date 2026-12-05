@@ -83,7 +83,7 @@ L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizz
 | `operatore-pagato-dal-banco` | `operatore-pagato-dal-banco@picus.example` | `OPERATORE_PAGATO_DAL_BANCO` | nessuna |
 | `amministratore-account` | `amministratore-account@picus.example` | `AMMINISTRATORE_ACCOUNT` | nessuna |
 
-La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Nella demo locale è attivo un server SMTP di test in memoria su `127.0.0.1:3025` (`picus.demo.smtp=true`), così l'email con il link di reset (valido 30 minuti, una sola volta) viene inviata realmente senza scrivere indirizzi email o token nei log applicativi. US-03 è integrata: ogni ruolo accede alla propria area e la home contiene il relativo collegamento. La [matrice ruolo-funzione](05-matrice-ruolo-funzione.md) descrive permessi e prove.
+La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Avviando l'applicazione con il profilo `demo` (`mvn spring-boot:run -Dspring-boot.run.profiles=demo`) è attivo un server SMTP di test in memoria su `127.0.0.1:3025` (`picus.demo.smtp=true`), così l'email con il link di reset (valido 30 minuti, una sola volta) viene inviata realmente senza scrivere indirizzi email o token nei log applicativi ed è consultabile su `/demo/mail` dall'Amministratore Account. US-03 è integrata: ogni ruolo accede alla propria area e la home contiene il relativo collegamento. La [matrice ruolo-funzione](05-matrice-ruolo-funzione.md) descrive permessi e prove.
 
 All'avvio ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: Inviata, In lavorazione, Accettata e Rifiutata (`DemoRequestsInitializer`). Le proposte aperte si vedono nelle aree dei candidati con account: l'accettazione della richiesta Accettata è stata data dall'OPT Beta (`operatore-opt-2`, voce «Proposte ricevute» in `/opt`), mentre la proposta aperta della richiesta «Sostegno psicologico» è all'Operatore demo del Banco (`operatore-pagato-dal-banco`, `/operatore/proposals`). Ci sono anche le dichiarazioni demo delle misure erogate con fasce orarie (`DemoOfferedMeasuresInitializer`): l'OPT Alpha eroga Accoglienza e ascolto (lunedì e mercoledì) ed Educativa alimentare (giovedì), l'OPT Beta Sostegno scolastico (martedì e venerdì); la proprietà `picus.demo.offered-measures=false` le disattiva.
 
@@ -105,8 +105,8 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo; valore predefinito fittizio `picus-demo` |
 | `PICUS_BASE_URL` | `picus.base-url` | Indirizzo pubblico usato nei link di reset; predefinito `http://localhost:8081` |
 | `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset; predefinito fittizio `noreply@picus.example` |
-| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | Configurazione SMTP del reset; nella demo locale puntano al server di test `127.0.0.1:3025` |
-| `PICUS_DEMO_SMTP` | `picus.demo.smtp` | Avvia il server SMTP di test in memoria nella demo locale (`true` predefinito); impostare `false` quando si usa un server SMTP esterno |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | Configurazione SMTP del reset; nel profilo `demo` puntano al server di test `127.0.0.1:3025` |
+| `PICUS_DEMO_SMTP` | `picus.demo.smtp` | Avvia il server SMTP di test in memoria nella demo locale (`false` predefinito, `true` con profilo `demo`); impostare `false` quando si usa un server SMTP esterno |
 | `PICUS_LOGGING_PATH` | `picus.logging.path` | Cartella dei file di log applicativi; predefinita `logs` |
 | `PICUS_LOGGING_MAX_FILE_SIZE` | `picus.logging.max-file-size` | Dimensione massima del singolo file prima della rotazione; predefinita `10MB` |
 | `PICUS_LOGGING_MAX_HISTORY` | `picus.logging.max-history` | Giorni di conservazione degli archivi ruotati; predefinito `30` |
@@ -119,7 +119,7 @@ Esempio macOS/Linux, dopo `mvn clean verify`; le variabili valgono per questo so
 ```sh
 SERVER_PORT=8081 SERVER_ADDRESS=127.0.0.1 \
 SPRING_DATASOURCE_URL=jdbc:h2:mem:picus_locale \
-PICUS_BASE_URL=[http://127.0.0.1:8081](http://127.0.0.1:8081) \
+PICUS_BASE_URL=http://127.0.0.1:8081 \
 java -jar target/picus-0.0.1-SNAPSHOT.jar
 ```
 
@@ -129,7 +129,7 @@ In PowerShell, usare un terminale dedicato alla demo:
 $env:SERVER_PORT = "8081"
 $env:SERVER_ADDRESS = "127.0.0.1"
 $env:SPRING_DATASOURCE_URL = "jdbc:h2:mem:picus_locale"
-$env:PICUS_BASE_URL = "[http://127.0.0.1:8081](http://127.0.0.1:8081)"
+$env:PICUS_BASE_URL = "http://127.0.0.1:8081"
 java -jar target/picus-0.0.1-SNAPSHOT.jar
 ```
 

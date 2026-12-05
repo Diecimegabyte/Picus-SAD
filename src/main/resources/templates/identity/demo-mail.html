@@ -8,7 +8,7 @@
     <div th:replace="~{fragments/layout :: flash}"></div>
     <p>
         Server SMTP locale di test su <code>127.0.0.1:3025</code> (attivo solo con il profilo
-        <code>demo</code> o <code>local</code>). Conserva al massimo gli ultimi 10 messaggi in memoria
+        <code>demo</code>). Conserva al massimo gli ultimi 10 messaggi in memoria
         senza scrivere indirizzi email o token nei log applicativi.
     </p>
 
@@ -29,12 +29,12 @@
             <br>
             <strong>Mittente:</strong> <span th:text="${email.from}">noreply@picus.example</span>
             <br>
-            <strong>Ricevuta:</strong> <span th:text="${email.receivedAt}">2026-12-05T12:00:00Z</span>
+            <strong>Ricevuta:</strong> <span th:text="${@dates.format(email.receivedAt)}">05/12/2026 12:00</span>
         </p>
         <p th:if="${email.resetLink != null}">
             <a class="button" th:href="${email.resetLink}">Apri link di reimpostazione password</a>
         </p>
-        <pre th:text="${email.rawContent}">Contenuto messaggio</pre>
+        <pre style="white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: auto;" th:text="${email.rawContent}">Contenuto messaggio</pre>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
