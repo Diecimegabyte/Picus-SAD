@@ -34,7 +34,7 @@
         <p th:if="${email.resetLink != null}">
             <a class="button" th:href="${email.resetLink}">Apri link di reimpostazione password</a>
         </p>
-        <pre style="white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: auto;" th:text="${email.rawContent}">Contenuto messaggio</pre>
+        <pre class="mail-raw" th:text="${email.rawContent}">Contenuto messaggio</pre>
     </div>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

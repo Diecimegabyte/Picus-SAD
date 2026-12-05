@@ -172,10 +172,10 @@ public class DemoSmtpServer implements DemoMailbox {
                 if (upper.startsWith("EHLO") || upper.startsWith("HELO")) {
                     sendLine(writer, "250 localhost");
                 } else if (upper.startsWith("MAIL FROM:")) {
-                    from = line.substring("MAIL FROM:".length()).trim();
+                    from = stripAngleBrackets(line.substring("MAIL FROM:".length()));
                     sendLine(writer, "250 OK");
                 } else if (upper.startsWith("RCPT TO:")) {
-                    recipients.add(line.substring("RCPT TO:".length()).trim());
+                    recipients.add(stripAngleBrackets(line.substring("RCPT TO:".length())));
                     sendLine(writer, "250 OK");
                 } else if (upper.equals("DATA")) {
                     sendLine(writer, "354 Start mail input; end with <CRLF>.<CRLF>");
@@ -215,6 +215,17 @@ public class DemoSmtpServer implements DemoMailbox {
             body.append(dataLine).append('\n');
         }
         return body.toString();
+    }
+
+    private static String stripAngleBrackets(String address) {
+        String trimmed = address.trim();
+        if (trimmed.startsWith("<")) {
+            int closing = trimmed.indexOf('>');
+            if (closing > 0) {
+                return trimmed.substring(1, closing).trim();
+            }
+        }
+        return trimmed;
     }
 
     private static void sendLine(PrintWriter writer, String response) {
