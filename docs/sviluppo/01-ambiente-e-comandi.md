@@ -106,7 +106,10 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | `PICUS_BASE_URL` | `picus.base-url` | Indirizzo pubblico usato nei link di reset; predefinito `http://localhost:8081` |
 | `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset; predefinito fittizio `noreply@picus.example` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | Configurazione SMTP facoltativa del reset, fornita dall'ambiente |
-
+| `PICUS_LOGGING_PATH` | `picus.logging.path` | Cartella dei file di log applicativi; predefinita `logs` |
+| `PICUS_LOGGING_MAX_FILE_SIZE` | `picus.logging.max-file-size` | Dimensione massima del singolo file prima della rotazione; predefinita `10MB` |
+| `PICUS_LOGGING_MAX_HISTORY` | `picus.logging.max-history` | Giorni di conservazione degli archivi ruotati; predefinito `30` |
+| `PICUS_LOGGING_TOTAL_SIZE_CAP` | `picus.logging.total-size-cap` | Limite complessivo dello spazio occupato dai log; predefinito `500MB` |
 Il file `.env` è ignorato da Git, ma **non viene caricato automaticamente**. Impostare le variabili nel terminale o nella configurazione di avvio dell'IDE. Le credenziali reali restano fuori dai file tracciati.
 
 Esempio macOS/Linux, dopo `mvn clean verify`; le variabili valgono per questo solo processo:
@@ -198,3 +201,11 @@ Se `mvn verify` passa ma l'IDE segna come inesistenti getter, costruttori o `log
 ### Un test di architettura fallisce
 
 Non è un problema dell'ambiente. Vedi la sezione 7 di [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md#7-un-test-di-architettura-fallisce).
+
+### Log applicativi e ricerca errori
+
+In esecuzione l'applicazione scrive i log sia su console sia su file rotante (`logs/picus.log`, archiviati in `logs/archive/picus-YYYY-MM-DD.i.log.gz`). Ogni richiesta HTTP riceve un identificativo di correlazione (`X-Correlation-Id`, riportato nel pattern dei log come `[cid=...]`).
+
+* **Ricerca di un errore segnalato da un utente:** la pagina di errore mostra il *Codice di riferimento* (correlation ID). Per risalire allo stack trace completo nei log:
+  ```bash
+  grep "<codice-riferimento>" logs/picus.log
