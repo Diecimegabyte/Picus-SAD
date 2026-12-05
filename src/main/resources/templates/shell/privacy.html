@@ -9,6 +9,7 @@
 <header th:replace="~{fragments/layout :: header('Privacy e cookie')}"></header>
 <main id="contenuto" class="informativa">
     <h1>Informativa privacy e cookie</h1>
+    <p class="optional">Ultimo aggiornamento: <time datetime="2026-12-05">5 dicembre 2026</time></p>
     <p class="scheda-nota"><strong>Informativa provvisoria.</strong> Le parti evidenziate sono ancora da definire con il Banco
         e con il suo responsabile della protezione dei dati. PICUS non va usato con dati reali finché non sono completate.</p>
 
@@ -30,6 +31,10 @@
             <li><strong>Persone assistite:</strong> PICUS non ne raccoglie i dati personali. Le richieste e la rendicontazione
                 usano solo conteggi aggregati; nelle note libere non vanno scritti nomi, codici fiscali o indirizzi.</li>
         </ul>
+        <p>Gli account e le anagrafiche delle OPT non sono raccolti dalla persona interessata: li inserisce
+            l'amministrazione account del Banco, a mano o importando un file CSV. I dati della scheda trimestrale
+            li inserisce l'operatore stesso. Informazioni aggiuntive per i dati non raccolti dall'interessato
+            (art. 14 GDPR): <mark>da verificare con il Banco (#171)</mark>.</p>
     </section>
 
     <section id="finalita" aria-labelledby="sez-finalita">
@@ -43,6 +48,25 @@
             Il consenso non è usato come base per i dati degli operatori.</p>
         <p>Conferme di lettura e registri di accesso servono solo come prova di consegna e per la sicurezza, mai per valutare
             il lavoro degli operatori.</p>
+    </section>
+
+    <section id="obbligo" aria-labelledby="sez-obbligo">
+        <h2 id="sez-obbligo">Dati obbligatori e conseguenze del rifiuto</h2>
+        <p>Username ed email servono per creare l'account: senza, non si può accedere a PICUS. I dati della scheda
+            trimestrale sono obbligatori per inviarla al Banco; in bozza si possono salvare anche in parte.
+            Se l'operatore non li fornisce, il Banco non riceve la scheda e non può rendicontare quelle attività.</p>
+    </section>
+
+    <section id="modalita" aria-labelledby="sez-modalita">
+        <h2 id="sez-modalita">Come sono trattati i dati</h2>
+        <ul>
+            <li>Ogni ruolo vede solo le pagine e i dati che gli servono; ogni OPT vede solo le proprie richieste.</li>
+            <li>Ogni operatore vede e modifica solo la propria scheda; il Banco la vede solo dopo l'invio.</li>
+            <li>Le password sono salvate come hash, mai in chiaro.</li>
+            <li>Creazione, modifica e revoca degli account registrano chi le ha fatte e quando.</li>
+        </ul>
+        <p>Altre misure di sicurezza (connessione cifrata, copie di sicurezza, luogo di conservazione dei dati):
+            <mark>da definire con il Banco e il fornitore di hosting (#171)</mark>.</p>
     </section>
 
     <section id="destinatari" aria-labelledby="sez-destinatari">

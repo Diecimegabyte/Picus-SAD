@@ -58,7 +58,10 @@ class HomeControllerTests {
                 .andExpect(view().name("shell/privacy"))
                 .andExpect(content().string(containsString("JSESSIONID")))
                 .andExpect(content().string(containsString("id=\"operatori\"")))
-                .andExpect(content().string(containsString("Informativa provvisoria")));
+                .andExpect(content().string(containsString("Informativa provvisoria")))
+                // Contenuti dell'art. 13 par. 2 lett. e) e data di aggiornamento (#172).
+                .andExpect(content().string(containsString("id=\"obbligo\"")))
+                .andExpect(content().string(containsString("Ultimo aggiornamento")));
     }
 
     @Test
