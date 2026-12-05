@@ -21,8 +21,8 @@ class PasswordChangeRequiredFilter extends OncePerRequestFilter {
     static final String CHANGE_PASSWORD_PATH = "/account/password";
 
     /**
-     * Reindirizza alla pagina di cambio password, salvo che la richiesta riguardi già quella pagina, il logout
-     * o lo stile e i font che la pagina usa.
+     * Reindirizza alla pagina di cambio password, salvo che la richiesta riguardi già quella pagina, il logout,
+     * l'informativa privacy (#172) o lo stile e i font che la pagina usa.
      *
      * @param request richiesta corrente
      * @param response risposta corrente
@@ -36,7 +36,9 @@ class PasswordChangeRequiredFilter extends OncePerRequestFilter {
         boolean changeRequired = hasPasswordChangeRequired(SecurityContextHolder.getContext().getAuthentication());
         // Con MockMvc getServletPath() è vuoto: il percorso si ricava dall'URI, senza il context path.
         String path = pathOf(request);
-        if (changeRequired && !CHANGE_PASSWORD_PATH.equals(path) && !"/logout".equals(path) && !isStaticAsset(path)) {
+        // L'informativa resta leggibile anche al primo accesso, prima del cambio password (#172).
+        if (changeRequired && !CHANGE_PASSWORD_PATH.equals(path) && !"/logout".equals(path) && !"/privacy".equals(path)
+                && !isStaticAsset(path)) {
             response.sendRedirect(request.getContextPath() + CHANGE_PASSWORD_PATH);
             return;
         }

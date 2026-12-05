@@ -10,6 +10,10 @@
 <p>Compila e invia al Banco la tua scheda di monitoraggio trimestrale sull'attività svolta.
     I tuoi dati anagrafici e contrattuali sono visibili esclusivamente a te e al Banco.
     <strong>Non inserire alcun dato identificativo delle persone assistite.</strong></p>
+<!-- Informativa breve prima dei campi anagrafici (#172). -->
+<p class="optional"><strong>Privacy:</strong> il Banco usa i dati di questa scheda per la rendicontazione al Ministero.
+    Codice fiscale, luogo e data di nascita non entrano nel riepilogo per il portale ministeriale.
+    Dettagli su titolare, conservazione e diritti nell'<a th:href="@{/privacy#operatori}" href="/privacy#operatori">informativa privacy</a>.</p>
 
 <form th:replace="~{fragments/trimestre :: selettore(@{/operatore/reporting/sheet})}"></form>
 
@@ -206,9 +210,6 @@
 
     <fieldset class="signature-box">
         <legend>6. Dichiarazione e firma dell'operatore</legend>
-        <p class="optional"><strong>Privacy:</strong> il Banco usa i dati di questa scheda per la rendicontazione al Ministero.
-            Codice fiscale, luogo e data di nascita non entrano nel riepilogo per il portale ministeriale.
-            Dettagli su titolare, conservazione e diritti nell'<a th:href="@{/privacy#operatori}" href="/privacy#operatori">informativa privacy</a>.</p>
         <p>
             <label>
                 <input type="checkbox" name="signatureAccepted" value="true"

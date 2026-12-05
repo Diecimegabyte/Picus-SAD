@@ -18,8 +18,14 @@ import org.junit.jupiter.api.Test;
  */
 class NoExternalResourcesTests {
 
+    // Risorse caricate dal browser: src, srcset (anche non come primo candidato), poster, data, <link href> e url() nei CSS.
+    // Un normale <a href> verso un altro sito è un collegamento, non una risorsa caricata, e resta consentito.
+    // shortcut: controlla riga per riga, quindi un <link> spezzato su più righe sfugge; passare a un parser HTML se serve.
     private static final Pattern EXTERNAL = Pattern.compile(
-            "(?:\\b(?:src|href)\\s*=\\s*[\"']?(?:@\\{)?|url\\(\\s*[\"']?)(?:https?:)?//", Pattern.CASE_INSENSITIVE);
+            "(?:\\b(?:src|poster|data)\\s*=\\s*[\"']?(?:@\\{)?"
+                    + "|\\bsrcset\\s*=\\s*[\"'][^\"']*?"
+                    + "|<link\\b[^>]*?\\bhref\\s*=\\s*[\"']?(?:@\\{)?"
+                    + "|url\\(\\s*[\"']?)(?:https?:)?//", Pattern.CASE_INSENSITIVE);
 
     @Test
     void templatesAndStylesheetsDoNotLoadExternalResources() throws IOException {
@@ -33,10 +39,24 @@ class NoExternalResourcesTests {
     void patternRecognisesExternalReferencesButNotLocalOnes() {
         assertThat(EXTERNAL.matcher("<script src=\"https://cdn.example/x.js\">").find()).isTrue();
         assertThat(EXTERNAL.matcher("<link href='//fonts.example/f.css'>").find()).isTrue();
-        assertThat(EXTERNAL.matcher("<a th:href=\"@{https://example.org}\">").find()).isTrue();
+        assertThat(EXTERNAL.matcher("<link rel=\"stylesheet\" th:href=\"@{https://fonts.example/f.css}\">").find())
+                .isTrue();
         assertThat(EXTERNAL.matcher("src: url(\"http://fonts.example/f.woff2\")").find()).isTrue();
         assertThat(EXTERNAL.matcher("<link th:href=\"@{/css/picus.css}\">").find()).isFalse();
         assertThat(EXTERNAL.matcher("<html xmlns:th=\"http://www.thymeleaf.org\">").find()).isFalse();
+    }
+
+    @Test
+    void navigationLinksToOtherSitesAreAllowed() {
+        assertThat(EXTERNAL.matcher("<a href=\"https://www.garanteprivacy.it/\">Garante</a>").find()).isFalse();
+        assertThat(EXTERNAL.matcher("<a th:href=\"@{https://example.org}\">").find()).isFalse();
+    }
+
+    @Test
+    void srcsetIsCheckedForEveryCandidate() {
+        assertThat(EXTERNAL.matcher("<img srcset=\"https://cdn.example/x.png 2x\">").find()).isTrue();
+        assertThat(EXTERNAL.matcher("<img srcset=\"/img/x.png 1x, https://cdn.example/x.png 2x\">").find()).isTrue();
+        assertThat(EXTERNAL.matcher("<img srcset=\"/img/x.png 1x, /img/x@2.png 2x\">").find()).isFalse();
     }
 
     private static List<String> scan(Path root) throws IOException {
