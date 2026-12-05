@@ -4,7 +4,7 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Riepilogo trimestrale delle schede operatori per il Banco (US-15, ADR-011).
@@ -25,6 +25,6 @@ public record BancoOperatorSheetsOverview(
         long totalHouseholdsCount,
         long totalBeneficiariesCount,
         long totalDirectAccessCount,
-        Map<SectionOneCategory, Long> totalsByCategory,
+        Map<RecipientCategory, Long> totalsByCategory,
         List<OperatorQuarterlySheetStatusRowView> operatorStatuses) {
 }

@@ -3,7 +3,7 @@ package picus.reporting.application;
 import java.util.Map;
 import java.util.UUID;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Comando per salvare in bozza o inviare i conteggi di Sezione 1 per un trimestre (US-21).
@@ -13,5 +13,5 @@ import picus.reporting.domain.SectionOneCategory;
  */
 public record SaveSectionOneCommand(
         ReportingQuarter quarter,
-        Map<UUID, Map<SectionOneCategory, Integer>> countsByMeasure) {
+        Map<UUID, Map<RecipientCategory, Integer>> countsByMeasure) {
 }

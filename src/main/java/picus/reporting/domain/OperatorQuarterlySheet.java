@@ -302,7 +302,7 @@ public class OperatorQuarterlySheet {
      * @param category categoria dei destinatari
      * @return conteggio salvato o {@code 0}
      */
-    public int countFor(SectionOneCategory category) {
+    public int countFor(RecipientCategory category) {
         if (category == null) {
             return 0;
         }
@@ -332,7 +332,7 @@ public class OperatorQuarterlySheet {
      * @return contenuto corrente della scheda
      */
     public OperatorSheetContent toContent() {
-        Map<SectionOneCategory, Integer> counts = new EnumMap<>(SectionOneCategory.class);
+        Map<RecipientCategory, Integer> counts = new EnumMap<>(RecipientCategory.class);
         for (OperatorSheetCategoryEntry entry : categoryEntries) {
             counts.put(entry.getCategory(), entry.getPeopleCount());
         }

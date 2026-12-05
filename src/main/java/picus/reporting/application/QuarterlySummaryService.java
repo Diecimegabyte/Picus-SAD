@@ -27,7 +27,7 @@ import picus.reporting.api.SectionOneAggregateView;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneEntry;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -99,7 +99,8 @@ public class QuarterlySummaryService {
                         .filter(Objects::nonNull).reduce(BigDecimal.ZERO, BigDecimal::add),
                 operators.stream().mapToInt(OperatorSummaryRowView::assistedHouseholds).sum(),
                 operators.stream().mapToInt(OperatorSummaryRowView::totalBeneficiaries).sum(),
-                operators.stream().mapToInt(OperatorSummaryRowView::directAccesses).sum());
+                operators.stream().mapToInt(OperatorSummaryRowView::directAccesses).sum(),
+                operatorCategoryTotals(operators));
 
         // Una sola lettura delle consegne: tabella OPT e dettaglio per misura devono descrivere lo stesso insieme.
         List<SectionOneReport> quarterReports = sectionOneReports.findByQuarter(quarter);
@@ -145,6 +146,10 @@ public class QuarterlySummaryService {
     }
 
     private static OperatorSummaryRowView toOperatorRow(OperatorQuarterlySheet sheet) {
+        Map<String, Integer> countsByCategory = new LinkedHashMap<>();
+        for (RecipientCategory category : RecipientCategory.values()) {
+            countsByCategory.put(category.name(), sheet.countFor(category));
+        }
         return new OperatorSummaryRowView(
                 sheet.getLastName(),
                 sheet.getFirstName(),
@@ -156,7 +161,18 @@ public class QuarterlySummaryService {
                 sheet.estimatedTotalGrossCost(),
                 orZero(sheet.getAssistedHouseholdsCount()),
                 orZero(sheet.getTotalBeneficiariesCount()),
-                orZero(sheet.getDirectAccessCount()));
+                orZero(sheet.getDirectAccessCount()),
+                Collections.unmodifiableMap(countsByCategory));
+    }
+
+    private static Map<String, Long> operatorCategoryTotals(List<OperatorSummaryRowView> operators) {
+        Map<String, Long> totals = new LinkedHashMap<>();
+        for (RecipientCategory category : RecipientCategory.values()) {
+            totals.put(category.name(), operators.stream()
+                    .mapToLong(row -> row.countsByCategory().getOrDefault(category.name(), 0))
+                    .sum());
+        }
+        return Collections.unmodifiableMap(totals);
     }
 
     private static OptSummaryRowView toOptRow(
@@ -164,7 +180,7 @@ public class QuarterlySummaryService {
             OrganizationRequestCountView requests,
             String optName) {
         Map<String, Long> assistedByCategory = new LinkedHashMap<>();
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        for (RecipientCategory category : RecipientCategory.values()) {
             assistedByCategory.put(category.name(), 0L);
         }
         if (report != null) {
@@ -172,9 +188,9 @@ public class QuarterlySummaryService {
                 assistedByCategory.merge(entry.getCategory().name(), (long) entry.getPeopleCount(), Long::sum);
             }
         }
-        // Le categorie si sovrappongono (Età, Condizione); Genere è l'unica partizione, quindi solo Donne + Uomini.
-        long assistedPerMeasure = assistedByCategory.get(SectionOneCategory.DONNE.name())
-                + assistedByCategory.get(SectionOneCategory.UOMINI.name());
+        // Genere ed Età ripartiscono i destinatari per misura, Condizione si sovrappone e Nuclei conta nuclei familiari.
+        long assistedPerMeasure = assistedByCategory.get(RecipientCategory.DONNE.name())
+                + assistedByCategory.get(RecipientCategory.UOMINI.name());
         return new OptSummaryRowView(
                 optName,
                 report != null,
@@ -186,7 +202,7 @@ public class QuarterlySummaryService {
 
     private static Map<String, Long> optCategoryTotals(List<OptSummaryRowView> opts) {
         Map<String, Long> totals = new LinkedHashMap<>();
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        for (RecipientCategory category : RecipientCategory.values()) {
             totals.put(category.name(), opts.stream()
                     .mapToLong(row -> row.assistedByCategory().getOrDefault(category.name(), 0L))
                     .sum());

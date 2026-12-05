@@ -32,7 +32,7 @@ import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ServiceNetworkNode;
 
 /**
@@ -128,7 +128,13 @@ class OperatorQuarterlySheetConcurrencyTests {
                 5,
                 8,
                 2,
-                Map.of(SectionOneCategory.DONNE, 4),
+                Map.of(
+                        RecipientCategory.DONNE, 4,
+                        RecipientCategory.UOMINI, 4,
+                        RecipientCategory.ETA_UNDER_18, 2,
+                        RecipientCategory.ETA_18_29, 2,
+                        RecipientCategory.ETA_30_64, 3,
+                        RecipientCategory.ETA_OVER_65, 1),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Raccordo sociale.",
                 true,

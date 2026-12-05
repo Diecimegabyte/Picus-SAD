@@ -38,7 +38,7 @@ import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ServiceNetworkNode;
 
 class OperatorQuarterlySheetServiceTests {
@@ -81,7 +81,13 @@ class OperatorQuarterlySheetServiceTests {
                 10,
                 15,
                 4,
-                Map.of(SectionOneCategory.DONNE, women),
+                Map.of(
+                        RecipientCategory.DONNE, women,
+                        RecipientCategory.UOMINI, 15 - women,
+                        RecipientCategory.ETA_UNDER_18, 3,
+                        RecipientCategory.ETA_18_29, 4,
+                        RecipientCategory.ETA_30_64, 5,
+                        RecipientCategory.ETA_OVER_65, 3),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Collaborazione con ambito comunale.",
                 true,
@@ -195,7 +201,7 @@ class OperatorQuarterlySheetServiceTests {
         assertThat(overview.totalHoursWorked()).isEqualByComparingTo("50.00");
         assertThat(overview.totalEstimatedGrossCost()).isEqualByComparingTo("1250.00");
         assertThat(overview.totalBeneficiariesCount()).isEqualTo(30L);
-        assertThat(overview.totalsByCategory().get(SectionOneCategory.DONNE)).isEqualTo(8L);
+        assertThat(overview.totalsByCategory().get(RecipientCategory.DONNE)).isEqualTo(8L);
         assertThat(overview.operatorStatuses())
                 .anySatisfy(row -> {
                     assertThat(row.operatorUsername()).isEqualTo("account-disattivato");

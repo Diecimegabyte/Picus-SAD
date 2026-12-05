@@ -22,7 +22,7 @@ import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ServiceNetworkNode;
 
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:reporting-op-sheet-jpa")
@@ -55,8 +55,16 @@ class JpaOperatorQuarterlySheetRepositoryTests {
                 14,
                 3,
                 Map.of(
-                        SectionOneCategory.DONNE, 8,
-                        SectionOneCategory.PERSONE_CON_DISABILITA, 4),
+                        RecipientCategory.DONNE, 8,
+                        RecipientCategory.UOMINI, 6,
+                        RecipientCategory.ETA_UNDER_18, 2,
+                        RecipientCategory.ETA_18_29, 4,
+                        RecipientCategory.ETA_30_64, 5,
+                        RecipientCategory.ETA_OVER_65, 3,
+                        RecipientCategory.PERSONE_CON_DISABILITA, 4,
+                        RecipientCategory.CITTADINI_PAESI_TERZI, 2,
+                        RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 5,
+                        RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 3),
                 Set.of(ServiceNetworkNode.ASL_SERVIZI_SANITARI, ServiceNetworkNode.ETS_TERZO_SETTORE),
                 "Raccordo con consultorio e parrocchia.",
                 true,
@@ -76,8 +84,10 @@ class JpaOperatorQuarterlySheetRepositoryTests {
         assertThat(reloaded.isSubmitted()).isTrue();
         assertThat(reloaded.getNetworkNodes()).containsExactlyInAnyOrder(
                 ServiceNetworkNode.ASL_SERVIZI_SANITARI, ServiceNetworkNode.ETS_TERZO_SETTORE);
-        assertThat(reloaded.countFor(SectionOneCategory.DONNE)).isEqualTo(8);
-        assertThat(reloaded.countFor(SectionOneCategory.PERSONE_CON_DISABILITA)).isEqualTo(4);
+        assertThat(reloaded.countFor(RecipientCategory.DONNE)).isEqualTo(8);
+        assertThat(reloaded.countFor(RecipientCategory.PERSONE_CON_DISABILITA)).isEqualTo(4);
+        assertThat(reloaded.countFor(RecipientCategory.CITTADINI_PAESI_TERZI)).isEqualTo(2);
+        assertThat(reloaded.countFor(RecipientCategory.NUCLEI_SERVIZI_PRIVATI)).isEqualTo(3);
 
         OperatorQuarterlySheet duplicate = OperatorQuarterlySheet.draft(operatorId, q3, content, operatorId, now, today);
         assertThatThrownBy(() -> {
