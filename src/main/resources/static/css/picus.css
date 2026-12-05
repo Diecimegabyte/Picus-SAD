@@ -149,6 +149,10 @@ dl { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .
 dt { color: var(--muted); }
 dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 code, .ref { overflow-wrap: anywhere; }
+/* Segnaposto ancora da definire (es. /privacy, #172): arancio di palette invece del giallo del browser. */
+mark { padding: 0 .2em; border-radius: var(--radius); background: var(--orange-soft); color: var(--orange-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.informativa ul { max-width: 72ch; }
+.informativa [id] { scroll-margin-top: 5rem; }
 
 /* ---- Tabelle ---- */
 table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); font-size: .975rem; }
