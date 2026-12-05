@@ -75,7 +75,7 @@ erDiagram
     OPERATOR_QUARTERLY_SHEET_CATEGORIES {
         uuid sheet_id FK
         string category "RecipientCategory"
-        int people_count "1..1_000_000 (nessun dato PII)"
+        int people_count "1..1_000_000 (persone; nuclei familiari per il gruppo NUCLEI; nessun dato PII)"
     }
     OPERATOR_QUARTERLY_SHEET_NETWORK_NODES {
         uuid sheet_id FK

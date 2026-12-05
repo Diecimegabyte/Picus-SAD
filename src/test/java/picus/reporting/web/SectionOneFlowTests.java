@@ -277,4 +277,43 @@ class SectionOneFlowTests {
                 .andExpect(view().name("reporting/opt-section-one"))
                 .andExpect(content().string(containsString("numeri interi validi")));
     }
+
+    @Test
+    void submitRejectsMismatchedGenderAndAgeTotalsWithInlineErrorAndSucceedsOnceBalanced() throws Exception {
+        var measure = catalog.activeMeasures().get(0);
+        UUID measureId = measure.id();
+        String quarter = ReportingQuarter.current().previous().code();
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "5")
+                        .param("count_" + measureId + "_UOMINI", "3")
+                        .param("count_" + measureId + "_ETA_UNDER_18", "10")
+                        .param("count_" + measureId + "_ETA_30_64", "10"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString(measure.name())))
+                .andExpect(content().string(containsString("stesso totale")))
+                .andExpect(content().string(containsString("value=\"10\"")));
+
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter))).isEmpty();
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "5")
+                        .param("count_" + measureId + "_UOMINI", "3")
+                        .param("count_" + measureId + "_ETA_UNDER_18", "5")
+                        .param("count_" + measureId + "_ETA_30_64", "3"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("inviati al Banco")));
+
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter)))
+                .get()
+                .satisfies(report -> assertThat(report.isSubmitted()).isTrue());
+    }
 }

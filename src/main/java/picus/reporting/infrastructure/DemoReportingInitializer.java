@@ -150,6 +150,7 @@ class DemoReportingInitializer implements ApplicationRunner {
                 entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 8),
                 entry("Educativa alimentare", RecipientCategory.ETA_18_29, 4),
                 entry("Educativa alimentare", RecipientCategory.DONNE, 7),
+                entry("Educativa alimentare", RecipientCategory.UOMINI, 5),
                 entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 10),
                 entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 3),
                 entry("Accompagnamento ai servizi", RecipientCategory.ETA_OVER_65, 4)));
@@ -158,16 +159,19 @@ class DemoReportingInitializer implements ApplicationRunner {
                 entry("Sostegno scolastico", RecipientCategory.STRANIERI_E_MINORANZE, 4),
                 entry("Sostegno psicologico", RecipientCategory.DONNE, 6),
                 entry("Sostegno psicologico", RecipientCategory.UOMINI, 5),
+                entry("Sostegno psicologico", RecipientCategory.ETA_18_29, 4),
                 entry("Sostegno psicologico", RecipientCategory.ETA_30_64, 7),
                 entry("Accoglienza e ascolto", RecipientCategory.ETA_OVER_65, 3)));
         saveSectionOne(OPT_SANTA_LUCIA_ID, q3, true, santaLuciaActor, timestamp(q3, 5, 9, 45), counts(measuresByName,
                 entry("Accoglienza e ascolto", RecipientCategory.DONNE, 8),
+                entry("Accoglienza e ascolto", RecipientCategory.ETA_30_64, 2),
                 entry("Accoglienza e ascolto", RecipientCategory.ETA_OVER_65, 6),
                 entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 5)));
         saveSectionOne(OPT_CASALNUOVO_ID, q3, true, casalnuovoActor, timestamp(q3, 6, 15, 15), counts(measuresByName,
                 entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 7),
                 entry("Orientamento alla ricerca di lavoro", RecipientCategory.UOMINI, 6),
                 entry("Orientamento alla ricerca di lavoro", RecipientCategory.ETA_18_29, 5),
+                entry("Orientamento alla ricerca di lavoro", RecipientCategory.ETA_30_64, 5),
                 entry("Orientamento alla ricerca di lavoro", RecipientCategory.DONNE, 4)));
 
         // Trimestre q2 (2 trimestri fa): tutte le OPT selezionate hanno inviato.
@@ -178,6 +182,7 @@ class DemoReportingInitializer implements ApplicationRunner {
                 entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 10),
                 entry("Educativa alimentare", RecipientCategory.ETA_30_64, 8),
                 entry("Educativa alimentare", RecipientCategory.DONNE, 9),
+                entry("Educativa alimentare", RecipientCategory.UOMINI, 9),
                 entry("Accompagnamento ai servizi", RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 13)));
         saveSectionOne(OPT_BETA_ID, q2, true, betaActor, timestamp(q2, 5, 14, 20), counts(measuresByName,
                 entry("Sostegno scolastico", RecipientCategory.ETA_UNDER_18, 16),
@@ -187,6 +192,7 @@ class DemoReportingInitializer implements ApplicationRunner {
                 entry("Tutela legale", RecipientCategory.STRANIERI_E_MINORANZE, 5)));
         saveSectionOne(OPT_SANTA_LUCIA_ID, q2, true, santaLuciaActor, timestamp(q2, 6, 10, 15), counts(measuresByName,
                 entry("Accoglienza e ascolto", RecipientCategory.DONNE, 9),
+                entry("Accoglienza e ascolto", RecipientCategory.ETA_30_64, 2),
                 entry("Accoglienza e ascolto", RecipientCategory.ETA_OVER_65, 7),
                 entry("Educativa alimentare", RecipientCategory.ETA_UNDER_18, 6)));
         saveSectionOne(OPT_POZZUOLI_ID, q2, true, pozzuoliActor, timestamp(q2, 8, 17, 0), counts(measuresByName,

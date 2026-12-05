@@ -14,11 +14,16 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -151,8 +156,30 @@ public class SectionOneReport {
      * @param now istante di invio
      * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata con gli stessi dati
      * @throws IllegalStateException se la dichiarazione è già stata inviata e i conteggi proposti differiscono
+     * @throws IllegalArgumentException se per una misura più gruppi di partizione compilati hanno totali diversi
      */
     public boolean submit(Map<MeasureCategoryKey, Integer> counts, UUID actorAccountId, Instant now) {
+        return submit(counts, actorAccountId, now, null);
+    }
+
+    /**
+     * Conferma definitivamente i conteggi verificando che, per ciascuna misura in cui siano compilati
+     * più gruppi che ripartiscono i destinatari ({@link RecipientCategory.Group#isPartitionOfRecipients()}),
+     * i relativi totali coincidano.
+     *
+     * @param counts conteggi da confermare
+     * @param actorAccountId account dell'operatore OPT
+     * @param now istante di invio
+     * @param measureLabelResolver risolutore facoltativo del nome della misura per messaggi di errore leggibili
+     * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata con gli stessi dati
+     * @throws IllegalStateException se la dichiarazione è già stata inviata e i conteggi proposti differiscono
+     * @throws IllegalArgumentException se per una misura più gruppi di partizione compilati hanno totali diversi
+     */
+    public boolean submit(
+            Map<MeasureCategoryKey, Integer> counts,
+            UUID actorAccountId,
+            Instant now,
+            Function<UUID, String> measureLabelResolver) {
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
         Set<SectionOneEntry> nextEntries = toEntries(counts);
@@ -164,6 +191,7 @@ public class SectionOneReport {
                     "La consegna dei dati quantitativi di questo trimestre è già stata inviata e non può essere modificata. "
                             + "I nuovi conteggi non sono stati salvati.");
         }
+        validatePartitionConsistency(nextEntries, measureLabelResolver);
         this.entries.clear();
         this.entries.addAll(nextEntries);
         this.status = SubmissionStatus.SUBMITTED;
@@ -172,6 +200,56 @@ public class SectionOneReport {
         this.submittedByAccountId = actorAccountId;
         this.submittedAt = now;
         return true;
+    }
+
+    private static void validatePartitionConsistency(
+            Set<SectionOneEntry> entries,
+            Function<UUID, String> measureLabelResolver) {
+        Map<UUID, EnumMap<RecipientCategory.Group, Integer>> partitionSumsByMeasure = new HashMap<>();
+        for (SectionOneEntry entry : entries) {
+            RecipientCategory.Group group = entry.getCategory().getGroup();
+            if (!group.isPartitionOfRecipients()) {
+                continue;
+            }
+            partitionSumsByMeasure
+                    .computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(RecipientCategory.Group.class))
+                    .merge(group, entry.getPeopleCount(), Integer::sum);
+        }
+
+        partitionSumsByMeasure.entrySet().stream()
+                .sorted(Comparator.comparing(
+                        e -> resolveSortKey(e.getKey(), measureLabelResolver),
+                        String.CASE_INSENSITIVE_ORDER))
+                .forEach(entry -> {
+                    EnumMap<RecipientCategory.Group, Integer> sums = entry.getValue();
+                    if (sums.size() > 1 && sums.values().stream().distinct().count() > 1) {
+                        String details = sums.entrySet().stream()
+                                .map(e -> e.getKey().getLabel() + " = " + e.getValue())
+                                .collect(Collectors.joining(", "));
+                        String measureLabel = resolveMeasureLabel(entry.getKey(), measureLabelResolver);
+                        if (measureLabel != null) {
+                            throw new IllegalArgumentException("Per la misura «" + measureLabel
+                                    + "»: i gruppi che ripartiscono i destinatari devono avere lo stesso totale ("
+                                    + details + ").");
+                        }
+                        throw new IllegalArgumentException(
+                                "I gruppi che ripartiscono i destinatari devono avere lo stesso totale ("
+                                        + details + ").");
+                    }
+                });
+    }
+
+    private static String resolveMeasureLabel(UUID measureId, Function<UUID, String> resolver) {
+        if (resolver == null) {
+            return null;
+        }
+        String label = resolver.apply(measureId);
+        return label == null || label.isBlank() ? null : label;
+    }
+
+    private static String resolveSortKey(UUID measureId, Function<UUID, String> resolver) {
+        String label = resolveMeasureLabel(measureId, resolver);
+        return label != null ? label : measureId.toString();
     }
 
     /**

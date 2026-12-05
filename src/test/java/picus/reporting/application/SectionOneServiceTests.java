@@ -257,4 +257,39 @@ class SectionOneServiceTests {
 
         assertThat(service.currentQuarter()).isEqualTo(new ReportingQuarter(2027, 1));
     }
+
+    @Test
+    void submitRejectsMismatchedGenderAndAgeTotalsPerMeasureWhileDraftAllowsThem() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.empty());
+        when(reports.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<UUID, Map<RecipientCategory, Integer>> mismatched = Map.of(
+                MEASURE_A, Map.of(
+                        RecipientCategory.DONNE, 5,
+                        RecipientCategory.UOMINI, 3,
+                        RecipientCategory.ETA_UNDER_18, 12,
+                        RecipientCategory.ETA_30_64, 8));
+
+        service.saveDraftForCurrentOpt(new SaveSectionOneCommand(Q3, mismatched));
+        verify(reports).save(any());
+
+        assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(Q3, mismatched)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Accoglienza e ascolto")
+                .hasMessageContaining("Genere = 8")
+                .hasMessageContaining("Età = 20");
+        verify(reports, org.mockito.Mockito.times(1)).save(any());
+
+        Map<UUID, Map<RecipientCategory, Integer>> balanced = Map.of(
+                MEASURE_A, Map.of(
+                        RecipientCategory.DONNE, 5,
+                        RecipientCategory.UOMINI, 3,
+                        RecipientCategory.ETA_UNDER_18, 5,
+                        RecipientCategory.ETA_30_64, 3,
+                        RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 2));
+        SubmitSectionOneResult result = service.submitForCurrentOpt(new SaveSectionOneCommand(Q3, balanced));
+        assertThat(result.newlySubmitted()).isTrue();
+    }
 }

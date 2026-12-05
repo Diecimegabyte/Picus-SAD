@@ -200,7 +200,8 @@ class QuarterlySummaryServiceTests {
         when(reports.findByQuarter(Q4)).thenReturn(List.of(
                 submittedSectionOne(OPT_A, Map.of(
                         new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 5,
-                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_UNDER_18), 3)),
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_UNDER_18), 3,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_30_64), 2)),
                 draftSectionOne(OPT_C)));
         when(requestStatistics.countByOrganization(any(), any())).thenReturn(List.of(
                 new OrganizationRequestCountView(OPT_A, 3, 1),
@@ -243,8 +244,10 @@ class QuarterlySummaryServiceTests {
                         new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 5,
                         new MeasureCategoryKey(MEASURE_A, RecipientCategory.UOMINI), 2,
                         new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_UNDER_18), 3,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_30_64), 4,
                         new MeasureCategoryKey(MEASURE_B, RecipientCategory.UOMINI), 1,
-                        new MeasureCategoryKey(MEASURE_B, RecipientCategory.ETA_OVER_65), 4))));
+                        new MeasureCategoryKey(MEASURE_B, RecipientCategory.ETA_OVER_65), 1,
+                        new MeasureCategoryKey(MEASURE_B, RecipientCategory.STRANIERI_E_MINORANZE), 4))));
 
         QuarterlySummaryView view = service.summaryFor(Q4);
 

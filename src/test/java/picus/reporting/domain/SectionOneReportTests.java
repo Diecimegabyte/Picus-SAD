@@ -99,4 +99,49 @@ class SectionOneReportTests {
         assertThatThrownBy(() -> new SectionOneEntry(MEASURE, RecipientCategory.DONNE, 0))
                 .isInstanceOf(IllegalArgumentException.class);
     }
+
+    @Test
+    void submitEnforcesGenderAndAgePartitionEqualityPerMeasureWhileDraftAllowsPartialCounts() {
+        Instant t1 = Instant.parse("2026-11-25T10:00:00Z");
+        Instant t2 = Instant.parse("2026-11-25T11:00:00Z");
+        UUID otherMeasure = UUID.fromString("bbbbbbbb-0000-0000-0000-000000000002");
+
+        Map<MeasureCategoryKey, Integer> mismatched = Map.of(
+                new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 5,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), 3,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_UNDER_18), 10,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_30_64), 10);
+
+        // Bozza accetta conteggi parziali / sbilanciati tra Genere ed Età.
+        SectionOneReport report = SectionOneReport.draft(ORG, Q4, mismatched, ACTOR, t1);
+        report.updateDraft(mismatched, ACTOR, t1);
+
+        // Invio rifiuta lo sbilancio sulla stessa misura (sia senza sia con nome misura).
+        assertThatThrownBy(() -> report.submit(mismatched, ACTOR, t2))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Genere = 8")
+                .hasMessageContaining("Età = 20");
+        assertThat(report.isSubmitted()).isFalse();
+
+        assertThatThrownBy(() -> report.submit(mismatched, ACTOR, t2, id -> "Accoglienza e ascolto"))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Accoglienza e ascolto")
+                .hasMessageContaining("Genere = 8")
+                .hasMessageContaining("Età = 20");
+        assertThat(report.isSubmitted()).isFalse();
+
+        // Quando Genere == Età sulla stessa misura (e un'altra misura compila un solo gruppo o solo Condizione/Nuclei),
+        // l'invio va a buon fine.
+        Map<MeasureCategoryKey, Integer> balanced = Map.of(
+                new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 5,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), 3,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_UNDER_18), 2,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_30_64), 6,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.STRANIERI_E_MINORANZE), 4,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.NUCLEI_SERVIZI_PUBBLICI), 3,
+                new MeasureCategoryKey(otherMeasure, RecipientCategory.ETA_OVER_65), 9);
+
+        assertThat(report.submit(balanced, ACTOR, t2, id -> "Accoglienza e ascolto")).isTrue();
+        assertThat(report.isSubmitted()).isTrue();
+    }
 }

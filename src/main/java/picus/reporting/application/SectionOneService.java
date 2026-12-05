@@ -178,8 +178,8 @@ public class SectionOneService {
                             + command.quarter().label() + ").");
         }
 
-        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened =
-                validateAndFlattenCounts(command.countsByMeasure());
+        ValidatedCounts validated = validateAndFlattenCounts(command.countsByMeasure());
+        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = validated.flattened();
         Instant now = now();
 
         SectionOneReport report = reports.findByOrganizationIdAndQuarter(organizationId, command.quarter())
@@ -213,15 +213,15 @@ public class SectionOneService {
                             + command.quarter().label() + " non è ancora chiuso.");
         }
 
-        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened =
-                validateAndFlattenCounts(command.countsByMeasure());
+        ValidatedCounts validated = validateAndFlattenCounts(command.countsByMeasure());
+        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = validated.flattened();
         Instant now = now();
 
         Optional<SectionOneReport> existingOpt =
                 reports.findByOrganizationIdAndQuarter(organizationId, command.quarter());
         if (existingOpt.isPresent()) {
             SectionOneReport existing = existingOpt.get();
-            if (!existing.submit(flattened, user.userId(), now)) {
+            if (!existing.submit(flattened, user.userId(), now, validated.measureNames()::get)) {
                 return new SubmitSectionOneResult(existing.getId(), false);
             }
             SectionOneReport saved = reports.save(existing);
@@ -232,7 +232,7 @@ public class SectionOneService {
 
         SectionOneReport created = SectionOneReport.draft(
                 organizationId, command.quarter(), flattened, user.userId(), now);
-        created.submit(flattened, user.userId(), now);
+        created.submit(flattened, user.userId(), now, validated.measureNames()::get);
         SectionOneReport saved = reports.save(created);
         log.info("Sezione 1 inviata: organizationId={}, quarter={}, accountId={}",
                 organizationId, command.quarter().code(), user.userId());
@@ -393,14 +393,13 @@ public class SectionOneService {
                 .orElse("Misura non presente nel catalogo");
     }
 
-    private Map<SectionOneReport.MeasureCategoryKey, Integer> validateAndFlattenCounts(
+    private ValidatedCounts validateAndFlattenCounts(
             Map<UUID, Map<RecipientCategory, Integer>> countsByMeasure) {
         if (countsByMeasure == null || countsByMeasure.isEmpty()) {
-            return Map.of();
+            return new ValidatedCounts(Map.of(), Map.of());
         }
-        Set<UUID> activeIds = catalog.activeMeasures().stream()
-                .map(MeasureView::id)
-                .collect(Collectors.toSet());
+        Map<UUID, String> activeMeasureNames = catalog.activeMeasures().stream()
+                .collect(Collectors.toMap(MeasureView::id, MeasureView::name, (a, b) -> a));
         Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = new HashMap<>();
         for (Map.Entry<UUID, Map<RecipientCategory, Integer>> measureEntry : countsByMeasure.entrySet()) {
             UUID measureId = Objects.requireNonNull(measureEntry.getKey(), "Misura obbligatoria");
@@ -416,14 +415,19 @@ public class SectionOneService {
                             "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
                 }
                 if (count > 0) {
-                    if (!activeIds.contains(measureId)) {
+                    if (!activeMeasureNames.containsKey(measureId)) {
                         throw new IllegalArgumentException("Misura non attiva o inesistente nel catalogo.");
                     }
                     flattened.put(new SectionOneReport.MeasureCategoryKey(measureId, category), count);
                 }
             }
         }
-        return Map.copyOf(flattened);
+        return new ValidatedCounts(Map.copyOf(flattened), Map.copyOf(activeMeasureNames));
+    }
+
+    private record ValidatedCounts(
+            Map<SectionOneReport.MeasureCategoryKey, Integer> flattened,
+            Map<UUID, String> measureNames) {
     }
 
     private static Map<RecipientCategory, Long> zeroCategoryMap() {

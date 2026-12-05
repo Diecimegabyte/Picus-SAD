@@ -39,7 +39,7 @@ public class SectionOneEntry {
      *
      * @param measureId identificativo della misura
      * @param category categoria della Sezione 1
-     * @param peopleCount numero di persone (tra 1 e {@value #MAX_COUNT})
+     * @param peopleCount numero di persone (o di nuclei familiari per il gruppo {@link RecipientCategory.Group#NUCLEI}), tra 1 e {@value #MAX_COUNT}
      */
     public SectionOneEntry(UUID measureId, RecipientCategory category, int peopleCount) {
         this.measureId = Objects.requireNonNull(measureId, "La misura è obbligatoria");

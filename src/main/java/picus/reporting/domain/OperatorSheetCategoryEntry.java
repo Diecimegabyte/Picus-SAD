@@ -31,7 +31,7 @@ public class OperatorSheetCategoryEntry {
      * Crea una voce aggregata positiva per la categoria indicata.
      *
      * @param category categoria dei destinatari
-     * @param peopleCount numero di persone (tra 1 e {@value SectionOneEntry#MAX_COUNT})
+     * @param peopleCount numero di persone (o di nuclei familiari per il gruppo {@link RecipientCategory.Group#NUCLEI}), tra 1 e {@value SectionOneEntry#MAX_COUNT}
      */
     public OperatorSheetCategoryEntry(RecipientCategory category, int peopleCount) {
         this.category = Objects.requireNonNull(category, "La categoria è obbligatoria");
