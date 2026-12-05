@@ -117,9 +117,7 @@ Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qual
 - **I trimestri dipendono dalla data di avvio.** Dal 02/12/2026 al 31/12/2026 l'ultimo trimestre chiuso è il **3° trimestre 2026**, e la bozza appare come **Scaduta** perché la scadenza indicativa (07/10/2026) è passata. Da gennaio 2027 il seed sposta i dati di un trimestre e il copione va letto con il trimestre corrispondente.
 - **Passi manuali:** nessuno per preparare la demo. Il sollecito, la lettura, la conferma e l'invio della scheda sono le azioni dello scenario, fatte dall'interfaccia.
 - **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Per lo stesso motivo, per ripetere lo scenario da capo basta fermare e riavviare l'applicazione.
-- Senza SMTP configurato nessuna email parte: il link di «Password dimenticata?» compare nel log, in una riga che inizia con `SMTP non configurato`.
-
-### Provare lo scenario della Sprint Review S3
+- Nella demo locale è attivo un server SMTP di test in memoria su `127.0.0.1:3025` (`PICUS_DEMO_SMTP=true`): il reset password invia realmente l'email senza scrivere indirizzi o token nei log applicativi (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`).### Provare lo scenario della Sprint Review S3
 
 Il [copione della demo S3](docs/reviews/S3-copione-demo.md) porta passo per passo, con account, URL, dati d'esempio e risultato atteso, dal sollecito del Banco per la scheda trimestrale non inviata fino al riepilogo e al CSV aggiornati. In breve, sul 3° trimestre 2026:
 

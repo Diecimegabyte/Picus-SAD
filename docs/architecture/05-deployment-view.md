@@ -27,8 +27,7 @@ flowchart LR
     subgraph JVM["Una JVM, Java 21"]
       JAR["picus.jar, Spring Boot 3.5.6, Tomcat embedded<br/>identity, organizations, catalog, providers,<br/>requests, communications, reporting<br/>e il guscio shell"]
       DB[("H2 in memoria<br/>jdbc:h2:mem:picus")]
-      LOG["Log dell'applicazione<br/>link di reset password"]
-    end
+SMTP["Server SMTP locale di test (127.0.0.1:3025)<br/>link di reset password (#159)"]    end
   end
   BR -->|"HTTP, porta 8081"| JAR
   JAR -->|"JDBC, stesso processo"| DB
@@ -77,8 +76,7 @@ flowchart LR
 
 | Servizio | Nella demo | In produzione |
 | --- | --- | --- |
-| Server SMTP | **Simulato.** Senza `spring.mail.host` Spring non crea il `JavaMailSender` e `MailResetLinkSender` scrive il link nel log con «SMTP non configurato». La pagina mostra comunque «riceverai un'email»: è lo stesso messaggio per tutti, così non rivela chi è registrato (QS-02) | Reale, solo per il reset della password (ADR-005). Le altre notifiche restano dentro la Web App (K9, OQ-04) |
-| Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
+| Server SMTP | **Simulato in memoria nella demo (`127.0.0.1:3025`).** `DemoSmtpServer` (`picus.demo.smtp=true`) riceve le email inviate da `JavaMailSender` senza scrivere indirizzi o token nei log (`QS-03`, `QS-04`). La pagina mostra comunque «riceverai un'email»: è lo stesso messaggio per tutti, così non rivela chi è registrato (`QS-02`) | Reale (`#169`), solo per il reset della password (ADR-005). Le altre notifiche restano dentro la Web App (K9, OQ-04) || Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
 | SAP del Banco | **Assente.** Si carica a mano un file CSV (US-19), su un tracciato ipotizzato (OQ-05) | Uguale |
 | Confini dei comuni (ISTAT) | Dati statici dentro il jar, nessuna chiamata | Uguale |
 

@@ -12,10 +12,11 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayDeque;
 import java.util.ArrayList;
+import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
-import java.util.concurrent.CopyOnWriteArrayList;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -24,6 +25,9 @@ import org.springframework.stereotype.Component;
 /**
  * Server SMTP locale in memoria per la demo (#159): riceve realmente le email di reset password
  * inviate da {@code JavaMailSender} su {@code 127.0.0.1:3025} senza scrivere link o indirizzi nei log.
+ *
+ * <p>Il buffer mantiene al massimo {@value #MAX_MESSAGES} messaggi recenti e viene svuotato a ogni
+ * lettura tramite {@link #drainMessages()}, evitando che link di reset validi restino in RAM.
  */
 @Slf4j
 @Component
@@ -33,8 +37,10 @@ public class DemoSmtpServer {
     public record ReceivedEmail(String from, List<String> recipients, String rawContent) {
     }
 
+    static final int MAX_MESSAGES = 10;
+
     private static final Object LOCK = new Object();
-    private static final List<ReceivedEmail> MESSAGES = new CopyOnWriteArrayList<>();
+    private static final Deque<ReceivedEmail> MESSAGES = new ArrayDeque<>();
     private static ServerSocket sharedSocket;
     private static int activeContexts;
 
@@ -78,20 +84,37 @@ public class DemoSmtpServer {
             }
             registered = false;
             activeContexts--;
-            if (activeContexts <= 0 && sharedSocket != null) {
+            if (activeContexts <= 0) {
                 activeContexts = 0;
-                try {
-                    sharedSocket.close();
-                } catch (IOException ignored) {
-                    // Chiusura in fase di arresto dell'ultimo contesto.
+                MESSAGES.clear();
+                if (sharedSocket != null) {
+                    try {
+                        sharedSocket.close();
+                    } catch (IOException ignored) {
+                        // Chiusura in fase di arresto dell'ultimo contesto.
+                    }
+                    sharedSocket = null;
                 }
-                sharedSocket = null;
             }
         }
     }
 
-    public List<ReceivedEmail> receivedMessages() {
-        return List.copyOf(MESSAGES);
+    /** Restituisce e svuota i messaggi ricevuti, così i link di reset non restano in memoria. */
+    public List<ReceivedEmail> drainMessages() {
+        synchronized (LOCK) {
+            List<ReceivedEmail> snapshot = List.copyOf(MESSAGES);
+            MESSAGES.clear();
+            return snapshot;
+        }
+    }
+
+    private static void storeMessage(ReceivedEmail email) {
+        synchronized (LOCK) {
+            while (MESSAGES.size() >= MAX_MESSAGES) {
+                MESSAGES.removeFirst();
+            }
+            MESSAGES.addLast(email);
+        }
     }
 
     private static void acceptLoop(ServerSocket socket) {
@@ -134,7 +157,7 @@ public class DemoSmtpServer {
                 } else if (upper.equals("DATA")) {
                     sendLine(writer, "354 Start mail input; end with <CRLF>.<CRLF>");
                     String content = readDataBlock(reader);
-                    MESSAGES.add(new ReceivedEmail(from, List.copyOf(recipients), content));
+                    storeMessage(new ReceivedEmail(from, List.copyOf(recipients), content));
                     sendLine(writer, "250 OK");
                 } else if (upper.equals("RSET")) {
                     from = null;

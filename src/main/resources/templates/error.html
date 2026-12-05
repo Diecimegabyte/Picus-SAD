@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <!-- Pagina di errore di PICUS al posto della pagina di errore predefinita di Spring Boot (#149, #159).
-     La usa BasicErrorController e GlobalExceptionHandler; mostra il codice di correlazione per il supporto.
+     La usa BasicErrorController per ogni errore delle pagine; il modello porta status, error, path e correlationId.
      Non mostra mai dettagli tecnici (eccezioni, stack trace): server.error.include-* restano spenti. -->
 <head th:replace="~{fragments/layout :: head(${(status == 404 ? 'Pagina non trovata' : (status == 403 ? 'Accesso non consentito' : 'Si è verificato un errore')) + ' — PICUS'})}"></head>
 <body>
