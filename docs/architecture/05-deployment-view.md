@@ -15,7 +15,7 @@ La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, 
 | Database | **H2 in memoria**, dentro la stessa JVM | **PostgreSQL** su un nodo separato ([ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) |
 | Schema | Ricreato a ogni avvio (`ddl-auto: create-drop`) | Migrazioni Flyway (K5, AB-08) |
 | Dati | Solo fittizi, dai seed. **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04) |
-| Email di reset | Nessun server SMTP: il link finisce nel log | Server SMTP ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
+| Email di reset | Senza SMTP: il link finisce nel log; con profilo `demo` (`-Dspring-boot.run.profiles=demo`): server SMTP locale in memoria (`127.0.0.1:3025`) e casella `/demo/mail` | Server SMTP ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
 | Stato | **In uso e verificato** | **Non realizzato**: decisione rimandata al primo rilascio reale |
 
 ## 2. Ambiente reale: la demo
@@ -27,12 +27,12 @@ flowchart LR
     subgraph JVM["Una JVM, Java 21"]
       JAR["picus.jar, Spring Boot 3.5.6, Tomcat embedded<br/>identity, organizations, catalog, providers,<br/>requests, communications, reporting<br/>e il guscio shell"]
       DB[("H2 in memoria<br/>jdbc:h2:mem:picus")]
-      LOG["Log dell'applicazione<br/>link di reset password"]
+      SMTP["Server SMTP demo in memoria<br/>127.0.0.1:3025 (profilo demo)<br/>o log se SMTP non configurato"]
     end
   end
   BR -->|"HTTP, porta 8081"| JAR
   JAR -->|"JDBC, stesso processo"| DB
-  JAR -->|"al posto dell'SMTP"| LOG
+  JAR -->|"SMTP locale o fallback log"| SMTP
 ```
 
 | Nodo o elemento | Contenuto | Dove si vede |
@@ -77,7 +77,7 @@ flowchart LR
 
 | Servizio | Nella demo | In produzione |
 | --- | --- | --- |
-| Server SMTP | **Simulato.** Senza `spring.mail.host` Spring non crea il `JavaMailSender` e `MailResetLinkSender` scrive il link nel log con «SMTP non configurato». La pagina mostra comunque «riceverai un'email»: è lo stesso messaggio per tutti, così non rivela chi è registrato (QS-02) | Reale, solo per il reset della password (ADR-005). Le altre notifiche restano dentro la Web App (K9, OQ-04) |
+| Server SMTP | **Simulato.** Nel profilo predefinito `spring.mail.host` non è impostato e `MailResetLinkSender` scrive nel log solo «SMTP non configurato» (senza email o link in chiaro). Avviando con il profilo `demo` (`-Dspring-boot.run.profiles=demo`) si attiva un server SMTP locale in memoria su `127.0.0.1:3025` (`DemoSmtpServer`) e l'Amministratore Account consulta i messaggi su `/demo/mail`. La pagina mostra comunque «riceverai un'email»: è lo stesso messaggio per tutti, così non rivela chi è registrato (QS-02) | Reale, solo per il reset della password (ADR-005). Le altre notifiche restano dentro la Web App (K9, OQ-04) |
 | Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
 | SAP del Banco | **Assente.** Si carica a mano un file CSV (US-19), su un tracciato ipotizzato (OQ-05) | Uguale |
 | Confini dei comuni (ISTAT) | Dati statici dentro il jar, nessuna chiamata | Uguale |

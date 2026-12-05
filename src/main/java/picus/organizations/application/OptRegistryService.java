@@ -39,7 +39,7 @@ public class OptRegistryService implements OrganizationAdministrationService {
         Municipality municipality = findMunicipality(municipalityCode);
         Organization organization = organizations.save(new Organization(name, municipality.code(), municipality.name(),
             address, taxCode, contactPerson, OrganizationKind.OPT));
-        log.info("OPT {} registrata da {}", organization.getId(), currentUsername());
+        log.info("OPT {} registrata", organization.getId());
         return organization.getId();
     }
 
@@ -108,7 +108,7 @@ public class OptRegistryService implements OrganizationAdministrationService {
             Instant.now());
         organization.changeCategory(category);
         organizations.save(organization);
-        log.info("Anagrafica dell'OPT {} modificata da {}", organizationId, actor);
+        log.info("Anagrafica dell'OPT {} modificata", organizationId);
     }
 
     private Municipality findMunicipality(String code) {

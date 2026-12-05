@@ -1,0 +1,9 @@
+spring:
+  mail:
+    # Server SMTP locale di test attivo solo nel profilo demo (AB-04, #159).
+    host: 127.0.0.1
+    port: 3025
+picus:
+  demo:
+    # Avvia DemoSmtpServer su 127.0.0.1:3025 e abilita la pagina di ispezione /demo/mail (#159).
+    smtp: true
