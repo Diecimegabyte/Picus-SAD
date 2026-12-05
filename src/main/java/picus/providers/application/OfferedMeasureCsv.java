@@ -11,7 +11,7 @@ import java.util.List;
  */
 public final class OfferedMeasureCsv {
 
-    private static final String BOM = "﻿";
+    private static final String BOM = "\uFEFF";
     private static final String EOL = "\r\n";
     private static final String FORMULA_PREFIXES = "=+-@\t\r";
 

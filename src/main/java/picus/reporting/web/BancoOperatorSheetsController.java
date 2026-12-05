@@ -1,15 +1,11 @@
 package picus.reporting.web;
 
-import java.nio.charset.StandardCharsets;
 import java.time.format.DateTimeFormatter;
 import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -96,12 +92,7 @@ public class BancoOperatorSheetsController {
         List<OperatorQuarterlySheetStatusRowView> rows = sheetService.overviewForBanco(selectedQuarter).operatorStatuses()
                 .stream().filter(filter::matches).toList();
         String suffix = filter == StatusFilter.TUTTI ? "" : "-" + filter.name().toLowerCase(Locale.ROOT).replace('_', '-');
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                        .filename("picus-schede-" + selectedQuarter.code() + suffix + ".csv").build().toString())
-                .header("X-Content-Type-Options", "nosniff")
-                .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-                .body(OperatorSheetStatusCsv.of(rows));
+        return CsvDownload.of("picus-schede-" + selectedQuarter.code() + suffix + ".csv", OperatorSheetStatusCsv.of(rows));
     }
 
     /**

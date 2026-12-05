@@ -147,6 +147,8 @@ public class RequestService {
         if (status != RequestStatus.ACCETTATA && status != RequestStatus.RIFIUTATA) {
             throw new IllegalArgumentException("Stato non chiuso: " + status);
         }
+        // shortcut: i blocchi da EXPORT_CHUNK limitano le letture, non la memoria: tutte le righe restano in una lista.
+        // Va bene per i volumi della demo (qualche migliaio di richieste); oltre, scrivere il CSV in streaming blocco per blocco.
         Map<UUID, String> measureNames = new HashMap<>();
         List<BancoRequestRow> rows = new ArrayList<>();
         for (int page = 0; ; page++) {

@@ -18,7 +18,7 @@ import picus.reporting.domain.SectionOneCategory;
  */
 public final class QuarterlySummaryCsv {
 
-    static final String BOM = "﻿";
+    static final String BOM = "\uFEFF";
     private static final String EOL = "\r\n";
     private static final String FORMULA_PREFIXES = "=+-@\t\r";
 

@@ -1,6 +1,6 @@
 # US-33 — Export CSV degli elenchi del Banco
 
-> **Versione 0.1 del 05/12/2026** · Stato: **implementata, elenchi da confermare con il PO** · Issue: [#195](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/195) · Branch: `feature/us-33-export-csv-banco` · Fonti: [04-product-backlog.md](../requirements/04-product-backlog.md) (US-33), [24-us-17-export-portale.md](24-us-17-export-portale.md) (formato CSV), [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md) e [DESIGN.md](../../DESIGN.md) (grafica), [03-module-view.md](../architecture/03-module-view.md) (regole di dipendenza).
+> **Versione 0.2 del 05/12/2026** · Stato: **implementata, elenchi da confermare con il PO** · Issue: [#195](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/195) · Branch: `feature/us-33-export-csv-banco` · Fonti: [04-product-backlog.md](../requirements/04-product-backlog.md) (US-33), [24-us-17-export-portale.md](24-us-17-export-portale.md) (formato CSV), [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md) e [DESIGN.md](../../DESIGN.md) (grafica), [03-module-view.md](../architecture/03-module-view.md) (regole di dipendenza).
 
 Il Banco scarica in CSV gli elenchi che consulta, con i filtri che ha scelto nella pagina, e li apre in Excel senza ricopiarli. Il formato è quello del riepilogo per il portale (US-17).
 
@@ -39,7 +39,8 @@ La ricerca e l'ordinamento della barra sopra le tabelle (`elenchi.js`, #149) lav
 | Dove sta il CSV | Una classe per modulo in `application` (`BancoRequestCsv`, `OfferedMeasureCsv`, `OperatorSheetStatusCsv`), come `QuarterlySummaryCsv` e `ReadReceiptCsv` | Una classe comune: `requests` e `providers` non possono importare `reporting` (ordine dei moduli, `ProductionArchitectureTests`) e `shared.domain` è per regole di dominio, non per formati di file |
 | Riuso di `QuarterlySummaryCsv` | In `reporting` sì: `text`, `line`, `decimal` e `BOM` passano da privati a visibili nel package | Copia anche in `reporting` |
 | Copie della neutralizzazione | `requests` e `providers` ne hanno una copia di 8 righe, come `communications` (`ReadReceiptCsv`). Sono quattro copie: vedi §6 | Nuovo package `shared` per l'I/O: cambio di architettura, da decidere con il gruppo |
-| Righe delle chiuse | Lette a blocchi di 500 (`RequestService.EXPORT_CHUNK`); il nome della misura si legge una volta per misura | Una sola query senza limite; una query del catalogo per riga |
+| Righe delle chiuse | Lette a blocchi di 500 (`RequestService.EXPORT_CHUNK`); il nome della misura si legge una volta per misura. I blocchi limitano le letture, non la memoria: le righe restano in una lista (commento `shortcut:`), va bene per i volumi della demo | Una sola query senza limite; una query del catalogo per riga; CSV in streaming (da fare se i volumi crescono) |
+| Intestazioni del download | Una classe `CsvDownload` per modulo (`requests.web`, `providers.web`, `reporting.web`), usata da tutti i controller del modulo, anche dal riepilogo di US-17 | Intestazioni scritte a mano in ogni controller (revisione della PR #226) |
 | Filtri dell'offerta | Spostati in `BancoOfferedMeasureController.filtri(...)`, usato da pagina e CSV | Ricopiare la logica nel nuovo metodo |
 | Pulsante | Nella testata, secondario | Pulsante primario (l'azione principale della coda resta «Prendi in carico»); link testuale come in US-17 (la #149 ha tolto i link sottolineati per le azioni) |
 
@@ -74,4 +75,4 @@ Verifica finale: `mvn verify` completo e prova nel browser a 1440 e 390 px (vedi
 
 * Export Excel nativo, scelta delle colonne, CSV della ricerca fatta nel browser.
 * Altri elenchi (storico delle proposte, operatori, comunicazioni inviate): si aggiungono con lo stesso schema se il PO li chiede.
-* **Quattro copie della neutralizzazione** (`QuarterlySummaryCsv`, `ReadReceiptCsv`, `BancoRequestCsv`, `OfferedMeasureCsv`). Proposta per il gruppo: un'utilità comune senza dipendenze (per esempio `picus.shared.csv`), con una regola ArchUnit come quella di `shared.domain`. Fino a quella decisione, chi cambia la regola la cambia in tutte e quattro.
+* **Quattro copie della neutralizzazione** (`QuarterlySummaryCsv`, `ReadReceiptCsv`, `BancoRequestCsv`, `OfferedMeasureCsv`). Proposta per il gruppo: un'utilità comune senza dipendenze (per esempio `picus.shared.csv`), con una regola ArchUnit come quella di `shared.domain`. Lo stesso vale per le tre `CsvDownload`. Follow-up: [#227](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/227). Fino a quella decisione, chi cambia la regola la cambia in tutte e quattro.

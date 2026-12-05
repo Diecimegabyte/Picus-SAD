@@ -1,6 +1,5 @@
 package picus.providers.web;
 
-import java.nio.charset.StandardCharsets;
 import java.util.Comparator;
 import java.util.HashMap;
 import java.util.HashSet;
@@ -12,9 +11,6 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -114,12 +110,7 @@ public class BancoOfferedMeasureController {
             .toList();
         String luogo = filtri.comune().map(Municipality::name)
             .or(() -> filtri.provincia().map(Province::name)).orElse("campania");
-        return ResponseEntity.ok()
-            .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment()
-                .filename("picus-offerta-" + slug(luogo) + ".csv").build().toString())
-            .header("X-Content-Type-Options", "nosniff")
-            .contentType(new MediaType("text", "csv", StandardCharsets.UTF_8))
-            .body(OfferedMeasureCsv.of(righe));
+        return CsvDownload.of("picus-offerta-" + slug(luogo) + ".csv", OfferedMeasureCsv.of(righe));
     }
 
     /** Filtri riconosciuti tra quelli arrivati: un valore sconosciuto vale come «tutti», come nella pagina. */

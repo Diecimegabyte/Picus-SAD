@@ -14,7 +14,7 @@ import java.util.List;
  */
 public final class BancoRequestCsv {
 
-    private static final String BOM = "﻿";
+    private static final String BOM = "\uFEFF";
     private static final String EOL = "\r\n";
     private static final String FORMULA_PREFIXES = "=+-@\t\r";
     private static final DateTimeFormatter WHEN = DateTimeFormatter.ofPattern("dd/MM/yyyy HH:mm").withZone(ZoneId.of("Europe/Rome"));

@@ -1,13 +1,7 @@
 package picus.reporting.web;
 
-import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -33,8 +27,6 @@ import picus.reporting.domain.SectionOneCategory;
 @PreAuthorize("hasRole('OPERATORE_BANCO')")
 @RequiredArgsConstructor
 public class BancoQuarterlySummaryController {
-
-    private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
 
     private final QuarterlySummaryService summaryService;
 
@@ -68,7 +60,7 @@ public class BancoQuarterlySummaryController {
      * @return il file CSV come allegato
      */
     @GetMapping("/export/{section}.csv")
-    public ResponseEntity<Resource> export(
+    public ResponseEntity<byte[]> export(
             @PathVariable String section,
             @RequestParam(required = false) String quarter) {
         SummarySection summarySection = SummarySection.fromSlug(section)
@@ -78,10 +70,6 @@ public class BancoQuarterlySummaryController {
         QuarterlySummaryView summary = summaryService.summaryFor(selectedQuarter);
 
         String fileName = "picus-" + summarySection.slug() + "-" + selectedQuarter.code() + ".csv";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString())
-                .header("X-Content-Type-Options", "nosniff")
-                .contentType(CSV)
-                .body(new ByteArrayResource(QuarterlySummaryCsv.render(summary, summarySection)));
+        return CsvDownload.of(fileName, QuarterlySummaryCsv.render(summary, summarySection));
     }
 }
