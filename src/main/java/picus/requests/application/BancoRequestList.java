@@ -1,6 +1,7 @@
 package picus.requests.application;
 
 import java.util.List;
+import java.util.stream.Stream;
 
 /**
  * Elenco Banco in quattro sezioni, ciascuna in ordine di arrivo (createdAt, poi id).
@@ -14,5 +15,14 @@ public record BancoRequestList(List<BancoRequestRow> submitted, List<BancoReques
         inProgress = List.copyOf(inProgress);
         accepted = List.copyOf(accepted);
         rejected = List.copyOf(rejected);
+    }
+
+    /**
+     * Le righe delle quattro sezioni, nell'ordine in cui la pagina le mostra: è il contenuto del CSV della coda (US-33).
+     *
+     * @return Inviate, In lavorazione, Accettate e Rifiutate mostrate
+     */
+    public List<BancoRequestRow> rowsAsShown() {
+        return Stream.of(submitted, inProgress, accepted, rejected).flatMap(List::stream).toList();
     }
 }

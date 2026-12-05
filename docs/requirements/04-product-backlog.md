@@ -416,6 +416,7 @@ Testo ripreso dalle issue. Priorità dalle etichette delle issue; Epic proposta,
   * Riusa il formato di US-17 (`QuarterlySummaryCsv`).
   * Da decidere quali elenchi servono davvero al Banco: la proposta parte dai tre indicati.
 * **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (elenchi da confermare)
+* **Stato (05/12/2026):** realizzata sui tre elenchi proposti, più le richieste chiuse che continuano la coda. Dettagli e scelte in [28-us-33-export-csv-elenchi.md](../sviluppo/28-us-33-export-csv-elenchi.md); gli elenchi restano da confermare con il PO.
 
 ### US-34: Modifica dell’anagrafica proposta dall’OPT con approvazione
 * **ID:** US-34 | **Epic:** EPIC-01 (proposta) | **Priorità:** Bassa | **Issue:** [#196](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/196)

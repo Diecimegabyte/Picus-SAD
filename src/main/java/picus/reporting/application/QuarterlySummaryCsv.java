@@ -18,7 +18,7 @@ import picus.reporting.domain.SectionOneCategory;
  */
 public final class QuarterlySummaryCsv {
 
-    private static final String BOM = "﻿";
+    static final String BOM = "﻿";
     private static final String EOL = "\r\n";
     private static final String FORMULA_PREFIXES = "=+-@\t\r";
 
@@ -99,11 +99,11 @@ public final class QuarterlySummaryCsv {
     }
 
     /** Scrive una riga con celle già codificate, separate da {@code ;}. */
-    private static void line(StringBuilder out, List<String> encodedCells) {
+    static void line(StringBuilder out, List<String> encodedCells) {
         out.append(String.join(";", encodedCells)).append(EOL);
     }
 
-    private static String text(String value) {
+    static String text(String value) {
         if (value == null) {
             return "";
         }
@@ -116,7 +116,7 @@ public final class QuarterlySummaryCsv {
         return neutralized;
     }
 
-    private static String decimal(BigDecimal value) {
+    static String decimal(BigDecimal value) {
         if (value == null) {
             return "";
         }

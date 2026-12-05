@@ -6,6 +6,7 @@ import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
 import java.util.Comparator;
+import java.util.HashMap;
 import java.util.List;
 import java.util.Map;
 import java.util.Objects;
@@ -128,6 +129,37 @@ public class RequestService {
                     request.getRecipientType(), request.getCreatedAt(), request.getStatus(), true, null, 0))
                 .toList();
         return new BancoClosedPage(status, rows, page, (page + 1L) * CLOSED_SHOWN < total);
+    }
+
+    /** Righe lette per volta dall'export delle chiuse: la memoria non dipende da quante sono in tutto. */
+    static final int EXPORT_CHUNK = 500;
+
+    /**
+     * Tutte le pratiche chiuse con lo stato indicato, dalla più recente, senza pagine: è il CSV della pagina
+     * «Tutte le richieste accettate / rifiutate» (US-33). Le stesse righe di {@link #listClosedForBanco}, una pagina
+     * dopo l'altra; il nome di ogni misura si legge dal catalogo una volta sola.
+     *
+     * @param status {@link RequestStatus#ACCETTATA} oppure {@link RequestStatus#RIFIUTATA}
+     * @return le righe, dalla più recente
+     */
+    public List<BancoRequestRow> listAllClosedForBanco(RequestStatus status) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        if (status != RequestStatus.ACCETTATA && status != RequestStatus.RIFIUTATA) {
+            throw new IllegalArgumentException("Stato non chiuso: " + status);
+        }
+        Map<UUID, String> measureNames = new HashMap<>();
+        List<BancoRequestRow> rows = new ArrayList<>();
+        for (int page = 0; ; page++) {
+            List<ServiceRequest> chunk = requests.findLatestForBanco(status, page, EXPORT_CHUNK);
+            for (ServiceRequest request : chunk) {
+                String measure = measureNames.computeIfAbsent(request.getMeasureId(), id -> measureNameOf(request));
+                rows.add(new BancoRequestRow(request.getId(), request.getNumber(), measure, request.getRecipientType(),
+                    request.getCreatedAt(), request.getStatus(), true, null, 0));
+            }
+            if (chunk.size() < EXPORT_CHUNK) {
+                return rows;
+            }
+        }
     }
 
     private static List<BancoRequestRow> ofStatus(List<BancoRequestRow> rows, RequestStatus status) {
