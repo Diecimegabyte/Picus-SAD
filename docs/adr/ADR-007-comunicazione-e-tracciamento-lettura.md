@@ -4,6 +4,8 @@
 
 **Data:** 15/11/2026. **Ambito:** [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40).
 
+**Estensione US-30.** La [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192) aggiunge un avviso SMTP facoltativo per le nuove proposte e comunicazioni. Dopo il commit, `identity` risolve gli account attivi del pubblico già identificato dai casi d'uso e invia un messaggio separato per indirizzo. La coda è in memoria e gli errori SMTP non incidono sulle operazioni del Banco. Testo della comunicazione, allegati e conferme di lettura restano nella piattaforma.
+
 **Fonti:** K9/AB-03 (proposta PO del 13/11), [ADR-005](ADR-005-approccio-di-autenticazione.md) (reset credenziali), [backlog](../requirements/04-product-backlog.md) US-11/US-12/US-13/US-14/US-19/US-17, [QS-09](../quality-scenarios/QS-09-prova-di-lettura.md), [domande aperte](../requirements/06-open-questions-log.md). ADR-006 è proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71), integrata in main il 15/11; il numero non viene riutilizzato.
 
 ## Contesto
@@ -23,7 +25,7 @@ I moduli collaborano tramite chiamate sincrone ai contratti `*.api` nella stessa
 | Esito della pratica, US-11 | `requests`, pagina e notifica persistita interna alla Web App | Proposta ADR-006, integrata con la #71 il 15/11: stessa transazione dell'esito, visibilità OPT, stato vista personale; distinta dalla conferma US-14 |
 | Comunicazioni istituzionali e promemoria, US-12/US-24 | Futuro ambito comunicazioni, pubblicazione persistita per i destinatari, area web e conteggio non letti | Progetto futuro; gruppi/esclusioni e destinatari espansi secondo OQ-12. Nessun nuovo modulo attivato ora |
 | Apertura e conferma di lettura, US-14 | Registro della comunicazione e ricevute per destinatario, consultabili dal Banco autorizzato | Modello logico sotto; le ricevute non sono righe del log né `request_outcome_seen` |
-| Recupero credenziali, US-02 | `identity`, token di reset e adattatore SMTP | Già su main, eccezione esplicita a K9 secondo ADR-005. Senza SMTP la demo usa il log; non è consegna email dimostrata |
+| Recupero credenziali, US-02 | `identity`, token di reset e adattatore SMTP | Eccezione a K9 secondo ADR-005. Il profilo demo usa un server SMTP locale e la casella `/demo/mail` |
 | Creazione account da SAP, US-19 | Caricamento CSV da Amministratore Account; gestione account in `identity` | File validato prima di applicare le righe ammesse, riepilogo importati/scartati. Formato e duplicati da concordare in OQ-05; nessuna sincronizzazione SAP automatica o invio automatico di credenziali |
 | Riepilogo trimestrale, US-17 | Futuro reporting → vista/download autorizzato Banco → inserimento manuale sul portale | Campi/formato con OQ-06/OQ-14/OQ-15. Nessuna API, autenticazione SPID o import sul portale implementati o presunti |
 | Allegati, US-13 | Contenuto privato associato alla comunicazione, scaricabile dai destinatari autorizzati | Archiviazione e limiti da confermare nella storia/deployment; non si sceglie oggi un servizio esterno o un URL pubblico |
@@ -90,7 +92,7 @@ Il log di sicurezza registra tentativi negati e operazioni con identificativi es
 
 | Alternativa | Valutazione |
 | --- | --- |
-| Email/SMS/push per tutte le notifiche | Non segue K9; servirebbero canali, costi e prova di consegna/lettura diversi. L'eccezione SMTP resta il reset credenziali |
+| Email/SMS/push per tutte le notifiche | Supera il perimetro di K9. Le eccezioni SMTP sono il reset credenziali e gli avvisi US-30 |
 | Solo log applicativo o conteggio vista US-11 | Non lega una ricevuta immutabile al contenuto e al destinatario pubblicato e non consente la prova prevista da QS-09 |
 | Aggiornare il contenuto senza versione o ricalcolare sempre i gruppi | Renderebbe ambiguo che cosa sia stato letto e da chi era attesa una conferma |
 | Broker/eventi asincroni da subito | Aggiunge gestione di consegna e duplicati; le transazioni locali del monolite bastano al perimetro proposto. Da rivalutare solo con nuovi requisiti |

@@ -103,9 +103,11 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | `SERVER_ADDRESS` | `server.address` | Indirizzo di ascolto; per una prova locale usare `127.0.0.1` |
 | `SPRING_DATASOURCE_URL` | `spring.datasource.url` | URL JDBC; la demo usa H2 in memoria |
 | `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo; valore predefinito fittizio `picus-demo` |
-| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo pubblico usato nei link di reset; predefinito `http://localhost:8081` |
-| `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset; predefinito fittizio `noreply@picus.example` |
-| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | Configurazione SMTP del reset; nel profilo `demo` puntano al server di test `127.0.0.1:3025` |
+| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo usato nei link delle email. Predefinito `http://localhost:8081` |
+| `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset e degli avvisi. Predefinito fittizio `noreply@picus.example` |
+| `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | SMTP per reset e avvisi. Il profilo `demo` punta al server di test `127.0.0.1:3025` |
+| `PICUS_SMTP_AUTH`, `PICUS_SMTP_STARTTLS` | `spring.mail.properties` | Attivano autenticazione e STARTTLS obbligatorio per un relay su porta 587. Predefinito `false` |
+| `PICUS_DEMO_OPT_EMAIL` | `picus.demo.opt-email` | Indirizzo dell'account `operatore-opt` alla sua creazione. Gli altri account del seed usano `@picus.example` |
 | `PICUS_DEMO_SMTP` | `picus.demo.smtp` | Avvia il server SMTP di test in memoria nella demo locale (`false` predefinito, `true` con profilo `demo`); impostare `false` quando si usa un server SMTP esterno |
 | `PICUS_LOGGING_PATH` | `picus.logging.path` | Cartella dei file di log applicativi; predefinita `logs` |
 | `PICUS_LOGGING_MAX_FILE_SIZE` | `picus.logging.max-file-size` | Dimensione massima del singolo file prima della rotazione; predefinita `10MB` |
@@ -136,6 +138,37 @@ java -jar target/picus-0.0.1-SNAPSHOT.jar
 Aprire `http://127.0.0.1:8081/login` e fermare il processo con `Ctrl+C`. I test ordinari usano configurazione e password demo predefinite: eseguire `mvn verify` in un terminale senza override personalizzati. La variabile della password riguarda il seed; non modifica la password di account già presenti.
 
 La [verifica S2-15](15-verifica-base-tecnica-s2-15.md) registra il commit provato, i test e l'avvio effettivo del jar con configurazione esterna. H2 in memoria e `create-drop` restano adatti ai dati fittizi della demo; un database da conservare richiede la strategia di ADR-004.
+
+### Prova email per la demo
+
+Per una prova senza Internet, avvia con il profilo Spring `demo` e apri `/demo/mail` come `amministratore-account`. Per una consegna reale, usa il profilo predefinito e una casella Gmail dedicata con verifica in due passaggi e una password per app. In un terminale PowerShell dedicato, dopo la build, imposta la configurazione per il solo processo.
+
+```powershell
+$env:SPRING_MAIL_HOST = 'smtp.gmail.com'
+$env:SPRING_MAIL_PORT = '587'
+$env:SPRING_MAIL_USERNAME = Read-Host 'Casella Gmail dedicata'
+$env:PICUS_MAIL_FROM = $env:SPRING_MAIL_USERNAME
+$env:PICUS_DEMO_OPT_EMAIL = Read-Host 'Indirizzo del destinatario demo'
+$env:PICUS_SMTP_AUTH = 'true'
+$env:PICUS_SMTP_STARTTLS = 'true'
+$env:PICUS_DEMO_SMTP = 'false'
+$env:SERVER_ADDRESS = '127.0.0.1'
+$env:PICUS_BASE_URL = 'http://localhost:8081'
+$env:SPRING_MAIL_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Password per app SMTP' -AsSecureString)).Password
+try {
+    java -jar target/picus-0.0.1-SNAPSHOT.jar
+} finally {
+    Remove-Item Env:SPRING_MAIL_PASSWORD
+}
+```
+
+Il valore della password per app va conservato in un gestore password condiviso con chi gestisce la demo. Il comando la chiede senza mostrarla e la passa a PICUS tramite l'ambiente. Usa valori fittizi nella documentazione e nei test. La CI ordinaria continua a usare un server di test o un mittente finto. Se la demo viene spostata su un server, le credenziali vanno configurate nell'archivio segreti di quell'ambiente. I GitHub Actions Secrets servono solo se un workflow ha bisogno di quelle credenziali.
+
+1. Dal login, chiedi il reset di `operatore-opt` e verifica ricezione e link. Usa il browser sul computer che ospita PICUS se l'URL è `localhost`.
+2. Come Banco, invia una comunicazione di prova a OPT Alpha, per esempio tramite un gruppo che contiene solo OPT Alpha. Usa un oggetto istituzionale e dati fittizi.
+3. Apri l'avviso nella casella destinataria e segui il link come `operatore-opt`. Conferma la lettura nella piattaforma. Per dimostrare l'altro evento, crea una nuova proposta indirizzata a OPT Alpha da una pratica di un'altra OPT per una misura offerta da Alpha.
+
+I dati precaricati all'avvio non generano avvisi. Con un relay esterno gli avvisi ignorano gli indirizzi riservati `.example`. Il recapito degli avvisi avviene dopo il commit con una coda in memoria. Se l'app viene arrestata o il recapito fallisce non è previsto un ritentativo automatico.
 
 ## 4. La CI
 

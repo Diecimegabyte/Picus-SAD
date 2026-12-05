@@ -46,7 +46,8 @@ class CommunicationServiceTests {
         clock = Clock.fixed(Instant.parse("2026-11-21T10:00:00Z"), ZoneId.of("UTC"));
         service = new CommunicationService(repository, resolver, recipientGroupService,
                 mock(CommunicationAttachmentRepository.class), mock(IdentityQueryService.class), recipients,
-                mock(CommunicationAccessPolicy.class), clock);
+                mock(CommunicationAccessPolicy.class), clock,
+                mock(org.springframework.context.ApplicationEventPublisher.class));
     }
 
     @Test

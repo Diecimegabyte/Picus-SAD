@@ -40,7 +40,7 @@ class RequestServiceTests {
     UUID org = UUID.randomUUID(), userId = UUID.randomUUID(), id = UUID.randomUUID();
 
     @BeforeEach void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {});
         lenient().when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
         lenient().when(repository.countAcceptedProposalsByProviderId(any())).thenReturn(Map.of());
     }

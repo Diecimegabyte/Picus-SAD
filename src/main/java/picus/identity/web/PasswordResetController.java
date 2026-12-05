@@ -2,6 +2,8 @@ package picus.identity.web;
 
 import jakarta.validation.Valid;
 import lombok.RequiredArgsConstructor;
+import lombok.extern.slf4j.Slf4j;
+import org.springframework.mail.MailException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -16,6 +18,7 @@ import picus.identity.application.PasswordResetService;
  */
 @Controller
 @RequiredArgsConstructor
+@Slf4j
 class PasswordResetController {
 
     private static final String REQUEST_VIEW = "identity/password-reset-request";
@@ -43,7 +46,11 @@ class PasswordResetController {
     @PostMapping("/password-reset/request")
     String requestReset(@RequestParam(defaultValue = "") String email, Model model) {
         if (!email.isBlank()) {
-            passwordResetService.requestReset(email.trim());
+            try {
+                passwordResetService.requestReset(email.trim());
+            } catch (MailException e) {
+                log.warn("Invio email di reset fallito");
+            }
         }
         model.addAttribute("sent", true);
         return REQUEST_VIEW;

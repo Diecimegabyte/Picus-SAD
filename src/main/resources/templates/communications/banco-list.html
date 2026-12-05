@@ -96,7 +96,8 @@
             <h2 id="step-2"><span class="num-badge" aria-hidden="true">2</span> Cosa scrivi</h2>
             <div>
                 <label for="title">Oggetto</label>
-                <input id="title" type="text" th:field="*{title}" maxlength="200" required>
+                <input id="title" type="text" th:field="*{title}" maxlength="200" aria-describedby="title-help" required>
+                <p id="title-help">L’oggetto può comparire nell’avviso email. Evita nomi, recapiti e altri dati personali.</p>
                 <p class="error" th:if="${#fields.hasErrors('title')}" th:errors="*{title}"></p>
             </div>
             <div>

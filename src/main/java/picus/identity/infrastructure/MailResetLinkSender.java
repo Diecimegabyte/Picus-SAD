@@ -12,7 +12,7 @@ import picus.identity.domain.ResetLinkSender;
  * Invia il link di reset per email (US-02, Fase C).
  *
  * <p>Il {@link JavaMailSender} esiste solo se è configurato {@code spring.mail.host}. Senza SMTP il
- * link va nel log, così la demo locale resta utilizzabile.
+ * ripristino via email resta disattivato. Per le prove locali si può usare il profilo demo.
  */
 @Slf4j
 @Component
@@ -27,7 +27,7 @@ class MailResetLinkSender implements ResetLinkSender {
     }
 
     /**
-     * Invia l'email con il link, oppure scrive il link nel log se SMTP non è configurato.
+     * Invia l'email con il link se SMTP è configurato.
      *
      * @param email indirizzo del destinatario
      * @param link link di reset

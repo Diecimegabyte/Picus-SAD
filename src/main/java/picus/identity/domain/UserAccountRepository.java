@@ -48,6 +48,10 @@ public interface UserAccountRepository {
      */
     List<UserAccount> findByRoleInOrderByUsernameAsc(Collection<Role> roles);
 
+    List<String> findActiveEmailsByOrganizationIds(Role role, Collection<UUID> ids);
+
+    List<String> findActiveEmailsByAccountIds(Role role, Collection<UUID> ids);
+
     /**
      * Salva un account.
      *
