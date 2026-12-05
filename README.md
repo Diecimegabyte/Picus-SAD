@@ -117,15 +117,9 @@ Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qual
 - **I trimestri dipendono dalla data di avvio.** Dal 02/12/2026 al 31/12/2026 l'ultimo trimestre chiuso è il **3° trimestre 2026**, e la bozza appare come **Scaduta** perché la scadenza indicativa (07/10/2026) è passata. Da gennaio 2027 il seed sposta i dati di un trimestre e il copione va letto con il trimestre corrispondente.
 - **Passi manuali:** nessuno per preparare la demo. Il sollecito, la lettura, la conferma e l'invio della scheda sono le azioni dello scenario, fatte dall'interfaccia.
 - **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Per lo stesso motivo, per ripetere lo scenario da capo basta fermare e riavviare l'applicazione.
-- Nella demo locale è attivo un server SMTP di test in memoria su `127.0.0.1:3025` (`PICUS_DEMO_SMTP=true`): il reset password invia realmente l'email senza scrivere indirizzi o token nei log applicativi (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`).### Provare lo scenario della Sprint Review S3
+- Avviando con il profilo `demo` (`mvn spring-boot:run -Dspring-boot.run.profiles=demo`) si attiva un server SMTP di test in memoria su `127.0.0.1:3025` (`picus.demo.smtp=true`): il reset password invia realmente l'email senza scrivere indirizzi o token nei log applicativi, e l'Amministratore Account può leggere il link di reset dalla pagina `/demo/mail` (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`).
 
-Il [copione della demo S3](docs/reviews/S3-copione-demo.md) porta passo per passo, con account, URL, dati d'esempio e risultato atteso, dal sollecito del Banco per la scheda trimestrale non inviata fino al riepilogo e al CSV aggiornati. In breve, sul 3° trimestre 2026:
-
-1. `operatore-banco` apre **Schede operatori**: 0 / 1 inviate, 1 Scaduta, totali a zero. **Prepara il sollecito (1)** e lo invia.
-2. `operatore-pagato-dal-banco` apre la comunicazione da **Comunicazioni**, poi conferma la lettura e da **Scheda trimestrale** firma e invia la bozza già compilata.
-3. `operatore-banco` vede conferme 1 su 1, scheda «Inviata · Oltre scadenza», totali con 96.00 ore e € 2352.00, la riga Esposito Giulia in **Riepilogo per il portale** e il CSV `picus-operatori-2026-Q3.csv`.
-
-Le [evidenze tecniche S3](docs/reviews/S3-evidenze-tecniche-2026-12-01.md) registrano build, test, copertura, CI e limiti sul commit indicato nel file.
+### Provare lo scenario della Sprint Review S3
 
 ## Repository visibility and licensing
 

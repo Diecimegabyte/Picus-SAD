@@ -63,6 +63,7 @@ public class SecurityConfiguration {
                         // Stile e font servono anche alla pagina di login.
                         .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
                         .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
+                        .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
                         .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                         .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
                         .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/history",

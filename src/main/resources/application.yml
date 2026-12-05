@@ -22,10 +22,6 @@ spring:
   h2:
     console:
       enabled: false
-  mail:
-    # Server SMTP locale di test attivo nella demo (AB-04, #159).
-    host: 127.0.0.1
-    port: 3025
 picus:
   # Indirizzo pubblico dell'app, usato nei link di reset (mai l'header Host della richiesta).
   base-url: http://localhost:8081
@@ -44,8 +40,6 @@ picus:
     many-communications: true
     # Solo demo locale: consegne fittizie di Sezione 1 e schede operatori su tre trimestri precedenti chiusi.
     reporting: true
-    # Solo demo locale: server SMTP locale in memoria su 127.0.0.1:3025 per il reset password (#159).
-    smtp: true
   logging:
     # Cartella dei file di log applicativi con rotazione giornaliera e per dimensione (AB-04, #159).
     path: logs

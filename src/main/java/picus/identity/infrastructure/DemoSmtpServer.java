@@ -12,33 +12,35 @@ import java.net.InetSocketAddress;
 import java.net.ServerSocket;
 import java.net.Socket;
 import java.nio.charset.StandardCharsets;
+import java.time.Instant;
 import java.util.ArrayDeque;
 import java.util.ArrayList;
 import java.util.Deque;
 import java.util.List;
 import java.util.Locale;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.stereotype.Component;
+import picus.identity.domain.DemoMailbox;
 
 /**
  * Server SMTP locale in memoria per la demo (#159): riceve realmente le email di reset password
  * inviate da {@code JavaMailSender} su {@code 127.0.0.1:3025} senza scrivere link o indirizzi nei log.
  *
- * <p>Il buffer mantiene al massimo {@value #MAX_MESSAGES} messaggi recenti e viene svuotato a ogni
- * lettura tramite {@link #drainMessages()}, evitando che link di reset validi restino in RAM.
+ * <p>Il buffer mantiene al massimo {@value #MAX_MESSAGES} messaggi recenti consultabili dalla pagina
+ * {@code /demo/mail} riservata all'Amministratore Account.
  */
 @Slf4j
 @Component
 @ConditionalOnProperty(name = "picus.demo.smtp", havingValue = "true")
-public class DemoSmtpServer {
-
-    public record ReceivedEmail(String from, List<String> recipients, String rawContent) {
-    }
+public class DemoSmtpServer implements DemoMailbox {
 
     static final int MAX_MESSAGES = 10;
 
+    private static final Pattern RESET_LINK_PATTERN = Pattern.compile("https?://\\S+/password-reset\\?token=\\S+");
     private static final Object LOCK = new Object();
     private static final Deque<ReceivedEmail> MESSAGES = new ArrayDeque<>();
     private static ServerSocket sharedSocket;
@@ -99,12 +101,28 @@ public class DemoSmtpServer {
         }
     }
 
-    /** Restituisce e svuota i messaggi ricevuti, così i link di reset non restano in memoria. */
+    @Override
+    public List<ReceivedEmail> recentMessages() {
+        synchronized (LOCK) {
+            List<ReceivedEmail> newestFirst = new ArrayList<>(MESSAGES.size());
+            MESSAGES.descendingIterator().forEachRemaining(newestFirst::add);
+            return List.copyOf(newestFirst);
+        }
+    }
+
+    @Override
     public List<ReceivedEmail> drainMessages() {
         synchronized (LOCK) {
             List<ReceivedEmail> snapshot = List.copyOf(MESSAGES);
             MESSAGES.clear();
             return snapshot;
+        }
+    }
+
+    @Override
+    public void clear() {
+        synchronized (LOCK) {
+            MESSAGES.clear();
         }
     }
 
@@ -115,6 +133,11 @@ public class DemoSmtpServer {
             }
             MESSAGES.addLast(email);
         }
+    }
+
+    private static String extractResetLink(String rawContent) {
+        Matcher matcher = RESET_LINK_PATTERN.matcher(rawContent);
+        return matcher.find() ? matcher.group() : null;
     }
 
     private static void acceptLoop(ServerSocket socket) {
@@ -157,7 +180,12 @@ public class DemoSmtpServer {
                 } else if (upper.equals("DATA")) {
                     sendLine(writer, "354 Start mail input; end with <CRLF>.<CRLF>");
                     String content = readDataBlock(reader);
-                    storeMessage(new ReceivedEmail(from, List.copyOf(recipients), content));
+                    storeMessage(new ReceivedEmail(
+                            Instant.now(),
+                            from,
+                            List.copyOf(recipients),
+                            content,
+                            extractResetLink(content)));
                     sendLine(writer, "250 OK");
                 } else if (upper.equals("RSET")) {
                     from = null;

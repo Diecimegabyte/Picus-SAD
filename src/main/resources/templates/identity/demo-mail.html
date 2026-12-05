@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Casella SMTP demo — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Casella SMTP demo')}"></header>
+<main id="contenuto">
+    <h1>Casella SMTP demo</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <p>
+        Server SMTP locale di test su <code>127.0.0.1:3025</code> (attivo solo con il profilo
+        <code>demo</code> o <code>local</code>). Conserva al massimo gli ultimi 10 messaggi in memoria
+        senza scrivere indirizzi email o token nei log applicativi.
+    </p>
+
+    <div class="actions-row" th:unless="${#lists.isEmpty(messages)}">
+        <form th:action="@{/demo/mail/clear}" method="post">
+            <button class="button" type="submit">Svuota casella</button>
+        </form>
+    </div>
+
+    <div class="card" th:if="${#lists.isEmpty(messages)}">
+        <p>Nessuna email ricevuta nella sessione corrente.</p>
+    </div>
+
+    <div class="card" th:each="email : ${messages}">
+        <p>
+            <strong>Destinatari:</strong>
+            <span th:text="${#strings.listJoin(email.recipients, ', ')}">destinatario@picus.example</span>
+            <br>
+            <strong>Mittente:</strong> <span th:text="${email.from}">noreply@picus.example</span>
+            <br>
+            <strong>Ricevuta:</strong> <span th:text="${email.receivedAt}">2026-12-05T12:00:00Z</span>
+        </p>
+        <p th:if="${email.resetLink != null}">
+            <a class="button" th:href="${email.resetLink}">Apri link di reimpostazione password</a>
+        </p>
+        <pre th:text="${email.rawContent}">Contenuto messaggio</pre>
+    </div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

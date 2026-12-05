@@ -10,6 +10,7 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import ch.qos.logback.classic.Logger;
@@ -33,15 +34,17 @@ import org.springframework.http.MediaType;
 import org.springframework.mock.web.MockHttpServletRequest;
 import org.springframework.mock.web.MockHttpServletResponse;
 import org.springframework.security.test.context.support.WithMockUser;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import picus.identity.application.AccountAdministrationService;
 import picus.identity.application.NewOperatorAccount;
+import picus.identity.domain.DemoMailbox;
 import picus.identity.domain.OperatorType;
-import picus.identity.infrastructure.DemoSmtpServer;
 
 @SpringBootTest
 @AutoConfigureMockMvc
+@ActiveProfiles("demo")
 class LoggingAndErrorHandlingTests {
 
     @Autowired
@@ -57,7 +60,7 @@ class LoggingAndErrorHandlingTests {
     AccountAdministrationService accountAdministrationService;
 
     @Autowired
-    DemoSmtpServer demoSmtpServer;
+    DemoMailbox demoMailbox;
 
     @Test
     void generatesDistinctServerCorrelationIdsPerRequestAndIgnoresIncomingHeaderAsPrimaryId() throws Exception {
@@ -194,8 +197,8 @@ class LoggingAndErrorHandlingTests {
     }
 
     @Test
-    void passwordResetDeliversEmailToDemoSmtpDrainsBufferAndLogsNoPiiOrToken() throws Exception {
-        demoSmtpServer.drainMessages();
+    void passwordResetDeliversEmailToDemoSmtpExposesLinkOnAdminDemoMailboxAndLogsNoPii() throws Exception {
+        demoMailbox.clear();
         Logger rootLogger = (Logger) LoggerFactory.getLogger(org.slf4j.Logger.ROOT_LOGGER_NAME);
         ListAppender<ILoggingEvent> appender = new ListAppender<>();
         appender.start();
@@ -207,12 +210,23 @@ class LoggingAndErrorHandlingTests {
                             .with(csrf()))
                     .andExpect(status().isOk());
 
-            List<DemoSmtpServer.ReceivedEmail> received = demoSmtpServer.drainMessages();
+            mockMvc.perform(get("/demo/mail").with(user("operatore-opt").roles("OPERATORE_OPT")))
+                    .andExpect(status().isForbidden());
+
+            mockMvc.perform(get("/demo/mail").with(user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("operatore-opt@picus.example")))
+                    .andExpect(content().string(containsString("/password-reset?token=")));
+
+            List<DemoMailbox.ReceivedEmail> received = demoMailbox.drainMessages();
             assertThat(received).hasSize(1);
-            DemoSmtpServer.ReceivedEmail email = received.getFirst();
-            assertThat(email.recipients()).anyMatch(r -> r.contains("operatore-opt@picus.example"));
-            assertThat(email.rawContent()).contains("/password-reset?token=");
-            assertThat(demoSmtpServer.drainMessages()).isEmpty();
+            assertThat(received.getFirst().resetLink()).contains("/password-reset?token=");
+
+            mockMvc.perform(post("/demo/mail/clear")
+                            .with(user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT"))
+                            .with(csrf()))
+                    .andExpect(status().is3xxRedirection())
+                    .andExpect(redirectedUrl("/demo/mail"));
 
             assertThat(appender.list).noneSatisfy(event ->
                     assertThat(event.getFormattedMessage())
