@@ -2,9 +2,11 @@ package picus.reporting.web;
 
 import java.time.format.DateTimeFormatter;
 import java.util.List;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -17,6 +19,7 @@ import picus.reporting.application.BancoOperatorSheetDetailView;
 import picus.reporting.application.BancoOperatorSheetsOverview;
 import picus.reporting.application.OperatorQuarterlySheetService;
 import picus.reporting.application.OperatorQuarterlySheetStatusRowView;
+import picus.reporting.application.OperatorSheetStatusCsv;
 import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SectionOneCategory;
@@ -72,6 +75,24 @@ public class BancoOperatorSheetsController {
         model.addAttribute("categories", SectionOneCategory.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         return "reporting/banco-operator-sheets";
+    }
+
+    /**
+     * Scarica in CSV le righe dell'elenco «Stato consegne per operatore» con il trimestre e il filtro della pagina (US-33).
+     *
+     * @param quarter codice trimestre facoltativo ({@code YYYY-Q#}), predefinito il trimestre corrente
+     * @param stato filtro facoltativo per stato, predefinito {@link StatusFilter#TUTTI}
+     * @return il file CSV come allegato
+     */
+    @GetMapping("/export.csv")
+    public ResponseEntity<byte[]> exportCsv(@RequestParam(required = false) String quarter,
+                                            @RequestParam(required = false) StatusFilter stato) {
+        ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, sheetService.currentQuarter());
+        StatusFilter filter = stato != null ? stato : StatusFilter.TUTTI;
+        List<OperatorQuarterlySheetStatusRowView> rows = sheetService.overviewForBanco(selectedQuarter).operatorStatuses()
+                .stream().filter(filter::matches).toList();
+        String suffix = filter == StatusFilter.TUTTI ? "" : "-" + filter.name().toLowerCase(Locale.ROOT).replace('_', '-');
+        return CsvDownload.of("picus-schede-" + selectedQuarter.code() + suffix + ".csv", OperatorSheetStatusCsv.of(rows));
     }
 
     /**

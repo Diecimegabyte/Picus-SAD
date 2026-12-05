@@ -11,6 +11,7 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -21,6 +22,7 @@ import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.Province;
 import picus.providers.application.BancoOfferedMeasureView;
+import picus.providers.application.OfferedMeasureCsv;
 import picus.providers.application.OfferedMeasureService;
 
 /**
@@ -49,16 +51,12 @@ public class BancoOfferedMeasureController {
     String list(@RequestParam(required = false) String comune, @RequestParam(required = false) String provincia,
                 @RequestParam(required = false) String misura, Model model) {
         List<MeasureView> measures = catalog.activeMeasures();
-        Optional<MeasureView> misuraScelta = measures.stream().filter(m -> m.id().toString().equals(misura)).findFirst();
-        Optional<Municipality> comuneScelto = directory.find(comune);
-        String provinciaCode = comuneScelto.map(Municipality::provinceCode).orElse(provincia);
-        Optional<Province> provinciaScelta = directory.provinces().stream()
-            .filter(p -> p.code().equals(provinciaCode)).findFirst();
+        Filtri filtri = filtri(measures, comune, provincia, misura);
+        Optional<MeasureView> misuraScelta = filtri.misura();
+        Optional<Municipality> comuneScelto = filtri.comune();
+        Optional<Province> provinciaScelta = filtri.provincia();
 
-        List<BancoOfferedMeasureView> rows = offeredMeasures.listForBanco().stream()
-            .filter(r -> r.municipalityCode() != null)
-            .filter(r -> misuraScelta.isEmpty() || misuraScelta.get().id().equals(r.measureId()))
-            .toList();
+        List<BancoOfferedMeasureView> rows = perMisura(filtri);
         Map<String, Integer> optPerComune = countOpt(rows);
 
         String misuraParam = misuraScelta.map(m -> m.id().toString()).orElse(null);
@@ -85,6 +83,64 @@ public class BancoOfferedMeasureController {
                 .toList()),
             () -> model.addAttribute("riepilogoProvince", riepilogo(rows))));
         return "providers/banco-offered-measures";
+    }
+
+    /**
+     * CSV dell'offerta con i filtri della pagina (US-33): una riga per OPT e misura. Con un comune scelto le OPT di
+     * quel comune, con una provincia quelle dei suoi comuni, altrimenti tutta la Campania; la misura, se scelta,
+     * restringe in ogni caso. Sono gli stessi dati che la pagina mostra aprendo i comuni.
+     */
+    @GetMapping(MappaOfferta.PAGE + "/export.csv")
+    ResponseEntity<byte[]> csv(@RequestParam(required = false) String comune, @RequestParam(required = false) String provincia,
+                               @RequestParam(required = false) String misura) {
+        Filtri filtri = filtri(catalog.activeMeasures(), comune, provincia, misura);
+        List<OfferedMeasureCsv.Row> righe = perMisura(filtri).stream()
+            .map(r -> Map.entry(r, directory.find(r.municipalityCode())))
+            .filter(e -> e.getValue().isPresent())
+            .filter(e -> filtri.comune().map(c -> c.code().equals(e.getKey().municipalityCode()))
+                .orElseGet(() -> filtri.provincia().map(p -> p.code().equals(e.getValue().get().provinceCode())).orElse(true)))
+            .map(e -> new OfferedMeasureCsv.Row(e.getKey().organizationName(), e.getValue().get().name(),
+                nomeProvincia(e.getValue().get().provinceCode()), e.getKey().measureName(),
+                e.getKey().slots().stream()
+                    .map(s -> DeclareOfferedMeasureForm.formatSlot(s.dayOfWeek(), s.startTime(), s.endTime())).toList()))
+            .sorted(Comparator.comparing(OfferedMeasureCsv.Row::province)
+                .thenComparing(OfferedMeasureCsv.Row::municipality)
+                .thenComparing(OfferedMeasureCsv.Row::opt, String.CASE_INSENSITIVE_ORDER)
+                .thenComparing(OfferedMeasureCsv.Row::measure))
+            .toList();
+        String luogo = filtri.comune().map(Municipality::name)
+            .or(() -> filtri.provincia().map(Province::name)).orElse("campania");
+        return CsvDownload.of("picus-offerta-" + slug(luogo) + ".csv", OfferedMeasureCsv.of(righe));
+    }
+
+    /** Filtri riconosciuti tra quelli arrivati: un valore sconosciuto vale come «tutti», come nella pagina. */
+    private record Filtri(Optional<MeasureView> misura, Optional<Municipality> comune, Optional<Province> provincia) {}
+
+    private Filtri filtri(List<MeasureView> measures, String comune, String provincia, String misura) {
+        Optional<MeasureView> misuraScelta = measures.stream().filter(m -> m.id().toString().equals(misura)).findFirst();
+        Optional<Municipality> comuneScelto = directory.find(comune);
+        String provinciaCode = comuneScelto.map(Municipality::provinceCode).orElse(provincia);
+        Optional<Province> provinciaScelta = directory.provinces().stream()
+            .filter(p -> p.code().equals(provinciaCode)).findFirst();
+        return new Filtri(misuraScelta, comuneScelto, provinciaScelta);
+    }
+
+    /** Dichiarazioni con un comune noto, ristrette alla misura scelta. */
+    private List<BancoOfferedMeasureView> perMisura(Filtri filtri) {
+        return offeredMeasures.listForBanco().stream()
+            .filter(r -> r.municipalityCode() != null)
+            .filter(r -> filtri.misura().isEmpty() || filtri.misura().get().id().equals(r.measureId()))
+            .toList();
+    }
+
+    private String nomeProvincia(String code) {
+        return directory.provinces().stream().filter(p -> p.code().equals(code)).map(Province::name).findFirst().orElse("");
+    }
+
+    /** Nome del file in minuscolo, solo lettere e trattini: «Sant'Anastasia» diventa «sant-anastasia». */
+    private static String slug(String nome) {
+        String base = java.text.Normalizer.normalize(nome, java.text.Normalizer.Form.NFD).replaceAll("\\p{M}", "");
+        return base.toLowerCase(java.util.Locale.ROOT).replaceAll("[^a-z0-9]+", "-").replaceAll("(^-|-$)", "");
     }
 
     private static Map<String, Integer> countOpt(List<BancoOfferedMeasureView> rows) {
