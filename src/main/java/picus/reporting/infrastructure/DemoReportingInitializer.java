@@ -31,6 +31,8 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
 import picus.organizations.api.OrganizationQueryService;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -328,8 +330,8 @@ class DemoReportingInitializer implements ApplicationRunner {
                 LocalDate.of(1988, 5, 14),
                 DEMO_OPERATOR_CF,
                 OperatorEmploymentType.INTERNO,
-                "Contratto Co.Co.Co.",
-                "Livello D1",
+                OperatorContractType.CO_CO_CO,
+                OperatorContractLevel.D1,
                 new BigDecimal("24.50"),
                 hoursWorked,
                 assistedHouseholds,

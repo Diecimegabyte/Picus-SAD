@@ -91,16 +91,16 @@
                 <label for="contractType">Tipologia contrattuale</label>
                 <select id="contractType" name="contractType">
                     <option value="">Seleziona</option>
-                    <option th:each="t : ${contractTypes}" th:value="${t.label}" th:text="${t.label}"
-                            th:selected="${t.label == form.contractType()}">Contratto</option>
+                    <option th:each="t : ${contractTypes}" th:value="${t.name()}" th:text="${t.label}"
+                            th:selected="${t.name() == form.contractType()}">Contratto</option>
                 </select>
             </div>
             <div>
                 <label for="contractLevel">Area o livello</label>
                 <select id="contractLevel" name="contractLevel">
                     <option value="">Seleziona</option>
-                    <option th:each="l : ${contractLevels}" th:value="${l.label}" th:text="${l.label}"
-                            th:selected="${l.label == form.contractLevel()}">Livello</option>
+                    <option th:each="l : ${contractLevels}" th:value="${l.name()}" th:text="${l.label}"
+                            th:selected="${l.name() == form.contractLevel()}">Livello</option>
                 </select>
             </div>
         </div>
@@ -240,9 +240,9 @@
         <dt>Tipologia operatore</dt>
         <dd th:text="${sheet.content().operatorType() != null ? sheet.content().operatorType().label : '—'}">Tipologia</dd>
         <dt>Tipologia contrattuale</dt>
-        <dd th:text="${sheet.content().contractType()}">Contratto</dd>
+        <dd th:text="${sheet.content().contractType() != null ? sheet.content().contractType().label : '—'}">Contratto</dd>
         <dt>Area o livello</dt>
-        <dd th:text="${sheet.content().contractLevel()}">Livello</dd>
+        <dd th:text="${sheet.content().contractLevel() != null ? sheet.content().contractLevel().label : '—'}">Livello</dd>
     </dl>
 
     <h2>3. Impegno e costo</h2>

@@ -30,6 +30,8 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.identity.api.UserRole;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -222,8 +224,8 @@ class QuarterlySummaryFlowTests {
                 LocalDate.of(1985, 8, 1),
                 "RSSMRA85M01F839K",
                 OperatorEmploymentType.INTERNO,
-                "Dipendente full time - indeterminato",
-                "Livello D1",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 new BigDecimal("20.00"),
                 new BigDecimal("10.00"),
                 10,

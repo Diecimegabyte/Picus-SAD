@@ -27,8 +27,8 @@ public record OperatorSheetContent(
         LocalDate birthDate,
         String taxCode,
         OperatorEmploymentType operatorType,
-        String contractType,
-        String contractLevel,
+        OperatorContractType contractType,
+        OperatorContractLevel contractLevel,
         BigDecimal hourlyGrossCost,
         BigDecimal hoursWorked,
         Integer assistedHouseholdsCount,
@@ -42,7 +42,6 @@ public record OperatorSheetContent(
 
     public static final int MAX_NAME_LENGTH = 100;
     public static final int MAX_PLACE_LENGTH = 120;
-    public static final int MAX_CONTRACT_LENGTH = 120;
     public static final int MAX_NOTES_LENGTH = 2000;
     public static final int MAX_SIGNATURE_LENGTH = 150;
     public static final BigDecimal MAX_HOURLY_COST = new BigDecimal("10000.00");
@@ -58,8 +57,6 @@ public record OperatorSheetContent(
         lastName = trimToNull(lastName);
         birthPlace = trimToNull(birthPlace);
         taxCode = normalizeTaxCode(taxCode);
-        contractType = trimToNull(contractType);
-        contractLevel = trimToNull(contractLevel);
         hourlyGrossCost = normalizeDecimal(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
         hoursWorked = normalizeDecimal(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
         categoryCounts = normalizeCategoryCounts(categoryCounts);
@@ -87,12 +84,6 @@ public record OperatorSheetContent(
         if (taxCode != null && !ItalianTaxCodeDetector.matchesSyntax(taxCode)) {
             throw new IllegalArgumentException(
                     "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
-        }
-        if (contractType != null && OperatorContractType.fromLabel(contractType).isEmpty()) {
-            throw new IllegalArgumentException("Scegli una tipologia contrattuale tra quelle della scheda.");
-        }
-        if (contractLevel != null && OperatorContractLevel.fromLabel(contractLevel).isEmpty()) {
-            throw new IllegalArgumentException("Scegli un'area o livello tra quelli della scheda.");
         }
         checkRange(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
         checkRange(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
@@ -138,8 +129,12 @@ public record OperatorSheetContent(
         if (operatorType == null) {
             throw new IllegalArgumentException("La tipologia di operatore è obbligatoria per inviare la scheda.");
         }
-        requireNonBlank(contractType, "La tipologia contrattuale è obbligatoria per inviare la scheda.");
-        requireNonBlank(contractLevel, "L'area o livello è obbligatoria per inviare la scheda.");
+        if (contractType == null) {
+            throw new IllegalArgumentException("La tipologia contrattuale è obbligatoria per inviare la scheda.");
+        }
+        if (contractLevel == null) {
+            throw new IllegalArgumentException("L'area o livello è obbligatoria per inviare la scheda.");
+        }
         if (hourlyGrossCost == null) {
             throw new IllegalArgumentException("Il costo orario lordo è obbligatorio per inviare la scheda.");
         }

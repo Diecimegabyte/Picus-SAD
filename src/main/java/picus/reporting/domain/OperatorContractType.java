@@ -1,13 +1,12 @@
 package picus.reporting.domain;
 
-import java.util.Arrays;
-import java.util.Optional;
 import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
- * Tipologie contrattuali ammesse dalla scheda operatore ufficiale (US-15, OQ-06). L'etichetta è il valore
- * salvato nella scheda e mostrato al Banco.
+ * Tipologie contrattuali ammesse dalla scheda operatore ufficiale (US-15, OQ-06).
+ * Il nome della costante è il codice salvato nella scheda e inviato dal form; l'etichetta serve solo a form,
+ * viste e CSV, quindi si può cambiare senza toccare i dati salvati.
  */
 @Getter
 @RequiredArgsConstructor
@@ -21,9 +20,4 @@ public enum OperatorContractType {
     PRESTAZIONE_OCCASIONALE("Prestazione occasionale");
 
     private final String label;
-
-    /** @return la tipologia con questa etichetta, se esiste */
-    public static Optional<OperatorContractType> fromLabel(String label) {
-        return Arrays.stream(values()).filter(t -> t.label.equals(label)).findFirst();
-    }
 }
