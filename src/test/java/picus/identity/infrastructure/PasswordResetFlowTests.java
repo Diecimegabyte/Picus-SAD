@@ -47,7 +47,9 @@ class PasswordResetFlowTests {
     void loginPageIsPublic() throws Exception {
         mockMvc.perform(get("/login"))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Password dimenticata?")));
+            .andExpect(content().string(containsString("Password dimenticata?")))
+            // Il footer è nascosto sul login: il link all'informativa deve stare nel modulo (#172).
+            .andExpect(content().string(containsString("Informativa privacy e cookie")));
     }
 
     @Test

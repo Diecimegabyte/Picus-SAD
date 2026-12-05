@@ -42,4 +42,14 @@ public class HomeController {
         model.addAttribute("mappa", new MappaBenvenuto());
         return WELCOME;
     }
+
+    /**
+     * Informativa privacy e cookie (art. 13 GDPR, #172), pubblica e statica.
+     *
+     * @return la pagina dell'informativa
+     */
+    @GetMapping("/privacy")
+    String privacy() {
+        return "shell/privacy";
+    }
 }

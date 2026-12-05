@@ -1,0 +1,105 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<!-- Informativa privacy (art. 13 GDPR) e cookie policy di PICUS (#172, parte di #170). Pubblica e statica.
+     I punti marcati <mark> dipendono da #171 (ruoli e basi giuridiche) e #173 (conservazione): restano segnaposto
+     finché il Banco e il suo responsabile privacy non rispondono. Chi aggiunge risorse esterne aggiorna la sezione cookie
+     (CONTRIBUTING.md, NoExternalResourcesTests). -->
+<head th:replace="~{fragments/layout :: head('Privacy e cookie — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Privacy e cookie')}"></header>
+<main id="contenuto">
+    <h1>Informativa privacy e cookie</h1>
+    <p class="scheda-nota"><strong>Informativa provvisoria.</strong> Le parti evidenziate sono ancora da definire con il Banco
+        e con il suo responsabile della protezione dei dati. PICUS non va usato con dati reali finché non sono completate.</p>
+
+    <section id="titolare" aria-labelledby="sez-titolare">
+        <h2 id="sez-titolare">Chi tratta i dati</h2>
+        <p>Titolare del trattamento: <mark>da definire con il Banco (#171)</mark>.</p>
+        <p>Responsabile della protezione dei dati (DPO), se nominato, e contatti per le richieste: <mark>da definire (#171)</mark>.</p>
+    </section>
+
+    <section id="dati" aria-labelledby="sez-dati">
+        <h2 id="sez-dati">Quali dati tratta PICUS</h2>
+        <ul>
+            <li><strong>Account:</strong> username, email, ruolo, organizzazione di appartenenza; la password è salvata solo come hash.</li>
+            <li><strong>Organizzazioni del territorio (OPT):</strong> denominazione, indirizzo, codice fiscale e nome del referente.</li>
+            <li id="operatori"><strong>Operatori pagati dal Banco:</strong> nella scheda trimestrale nome, cognome, luogo e data di nascita,
+                codice fiscale, tipologia e livello del contratto, costo orario lordo, ore prestate e firma.</li>
+            <li><strong>Attività nell'applicazione:</strong> conferme di lettura delle comunicazioni (data e account) e registro
+                degli accessi negati, a fini di sicurezza.</li>
+            <li><strong>Persone assistite:</strong> PICUS non ne raccoglie i dati personali. Le richieste e la rendicontazione
+                usano solo conteggi aggregati; nelle note libere non vanno scritti nomi, codici fiscali o indirizzi.</li>
+        </ul>
+    </section>
+
+    <section id="finalita" aria-labelledby="sez-finalita">
+        <h2 id="sez-finalita">Perché e su quale base</h2>
+        <ul>
+            <li>Gestire le richieste di aiuto tra Banco, OPT e operatori e le comunicazioni del Banco.</li>
+            <li>Rendicontare trimestralmente le attività al Ministero.</li>
+            <li>Proteggere l'applicazione e gli account (sicurezza e registro degli accessi).</li>
+        </ul>
+        <p>Basi giuridiche (art. 6 GDPR) per ciascuna finalità: <mark>da confermare con il Banco (#171)</mark>.
+            Il consenso non è usato come base per i dati degli operatori.</p>
+        <p>Conferme di lettura e registri di accesso servono solo come prova di consegna e per la sicurezza, mai per valutare
+            il lavoro degli operatori.</p>
+    </section>
+
+    <section id="destinatari" aria-labelledby="sez-destinatari">
+        <h2 id="sez-destinatari">A chi arrivano i dati</h2>
+        <ul>
+            <li>Al personale del Banco autorizzato, secondo il ruolo.</li>
+            <li>Alle OPT, solo per le richieste che le riguardano.</li>
+            <li>Al Ministero, tramite il portale di rendicontazione compilato dal Banco. Codice fiscale, luogo e data di nascita
+                degli operatori non entrano nel riepilogo per il portale.</li>
+            <li>Ai fornitori che ospitano l'applicazione o inviano le email: <mark>da definire (#171)</mark>.</li>
+        </ul>
+        <p>Eventuali trasferimenti fuori dall'Unione europea: <mark>da verificare con il fornitore di hosting (#171)</mark>.</p>
+    </section>
+
+    <section id="conservazione" aria-labelledby="sez-conservazione">
+        <h2 id="sez-conservazione">Per quanto tempo</h2>
+        <p>Durata di conservazione di schede trimestrali, comunicazioni, conferme di lettura, account revocati e log:
+            <mark>da definire con il Banco (#173)</mark>.</p>
+    </section>
+
+    <section id="diritti" aria-labelledby="sez-diritti">
+        <h2 id="sez-diritti">I tuoi diritti</h2>
+        <p>Puoi chiedere l'accesso ai tuoi dati, la rettifica, la cancellazione, la limitazione del trattamento, la portabilità
+            e opporti al trattamento (artt. 15-22 GDPR), scrivendo ai contatti indicati sopra. La risposta arriva entro un mese.</p>
+        <p>Puoi anche proporre reclamo al Garante per la protezione dei dati personali (art. 77 GDPR).</p>
+    </section>
+
+    <section id="cookie" aria-labelledby="sez-cookie">
+        <h2 id="sez-cookie">Cookie</h2>
+        <p>PICUS usa un solo cookie, tecnico e necessario per restare connessi. Non usa cookie di profilazione, di analisi
+            o di terze parti, e non carica risorse da altri siti (font, script, mappe): per questo non c'è un banner
+            per il consenso (Linee guida cookie del Garante, 10 giugno 2021).</p>
+        <div class="table-scroll">
+            <table>
+                <caption>Cookie usati da PICUS</caption>
+                <thead>
+                <tr>
+                    <th scope="col">Nome</th>
+                    <th scope="col">Tipo</th>
+                    <th scope="col">Scopo</th>
+                    <th scope="col">Durata</th>
+                    <th scope="col">Fornitore</th>
+                </tr>
+                </thead>
+                <tbody>
+                <tr>
+                    <td><code>JSESSIONID</code></td>
+                    <td>Tecnico</td>
+                    <td>Mantiene la sessione dopo l'accesso</td>
+                    <td>Fino alla chiusura della sessione</td>
+                    <td>PICUS (prima parte)</td>
+                </tr>
+                </tbody>
+            </table>
+        </div>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

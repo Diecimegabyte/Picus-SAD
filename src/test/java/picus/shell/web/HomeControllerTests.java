@@ -47,7 +47,18 @@ class HomeControllerTests {
                 .andExpect(status().isOk())
                 .andExpect(view().name("shell/benvenuto"))
                 .andExpect(content().string(containsString("Una rete per chi ha")))
-                .andExpect(content().string(containsString("href=\"/login\"")));
+                .andExpect(content().string(containsString("href=\"/login\"")))
+                .andExpect(content().string(containsString("href=\"/privacy\"")));
+    }
+
+    @Test
+    void privacyPageIsPublicAndDescribesTheOnlyCookie() throws Exception {
+        mockMvc.perform(get("/privacy"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("shell/privacy"))
+                .andExpect(content().string(containsString("JSESSIONID")))
+                .andExpect(content().string(containsString("id=\"operatori\"")))
+                .andExpect(content().string(containsString("Informativa provvisoria")));
     }
 
     @Test
