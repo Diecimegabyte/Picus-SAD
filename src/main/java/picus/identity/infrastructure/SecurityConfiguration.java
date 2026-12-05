@@ -1,6 +1,7 @@
 package picus.identity.infrastructure;
 
 import java.security.Principal;
+
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -54,33 +55,33 @@ public class SecurityConfiguration {
             HttpSecurity http,
             ObjectProvider<UserAccountRepository> userAccounts) throws Exception {
         http
-                .authorizeHttpRequests(authorize -> authorize
-                        .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
-                        // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
-                        .requestMatchers("/", "/benvenuto").permitAll()
-                        // Pagina di errore pubblica: se fosse protetta, un 404 prima dell'accesso verrebbe salvato e mostrato dopo il login.
-                        .requestMatchers("/error").permitAll()
-                        // Stile e font servono anche alla pagina di login.
-                        .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
-                        .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
+            .authorizeHttpRequests(authorize -> authorize
+                .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
+                // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
+                .requestMatchers("/", "/benvenuto").permitAll()
+                // Pagina di errore pubblica: se fosse protetta, un 404 prima dell'accesso verrebbe salvato e mostrato dopo il login.
+                .requestMatchers("/error").permitAll()
+                // Stile e font servono anche alla pagina di login.
+                .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
+                .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
                         .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
-                        .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
-                        .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
-                        .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/history",
-                                "/operatore/reporting/sheet", "/operatore/reporting/sheet/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
-                        .requestMatchers("/operatore/**").denyAll()
-                        // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.
-                        .requestMatchers("/communications", "/communications/**").hasAnyRole("OPERATORE_OPT", "OPERATORE_PAGATO_DAL_BANCO")
-                        .anyRequest().authenticated())
-                .formLogin(form -> form.loginPage("/login")
-                        .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
-                .requestCache(cache -> cache.requestCache(areaPagesOnly()))
-                .logout(Customizer.withDefaults())
-                .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
-                .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
+                .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
+                .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
+                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/history",
+                    "/operatore/reporting/sheet", "/operatore/reporting/sheet/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
+                .requestMatchers("/operatore/**").denyAll()
+                // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.
+                .requestMatchers("/communications", "/communications/**").hasAnyRole("OPERATORE_OPT", "OPERATORE_PAGATO_DAL_BANCO")
+                .anyRequest().authenticated())
+            .formLogin(form -> form.loginPage("/login")
+                .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
+            .requestCache(cache -> cache.requestCache(areaPagesOnly()))
+            .logout(Customizer.withDefaults())
+            .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
+            .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
 
         userAccounts.ifAvailable(repository ->
-                http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
+            http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
 
         return http.build();
     }
@@ -93,8 +94,8 @@ public class SecurityConfiguration {
     private static RequestCache areaPagesOnly() {
         HttpSessionRequestCache cache = new HttpSessionRequestCache();
         cache.setRequestMatcher(new OrRequestMatcher(Stream.of("/banco/**", "/opt/**", "/operatore/**", "/admin/**", "/communications/**")
-                .map(pattern -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, pattern))
-                .toList()));
+            .map(pattern -> (RequestMatcher) PathPatternRequestMatcher.withDefaults().matcher(HttpMethod.GET, pattern))
+            .toList()));
         return cache;
     }
 

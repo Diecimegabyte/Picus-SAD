@@ -64,8 +64,8 @@ public class AccountAdministrationService {
     @Transactional(readOnly = true)
     public List<ManagedAccount> listAccounts() {
         return userAccounts.findByRoleInOrderByUsernameAsc(MANAGED_ROLES).stream()
-                .map(this::view)
-                .toList();
+            .map(this::view)
+            .toList();
     }
 
     /**
@@ -94,9 +94,9 @@ public class AccountAdministrationService {
         String email = normalizedEmail(command.email());
         checkNewCredentials(username, email, command.initialPassword());
         UUID organizationId = organizationAdministration.registerOpt(
-                command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
+            command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
         UserAccount account = newAccount(username, email, command.initialPassword(), Role.OPERATORE_OPT,
-                organizationId, actor);
+            organizationId, actor);
         log.info("Account OPT {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
@@ -115,7 +115,7 @@ public class AccountAdministrationService {
         String email = normalizedEmail(command.email());
         checkNewCredentials(username, email, command.initialPassword());
         UserAccount account = newAccount(username, email, command.initialPassword(),
-                Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
+            Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
         // Se il profilo non è valido, l'eccezione annulla anche la creazione dell'account.
         operatorProfiles.save(new OperatorProfile(account.getId(), command.type(), command.fullName(), command.phone()));
         log.info("Account operatore {} creato da {}", account.getId(), actorId());
@@ -157,11 +157,11 @@ public class AccountAdministrationService {
      */
     @Transactional
     public void updateOperatorAccount(UUID accountId, String email, OperatorType type, String fullName,
-                                      String phone) {
+            String phone) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_PAGATO_DAL_BANCO);
         String actor = actor();
         OperatorProfile profile = operatorProfiles.findById(accountId)
-                .orElseGet(() -> new OperatorProfile(accountId, type, fullName, phone));
+            .orElseGet(() -> new OperatorProfile(accountId, type, fullName, phone));
         profile.update(type, fullName, phone);
         changeEmailIfNeeded(account, normalizedEmail(email), actor);
         account.recordUpdate(actor, Instant.now());
@@ -188,9 +188,9 @@ public class AccountAdministrationService {
     }
 
     private UserAccount newAccount(String username, String email, String initialPassword, Role role,
-                                   UUID organizationId, String actor) {
+            UUID organizationId, String actor) {
         UserAccount account = new UserAccount(
-                username, email, passwordEncoder.encode(initialPassword), role, organizationId, true);
+            username, email, passwordEncoder.encode(initialPassword), role, organizationId, true);
         account.recordCreation(actor, Instant.now());
         return userAccounts.save(account);
     }
@@ -240,33 +240,33 @@ public class AccountAdministrationService {
             throw new AccountNotFoundException();
         }
         return userAccounts.findById(accountId)
-                .filter(account -> MANAGED_ROLES.contains(account.getRole()))
-                .orElseThrow(AccountNotFoundException::new);
+            .filter(account -> MANAGED_ROLES.contains(account.getRole()))
+            .orElseThrow(AccountNotFoundException::new);
     }
 
     private ManagedAccount view(UserAccount account) {
         Optional<OrganizationView> organization = organizationQueries.findById(account.getOrganizationId());
         Optional<OperatorProfile> profile = account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO
-                ? operatorProfiles.findById(account.getId())
-                : Optional.empty();
+            ? operatorProfiles.findById(account.getId())
+            : Optional.empty();
         return new ManagedAccount(
-                account.getId(),
-                account.getUsername(),
-                account.getEmail(),
-                account.getRole(),
-                account.isActive(),
-                account.getOrganizationId(),
-                organization.map(OrganizationView::name).orElse(null),
-                organization.map(OrganizationView::municipality).orElse(null),
-                profile.map(OperatorProfile::getType).orElse(null),
-                profile.map(OperatorProfile::getFullName).orElse(null),
-                profile.map(OperatorProfile::getPhone).orElse(null),
-                account.getCreatedBy(),
-                account.getCreatedAt(),
-                account.getUpdatedBy(),
-                account.getUpdatedAt(),
-                account.getRevokedBy(),
-                account.getRevokedAt());
+            account.getId(),
+            account.getUsername(),
+            account.getEmail(),
+            account.getRole(),
+            account.isActive(),
+            account.getOrganizationId(),
+            organization.map(OrganizationView::name).orElse(null),
+            organization.map(OrganizationView::municipality).orElse(null),
+            profile.map(OperatorProfile::getType).orElse(null),
+            profile.map(OperatorProfile::getFullName).orElse(null),
+            profile.map(OperatorProfile::getPhone).orElse(null),
+            account.getCreatedBy(),
+            account.getCreatedAt(),
+            account.getUpdatedBy(),
+            account.getUpdatedAt(),
+            account.getRevokedBy(),
+            account.getRevokedAt());
     }
 
     private String actor() {

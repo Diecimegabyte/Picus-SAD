@@ -41,10 +41,10 @@ import picus.organizations.api.OrganizationView;
 public class RecipientGroupService {
 
     private static final List<String> DEFAULT_OPT_TYPOLOGIES = List.of(
-            "Parrocchia", "Comune", "Protezione Civile", "Altro");
+        "Parrocchia", "Comune", "Protezione Civile", "Altro");
 
     private static final List<String> DEFAULT_OPERATOR_TYPOLOGIES = List.of(
-            "Interno", "Esterno sul territorio");
+        "Interno", "Esterno sul territorio");
 
     private final RecipientGroupRepository recipientGroups;
     private final OrganizationQueryService organizationQueries;
@@ -56,9 +56,9 @@ public class RecipientGroupService {
     @Transactional(readOnly = true)
     public List<RecipientGroupSummaryView> listAllGroups() {
         return recipientGroups.findAll().stream()
-                .map(this::toSummaryView)
-                .sorted(Comparator.comparing(RecipientGroupSummaryView::name, String.CASE_INSENSITIVE_ORDER))
-                .toList();
+            .map(this::toSummaryView)
+            .sorted(Comparator.comparing(RecipientGroupSummaryView::name, String.CASE_INSENSITIVE_ORDER))
+            .toList();
     }
 
     /**
@@ -70,9 +70,9 @@ public class RecipientGroupService {
             return listAllGroups();
         }
         return recipientGroups.findByTargetType(toDomainTarget(targetType)).stream()
-                .map(this::toSummaryView)
-                .sorted(Comparator.comparing(RecipientGroupSummaryView::name, String.CASE_INSENSITIVE_ORDER))
-                .toList();
+            .map(this::toSummaryView)
+            .sorted(Comparator.comparing(RecipientGroupSummaryView::name, String.CASE_INSENSITIVE_ORDER))
+            .toList();
     }
 
     /**
@@ -100,23 +100,23 @@ public class RecipientGroupService {
     @Transactional(readOnly = true)
     public RecipientGroupDetailsView getGroupDetails(UUID id, Set<UUID> simulatedExclusions) {
         RecipientGroup group = recipientGroups.findById(id)
-                .orElseThrow(() -> new RecipientGroupNotFoundException(id));
+            .orElseThrow(() -> new RecipientGroupNotFoundException(id));
         List<ResolvedRecipientView> resolved = resolveRecipients(group, simulatedExclusions);
 
         return new RecipientGroupDetailsView(
-                group.getId(),
-                group.getVersion(),
-                group.getName(),
-                group.getDescription(),
-                toApiTarget(group.getTargetType()),
-                toApiComposition(group.getCompositionType()),
-                group.getFilterTypology(),
-                group.getMemberIds(),
-                resolved,
-                group.getCreatedAt(),
-                group.getCreatedBy(),
-                group.getUpdatedAt(),
-                group.getUpdatedBy()
+            group.getId(),
+            group.getVersion(),
+            group.getName(),
+            group.getDescription(),
+            toApiTarget(group.getTargetType()),
+            toApiComposition(group.getCompositionType()),
+            group.getFilterTypology(),
+            group.getMemberIds(),
+            resolved,
+            group.getCreatedAt(),
+            group.getCreatedBy(),
+            group.getUpdatedAt(),
+            group.getUpdatedBy()
         );
     }
 
@@ -138,14 +138,14 @@ public class RecipientGroupService {
         CompositionMethod compositionType = toDomainComposition(command.compositionType());
 
         RecipientGroup group = new RecipientGroup(
-                name,
-                command.description(),
-                targetType,
-                compositionType,
-                command.filterTypology(),
-                validMembers(command.targetType(), command.compositionType(), command.memberIds()),
-                operatorUsername,
-                Instant.now()
+            name,
+            command.description(),
+            targetType,
+            compositionType,
+            command.filterTypology(),
+            validMembers(command.targetType(), command.compositionType(), command.memberIds()),
+            operatorUsername,
+            Instant.now()
         );
 
         RecipientGroup saved = recipientGroups.save(group);
@@ -161,7 +161,7 @@ public class RecipientGroupService {
         Objects.requireNonNull(id, "Identificativo gruppo obbligatorio");
         Objects.requireNonNull(command, "Il comando di aggiornamento è obbligatorio");
         RecipientGroup group = recipientGroups.findById(id)
-                .orElseThrow(() -> new RecipientGroupNotFoundException(id));
+            .orElseThrow(() -> new RecipientGroupNotFoundException(id));
 
         String name = command.name() != null ? command.name().trim() : "";
         if (name.isBlank()) {
@@ -175,14 +175,14 @@ public class RecipientGroupService {
         CompositionMethod compositionType = toDomainComposition(command.compositionType());
 
         group.update(
-                name,
-                command.description(),
-                targetType,
-                compositionType,
-                command.filterTypology(),
-                validMembers(command.targetType(), command.compositionType(), command.memberIds()),
-                operatorUsername,
-                Instant.now()
+            name,
+            command.description(),
+            targetType,
+            compositionType,
+            command.filterTypology(),
+            validMembers(command.targetType(), command.compositionType(), command.memberIds()),
+            operatorUsername,
+            Instant.now()
         );
 
         recipientGroups.save(group);
@@ -195,7 +195,7 @@ public class RecipientGroupService {
     @Transactional
     public void deleteGroup(UUID id) {
         RecipientGroup group = recipientGroups.findById(id)
-                .orElseThrow(() -> new RecipientGroupNotFoundException(id));
+            .orElseThrow(() -> new RecipientGroupNotFoundException(id));
         recipientGroups.delete(group);
         log.info("Gruppo destinatari {} ({}) eliminato", id, group.getName());
     }
@@ -206,7 +206,7 @@ public class RecipientGroupService {
     @Transactional(readOnly = true)
     public List<ResolvedRecipientView> resolveRecipients(UUID groupId, Set<UUID> excludedIds) {
         RecipientGroup group = recipientGroups.findById(groupId)
-                .orElseThrow(() -> new RecipientGroupNotFoundException(groupId));
+            .orElseThrow(() -> new RecipientGroupNotFoundException(groupId));
         return resolveRecipients(group, excludedIds);
     }
 
@@ -217,22 +217,22 @@ public class RecipientGroupService {
     public List<AvailableRecipientChoice> getAvailableRecipients(RecipientGroupType targetType) {
         if (targetType == RecipientGroupType.OPT) {
             return organizationQueries.findAllOpts().stream()
-                    .sorted(Comparator.comparing(OrganizationView::name, String.CASE_INSENSITIVE_ORDER))
-                    .map(opt -> new AvailableRecipientChoice(
-                            opt.id(),
-                            opt.name(),
-                            opt.category(),
-                            opt.municipality()))
-                    .toList();
+                .sorted(Comparator.comparing(OrganizationView::name, String.CASE_INSENSITIVE_ORDER))
+                .map(opt -> new AvailableRecipientChoice(
+                    opt.id(),
+                    opt.name(),
+                    opt.category(),
+                    opt.municipality()))
+                .toList();
         } else {
             return identityQueries.findActiveOperators().stream()
-                    .sorted(Comparator.comparing(OperatorAccountView::displayName, String.CASE_INSENSITIVE_ORDER))
-                    .map(op -> new AvailableRecipientChoice(
-                            op.id(),
-                            op.displayName(),
-                            op.operatorType(),
-                            null))
-                    .toList();
+                .sorted(Comparator.comparing(OperatorAccountView::displayName, String.CASE_INSENSITIVE_ORDER))
+                .map(op -> new AvailableRecipientChoice(
+                    op.id(),
+                    op.displayName(),
+                    op.operatorType(),
+                    null))
+                .toList();
         }
     }
 
@@ -293,8 +293,8 @@ public class RecipientGroupService {
         Map<String, Long> counts = new LinkedHashMap<>();
         for (String typology : typologies) {
             counts.put(typology, values.stream()
-                    .filter(value -> value != null && value.trim().equalsIgnoreCase(typology.trim()))
-                    .count());
+                .filter(value -> value != null && value.trim().equalsIgnoreCase(typology.trim()))
+                .count());
         }
         return counts;
     }
@@ -339,30 +339,30 @@ public class RecipientGroupService {
             if (group.getCompositionType() == CompositionMethod.TIPOLOGIA) {
                 String filter = group.getFilterTypology();
                 list = opts.stream()
-                        .filter(opt -> filter != null && opt.category() != null
-                                && opt.category().trim().equalsIgnoreCase(filter.trim()))
-                        .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(), RecipientGroupType.OPT, opt.municipality()))
-                        .toList();
+                    .filter(opt -> filter != null && opt.category() != null
+                        && opt.category().trim().equalsIgnoreCase(filter.trim()))
+                    .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(), RecipientGroupType.OPT, opt.municipality()))
+                    .toList();
             } else {
                 list = opts.stream()
-                        .filter(opt -> group.hasMember(opt.id()))
-                        .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(), RecipientGroupType.OPT, opt.municipality()))
-                        .toList();
+                    .filter(opt -> group.hasMember(opt.id()))
+                    .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(), RecipientGroupType.OPT, opt.municipality()))
+                    .toList();
             }
         } else {
             List<OperatorAccountView> ops = identityQueries.findActiveOperators();
             if (group.getCompositionType() == CompositionMethod.TIPOLOGIA) {
                 String filter = group.getFilterTypology();
                 list = ops.stream()
-                        .filter(op -> filter != null && op.operatorType() != null
-                                && op.operatorType().trim().equalsIgnoreCase(filter.trim()))
-                        .map(op -> new ResolvedRecipientView(op.id(), op.displayName(), RecipientGroupType.OPERATORE, op.operatorType()))
-                        .toList();
+                    .filter(op -> filter != null && op.operatorType() != null
+                        && op.operatorType().trim().equalsIgnoreCase(filter.trim()))
+                    .map(op -> new ResolvedRecipientView(op.id(), op.displayName(), RecipientGroupType.OPERATORE, op.operatorType()))
+                    .toList();
             } else {
                 list = ops.stream()
-                        .filter(op -> group.hasMember(op.id()))
-                        .map(op -> new ResolvedRecipientView(op.id(), op.displayName(), RecipientGroupType.OPERATORE, op.operatorType()))
-                        .toList();
+                    .filter(op -> group.hasMember(op.id()))
+                    .map(op -> new ResolvedRecipientView(op.id(), op.displayName(), RecipientGroupType.OPERATORE, op.operatorType()))
+                    .toList();
             }
         }
 
@@ -370,20 +370,20 @@ public class RecipientGroupService {
             return list;
         }
         return list.stream()
-                .filter(r -> !excluded.contains(r.recipientId()))
-                .toList();
+            .filter(r -> !excluded.contains(r.recipientId()))
+            .toList();
     }
 
     private RecipientGroupSummaryView toSummaryView(RecipientGroup group) {
         int count = resolveRecipients(group, Set.of()).size();
         return new RecipientGroupSummaryView(
-                group.getId(),
-                group.getName(),
-                group.getDescription(),
-                toApiTarget(group.getTargetType()),
-                toApiComposition(group.getCompositionType()),
-                group.getFilterTypology(),
-                count
+            group.getId(),
+            group.getName(),
+            group.getDescription(),
+            toApiTarget(group.getTargetType()),
+            toApiComposition(group.getCompositionType()),
+            group.getFilterTypology(),
+            count
         );
     }
 
