@@ -10,6 +10,7 @@ import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.Province;
 import picus.providers.api.ProviderView;
+import picus.requests.application.CandidateLoad;
 
 /**
  * Stato della mappa dei comuni nel dettaglio Banco, per il template generato {@code fragments/mappa-campania}:
@@ -17,12 +18,13 @@ import picus.providers.api.ProviderView;
  * dalla sua provincia. Lo zoom sul comune quando si cambia scelta lo fa {@code mappa-candidati.js}.
  *
  * @param candidatiPerComune numero di candidati per codice ISTAT del comune
+ * @param inCaricoPerComune pratiche in carico ai candidati del comune (US-31), per codice ISTAT
  * @param directory comuni e province della Campania
  * @param scelto comune del candidato scelto, o {@code null}
  * @param path pagina del dettaglio: un clic su un comune filtra i candidati per quel comune
  */
-public record MappaCandidati(Map<String, Integer> candidatiPerComune, MunicipalityDirectory directory,
-        Municipality scelto, String path) {
+public record MappaCandidati(Map<String, Integer> candidatiPerComune, Map<String, Long> inCaricoPerComune,
+        MunicipalityDirectory directory, Municipality scelto, String path) {
 
     static final String VIEWBOX_REGIONE = "0 0 800 784";
 
@@ -31,13 +33,17 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
         return VIEWBOX_REGIONE;
     }
 
-    static MappaCandidati of(List<ProviderView> candidati, UUID sceltoId, MunicipalityDirectory directory, String path) {
+    static MappaCandidati of(List<ProviderView> candidati, Map<UUID, CandidateLoad> carichi, UUID sceltoId,
+            MunicipalityDirectory directory, String path) {
         Map<String, Integer> perComune = new HashMap<>();
-        candidati.forEach(p -> directory.findByName(p.municipality())
-            .ifPresent(m -> perComune.merge(m.code(), 1, Integer::sum)));
+        Map<String, Long> inCarico = new HashMap<>();
+        candidati.forEach(p -> directory.findByName(p.municipality()).ifPresent(m -> {
+            perComune.merge(m.code(), 1, Integer::sum);
+            inCarico.merge(m.code(), carichi.getOrDefault(p.id(), CandidateLoad.NONE).total(), Long::sum);
+        }));
         Municipality scelto = candidati.stream().filter(p -> p.id().equals(sceltoId)).findFirst()
             .flatMap(p -> directory.findByName(p.municipality())).orElse(null);
-        return new MappaCandidati(Map.copyOf(perComune), directory, scelto, path);
+        return new MappaCandidati(Map.copyOf(perComune), Map.copyOf(inCarico), directory, scelto, path);
     }
 
     /** Senza JavaScript la mappa resta sulla provincia del candidato scelto. */
@@ -68,7 +74,10 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
     public String titolo(String code) {
         String nome = directory.find(code).map(Municipality::name).orElse(code);
         int n = candidati(code);
-        return nome + ": " + (n == 0 ? "nessun candidato" : n == 1 ? "1 candidato" : n + " candidati");
+        if (n == 0) { return nome + ": nessun candidato"; }
+        long carico = inCaricoPerComune.getOrDefault(code, 0L);
+        return nome + ": " + (n == 1 ? "1 candidato" : n + " candidati")
+            + ", " + (carico == 1 ? "1 pratica" : carico + " pratiche") + " in carico";
     }
 
     /** Il frammento della mappa la chiama per ogni provincia: qui nessuna è attenuata. */

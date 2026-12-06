@@ -91,6 +91,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Come sopra, esclusa l'OPT richiedente, ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (adiacenze ISTAT 2026 da `geo/comuni-confinanti.csv` (generato da `tools/mappa/genera-mappa.mjs`), confrontate per codice ISTAT), altri comuni; lista vuota se nessuno la offre | US-08a |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
 | `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
+| `ProviderQueryService` | `Map<UUID, List<WeeklySlotView>> findDeclaredSlotsByOrganization(UUID measureId)` | Fasce settimanali dichiarate per la misura, per OPT, con una sola lettura; mappa vuota se nessuna OPT la dichiara | US-31 |
 | `ProviderQueryService` | `List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId)` | Gli identificativi degli erogatori collegati all'utente (Operatore pagato dal Banco) o all'organizzazione (OPT erogatrice) che risponde alle proposte; lista vuota se nessuno | US-09 |
 
 | Tipo | Forma | Contenuto |

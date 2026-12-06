@@ -169,15 +169,25 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
             .toList();
     }
 
+    @Override
+    public Map<UUID, List<WeeklySlotView>> findDeclaredSlotsByOrganization(UUID measureId) {
+        if (measureId == null) { return Map.of(); }
+        return offeredMeasures.findByMeasureId(measureId).stream()
+            .collect(Collectors.toMap(OfferedMeasure::getOrganizationId, ProviderQueryServiceImpl::slotsOf));
+    }
+
     private OfferedMeasureView toOfferedMeasureView(OfferedMeasure offered) {
         String measureName = catalog.findById(offered.getMeasureId())
             .map(MeasureView::name)
             .orElse("Misura " + offered.getMeasureId());
-        List<WeeklySlotView> slots = offered.getAvailabilitySlots().stream()
+        return new OfferedMeasureView(offered.getId(), offered.getOrganizationId(),
+            offered.getMeasureId(), measureName, slotsOf(offered));
+    }
+
+    private static List<WeeklySlotView> slotsOf(OfferedMeasure offered) {
+        return offered.getAvailabilitySlots().stream()
             .map(slot -> new WeeklySlotView(slot.getDayOfWeek(), slot.getStartTime(), slot.getEndTime()))
             .toList();
-        return new OfferedMeasureView(offered.getId(), offered.getOrganizationId(),
-            offered.getMeasureId(), measureName, slots);
     }
 
     /**

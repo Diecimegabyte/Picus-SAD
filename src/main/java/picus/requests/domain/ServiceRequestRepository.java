@@ -39,6 +39,11 @@ public interface ServiceRequestRepository {
      * Usato per il sub-ordinamento per carico (US-08b, #12).
      */
     Map<UUID, Long> countAcceptedProposalsByProviderId(Collection<UUID> providerIds);
+    /**
+     * Carico di ciascun erogatore con una sola query (US-31): proposte accettate con esito in {@code [from, to)}
+     * e proposte in attesa. Assenti gli erogatori senza nessuna delle due.
+     */
+    Map<UUID, ProviderLoad> loadByProviderId(Collection<UUID> providerIds, Instant from, Instant to);
     /** Richieste create nel periodo {@code [from, to)} per organizzazione; assenti le organizzazioni senza richieste. */
     Map<UUID, Long> countCreatedByOrganization(Instant from, Instant to);
     /** Richieste accettate con esito nel periodo {@code [from, to)} per organizzazione. */

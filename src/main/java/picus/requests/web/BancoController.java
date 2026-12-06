@@ -88,8 +88,9 @@ public class BancoController {
         model.addAttribute("providersTotal", details.candidates().size());
         model.addAttribute("providers", filtra(details.candidates(), q, tipo));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
-        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.suggestedProviderId(), directory,
-            "/banco/requests/" + id));
+        model.addAttribute("carichi", details.candidateLoads());
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.candidateLoads(),
+            details.suggestedProviderId(), directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
         model.addAttribute("actions", details.actions());

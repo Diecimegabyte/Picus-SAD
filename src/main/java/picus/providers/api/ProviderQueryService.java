@@ -1,6 +1,7 @@
 package picus.providers.api;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 
@@ -56,4 +57,12 @@ public interface ProviderQueryService {
      * @return lista di misure erogate, oppure lista vuota se l'organizzazione non ne eroga alcuna. Non restituisce mai {@code null}
      */
     List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId);
+
+    /**
+     * Fasce settimanali dichiarate per una misura, per OPT (US-31): una sola lettura per tutti i candidati.
+     *
+     * @param measureId identificativo della misura
+     * @return fasce per identificativo dell'OPT, mappa vuota se nessuna OPT dichiara la misura. Non restituisce mai {@code null}
+     */
+    Map<UUID, List<WeeklySlotView>> findDeclaredSlotsByOrganization(UUID measureId);
 }
