@@ -31,6 +31,8 @@ public class AuditQueryService {
     public static final int DEFAULT_PAGE_SIZE = 20;
     public static final int MAX_PAGE = 10_000;
     private static final ZoneId APP_ZONE = ZoneId.of("Europe/Rome");
+    private static final LocalDate MIN_DATE = LocalDate.of(1970, 1, 1);
+    private static final LocalDate MAX_DATE = LocalDate.of(2999, 12, 31);
 
     private final AuditEventRepository repository;
 
@@ -56,6 +58,8 @@ public class AuditQueryService {
             LocalDate fromDate,
             LocalDate toDate,
             int page) {
+        validateDate(fromDate);
+        validateDate(toDate);
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("La data iniziale non può essere successiva alla data finale");
         }
@@ -75,6 +79,12 @@ public class AuditQueryService {
             result = repository.search(domainScope, domainKind, from, toExclusive, pageable(result.getTotalPages() - 1));
         }
         return result.map(AuditQueryService::toView);
+    }
+
+    private static void validateDate(LocalDate date) {
+        if (date != null && (date.isBefore(MIN_DATE) || date.isAfter(MAX_DATE))) {
+            throw new IllegalArgumentException("La data deve essere compresa tra il 1970 e il 2999");
+        }
     }
 
     private static Pageable pageable(int page) {

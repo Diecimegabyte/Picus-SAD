@@ -12,6 +12,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.ZoneId;
 import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.UUID;
@@ -83,13 +84,14 @@ class AuditActivityIntegrationTest {
     @Test
     @WithMockUser(username = "operatore-banco", roles = "OPERATORE_BANCO")
     void operazioneSuPraticaProduceEventoVisibileSoloAlBanco() throws Exception {
+        Instant now = Instant.now();
+        String today = now.atZone(ZoneId.of("Europe/Rome")).toLocalDate().toString();
         UUID requestId = UUID.randomUUID();
-        recorder.record(AuditEventType.RICHIESTA_PRESA_IN_CARICO, "operatore-banco",
+        recorder.recordAt(AuditEventType.RICHIESTA_PRESA_IN_CARICO, "operatore-banco", now,
                 AuditTargetType.PRATICA, requestId.toString(), "Richiesta 00999");
-        recorder.record(AuditEventType.ACCOUNT_REVOCATO, "amministratore-account",
+        recorder.recordAt(AuditEventType.ACCOUNT_REVOCATO, "amministratore-account", now,
                 AuditTargetType.ACCOUNT, UUID.randomUUID().toString(), "opt-revocata");
 
-        String today = LocalDate.now().toString();
         mockMvc.perform(get("/banco/activity")
                         .param("tipo", "RICHIESTA_PRESA_IN_CARICO")
                         .param("dal", today)
@@ -198,6 +200,20 @@ class AuditActivityIntegrationTest {
         mockMvc.perform(get("/banco/activity").param("page", "abc"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Parametro di filtro non valido")))
+                .andExpect(content().string(containsString("/logout")));
+    }
+
+    @Test
+    @WithMockUser(username = "operatore-banco", roles = "OPERATORE_BANCO")
+    void dateFuoriIntervalloApplicativoMostranoErroreMantenendoIlMenu() throws Exception {
+        mockMvc.perform(get("/banco/activity").param("al", LocalDate.MAX.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("La data deve essere compresa tra il 1970 e il 2999")))
+                .andExpect(content().string(containsString("/logout")));
+
+        mockMvc.perform(get("/banco/activity").param("dal", LocalDate.MIN.toString()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("La data deve essere compresa tra il 1970 e il 2999")))
                 .andExpect(content().string(containsString("/logout")));
     }
 
