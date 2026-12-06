@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Instant;
+import java.util.HashMap;
 import java.util.Map;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -18,22 +19,22 @@ class SectionOneReportTests {
     private static final ReportingQuarter Q4 = new ReportingQuarter(2026, 4);
 
     @Test
-    void draftStoresOnlyPositiveCountsAndAllowsUpdates() {
+    void draftStoresExplicitCountsIncludingZerosAndAllowsUpdates() {
         Instant t1 = Instant.parse("2026-11-25T10:00:00Z");
         Instant t2 = Instant.parse("2026-11-25T11:00:00Z");
 
-        SectionOneReport report = SectionOneReport.draft(
-                ORG,
-                Q4,
-                Map.of(
-                        new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 12,
-                        new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_UNDER_18), 0),
-                ACTOR,
-                t1);
+        Map<MeasureCategoryKey, Integer> initial = new HashMap<>();
+        initial.put(new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 12);
+        initial.put(new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_UNDER_18), 0);
+        initial.put(new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), null);
+
+        SectionOneReport report = SectionOneReport.draft(ORG, Q4, initial, ACTOR, t1);
 
         assertThat(report.getStatus()).isEqualTo(SubmissionStatus.DRAFT);
         assertThat(report.isSubmitted()).isFalse();
-        assertThat(report.getEntries()).hasSize(1);
+        assertThat(report.getEntries()).containsExactlyInAnyOrder(
+                new SectionOneEntry(MEASURE, RecipientCategory.DONNE, 12),
+                new SectionOneEntry(MEASURE, RecipientCategory.ETA_UNDER_18, 0));
         assertThat(report.countFor(MEASURE, RecipientCategory.DONNE)).isEqualTo(12);
         assertThat(report.countFor(MEASURE, RecipientCategory.ETA_UNDER_18)).isZero();
 
@@ -96,7 +97,10 @@ class SectionOneReportTests {
                 ORG, Q4, Map.of(new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), SectionOneEntry.MAX_COUNT + 1),
                 ACTOR, now))
                 .isInstanceOf(IllegalArgumentException.class);
-        assertThatThrownBy(() -> new SectionOneEntry(MEASURE, RecipientCategory.DONNE, 0))
+        assertThat(new SectionOneEntry(MEASURE, RecipientCategory.DONNE, 0).getPeopleCount()).isZero();
+        assertThatThrownBy(() -> new SectionOneEntry(MEASURE, RecipientCategory.DONNE, -1))
+                .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> new SectionOneEntry(MEASURE, RecipientCategory.DONNE, SectionOneEntry.MAX_COUNT + 1))
                 .isInstanceOf(IllegalArgumentException.class);
     }
 
@@ -143,5 +147,42 @@ class SectionOneReportTests {
 
         assertThat(report.submit(balanced, ACTOR, t2, id -> "Accoglienza e ascolto")).isTrue();
         assertThat(report.isSubmitted()).isTrue();
+    }
+
+    @Test
+    void explicitZerosCountInThePartitionCheckButAreNotStored() {
+        Instant t = Instant.parse("2026-11-25T10:00:00Z");
+        // Donne = 0 e Uomini = 0 compilati: Genere = 0 non quadra con Età = 5.
+        Map<MeasureCategoryKey, Integer> zeros = Map.of(
+                new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 0,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), 0,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_18_29), 5);
+        SectionOneReport report = SectionOneReport.draft(ORG, Q4, zeros, ACTOR, t);
+        assertThat(report.getEntries()).hasSize(3);
+
+        assertThatThrownBy(() -> report.submit(zeros, ACTOR, t))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Genere = 0")
+                .hasMessageContaining("Età = 5");
+        assertThat(report.isSubmitted()).isFalse();
+
+        // Campi vuoti (null): Genere non è compilato e l'invio passa; gli zeri non diventano voci alla consegna.
+        Map<MeasureCategoryKey, Integer> blanks = new HashMap<>(zeros);
+        blanks.put(new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), null);
+        blanks.put(new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), null);
+        assertThat(report.submit(blanks, ACTOR, t)).isTrue();
+        assertThat(report.getEntries()).singleElement()
+                .satisfies(e -> assertThat(e.getCategory()).isEqualTo(RecipientCategory.ETA_18_29));
+
+        // Consegna quadrata contenente uno zero esplicito: passa e salva solo le voci positive.
+        Map<MeasureCategoryKey, Integer> balancedWithZero = Map.of(
+                new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 5,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), 0,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_18_29), 5);
+        SectionOneReport balancedReport = SectionOneReport.draft(ORG, Q4, balancedWithZero, ACTOR, t);
+        assertThat(balancedReport.submit(balancedWithZero, ACTOR, t)).isTrue();
+        assertThat(balancedReport.getEntries()).containsExactlyInAnyOrder(
+                new SectionOneEntry(MEASURE, RecipientCategory.DONNE, 5),
+                new SectionOneEntry(MEASURE, RecipientCategory.ETA_18_29, 5));
     }
 }

@@ -15,6 +15,8 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -45,8 +47,8 @@ class JpaOperatorQuarterlySheetRepositoryTests {
                 LocalDate.of(1990, 3, 12),
                 "VRDGLI90C52H703W",
                 OperatorEmploymentType.ESTERNO_TERRITORIO,
-                "Partita IVA / Libero professionista",
-                "Area psicologica / Livello D2",
+                OperatorContractType.PRESTAZIONE_OPERA,
+                OperatorContractLevel.D2,
                 new BigDecimal("30.00"),
                 new BigDecimal("85.50"),
                 9,

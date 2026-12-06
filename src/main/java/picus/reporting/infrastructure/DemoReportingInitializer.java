@@ -31,6 +31,8 @@ import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
 import picus.organizations.api.OrganizationQueryService;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -308,7 +310,9 @@ class DemoReportingInitializer implements ApplicationRunner {
                         cat(RecipientCategory.DONNE, 10),
                         cat(RecipientCategory.UOMINI, 9),
                         cat(RecipientCategory.ETA_UNDER_18, 5),
+                        cat(RecipientCategory.ETA_18_29, 4),
                         cat(RecipientCategory.ETA_30_64, 8),
+                        cat(RecipientCategory.ETA_OVER_65, 2),
                         cat(RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 6)),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Bozza trimestrale in compilazione per il raccordo con i servizi sociali (dato demo).",
@@ -351,8 +355,8 @@ class DemoReportingInitializer implements ApplicationRunner {
                 LocalDate.of(1988, 5, 14),
                 DEMO_OPERATOR_CF,
                 OperatorEmploymentType.INTERNO,
-                "Collaborazione coordinata e continuativa (Co.co.co.)",
-                "Area sociale / Livello D1",
+                OperatorContractType.CO_CO_CO,
+                OperatorContractLevel.D1,
                 new BigDecimal("24.50"),
                 hoursWorked,
                 assistedHouseholds,

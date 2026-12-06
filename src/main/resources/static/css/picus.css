@@ -565,7 +565,6 @@ td:last-child > a:not(.button):hover { border-color: var(--olive); color: var(--
 .notices-bar form { margin: 0; }
 .notices-bar button { margin: 0; }
 article.notice { margin-bottom: .875rem; }
-article.notice.is-new { border-left: 4px solid var(--orange); }
 .notice-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .375rem; }
 .notice-head h2 { margin: 0; font-size: 1.15rem; }
 .notice-head .new { margin: 0; }

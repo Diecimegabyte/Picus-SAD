@@ -55,8 +55,8 @@ erDiagram
         date birth_date
         string tax_code
         string operator_employment_type "INTERNO | ESTERNO_TERRITORIO"
-        string contract_type
-        string contract_level
+        string contract_type "codice OperatorContractType, es. CO_CO_CO"
+        string contract_level "codice OperatorContractLevel, es. D1"
         decimal hourly_gross_cost
         decimal hours_worked
         int assisted_households_count
@@ -99,7 +99,7 @@ stateDiagram-v2
 
 ## Ipotesi di lavoro adottate (OQ-06 e ADR-011)
 
-- **Campi e formati (OQ-06, #221):** la scheda copre tutti i campi dell'Appendice B (anagrafica completa con codice fiscale nel formato standard italiano a 16 caratteri, tipologia `INTERNO` / `ESTERNO_TERRITORIO`, tipologia contrattuale e area/livello, costo orario lordo e ore prestate, totali nuclei/destinatari/accessi diretti, le 12 categorie di `RecipientCategory`, nodi e note della rete dei servizi). In bozza sono ammessi salvataggi parziali pur validando formati e intervalli dei campi valorizzati; all'invio definitivo tutte le sezioni sono obbligatorie, `Donne + Uomini` e la somma delle 4 fasce d'età devono coincidere con `totalBeneficiariesCount`, e i conteggi del gruppo `NUCLEI` non possono superare `assistedHouseholdsCount`.
+- **Campi e formati (OQ-06, #221):** la scheda copre tutti i campi dell'Appendice B (anagrafica completa con codice fiscale nel formato standard italiano a 16 caratteri, tipologia `INTERNO` / `ESTERNO_TERRITORIO`, tipologia contrattuale e area/livello scelte dagli elenchi `OperatorContractType` e `OperatorContractLevel` (si salva il codice, l'etichetta serve solo a form, viste e CSV), costo orario lordo e ore prestate, totali nuclei/destinatari/accessi diretti, le 12 categorie di `RecipientCategory`, nodi e note della rete dei servizi). In bozza sono ammessi salvataggi parziali pur validando formati e intervalli dei campi valorizzati; all'invio definitivo tutte le sezioni sono obbligatorie, `Donne + Uomini` e la somma delle 4 fasce d'età devono coincidere con `totalBeneficiariesCount`, e i conteggi del gruppo `NUCLEI` non possono superare `assistedHouseholdsCount`.
 - **Firma digitale semplice (`ADR-011`):** al momento dell'invio definitivo l'operatore spunta la dichiarazione di veridicità e inserisce la propria firma nominativa; il server registra nella stessa transazione `signedAt`, `submittedAt` e `submittedByAccountId` dell'account autenticato.
 - **Finestra temporale e scadenza:** coerente con US-21 (`22-us-21-sezione-1-opt.md`), la bozza è consentita per il trimestre corrente e i trimestri passati (vietata per i futuri), mentre la firma e l'invio definitivo sono abilitati a trimestre chiuso (`quarter < currentQuarter`). La scadenza indicativa è fissata a `picus.reporting.submission-grace-days` giorni dopo la fine del trimestre (predefinito `7`, settimana di consegna di `ADR-011`): gli invii successivi restano consentiti e vengono segnalati con il contrassegno «Oltre scadenza» fino alla validazione definitiva della politica di blocco/riapertura in `#143`. Dal 01/12/2026, dopo la scadenza, una scheda non inviata (bozza o mancante) si mostra **Scaduta** all'operatore e al Banco, che ha il contatore «Scadute» e il filtro omonimo; resta inviabile e conta tra quelle «Da sollecitare» (stesso criterio dei [dati quantitativi OPT](22-us-21-sezione-1-opt.md)).
 - **Riservatezza (`QS-04`, `US-16`):** ogni operatore legge e modifica esclusivamente la propria scheda (`operatorAccountId` ricavato da `IdentityQueryService.currentUser()`). Le bozze non sono visibili al Banco nei dettagli né negli aggregati; `/banco/reporting/sheets/{id}` restituisce `404` uniforme per schede inesistenti o ancora in bozza.
