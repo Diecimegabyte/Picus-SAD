@@ -9,7 +9,10 @@ import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
 import picus.providers.api.ProviderView;
 import picus.requests.application.BancoRequestCsv;
 import picus.requests.application.BancoRequestRow;
@@ -24,6 +27,7 @@ import picus.requests.domain.RequestStatus;
 public class BancoController {
     private final RequestService requests;
     private final MunicipalityDirectory directory;
+    private final OrganizationQueryService organizations;
 
     @GetMapping
     String dashboard(Model model) {
@@ -85,11 +89,16 @@ public class BancoController {
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
+        // Comune dell'OPT richiedente: riferimento della vicinanza, nel testo e sulla mappa.
+        Municipality richiesta = organizations.findById(details.requestingOrganizationId())
+            .map(OrganizationView::municipalityCode).flatMap(directory::find).orElse(null);
         model.addAttribute("providersTotal", details.candidates().size());
-        model.addAttribute("providers", filtra(details.candidates(), q, tipo));
+        model.addAttribute("providers", CandidatoProposto.elenco(filtra(details.candidates(), q, tipo),
+            details.suggestedProviderId(), details.acceptedByCandidate(), richiesta != null));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
-        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.suggestedProviderId(), directory,
-            "/banco/requests/" + id));
+        model.addAttribute("comuneRichiesta", richiesta);
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.suggestedProviderId(), richiesta,
+            directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
         model.addAttribute("actions", details.actions());

@@ -17,6 +17,8 @@ import picus.providers.api.ProviderView;
 class MappaCandidatiTests {
     static final Municipality NAPOLI = new Municipality("063049", "Napoli", "063", "NA");
     static final Municipality SANT_AGNELLO = new Municipality("063071", "Sant'Agnello", "063", "NA");
+    static final Municipality POZZUOLI = new Municipality("063060", "Pozzuoli", "063", "NA");
+    static final Municipality QUARTO = new Municipality("063063", "Quarto", "063", "NA");
     final MunicipalityDirectory directory = mock(MunicipalityDirectory.class);
 
     MappaCandidatiTests() {
@@ -24,6 +26,14 @@ class MappaCandidatiTests {
         when(directory.findByName("Sant'Agnello")).thenReturn(Optional.of(SANT_AGNELLO));
         when(directory.find("063049")).thenReturn(Optional.of(NAPOLI));
         when(directory.find("063071")).thenReturn(Optional.of(SANT_AGNELLO));
+        when(directory.findByName("Pozzuoli")).thenReturn(Optional.of(POZZUOLI));
+        when(directory.findByName("Quarto")).thenReturn(Optional.of(QUARTO));
+        when(directory.find("063060")).thenReturn(Optional.of(POZZUOLI));
+        when(directory.find("063063")).thenReturn(Optional.of(QUARTO));
+        when(directory.all()).thenReturn(List.of(NAPOLI, SANT_AGNELLO, POZZUOLI, QUARTO));
+        // Pozzuoli confina con Napoli e Quarto, non con Sant'Agnello.
+        when(directory.areAdjacent("063060", "063049")).thenReturn(true);
+        when(directory.areAdjacent("063060", "063063")).thenReturn(true);
         when(directory.provinces()).thenReturn(List.of(new Province("063", "Napoli", "NA", "10 20 30 40")));
     }
 
@@ -34,7 +44,7 @@ class MappaCandidatiTests {
     @Test void countsCandidatesPerMunicipalityAndFocusesTheChosenOne() {
         UUID chosen = UUID.randomUUID();
         var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Napoli"), candidate(chosen, "Napoli"),
-            candidate(UUID.randomUUID(), "Comune sconosciuto")), chosen, directory, "/banco/requests/x");
+            candidate(UUID.randomUUID(), "Comune sconosciuto")), chosen, null, directory, "/banco/requests/x");
 
         assertThat(mappa.candidati("063049")).isEqualTo(2);
         assertThat(mappa.livello("063049")).isEqualTo("l2");
@@ -46,16 +56,39 @@ class MappaCandidatiTests {
     }
 
     @Test void withoutAChoiceTheMapShowsTheWholeRegion() {
-        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Napoli")), null, directory, "/banco/requests/x");
+        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Napoli")), null, null, directory, "/banco/requests/x");
 
         assertThat(mappa.scelto()).isNull();
         assertThat(mappa.viewBox()).isEqualTo(mappa.getViewBoxRegione());
     }
 
     @Test void municipalityLinkFiltersCandidatesByEncodedName() {
-        var mappa = MappaCandidati.of(List.of(), null, directory, "/banco/requests/x");
+        var mappa = MappaCandidati.of(List.of(), null, null, directory, "/banco/requests/x");
 
         assertThat(mappa.href("063071")).isEqualTo("/banco/requests/x?q=Sant'Agnello");
         assertThat(mappa.titolo("063071")).isEqualTo("Sant'Agnello: nessun candidato");
+    }
+
+    @Test void coloursMunicipalitiesByProximityToTheRequest() {
+        // Richiesta da Pozzuoli: candidati a Pozzuoli, a Napoli (confinante) e a Sant'Agnello (lontano); Quarto confina ma è vuoto.
+        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Pozzuoli"),
+            candidate(UUID.randomUUID(), "Napoli"), candidate(UUID.randomUUID(), "Sant'Agnello")),
+            null, POZZUOLI, directory, "/banco/requests/x");
+
+        assertThat(mappa.livello("063060")).isEqualTo("l4 richiesta");
+        assertThat(mappa.livello("063049")).isEqualTo("l3");
+        assertThat(mappa.livello("063071")).isEqualTo("l2");
+        assertThat(mappa.livello("063063")).isEqualTo("l1");
+        assertThat(mappa.titolo("063060")).isEqualTo("Pozzuoli: 1 candidato · comune della richiesta");
+        assertThat(mappa.titolo("063063")).isEqualTo("Quarto: nessun candidato · confinante con la richiesta");
+        assertThat(mappa.titolo("063071")).isEqualTo("Sant'Agnello: 1 candidato");
+    }
+
+    @Test void requestWithoutCandidatesIsStillMarkedAndFramesItsProvince() {
+        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Sant'Agnello")),
+            null, POZZUOLI, directory, "/banco/requests/x");
+
+        assertThat(mappa.livello("063060")).isEqualTo("l1 richiesta");
+        assertThat(mappa.viewBox()).isEqualTo("10 20 30 40");
     }
 }

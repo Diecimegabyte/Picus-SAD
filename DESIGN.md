@@ -176,6 +176,8 @@ Palette calda e istituzionale. L'oliva è l'azione, l'arancio è l'accento e l'a
 ### Mappa
 Scala sequenziale oliva a 5 classi (`--map-l0`…`--map-l4`): nessuna, 1, 2–4, 5–9, 10 o più OPT. Classi adiacenti distinguibili anche con i daltonismi; il comune scelto ha il bordo arancio.
 
+Nei candidati del dettaglio Banco la stessa scala conta la **vicinanza** al comune della richiesta (#230): `l4` sede nel comune della richiesta, `l3` in un comune confinante, `l2` più lontano, `l1` confinante senza candidati (la zona), `l0` il resto. Le pillole di vicinanza nella tabella usano gli stessi colori: `l4` e `l3` con testo bianco, `l2` con testo scuro, «Da remoto» con bordo tratteggiato.
+
 ### Named Rules
 **The Orange Is Not Text Rule.** L'arancio pieno non porta mai testo bianco e non è mai testo su bianco. Il testo arancio usa l'Arancio Testo; il testo sopra l'arancio è inchiostro.
 
@@ -291,7 +293,8 @@ Sull'avatar nella testata: nome e ruolo, «Cambia password», «Esci da PICUS».
 ### Mappa dei comuni
 - SVG generato dai confini ISTAT (CC-BY 4.0, crediti sotto la mappa), reso dal server: ogni comune è un link con il nome come titolo.
 - **Offerta delle OPT:** filtri per misura, provincia e comune; zoom animato sulla provincia o sul comune; pannello con le OPT e le fasce orarie.
-- **Candidati nel dettaglio della richiesta:** comuni dei candidati in verde, zoom sul comune del candidato scelto, clic su un comune per filtrare i candidati.
+- **Candidati nel dettaglio della richiesta (#230):** comuni colorati per vicinanza al comune della richiesta, che ha il bordo oliva scuro tratteggiato. Scegliendo un candidato la mappa inquadra richiesta e candidato con uno zoom di 0,45 s; una linea tratteggiata li collega, con l'etichetta «Richiesta» e un punto arancio sul candidato. Il Centro PICUS lavora da remoto: nessuna linea verso la sua sede. Clic su un comune per filtrare i candidati. Senza JavaScript restano colori e bordo, sulla provincia della richiesta.
+- **Perché quell'ordine:** sopra la tabella una frase con il comune della richiesta e un «Come funziona l'ordine» apribile con le quattro regole di US-08b. Ogni riga mostra la pillola di vicinanza e gli appuntamenti accettati; il suggerito ha la pillola arancio «Suggerito» e una barretta arancio a sinistra.
 - I bordi non crescono con lo zoom (`vector-effect: non-scaling-stroke`); il focus da tastiera colora il bordo di arancio.
 
 ### Pagina di accesso

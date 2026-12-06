@@ -32,6 +32,9 @@ class BancoRejectionErrorTests {
     picus.organizations.api.MunicipalityDirectory directory;
 
     @MockBean
+    picus.organizations.api.OrganizationQueryService organizations;
+
+    @MockBean
     RequestService requests;
 
     @Test

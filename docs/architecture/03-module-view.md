@@ -188,7 +188,7 @@ flowchart TD
   SH -->|"uses"| COA["communications.api"]
 ```
 
-`requests`, `reporting` e `communications` usano anche il kernel `shared.domain`, che non è un modulo. `requests` usa `organizations.api` per l'elenco dei comuni (`MunicipalityDirectory`) nella mappa dei candidati.
+`requests`, `reporting` e `communications` usano anche il kernel `shared.domain`, che non è un modulo. `requests` usa `organizations.api` per l'elenco dei comuni (`MunicipalityDirectory`) nella mappa dei candidati e, dal 06/12/2026 (#230), per il comune dell'OPT richiedente (`OrganizationQueryService.findById`), che la pagina del Banco mostra come riferimento della vicinanza. L'arco era già nella matrice: cambia solo il contratto usato.
 
 **Tra `reporting` e `communications` non c'è nessun arco**, in nessuno dei due versi: il sollecito di US-18 passa dal browser.
 

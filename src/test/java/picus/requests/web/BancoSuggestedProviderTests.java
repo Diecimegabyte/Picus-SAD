@@ -55,13 +55,29 @@ class BancoSuggestedProviderTests {
     }
 
     @Test
+    void explainsTheOrderWithProximityLoadAndTheRequestMunicipality() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestIdInProgress()).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            // L'OPT Alpha richiedente ha sede a Napoli: è il riferimento della vicinanza, nel testo e sulla mappa.
+            .andExpect(content().string(containsString("Ordinati per vicinanza a <strong>Napoli</strong>")))
+            .andExpect(content().string(containsString("class=\"l1 richiesta\"")))
+            // L'Operatore demo del Banco ha sede a Casoria ma copre Napoli: è il suggerito. L'OPT Beta (Pozzuoli) confina.
+            .andExpect(content().string(containsString("Nel comune della richiesta")))
+            .andExpect(content().string(containsString("Comune confinante")))
+            .andExpect(content().string(containsString("Nessun appuntamento accettato")))
+            .andExpect(content().string(containsString("Da remoto")))
+            .andExpect(content().string(containsString("In fondo: ci sono erogatori nella zona della richiesta.")));
+    }
+
+    @Test
     void filterDoesNotMoveTheSuggestion() throws Exception {
         mvc.perform(get("/banco/requests/" + requestIdInProgress()).param("tipo", "CENTRO_PICUS")
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(status().isOk())
             // Id fisso del Centro PICUS demo (DemoProvidersInitializer): la riga filtrata è davvero presente.
             .andExpect(content().string(containsString("value=\"44444444-4444-4444-4444-444444444444\"")))
-            .andExpect(content().string(not(containsString("Suggerito"))));
+            // Nessuna riga porta l'etichetta: «Suggerito» resta solo nella spiegazione dell'ordine.
+            .andExpect(content().string(not(containsString("suggerito-badge"))));
     }
 
     @Test
