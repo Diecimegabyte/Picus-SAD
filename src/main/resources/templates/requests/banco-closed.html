@@ -4,8 +4,13 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Richieste chiuse')}"></header>
 <main id="contenuto">
-<h1 th:text="${esito == 'accettate' ? 'Tutte le richieste accettate' : 'Tutte le richieste rifiutate'}">Richieste chiuse</h1>
-<p>Ordine di arrivo, dalla più recente.</p>
+<div class="page-head">
+    <div>
+        <h1 th:text="${esito == 'accettate' ? 'Tutte le richieste accettate' : 'Tutte le richieste rifiutate'}">Richieste chiuse</h1>
+        <p>Ordine di arrivo, dalla più recente. Il CSV contiene tutte le pagine.</p>
+    </div>
+    <div class="actions"><a class="button button-secondary" th:href="@{/banco/requests/closed/export.csv(esito=${esito})}" download><svg th:replace="~{fragments/icone :: icona('arrowDown')}"></svg> Scarica CSV</a></div>
+</div>
 
 <p class="empty" th:if="${#lists.isEmpty(closed.rows)}">Nessuna richiesta.</p>
 <div class="table-scroll" th:unless="${#lists.isEmpty(closed.rows)}" tabindex="0" role="region" aria-label="Richieste chiuse">

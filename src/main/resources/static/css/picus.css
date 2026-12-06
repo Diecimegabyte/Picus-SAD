@@ -583,3 +583,6 @@ article.notice.is-new { border-left: 4px solid var(--orange); }
 
 /* Contatore dentro un pulsante (per esempio «Notifiche degli esiti» con le nuove). */
 .button .badge { margin-left: .25rem; }
+
+/* Corpo grezzo dei messaggi nella casella SMTP demo (#159) */
+.mail-raw { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: auto; }

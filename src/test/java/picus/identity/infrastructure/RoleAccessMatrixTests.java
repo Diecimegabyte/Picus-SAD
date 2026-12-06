@@ -49,6 +49,11 @@ class RoleAccessMatrixTests {
             // US-17: riepilogo trimestrale per il portale e download CSV.
             Arguments.of(role, "/banco/reporting/summary", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/reporting/summary/export/opt.csv", role == UserRole.OPERATORE_BANCO),
+            // US-33: CSV degli elenchi del Banco.
+            Arguments.of(role, "/banco/requests/export.csv", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/requests/closed/export.csv?esito=accettate", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/offered-measures/export.csv", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/reporting/sheets/export.csv", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/operatore/history", role == UserRole.OPERATORE_PAGATO_DAL_BANCO)));
     }
 

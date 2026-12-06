@@ -4,8 +4,13 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Offerta delle OPT')}"></header>
 <main id="contenuto">
-<h1>Misure e capacità dichiarate dalle OPT</h1>
-<p>Scegli un comune sulla mappa o dall'elenco per vedere le OPT che vi operano, le misure che dichiarano e in quali fasce settimanali. Le fasce non indicano posti liberi o appuntamenti; le aggiornano le OPT.</p>
+<div class="page-head">
+    <div>
+        <h1>Misure e capacità dichiarate dalle OPT</h1>
+        <p>Scegli un comune sulla mappa o dall'elenco per vedere le OPT che vi operano, le misure che dichiarano e in quali fasce settimanali. Le fasce non indicano posti liberi o appuntamenti; le aggiornano le OPT.</p>
+    </div>
+    <div class="actions"><a class="button button-secondary" th:href="@{/banco/offered-measures/export.csv(misura=${misuraScelta?.id},provincia=${provinciaScelta?.code},comune=${comuneScelto?.code})}" download><svg th:replace="~{fragments/icone :: icona('arrowDown')}"></svg> Scarica CSV</a></div>
+</div>
 
 <form method="get" class="filter" th:action="@{/banco/offered-measures}">
     <div>

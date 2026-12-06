@@ -34,7 +34,8 @@ import picus.organizations.api.OrganizationView;
  *       e la comunica fuori dall'app. L'account nasce con l'obbligo di cambiarla al primo accesso (ADR-005).</li>
  *   <li>La revoca disattiva l'account senza cancellarlo ed è definitiva (criteri 3 e 4). Un account
  *       revocato non si modifica più.</li>
- *   <li>Creazione, modifica e revoca registrano autore e data (QS-02).</li>
+ *   <li>Creazione, modifica e revoca registrano autore e data (QS-02); nei log applicativi vengono
+ *       scritti solo gli identificativi tecnici ({@code UUID}) senza username né email (QS-03).</li>
  *   <li>Gli account del Banco e degli altri Amministratori non sono gestibili da qui: per questo servizio
  *       non esistono.</li>
  * </ul>
@@ -96,7 +97,7 @@ public class AccountAdministrationService {
             command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
         UserAccount account = newAccount(username, email, command.initialPassword(), Role.OPERATORE_OPT,
             organizationId, actor);
-        log.info("Account OPT {} creato da {}", account.getUsername(), actor);
+        log.info("Account OPT {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
 
@@ -117,7 +118,7 @@ public class AccountAdministrationService {
             Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
         // Se il profilo non è valido, l'eccezione annulla anche la creazione dell'account.
         operatorProfiles.save(new OperatorProfile(account.getId(), command.type(), command.fullName(), command.phone()));
-        log.info("Account operatore {} creato da {}", account.getUsername(), actor);
+        log.info("Account operatore {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
 
@@ -138,7 +139,7 @@ public class AccountAdministrationService {
         changeEmailIfNeeded(account, normalizedEmail(email), actor);
         account.recordUpdate(actor, Instant.now());
         userAccounts.save(account);
-        log.info("Account OPT {} modificato da {}", account.getUsername(), actor);
+        log.info("Account OPT {} modificato da {}", account.getId(), actorId());
     }
 
     /**
@@ -166,7 +167,7 @@ public class AccountAdministrationService {
         account.recordUpdate(actor, Instant.now());
         operatorProfiles.save(profile);
         userAccounts.save(account);
-        log.info("Account operatore {} modificato da {}", account.getUsername(), actor);
+        log.info("Account operatore {} modificato da {}", account.getId(), actorId());
     }
 
     /**
@@ -183,7 +184,7 @@ public class AccountAdministrationService {
         String actor = actor();
         account.revoke(actor, Instant.now());
         userAccounts.save(account);
-        log.info("Account {} revocato da {}", account.getUsername(), actor);
+        log.info("Account {} revocato da {}", account.getId(), actorId());
     }
 
     private UserAccount newAccount(String username, String email, String initialPassword, Role role,
@@ -270,6 +271,10 @@ public class AccountAdministrationService {
 
     private String actor() {
         return identity.currentUser().username();
+    }
+
+    private UUID actorId() {
+        return identity.currentUser().userId();
     }
 
     private static String normalizedUsername(String username) {

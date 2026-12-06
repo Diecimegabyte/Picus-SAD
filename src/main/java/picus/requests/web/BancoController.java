@@ -4,12 +4,14 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.providers.api.ProviderView;
+import picus.requests.application.BancoRequestCsv;
 import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
@@ -41,14 +43,32 @@ public class BancoController {
         return "requests/banco-list";
     }
 
+    /** CSV della coda (US-33): le stesse righe delle quattro sezioni della pagina, nello stesso ordine. */
+    @GetMapping("/requests/export.csv")
+    ResponseEntity<byte[]> listCsv() {
+        return CsvDownload.of("picus-richieste.csv", BancoRequestCsv.of(requests.listGroupedForBanco().rowsAsShown()));
+    }
+
     @GetMapping("/requests/closed")
     String closed(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
-        // Le chiuse sono due elenchi distinti: senza un esito riconosciuto si mostrano le rifiutate.
-        boolean accepted = HistoryFilter.ACCETTATE.equals(HistoryFilter.normalize(esito));
+        boolean accepted = closedAccepted(esito);
         model.addAttribute("closed", requests.listClosedForBanco(
             accepted ? RequestStatus.ACCETTATA : RequestStatus.RIFIUTATA, Math.max(0, pagina)));
         model.addAttribute("esito", accepted ? HistoryFilter.ACCETTATE : HistoryFilter.RIFIUTATE);
         return "requests/banco-closed";
+    }
+
+    /** CSV delle chiuse con l'esito della pagina (US-33): tutte, non solo la pagina mostrata. */
+    @GetMapping("/requests/closed/export.csv")
+    ResponseEntity<byte[]> closedCsv(@RequestParam(required = false) String esito) {
+        boolean accepted = closedAccepted(esito);
+        List<BancoRequestRow> rows = requests.listAllClosedForBanco(accepted ? RequestStatus.ACCETTATA : RequestStatus.RIFIUTATA);
+        return CsvDownload.of(accepted ? "picus-richieste-accettate.csv" : "picus-richieste-rifiutate.csv", BancoRequestCsv.of(rows));
+    }
+
+    /** Le chiuse sono due elenchi distinti: senza un esito riconosciuto si mostrano le rifiutate. */
+    private static boolean closedAccepted(String esito) {
+        return HistoryFilter.ACCETTATE.equals(HistoryFilter.normalize(esito));
     }
 
     @GetMapping("/requests/{id}")

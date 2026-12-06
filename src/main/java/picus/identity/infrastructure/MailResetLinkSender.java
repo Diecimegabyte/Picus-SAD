@@ -43,8 +43,7 @@ class MailResetLinkSender implements ResetLinkSender {
                 + "\n\nIl link vale 30 minuti e una sola volta.");
             mailSender.get().send(message);
         } else {
-            // shortcut: il link finisce nel log solo per la demo locale senza SMTP; in produzione si configura spring.mail.host (AB-04).
-            log.warn("SMTP non configurato: link di reset per {}: {}", email, link);
+            log.warn("SMTP non configurato: invio del link di reset saltato (configurare spring.mail.host)");
         }
     }
 }

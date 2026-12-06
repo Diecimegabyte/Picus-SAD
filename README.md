@@ -117,7 +117,7 @@ Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qual
 - **I trimestri dipendono dalla data di avvio.** Dal 02/12/2026 al 31/12/2026 l'ultimo trimestre chiuso è il **3° trimestre 2026**, e la bozza appare come **Scaduta** perché la scadenza indicativa (07/10/2026) è passata. Da gennaio 2027 il seed sposta i dati di un trimestre e il copione va letto con il trimestre corrispondente.
 - **Passi manuali:** nessuno per preparare la demo. Il sollecito, la lettura, la conferma e l'invio della scheda sono le azioni dello scenario, fatte dall'interfaccia.
 - **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Per lo stesso motivo, per ripetere lo scenario da capo basta fermare e riavviare l'applicazione.
-- Senza SMTP configurato nessuna email parte: il link di «Password dimenticata?» compare nel log, in una riga che inizia con `SMTP non configurato`.
+- Senza SMTP configurato nessuna email parte e nel log compare solo `SMTP non configurato` (senza email o link di reset). Per provare il flusso completo di «Password dimenticata?» in locale, avviare con `-Dspring-boot.run.profiles=demo`: parte un server SMTP locale su `127.0.0.1:3025` e i messaggi sono consultabili su `/demo/mail` accedendo come `amministratore-account` (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`).
 
 ### Provare lo scenario della Sprint Review S3
 

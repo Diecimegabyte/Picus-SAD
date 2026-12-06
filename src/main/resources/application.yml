@@ -40,3 +40,10 @@ picus:
     many-communications: true
     # Solo demo locale: consegne fittizie di Sezione 1 e schede operatori su tre trimestri precedenti chiusi.
     reporting: true
+  logging:
+    # Cartella dei file di log applicativi con rotazione giornaliera e per dimensione (AB-04, #159).
+    path: logs
+    file-name: picus
+    max-file-size: 10MB
+    max-history: 30
+    total-size-cap: 500MB

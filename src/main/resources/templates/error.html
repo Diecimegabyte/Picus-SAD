@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<!-- Pagina di errore di PICUS al posto della pagina di errore predefinita di Spring Boot (#149).
-     La usa BasicErrorController per ogni errore delle pagine; il modello porta status, error e path.
+<!-- Pagina di errore di PICUS al posto della pagina di errore predefinita di Spring Boot (#149, #159).
+     La usa BasicErrorController per ogni errore delle pagine; il modello porta status, error, path e correlationId.
      Non mostra mai dettagli tecnici (eccezioni, stack trace): server.error.include-* restano spenti. -->
 <head th:replace="~{fragments/layout :: head(${(status == 404 ? 'Pagina non trovata' : (status == 403 ? 'Accesso non consentito' : 'Si è verificato un errore')) + ' — PICUS'})}"></head>
 <body>
@@ -23,6 +23,9 @@
                 <p>Non è stato possibile completare l'operazione. Riprova tra poco; se succede ancora, rivolgiti al Banco.</p>
             </th:block>
         </th:block>
+        <p th:if="${correlationId != null and !#strings.isEmpty(correlationId)}">
+            Codice di riferimento da comunicare al Banco: <code th:text="${correlationId}">00000000-0000-0000-0000-000000000000</code>
+        </p>
         <div class="actions-row">
             <!-- "/" porta chi ha fatto l'accesso alla sua area e gli altri alla pagina di benvenuto. -->
             <a class="button" th:href="@{/}" href="/"><svg th:replace="~{fragments/icone :: icona('home')}"></svg> Vai alla pagina iniziale</a>
