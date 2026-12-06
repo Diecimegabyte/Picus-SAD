@@ -57,7 +57,8 @@ public class CommunicationService {
     private final Clock clock;
     private final ApplicationEventPublisher events;
 
-    private static final Pattern POSSIBLE_CONTACT = Pattern.compile("@|(?:\\+?\\d[ .()-]*){7,}");
+    // Quantificatori possessivi: niente ricorsione a ogni ripetizione, nessun StackOverflowError (#240).
+    static final Pattern POSSIBLE_CONTACT = Pattern.compile("@|(?:\\+?\\d[ .()-]*+){7,}+");
 
     @Autowired
     public CommunicationService(

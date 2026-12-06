@@ -49,8 +49,10 @@ public record OperatorSheetContent(
     public static final BigDecimal MAX_HOURS_WORKED = new BigDecimal("2500.00");
     private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
-    private static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
-            "[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}",
+    // Tempo lineare (#240): quantificatori possessivi, nessuna ripartenza a metà della parte locale (primo
+    // lookbehind) e ultima etichetta del dominio di sole lettere, almeno due (secondo lookbehind).
+    static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
+            "(?<![A-Z0-9._%+-])[A-Z0-9._%+-]++@[A-Z0-9-]++(?:\\.[A-Z0-9-]++)++(?<=\\.[A-Z]{2,63})",
             Pattern.CASE_INSENSITIVE);
 
     public OperatorSheetContent {
