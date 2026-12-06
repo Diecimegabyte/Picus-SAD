@@ -58,7 +58,7 @@ public record CandidatoProposto(ProviderView provider, Vicinanza vicinanza, Stri
             boolean suggerito = p.id().equals(suggeritoId);
             Vicinanza vicinanza = comuneRichiestaNoto ? vicinanza(p) : null;
             String carico = carico(appuntamenti.getOrDefault(p.id(), 0L));
-            return new CandidatoProposto(p, vicinanza, carico, suggerito, motivo(p, suggerito));
+            return new CandidatoProposto(p, vicinanza, carico, suggerito, motivo(p, suggerito, comuneRichiestaNoto));
         }).toList();
     }
 
@@ -91,9 +91,12 @@ public record CandidatoProposto(ProviderView provider, Vicinanza vicinanza, Stri
         };
     }
 
-    private static String motivo(ProviderView p, boolean suggerito) {
+    private static String motivo(ProviderView p, boolean suggerito, boolean comuneRichiestaNoto) {
         // Regola 3 di US-08b: il Centro è primo solo se nessun altro è in zona, altrimenti è in fondo.
         if (p.type() == ProviderType.CENTRO_PICUS) {
+            if (suggerito && !comuneRichiestaNoto) {
+                return "Manca il comune della richiesta per valutare la vicinanza: il Centro PICUS lavora da remoto.";
+            }
             return suggerito
                 ? "Nessun erogatore nello stesso comune o in un comune confinante: il Centro PICUS lavora da remoto."
                 : "In fondo: ci sono erogatori nella zona della richiesta.";

@@ -69,6 +69,15 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("/js/mappa-candidati.js")));
     }
 
+    @Test void mapDoesNotMarkTheSuggestedWhenTheFilterHidesIt() throws Exception {
+        // Il suggerito non è il Centro: filtrando per Centro PICUS esce dalla tabella e la mappa non lo indica.
+        mvc.perform(get("/banco/requests/" + requestId).param("tipo", "CENTRO_PICUS")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("aria-current=\"true\""))))
+            .andExpect(content().string(not(containsString("Comune del candidato scelto: "))));
+    }
+
     @Test void optBetaAnswersFromItsAreaAndTheBancoSeesAcceptance() throws Exception {
         UUID proposal = propose(OPT_BETA_PROVIDER);
         mvc.perform(get("/opt/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))

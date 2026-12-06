@@ -102,6 +102,8 @@
         if (comune) { comune.setAttribute('aria-current', 'true'); }
         var comuni = [richiesta, comune].filter(Boolean);
         if (!comuni.length) {
+            // Uno zoom ancora in corso riporterebbe la mappa sul candidato precedente.
+            if (animazione) { cancelAnimationFrame(animazione); animazione = null; }
             svg.setAttribute('viewBox', figura.getAttribute('data-regione'));
             disegna(null, 800);
             if (testo) { testo.textContent = remoto ? 'Il Centro PICUS lavora da remoto: la sua sede non conta.' : ''; }

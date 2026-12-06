@@ -55,6 +55,14 @@ class CandidatoPropostoTests {
         assertThat(righe.get(0).carico()).isEqualTo("1 appuntamento accettato");
     }
 
+    @Test void centroSuggestedWithoutTheRequestMunicipalitySaysTheReferenceIsMissing() {
+        var righe = CandidatoProposto.elenco(List.of(provider(CENTRO, ProviderType.CENTRO_PICUS, 2)),
+            CENTRO, Map.of(), false);
+
+        assertThat(righe.get(0).motivo())
+            .isEqualTo("Manca il comune della richiesta per valutare la vicinanza: il Centro PICUS lavora da remoto.");
+    }
+
     @Test void showsWhereTheCandidateWorksAndKeepsTheSeatApart() {
         // Operatore con sede a Casoria che copre Napoli, comune della richiesta.
         var copre = new ProviderView(OPERATORE, "Operatore", ProviderType.OPERATORE_PAGATO_DAL_BANCO, "Casoria",
