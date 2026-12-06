@@ -409,15 +409,19 @@ public class SectionOneService {
             }
             for (Map.Entry<RecipientCategory, Integer> catEntry : byCategory.entrySet()) {
                 RecipientCategory category = Objects.requireNonNull(catEntry.getKey(), "Categoria obbligatoria");
-                int count = catEntry.getValue() == null ? 0 : catEntry.getValue();
+                if (catEntry.getValue() == null) {
+                    continue; // campo vuoto: il gruppo resta non compilato
+                }
+                int count = catEntry.getValue();
                 if (count < 0 || count > SectionOneEntry.MAX_COUNT) {
                     throw new IllegalArgumentException(
                             "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
                 }
-                if (count > 0) {
-                    if (!activeMeasureNames.containsKey(measureId)) {
-                        throw new IllegalArgumentException("Misura non attiva o inesistente nel catalogo.");
-                    }
+                if (count > 0 && !activeMeasureNames.containsKey(measureId)) {
+                    throw new IllegalArgumentException("Misura non attiva o inesistente nel catalogo.");
+                }
+                // Lo zero esplicito resta: non diventa una voce, ma conta nella quadratura dei gruppi all'invio.
+                if (activeMeasureNames.containsKey(measureId)) {
                     flattened.put(new SectionOneReport.MeasureCategoryKey(measureId, category), count);
                 }
             }

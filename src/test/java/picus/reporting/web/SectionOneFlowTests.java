@@ -316,4 +316,34 @@ class SectionOneFlowTests {
                 .get()
                 .satisfies(report -> assertThat(report.isSubmitted()).isTrue());
     }
+
+    @Test
+    void submitRejectsExplicitZeroGenderAgainstNonZeroAgeTotals() throws Exception {
+        var measure = catalog.activeMeasures().get(0);
+        UUID measureId = measure.id();
+        String quarter = ReportingQuarter.current().previous().code();
+
+        // Zeri espliciti: il gruppo Genere è compilato (= 0) e non quadra con Età = 5.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "0")
+                        .param("count_" + measureId + "_UOMINI", "0")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("stesso totale")));
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter))).isEmpty();
+
+        // Campi vuoti: Genere non è compilato e l'invio passa.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "")
+                        .param("count_" + measureId + "_UOMINI", "")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().is3xxRedirection());
+    }
 }

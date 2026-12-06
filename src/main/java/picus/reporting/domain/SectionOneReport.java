@@ -191,7 +191,7 @@ public class SectionOneReport {
                     "La consegna dei dati quantitativi di questo trimestre è già stata inviata e non può essere modificata. "
                             + "I nuovi conteggi non sono stati salvati.");
         }
-        validatePartitionConsistency(nextEntries, measureLabelResolver);
+        validatePartitionConsistency(counts, measureLabelResolver);
         this.entries.clear();
         this.entries.addAll(nextEntries);
         this.status = SubmissionStatus.SUBMITTED;
@@ -202,18 +202,22 @@ public class SectionOneReport {
         return true;
     }
 
+    /**
+     * Legge i conteggi proposti, non le voci salvate: uno zero esplicito non diventa una voce ma rende compilato il
+     * suo gruppo (Donne = 0 e Uomini = 0 danno Genere = 0), mentre un valore {@code null} lo lascia vuoto.
+     */
     private static void validatePartitionConsistency(
-            Set<SectionOneEntry> entries,
+            Map<MeasureCategoryKey, Integer> counts,
             Function<UUID, String> measureLabelResolver) {
         Map<UUID, EnumMap<RecipientCategory.Group, Integer>> partitionSumsByMeasure = new HashMap<>();
-        for (SectionOneEntry entry : entries) {
-            RecipientCategory.Group group = entry.getCategory().getGroup();
-            if (!group.isPartitionOfRecipients()) {
+        for (Map.Entry<MeasureCategoryKey, Integer> item : counts.entrySet()) {
+            RecipientCategory.Group group = item.getKey().category().getGroup();
+            if (item.getValue() == null || !group.isPartitionOfRecipients()) {
                 continue;
             }
             partitionSumsByMeasure
-                    .computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(RecipientCategory.Group.class))
-                    .merge(group, entry.getPeopleCount(), Integer::sum);
+                    .computeIfAbsent(item.getKey().measureId(), ignored -> new EnumMap<>(RecipientCategory.Group.class))
+                    .merge(group, item.getValue(), Integer::sum);
         }
 
         partitionSumsByMeasure.entrySet().stream()

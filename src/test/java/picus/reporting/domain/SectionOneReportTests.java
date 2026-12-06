@@ -144,4 +144,29 @@ class SectionOneReportTests {
         assertThat(report.submit(balanced, ACTOR, t2, id -> "Accoglienza e ascolto")).isTrue();
         assertThat(report.isSubmitted()).isTrue();
     }
+
+    @Test
+    void explicitZerosCountInThePartitionCheckButAreNotStored() {
+        Instant t = Instant.parse("2026-11-25T10:00:00Z");
+        // Donne = 0 e Uomini = 0 compilati: Genere = 0 non quadra con Età = 5.
+        Map<MeasureCategoryKey, Integer> zeros = Map.of(
+                new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), 0,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), 0,
+                new MeasureCategoryKey(MEASURE, RecipientCategory.ETA_18_29), 5);
+        SectionOneReport report = SectionOneReport.draft(ORG, Q4, zeros, ACTOR, t);
+
+        assertThatThrownBy(() -> report.submit(zeros, ACTOR, t))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Genere = 0")
+                .hasMessageContaining("Età = 5");
+        assertThat(report.isSubmitted()).isFalse();
+
+        // Campi vuoti (null): Genere non è compilato e l'invio passa; gli zeri non diventano voci.
+        Map<MeasureCategoryKey, Integer> blanks = new java.util.HashMap<>(zeros);
+        blanks.put(new MeasureCategoryKey(MEASURE, RecipientCategory.DONNE), null);
+        blanks.put(new MeasureCategoryKey(MEASURE, RecipientCategory.UOMINI), null);
+        assertThat(report.submit(blanks, ACTOR, t)).isTrue();
+        assertThat(report.getEntries()).singleElement()
+                .satisfies(e -> assertThat(e.getCategory()).isEqualTo(RecipientCategory.ETA_18_29));
+    }
 }
