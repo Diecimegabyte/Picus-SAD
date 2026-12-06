@@ -31,8 +31,8 @@ class AuditRecordingService implements AuditEventRecorder, AuditRetentionService
             AuditTargetType targetType,
             String targetId,
             String targetLabel) {
-        AuditEventKind kind = type == null ? null : toDomainKind(type);
-        AuditTargetKind target = targetType == null ? null : toDomainTarget(targetType);
+        AuditEventKind kind = type == null ? null : AuditEventKind.valueOf(type.name());
+        AuditTargetKind target = targetType == null ? null : AuditTargetKind.valueOf(targetType.name());
         repository.save(new AuditEvent(kind, actor, occurredAt, target, targetId, targetLabel));
     }
 
@@ -43,29 +43,5 @@ class AuditRecordingService implements AuditEventRecorder, AuditRetentionService
             throw new IllegalArgumentException("La data soglia di conservazione è obbligatoria");
         }
         return repository.deleteByOccurredAtBefore(cutoff);
-    }
-
-    static AuditEventKind toDomainKind(AuditEventType type) {
-        return switch (type) {
-            case RICHIESTA_PRESA_IN_CARICO -> AuditEventKind.RICHIESTA_PRESA_IN_CARICO;
-            case RICHIESTA_PROPOSTA -> AuditEventKind.RICHIESTA_PROPOSTA;
-            case RICHIESTA_ACCETTATA -> AuditEventKind.RICHIESTA_ACCETTATA;
-            case RICHIESTA_RIFIUTATA_DA_EROGATORE -> AuditEventKind.RICHIESTA_RIFIUTATA_DA_EROGATORE;
-            case RICHIESTA_RIFIUTATA -> AuditEventKind.RICHIESTA_RIFIUTATA;
-            case ACCOUNT_OPT_CREATO -> AuditEventKind.ACCOUNT_OPT_CREATO;
-            case ACCOUNT_OPERATORE_CREATO -> AuditEventKind.ACCOUNT_OPERATORE_CREATO;
-            case ACCOUNT_MODIFICATO -> AuditEventKind.ACCOUNT_MODIFICATO;
-            case ACCOUNT_REVOCATO -> AuditEventKind.ACCOUNT_REVOCATO;
-            case OPT_REGISTRATA -> AuditEventKind.OPT_REGISTRATA;
-            case OPT_MODIFICATA -> AuditEventKind.OPT_MODIFICATA;
-        };
-    }
-
-    private static AuditTargetKind toDomainTarget(AuditTargetType targetType) {
-        return switch (targetType) {
-            case PRATICA -> AuditTargetKind.PRATICA;
-            case ACCOUNT -> AuditTargetKind.ACCOUNT;
-            case OPT -> AuditTargetKind.OPT;
-        };
     }
 }

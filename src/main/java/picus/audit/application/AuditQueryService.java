@@ -19,10 +19,9 @@ import picus.audit.domain.AuditEvent;
 import picus.audit.domain.AuditEventKind;
 import picus.audit.domain.AuditEventRepository;
 import picus.audit.domain.AuditEventScope;
-import picus.audit.domain.AuditTargetKind;
 
 /**
- * Consultazione paginata e filtrata dello storico attività, separata per ambito.
+ * Consultazione paginata e filtrata del registro attività, separata per ambito.
  */
 @Service
 @RequiredArgsConstructor
@@ -69,11 +68,9 @@ public class AuditQueryService {
         Instant from = fromDate != null ? fromDate.atStartOfDay(APP_ZONE).toInstant() : null;
         Instant toExclusive = toDate != null ? toDate.plusDays(1).atStartOfDay(APP_ZONE).toInstant() : null;
 
-        AuditEventKind domainKind = effectiveType == null
-                ? null
-                : AuditRecordingService.toDomainKind(effectiveType);
+        AuditEventKind domainKind = effectiveType == null ? null : AuditEventKind.valueOf(effectiveType.name());
 
-        return repository.search(toDomainScope(scope), domainKind, from, toExclusive, pageable(page))
+        return repository.search(AuditEventScope.valueOf(scope.name()), domainKind, from, toExclusive, pageable(page))
                 .map(AuditQueryService::toView);
     }
 
@@ -87,42 +84,11 @@ public class AuditQueryService {
     private static AuditEventView toView(AuditEvent event) {
         return new AuditEventView(
                 event.getId(),
-                toApiType(event.getEventType()),
+                AuditEventType.valueOf(event.getEventType().name()),
                 event.getActor(),
                 event.getOccurredAt(),
-                toApiTargetType(event.getTargetType()),
+                AuditTargetType.valueOf(event.getTargetType().name()),
                 event.getTargetId(),
                 event.getTargetLabel());
-    }
-
-    private static AuditEventScope toDomainScope(AuditScope scope) {
-        return switch (scope) {
-            case BANCO -> AuditEventScope.BANCO;
-            case AMMINISTRATORE -> AuditEventScope.AMMINISTRATORE;
-        };
-    }
-
-    private static AuditEventType toApiType(AuditEventKind kind) {
-        return switch (kind) {
-            case RICHIESTA_PRESA_IN_CARICO -> AuditEventType.RICHIESTA_PRESA_IN_CARICO;
-            case RICHIESTA_PROPOSTA -> AuditEventType.RICHIESTA_PROPOSTA;
-            case RICHIESTA_ACCETTATA -> AuditEventType.RICHIESTA_ACCETTATA;
-            case RICHIESTA_RIFIUTATA_DA_EROGATORE -> AuditEventType.RICHIESTA_RIFIUTATA_DA_EROGATORE;
-            case RICHIESTA_RIFIUTATA -> AuditEventType.RICHIESTA_RIFIUTATA;
-            case ACCOUNT_OPT_CREATO -> AuditEventType.ACCOUNT_OPT_CREATO;
-            case ACCOUNT_OPERATORE_CREATO -> AuditEventType.ACCOUNT_OPERATORE_CREATO;
-            case ACCOUNT_MODIFICATO -> AuditEventType.ACCOUNT_MODIFICATO;
-            case ACCOUNT_REVOCATO -> AuditEventType.ACCOUNT_REVOCATO;
-            case OPT_REGISTRATA -> AuditEventType.OPT_REGISTRATA;
-            case OPT_MODIFICATA -> AuditEventType.OPT_MODIFICATA;
-        };
-    }
-
-    private static AuditTargetType toApiTargetType(AuditTargetKind targetKind) {
-        return switch (targetKind) {
-            case PRATICA -> AuditTargetType.PRATICA;
-            case ACCOUNT -> AuditTargetType.ACCOUNT;
-            case OPT -> AuditTargetType.OPT;
-        };
     }
 }

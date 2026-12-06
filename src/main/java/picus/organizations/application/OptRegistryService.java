@@ -2,8 +2,8 @@ package picus.organizations.application;
 
 import java.time.Instant;
 import java.util.UUID;
+import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
@@ -28,29 +28,13 @@ import picus.organizations.domain.OrganizationRepository;
  */
 @Slf4j
 @Service
+@RequiredArgsConstructor
 @PreAuthorize("hasRole('AMMINISTRATORE_ACCOUNT')")
 public class OptRegistryService implements OrganizationAdministrationService {
 
     private final OrganizationRepository organizations;
     private final MunicipalityDirectory municipalities;
     private final AuditEventRecorder auditEvents;
-
-    @Autowired
-    public OptRegistryService(
-            OrganizationRepository organizations,
-            MunicipalityDirectory municipalities,
-            AuditEventRecorder auditEvents) {
-        this.organizations = organizations;
-        this.municipalities = municipalities;
-        this.auditEvents = auditEvents;
-    }
-
-    OptRegistryService(
-            OrganizationRepository organizations,
-            MunicipalityDirectory municipalities) {
-        this(organizations, municipalities,
-                (type, actor, occurredAt, targetType, targetId, targetLabel) -> {});
-    }
 
     @Override
     @Transactional

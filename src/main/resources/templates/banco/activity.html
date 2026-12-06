@@ -1,10 +1,10 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
-<head th:replace="~{fragments/layout :: head('Attività recenti — PICUS')}"></head>
+<head th:replace="~{fragments/layout :: head('Registro attività — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Attività recenti')}"></header>
+<header th:replace="~{fragments/layout :: header('Registro attività')}"></header>
 <main id="contenuto">
-    <h1>Attività recenti</h1>
+    <h1>Registro attività</h1>
     <div th:replace="~{fragments/layout :: flash}"></div>
 
     <form method="get" th:action="@{/banco/activity}" class="filter">

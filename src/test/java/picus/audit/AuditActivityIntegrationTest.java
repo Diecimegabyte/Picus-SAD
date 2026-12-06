@@ -151,4 +151,18 @@ class AuditActivityIntegrationTest {
         assertThat(AuditEventType.byScope(picus.audit.api.AuditScope.BANCO))
                 .doesNotContain(AuditEventType.ACCOUNT_REVOCATO);
     }
+
+    @Test
+    @WithMockUser(username = "nopassword_coop", roles = "AMMINISTRATORE_ACCOUNT")
+    void accettaUsernameENomiOptCheContengonoLaParolaPassword() throws Exception {
+        optRegistry.registerOpt(
+                "Coop Nopassword", "063049", "Via Roma 5", "CF1122334455", "Marco Neri");
+        recorder.record(AuditEventType.ACCOUNT_OPT_CREATO, "nopassword_coop",
+                AuditTargetType.ACCOUNT, UUID.randomUUID().toString(), "nopassword_coop");
+
+        mockMvc.perform(get("/admin/activity"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Coop Nopassword")))
+                .andExpect(content().string(containsString("nopassword_coop")));
+    }
 }

@@ -14,7 +14,7 @@ import picus.audit.api.AuditScope;
 import picus.audit.application.AuditQueryService;
 
 /**
- * Pagina "Attività recenti" dell'area Amministratore Account (sola lettura, account e OPT).
+ * Pagina "Registro attività" dell'area Amministratore Account (sola lettura, account e OPT).
  */
 @Controller
 @RequiredArgsConstructor

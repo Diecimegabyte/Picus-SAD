@@ -13,9 +13,9 @@ import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import java.util.function.Function;
+import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
-import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -42,6 +42,7 @@ import picus.requests.domain.ServiceRequestRepository;
 
 /** Casi d'uso separati OPT/Banco; nessuna dipendenza dagli interni di identity o da JPA. */
 @Service
+@RequiredArgsConstructor
 @Transactional(readOnly = true)
 public class RequestService {
     private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
@@ -51,32 +52,6 @@ public class RequestService {
     private final ProviderQueryService providers;
     private final OutcomeNotificationRepository notifications;
     private final AuditEventRecorder auditEvents;
-
-    @Autowired
-    public RequestService(
-            ServiceRequestRepository requests,
-            IdentityQueryService identity,
-            CatalogQueryService catalog,
-            ProviderQueryService providers,
-            OutcomeNotificationRepository notifications,
-            AuditEventRecorder auditEvents) {
-        this.requests = requests;
-        this.identity = identity;
-        this.catalog = catalog;
-        this.providers = providers;
-        this.notifications = notifications;
-        this.auditEvents = auditEvents;
-    }
-
-    RequestService(
-            ServiceRequestRepository requests,
-            IdentityQueryService identity,
-            CatalogQueryService catalog,
-            ProviderQueryService providers,
-            OutcomeNotificationRepository notifications) {
-        this(requests, identity, catalog, providers, notifications,
-                (type, actor, occurredAt, targetType, targetId, targetLabel) -> {});
-    }
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -160,7 +135,7 @@ public class RequestService {
         return new BancoClosedPage(status, rows, page, (page + 1L) * CLOSED_SHOWN < total);
     }
 
-    /** Righe lette per volta dall'export delle chiuse: la memoria non dipende da quante sono in tutto. */
+    /** Righe lette per volta dall'export delle chiuse. */
     static final int EXPORT_CHUNK = 500;
 
     /**
@@ -178,6 +153,7 @@ public class RequestService {
         }
         Map<UUID, String> measureNames = new HashMap<>();
         List<BancoRequestRow> rows = new ArrayList<>();
+        // shortcut: i blocchi da EXPORT_CHUNK limitano le letture, non la memoria: tutte le righe restano in una lista.
         for (int page = 0; ; page++) {
             List<ServiceRequest> chunk = requests.findLatestForBanco(status, page, EXPORT_CHUNK);
             for (ServiceRequest request : chunk) {

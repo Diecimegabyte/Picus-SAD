@@ -91,7 +91,10 @@ public class AuditEvent {
         }
         String trimmed = value.trim();
         String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (lower.contains("password-reset") || lower.contains("token=") || lower.contains("password")) {
+        if (lower.contains("/password-reset")
+                || lower.contains("password-reset?")
+                || lower.contains("token=")
+                || lower.contains("password=")) {
             throw new IllegalArgumentException("I dati di audit non possono contenere credenziali, token o link di reset");
         }
         return trimmed.length() > maxLength ? trimmed.substring(0, maxLength) : trimmed;
