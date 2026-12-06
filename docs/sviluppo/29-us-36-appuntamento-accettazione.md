@@ -34,7 +34,7 @@ Le tre domande di Gaggu sulla issue (AB-11, chi decide la data, 404 o 403) sono 
 | Accettare senza appuntamento | Non si può: AC 1 dice «deve indicare». «Da fissare» vale solo per le pratiche accettate prima di questa storia (e nei dati demo) | «Vuoi fissare un appuntamento? Sì / No» proposto in chat: va scritto nella issue se il gruppo lo preferisce |
 | Disponibilità a fasce | No: un appuntamento preciso. Le fasce sono la prenotazione su posti liberi, fuori ambito per l'Epic | Pagina tipo «misure offerte» con fasce tra cui scegliere |
 | Estraneo: 404 o 403 | 404 anche per l'accettazione, che prima rispondeva 403: AC 7 lo chiede e il 404 non dice se la pratica esiste | Lasciare 403 sulle risposte del candidato |
-| Pagina | Pagina intera, non una finestra: il modulo ha sei campi, va bene da telefono e senza JavaScript. Due gruppi «Se in presenza» e «Se a distanza» sempre visibili | Campi che compaiono con JavaScript secondo la modalità |
+| Pagina | Pagina intera, non una finestra: il modulo ha sei campi e va bene da telefono. Scelta la modalità, compare solo il gruppo che serve, «Se in presenza» o «Se a distanza» (`static/js/appuntamento-form.js`, come il form delle comunicazioni); il gruppo nascosto è disabilitato e non si invia. Senza JavaScript si vedono entrambi e il server tiene solo quelli della modalità scelta | Due gruppi sempre visibili: chi sceglie «A distanza» vede campi che non deve compilare |
 | Notifica all'OPT | Resta quella dell'esito di US-11; data e ora nella notifica sono di US-37 (#216) | Anticipare US-37 |
 | Dettaglio dell'OPT richiedente | Non cambia: è US-37. L'appuntamento si vede nelle richieste assegnate dell'erogatore e nel dettaglio del Banco | — |
 

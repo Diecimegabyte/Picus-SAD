@@ -18,7 +18,7 @@
     </dl>
 </section>
 
-<form th:action="@{${action}}" method="post" th:object="${form}" novalidate>
+<form th:action="@{${action}}" method="post" th:object="${form}" novalidate data-appointment-form>
     <input th:if="${target.proposalId != null}" type="hidden" name="proposalId" th:value="${target.proposalId}">
     <ul class="error" th:if="${#fields.hasGlobalErrors()}"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
 
@@ -36,13 +36,14 @@
 
     <fieldset th:aria-describedby="${#fields.hasErrors('mode') ? 'mode-error' : null}">
         <legend>Come</legend>
-        <label th:each="m : ${modes}"><input type="radio" th:field="*{mode}" th:value="${m.name()}"> <span th:text="${m.label}">In presenza</span></label>
+        <label th:each="m : ${modes}"><input type="radio" th:field="*{mode}" th:value="${m.name()}" data-mode> <span th:text="${m.label}">In presenza</span></label>
+        <p class="field-hint" data-mode-empty hidden>Scegli la modalità: compariranno i campi da compilare.</p>
         <p class="error" id="mode-error" th:if="${#fields.hasErrors('mode')}" th:errors="*{mode}"></p>
     </fieldset>
 
-    <div class="privacy-alert" role="note"><strong>Privacy:</strong> nei campi qui sotto non inserire nomi, codici fiscali o altri dati della persona assistita. Il controllo automatico riconosce solo i codici fiscali.</div>
+    <div class="privacy-alert" role="note" data-mode-any><strong>Privacy:</strong> nei campi qui sotto non inserire nomi, codici fiscali o altri dati della persona assistita. Il controllo automatico riconosce solo i codici fiscali.</div>
 
-    <fieldset>
+    <fieldset data-mode-fields="IN_PRESENZA">
         <legend>Se in presenza</legend>
         <label for="place">Luogo</label>
         <input id="place" type="text" th:field="*{place}" maxlength="200" autocomplete="off"
@@ -56,7 +57,7 @@
         <p class="error" id="contactPerson-error" th:if="${#fields.hasErrors('contactPerson')}" th:errors="*{contactPerson}"></p>
     </fieldset>
 
-    <fieldset>
+    <fieldset data-mode-fields="A_DISTANZA">
         <legend>Se a distanza</legend>
         <label for="videoLink">Collegamento alla videochiamata</label>
         <input id="videoLink" type="url" th:field="*{videoLink}" maxlength="500" placeholder="https://" autocomplete="off"
@@ -72,5 +73,6 @@
 </form>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/appuntamento-form.js}"></script>
 </body>
 </html>

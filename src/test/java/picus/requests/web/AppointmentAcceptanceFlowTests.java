@@ -82,7 +82,10 @@ class AppointmentAcceptanceFlowTests {
             .andExpect(content().string(containsString("Accetta e fissa l&#39;appuntamento")))
             .andExpect(content().string(containsString("Nota della pratica")))
             .andExpect(content().string(containsString("type=\"date\"")))
-            .andExpect(content().string(containsString("non inserire nomi, codici fiscali")));
+            .andExpect(content().string(containsString("non inserire nomi, codici fiscali")))
+            .andExpect(content().string(containsString("data-mode-fields=\"IN_PRESENZA\"")))
+            .andExpect(content().string(containsString("data-mode-fields=\"A_DISTANZA\"")))
+            .andExpect(content().string(containsString("/js/appuntamento-form.js")));
     }
 
     @Test void inPersonAcceptanceSavesAppointmentInItalianTime() throws Exception {
