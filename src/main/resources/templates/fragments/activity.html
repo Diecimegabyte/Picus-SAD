@@ -46,7 +46,7 @@
                 <td>
                     <a th:if="${linkRequests}"
                        th:href="@{/banco/requests/{id}(id=${event.targetId})}"
-                       th:text="${event.displayTarget()}">R-00001</a>
+                       th:text="${event.displayTarget()}">Richiesta 00001</a>
                     <span th:unless="${linkRequests}" th:text="${event.displayTarget()}"></span>
                 </td>
                 <td th:text="${event.actor}"></td>

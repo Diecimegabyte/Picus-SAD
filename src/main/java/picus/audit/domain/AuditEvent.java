@@ -35,7 +35,7 @@ public class AuditEvent {
     private static final Pattern CREDENTIAL_PARAM =
             Pattern.compile("(?i)(password|token)\\s*=\\s*[^\\s&;]+");
     private static final Pattern RESET_PATH =
-            Pattern.compile("(?i)https?://[^\\s/]*/password-reset[^\\s]*|/password-reset[^\\s]*");
+            Pattern.compile("(?i)(?:https?://[^\\s/]*)?/password-reset\\S*");
 
     @Id
     @GeneratedValue
@@ -99,6 +99,10 @@ public class AuditEvent {
         if (masked.length() <= maxLength) {
             return masked;
         }
-        return masked.substring(0, maxLength - 1) + "…";
+        int cut = maxLength - 1;
+        if (Character.isHighSurrogate(masked.charAt(cut - 1))) {
+            cut--;
+        }
+        return masked.substring(0, cut) + "…";
     }
 }

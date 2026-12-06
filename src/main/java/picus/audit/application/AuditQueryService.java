@@ -29,6 +29,7 @@ import picus.audit.domain.AuditEventScope;
 public class AuditQueryService {
 
     public static final int DEFAULT_PAGE_SIZE = 20;
+    public static final int MAX_PAGE = 10_000;
     private static final ZoneId APP_ZONE = ZoneId.of("Europe/Rome");
 
     private final AuditEventRepository repository;
@@ -58,7 +59,7 @@ public class AuditQueryService {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("La data iniziale non può essere successiva alla data finale");
         }
-        int requestedPage = Math.max(0, page);
+        int requestedPage = Math.min(Math.max(0, page), MAX_PAGE);
         if (requestedType != null && requestedType.getScope() != scope) {
             return Page.empty(pageable(requestedPage));
         }
@@ -78,7 +79,7 @@ public class AuditQueryService {
 
     private static Pageable pageable(int page) {
         return PageRequest.of(
-                Math.max(0, page),
+                page,
                 DEFAULT_PAGE_SIZE,
                 Sort.by(Sort.Order.desc("occurredAt"), Sort.Order.desc("id")));
     }

@@ -1,8 +1,6 @@
 package picus.organizations.application;
 
 import java.time.Instant;
-import java.util.Locale;
-import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
@@ -113,22 +111,10 @@ public class OptRegistryService implements OrganizationAdministrationService {
         Organization organization = findOpt(organizationId);
         Municipality municipality = findMunicipality(municipalityCode);
         String actor = currentUsername();
-        String normalizedCategory = category == null || category.trim().isEmpty() ? null : category.trim();
-        if (normalizedCategory != null && normalizedCategory.length() > 100) {
-            throw new IllegalArgumentException("Tipologia troppo lunga (massimo 100 caratteri)");
-        }
-        boolean unchanged = name != null && organization.getName().equals(name.trim())
-            && organization.getMunicipalityCode().equals(municipality.code())
-            && address != null && organization.getAddress().equals(address.trim())
-            && taxCode != null && organization.getTaxCode().equals(taxCode.trim().toUpperCase(Locale.ROOT))
-            && contactPerson != null && organization.getContactPerson().equals(contactPerson.trim())
-            && Objects.equals(organization.getCategory(), normalizedCategory);
-        if (unchanged) {
+        if (!organization.updateDetails(name, municipality.code(), municipality.name(), address, taxCode,
+                contactPerson, category, actor, Instant.now())) {
             return;
         }
-        organization.update(name, municipality.code(), municipality.name(), address, taxCode, contactPerson, actor,
-            Instant.now());
-        organization.changeCategory(category);
         organizations.save(organization);
         auditEvents.record(AuditEventType.OPT_MODIFICATA, actor, AuditTargetType.OPT,
             organization.getId().toString(), organization.getName());

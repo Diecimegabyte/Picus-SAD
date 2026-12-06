@@ -2,6 +2,7 @@ package picus.audit.web;
 
 import java.time.LocalDate;
 import java.time.format.DateTimeParseException;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.springframework.data.domain.Page;
 import org.springframework.ui.Model;
 import picus.audit.api.AuditEventType;
@@ -24,52 +25,12 @@ abstract class AbstractActivityController {
 
     protected String renderActivity(
             String rawTipo, String rawDal, String rawAl, String rawPage, Model model) {
-        boolean invalidParam = false;
+        AtomicBoolean invalidParam = new AtomicBoolean(false);
 
-        AuditEventType validType = null;
-        if (rawTipo != null && !rawTipo.isBlank()) {
-            try {
-                AuditEventType parsed = AuditEventType.valueOf(rawTipo.trim());
-                if (parsed.getScope() == scope()) {
-                    validType = parsed;
-                } else {
-                    invalidParam = true;
-                }
-            } catch (IllegalArgumentException ex) {
-                invalidParam = true;
-            }
-        }
-
-        LocalDate validDal = null;
-        if (rawDal != null && !rawDal.isBlank()) {
-            try {
-                validDal = LocalDate.parse(rawDal.trim());
-            } catch (DateTimeParseException ex) {
-                invalidParam = true;
-            }
-        }
-
-        LocalDate validAl = null;
-        if (rawAl != null && !rawAl.isBlank()) {
-            try {
-                validAl = LocalDate.parse(rawAl.trim());
-            } catch (DateTimeParseException ex) {
-                invalidParam = true;
-            }
-        }
-
-        int validPage = 0;
-        if (rawPage != null && !rawPage.isBlank()) {
-            try {
-                validPage = Integer.parseInt(rawPage.trim());
-                if (validPage < 0) {
-                    invalidParam = true;
-                    validPage = 0;
-                }
-            } catch (NumberFormatException ex) {
-                invalidParam = true;
-            }
-        }
+        AuditEventType validType = parseType(rawTipo, invalidParam);
+        LocalDate validDal = parseDate(rawDal, invalidParam);
+        LocalDate validAl = parseDate(rawAl, invalidParam);
+        int validPage = parsePage(rawPage, invalidParam);
 
         model.addAttribute("basePath", basePath());
         model.addAttribute("eventTypes", AuditEventType.byScope(scope()));
@@ -77,7 +38,7 @@ abstract class AbstractActivityController {
         model.addAttribute("dal", validDal);
         model.addAttribute("al", validAl);
 
-        if (invalidParam) {
+        if (invalidParam.get()) {
             model.addAttribute("error", "Parametro di filtro non valido: verifica tipo di evento, date e pagina.");
             model.addAttribute("events", Page.empty());
             return viewName();
@@ -90,5 +51,50 @@ abstract class AbstractActivityController {
             model.addAttribute("events", Page.empty());
         }
         return viewName();
+    }
+
+    private AuditEventType parseType(String raw, AtomicBoolean invalid) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            AuditEventType parsed = AuditEventType.valueOf(raw.trim());
+            if (parsed.getScope() == scope()) {
+                return parsed;
+            }
+        } catch (IllegalArgumentException ignored) {
+            // gestito sotto tramite invalid
+        }
+        invalid.set(true);
+        return null;
+    }
+
+    private static LocalDate parseDate(String raw, AtomicBoolean invalid) {
+        if (raw == null || raw.isBlank()) {
+            return null;
+        }
+        try {
+            return LocalDate.parse(raw.trim());
+        } catch (DateTimeParseException ex) {
+            invalid.set(true);
+            return null;
+        }
+    }
+
+    private static int parsePage(String raw, AtomicBoolean invalid) {
+        if (raw == null || raw.isBlank()) {
+            return 0;
+        }
+        try {
+            int parsed = Integer.parseInt(raw.trim());
+            if (parsed < 0) {
+                invalid.set(true);
+                return 0;
+            }
+            return parsed;
+        } catch (NumberFormatException ex) {
+            invalid.set(true);
+            return 0;
+        }
     }
 }

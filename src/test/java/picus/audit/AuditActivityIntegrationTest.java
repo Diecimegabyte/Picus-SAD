@@ -227,26 +227,34 @@ class AuditActivityIntegrationTest {
 
     @Test
     @WithMockUser(username = "amministratore-account", roles = "AMMINISTRATORE_ACCOUNT")
-    void conservaRagioneSocialeFinoA255CaratteriETroncaOltreConEllissi() {
+    void conservaRagioneSocialeFinoA255CaratteriETroncaOltreSenzaSpezzareEmoji() {
         String name240 = "A".repeat(240);
         UUID optId = optRegistry.registerOpt(name240, "063049", "Via Roma 5", "CF2233445566", "Marco Neri");
-        assertThat(optRegistry.details(optId).name()).isEqualTo(name240);
 
-        String overLimit = "B".repeat(270);
-        recorder.record(AuditEventType.OPT_MODIFICATA, "amministratore-account",
-                AuditTargetType.OPT, UUID.randomUUID().toString(), overLimit);
-
-        var events = auditQueries.findAdminEvents(AuditEventType.OPT_MODIFICATA, null, null, 0);
-        assertThat(events.getContent())
+        var registeredEvents = auditQueries.findAdminEvents(AuditEventType.OPT_REGISTRATA, null, null, 0);
+        assertThat(registeredEvents.getContent())
                 .anySatisfy(e -> {
-                    assertThat(e.targetLabel()).hasSize(255);
+                    assertThat(e.targetId()).isEqualTo(optId.toString());
+                    assertThat(e.targetLabel()).isEqualTo(name240);
+                });
+
+        // Emoji (coppia surrogate UTF-16) esattamente a cavallo dell'indice 253..254
+        String overLimitWithEmoji = "B".repeat(253) + "🌱" + "C".repeat(20);
+        recorder.record(AuditEventType.OPT_MODIFICATA, "amministratore-account",
+                AuditTargetType.OPT, UUID.randomUUID().toString(), overLimitWithEmoji);
+
+        var modifiedEvents = auditQueries.findAdminEvents(AuditEventType.OPT_MODIFICATA, null, null, 0);
+        assertThat(modifiedEvents.getContent())
+                .anySatisfy(e -> {
+                    assertThat(e.targetLabel()).hasSize(254);
                     assertThat(e.targetLabel()).endsWith("…");
+                    assertThat(e.targetLabel().chars().anyMatch(ch -> Character.isSurrogate((char) ch))).isFalse();
                 });
     }
 
     @Test
     @WithMockUser(username = "amministratore-account", roles = "AMMINISTRATORE_ACCOUNT")
-    void paginaOltreLaFineRiportaAllUltimaPaginaValida() throws Exception {
+    void paginaOltreLaFineOEnormeRiportaAllUltimaPaginaValida() throws Exception {
         recorder.record(AuditEventType.OPT_REGISTRATA, "admin",
                 AuditTargetType.OPT, UUID.randomUUID().toString(), "OPT Unica");
 
@@ -254,6 +262,12 @@ class AuditActivityIntegrationTest {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Pagina 1 di 1")))
                 .andExpect(content().string(containsString("OPT Unica")));
+
+        mockMvc.perform(get("/admin/activity").param("page", "107374183"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pagina 1 di 1")))
+                .andExpect(content().string(containsString("OPT Unica")))
+                .andExpect(content().string(containsString("/logout")));
     }
 
     @Test

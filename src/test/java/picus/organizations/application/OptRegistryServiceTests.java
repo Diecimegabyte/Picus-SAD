@@ -98,6 +98,28 @@ class OptRegistryServiceTests {
     }
 
     @Test
+    void updateOptUpdatesWhenMunicipalityNameChangesWithSameCode() {
+        UUID id = UUID.randomUUID();
+        Organization existing = new Organization(
+                id, "Associazione Sole", "063049", "Napoli Centro", "Via Roma 1", "CF123456789", "Anna Bianchi",
+                OrganizationKind.OPT, "Parrocchia");
+        when(organizations.findById(id)).thenReturn(Optional.of(existing));
+        when(municipalities.find("063049"))
+                .thenReturn(Optional.of(new Municipality("063049", "Napoli", "063", "NA")));
+        when(organizations.save(any(Organization.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        service.update(id, "Associazione Sole", "063049", "Via Roma 1", "CF123456789", "Anna Bianchi", "Parrocchia");
+
+        assertThat(existing.getMunicipality()).isEqualTo("Napoli");
+        verify(auditEvents).record(
+                AuditEventType.OPT_MODIFICATA,
+                "amministratore-account",
+                AuditTargetType.OPT,
+                id.toString(),
+                "Associazione Sole");
+    }
+
+    @Test
     void updateOptWithoutChangesDoesNotSaveOrRecordAuditEvent() {
         UUID id = UUID.randomUUID();
         Organization existing = new Organization(
