@@ -40,7 +40,7 @@ class RequestServiceTests {
     UUID org = UUID.randomUUID(), userId = UUID.randomUUID(), id = UUID.randomUUID();
 
     @BeforeEach void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {});
         lenient().when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
         lenient().when(repository.countAcceptedProposalsByProviderId(any())).thenReturn(Map.of());
     }
@@ -65,7 +65,7 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.takeCharge(id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.recordProviderRefusal(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.recordAcceptance(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.recordAcceptance(id,UUID.randomUUID(),picus.requests.TestAppointments.valid())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.rejectRequest(id,"Motivo")).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.listProposalHistoryForBanco(List.of(ProposalStatus.ACCEPTED), 0)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.countSubmittedForBanco()).isInstanceOf(AccessDeniedException.class);

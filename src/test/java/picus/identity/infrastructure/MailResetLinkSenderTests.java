@@ -2,6 +2,8 @@ package picus.identity.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatCode;
+import static org.mockito.ArgumentMatchers.any;
+import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.verify;
 
 import java.util.Optional;
@@ -10,6 +12,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
+import org.springframework.mail.MailSendException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 
@@ -40,5 +43,13 @@ class MailResetLinkSenderTests {
         assertThat(message.getTo()).containsExactly("banco@example.org");
         assertThat(message.getFrom()).isEqualTo("noreply@picus.example");
         assertThat(message.getText()).contains(LINK);
+    }
+
+    @Test
+    void whenSmtpFailsSendDoesNotThrow() {
+        doThrow(new MailSendException("SMTP irraggiungibile")).when(mailSender).send(any(SimpleMailMessage.class));
+        MailResetLinkSender sender = new MailResetLinkSender(Optional.of(mailSender), "noreply@picus.example");
+
+        assertThatCode(() -> sender.send("banco@example.org", LINK)).doesNotThrowAnyException();
     }
 }

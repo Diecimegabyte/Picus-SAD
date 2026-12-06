@@ -22,11 +22,20 @@ spring:
   h2:
     console:
       enabled: false
+  mail:
+    properties:
+      "[mail.smtp.auth]": ${PICUS_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${PICUS_SMTP_STARTTLS:false}
+      "[mail.smtp.starttls.required]": ${PICUS_SMTP_STARTTLS:false}
+      "[mail.smtp.ssl.checkserveridentity]": true
+      "[mail.smtp.connectiontimeout]": 5000
+      "[mail.smtp.timeout]": 5000
+      "[mail.smtp.writetimeout]": 5000
 picus:
-  # Indirizzo pubblico dell'app, usato nei link di reset (mai l'header Host della richiesta).
+  # Indirizzo pubblico dell'app, usato nei link delle email (mai l'header Host della richiesta).
   base-url: http://localhost:8081
   mail:
-    # Mittente delle email di reset password.
+    # Mittente delle email di reset password e degli avvisi.
     from: noreply@picus.example
   security:
     # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).

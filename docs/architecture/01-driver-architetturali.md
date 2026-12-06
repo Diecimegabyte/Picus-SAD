@@ -1,6 +1,8 @@
 # Driver architetturali
 
-> **Versione 0.3 del 18/11/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide della docente "Designing the PICUS Architecture" (ADD), [07-mvp.md](../requirements/07-mvp.md), [quality-scenarios](../quality-scenarios/README.md), [06-open-questions-log.md](../requirements/06-open-questions-log.md).
+> **Versione 0.4 del 06/12/2026** · Stato: **bozza da validare con il gruppo** · Fonti: slide della docente "Designing the PICUS Architecture" (ADD), [07-mvp.md](../requirements/07-mvp.md), [quality-scenarios](../quality-scenarios/README.md), [06-open-questions-log.md](../requirements/06-open-questions-log.md).
+
+> **Revisione del 6 dicembre 2026 (v0.4):** aggiornati K9 e V-16 per l'estensione US-30 ([#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192), [ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md)): avviso email SMTP facoltativo dopo il commit per nuove proposte e comunicazioni, mentre testo, allegati e prova di lettura restano interni alla Web App.
 
 > **Revisione del 13 novembre 2026 (v0.2):** QS-07 non è più driver del round (decisione del PO del 13/11, da validare con il gruppo). Aggiunti i vincoli (§6), le questioni aperte (§7), le decisioni del 13/11 con trade-off (§8) e i rischi architetturali (§9). La §5 elenca gli scenari significativi.
 
@@ -17,7 +19,7 @@ La tabella segue lo schema delle slide (ADD input, PICUS input).
 | Design purpose | Baseline di architettura e primo walking skeleton | **Fonte** (slide) |
 | Primary functions | Le 6 storie dell'MVP (25 punti): US-07, US-23, US-09 e US-11 come flusso funzionale, con US-02 e US-03 come storie abilitanti. Account, catalogo ed erogatori sono dati di prova | **Fonte** (slide e [07-mvp.md](../requirements/07-mvp.md)), MVP ridotto: decisione del PO dell'11/11 |
 | Quality scenarios | QS-01 (isolamento dati), QS-03 (nessun dato identificativo), QS-05 (uso da smartphone), QS-08 (catalogo senza sviluppatori) | **Fonte** per gli scenari, **Proposta** per la scelta di questi quattro (§5). QS-07 è rimandato (§4, §5) |
-| Constraints | Spring Boot, Spring MVC, server monolitico (slide). Maven e Java 21 (stato attuale della repo). Iterazioni di due settimane (slide, driver "Two-week iterations"). Spring Security (V-17), demo locale (V-15), notifiche solo interne (V-16) | **Fonte** per le slide. V-15 e V-16 sono **Proposta**, decisione del PO del 13/11 da validare con il gruppo; V-17 deriva da ADR-005 |
+| Constraints | Spring Boot, Spring MVC, server monolitico (slide). Maven e Java 21 (stato attuale della repo). Iterazioni di due settimane (slide, driver "Two-week iterations"). Spring Security (V-17), demo locale (V-15), notifiche interne con avviso email facoltativo (V-16) | **Fonte** per le slide. V-15 e V-16 sono **Proposta**, decisione del PO del 13/11 (estesa il 06/12 per US-30) da validare con il gruppo; V-17 deriva da ADR-005 |
 | Concerns | Esperienza del team, tempo limitato, requisiti ancora aperti (OQ-01, OQ-04, OQ-17, OQ-19 e C7, C8 nel log) | **Fonte** (slide) |
 
 Obiettivo del round, dalle slide: definire abbastanza architettura per implementare e dimostrare un flusso end-to-end utile.
@@ -153,7 +155,7 @@ Classi usate in questa sezione:
 | V-13 | Fermo tollerato di alcune ore (eccezionalmente un paio di giorni) | Business | PDF 01 §7, C9 | Fatto | Vedi K4 (§8) |
 | V-14 | Dati personali degli operatori nella scheda (codice fiscale, nascita, costo orario) | Privacy | PDF 01 App. B, QS-04 | Ipotesi (OQ-06) | Driver futuro, fuori dall'MVP (K8) |
 | V-15 | Baseline eseguita in demo locale, produzione rimandata | Organizzativo | decisione del PO del 13/11, da validare con il gruppo (K7) | Vincolo (**Proposta**) | H2, nessun hosting; AB-04 aperta |
-| V-16 | Notifiche solo interne alla Web App | Tecnico | decisione del PO del 13/11, da validare con il gruppo (K9) | Vincolo (**Proposta**, da validare col committente) | Nessuna integrazione esterna; registro delle letture nel database. Unica eccezione: l'email per il reset della password (US-02, [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), decisione del PO del 14/11) |
+| V-16 | Notifiche interne alla Web App con avviso email facoltativo | Tecnico | decisione del PO del 13/11 (K9), estesa il 06/12/2026 con US-30 ([#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)) | Vincolo (**Proposta**, da validare col committente) | Contenuti e registro delle letture nel database; nessun SMS o push. SMTP è usato per il reset della password (US-02, [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md)) e, se configurato, per gli avvisi dopo il commit di nuove proposte e comunicazioni (US-30, [ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md)) |
 | V-17 | Autenticazione con Spring Security | Tecnico | ADR-005, decisione del PO del 13/11 (K3) | Vincolo | Dipendenza nella base tecnica; utenti di prova fino a US-02 |
 
 ## 7. Questioni aperte
@@ -236,13 +238,13 @@ Ogni decisione è una **Proposta** del team da validare con il gruppo. Le decisi
 * **Trade-off:** nessun lavoro ora (+). Va ripreso quando entra il modulo schede (−).
 * **Collegamenti:** V-14, OQ-06, OQ-16, [QS-04](../quality-scenarios/QS-04-protezione-dati-operatori.md).
 
-### K9 — Notifiche solo interne
+### K9 — Notifiche interne alla Web App e avviso email facoltativo
 
-**Proposta** (decisione del PO del 13/11, da validare con il gruppo e il committente).
+**Proposta** (decisione del PO del 13/11, da validare con il gruppo e il committente; aggiornata il 06/12/2026 per US-30, [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)).
 
-* **Decisione:** il canale è solo interno alla Web App (nessun SMS, email o push). Le notifiche sono messaggi salvati nel database, con area notifiche, contatore dei non letti ed evidenza al login. La lettura si registra nel sistema. Chiude AB-03 e, come decisione da validare, OQ-04 e C5. Gli operatori di tipo 3 senza account non sono raggiunti: il contatto passa dall'OPT (OQ-01).
-* **Trade-off:** nessuna dipendenza esterna, nessun costo, e la prova di lettura ([QS-09](../quality-scenarios/QS-09-prova-di-lettura.md)) è verificabile (+). Chi non apre l'app non viene avvisato: mitigato dall'uso quotidiano della Web App e dall'evidenza al login (−).
-* **Collegamenti:** V-16, OQ-04, C5, AB-03, R-06.
+* **Decisione:** il canale primario di processo resta interno alla Web App (nessun SMS o push): le notifiche sono salvate nel database, con area notifiche, contatore dei non letti, evidenza al login e lettura registrata nel sistema. Con US-30 ([#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192), 06/12/2026, [ADR-007](../adr/ADR-007-comunicazione-e-tracciamento-lettura.md)), quando SMTP è configurato il sistema invia dopo il commit un avviso email facoltativo (solo riferimento/oggetto e link all'area riservata) per nuove proposte e comunicazioni; testo, allegati e conferma di lettura restano nella piattaforma e un errore SMTP non annulla l'operazione. Chiude AB-03 e aggiorna OQ-04 e C5 (da validare col committente). Gli operatori di tipo 3 senza account non sono raggiunti direttamente: il contatto passa dall'OPT (OQ-01).
+* **Trade-off:** senza SMTP l'app funziona senza dipendenze esterne e la prova di lettura ([QS-09](../quality-scenarios/QS-09-prova-di-lettura.md)) resta verificabile nella Web App (+); con SMTP attivo viene avvisato anche chi non apre l'app ogni giorno (+). La coda email è in memoria senza ritentativi persistenti e il collaudo con relay esterno resta in [#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169) (−).
+* **Collegamenti:** V-16, OQ-04, C5, AB-03, R-06, US-30 ([#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)).
 
 ## 9. Rischi architetturali
 

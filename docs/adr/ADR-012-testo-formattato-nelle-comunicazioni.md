@@ -4,7 +4,7 @@
 
 **Data:** 01/12/2026.
 
-**Ambito:** [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149) (grafica e usabilità), US-12 (invio delle comunicazioni), US-13 (allegati), US-14 (prova di lettura). Riguarda anche US-30 ([#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)), le notifiche email, ancora aperta. Estende [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md) e [ADR-010](ADR-010-struttura-del-modulo-communications.md). Valuta una dipendenza nuova con i criteri di [ADR-008](ADR-008-stack-tecnologico.md).
+**Ambito:** [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149) (grafica e usabilità), US-12 (invio delle comunicazioni), US-13 (allegati), US-14 (prova di lettura). Riguarda anche US-30 ([#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)), le notifiche email. Estende [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md) e [ADR-010](ADR-010-struttura-del-modulo-communications.md). Valuta una dipendenza nuova con i criteri di [ADR-008](ADR-008-stack-tecnologico.md).
 
 ## Contesto
 
@@ -66,7 +66,7 @@ La formattazione cambia la natura del dato: il contenuto smette di essere testo 
    - Senza JavaScript resta la `textarea` di oggi, e il testo viene salvato `PLAIN`.
    - Incollando da Word arriva solo il testo.
    - L'API dei comandi del browser è deprecata ma supportata da tutti i browser: se un giorno sparisse, si sostituisce lo script senza toccare il server.
-7. **Email (US-30).** Quando si farà US-30, l'email userà lo stesso HTML pulito più una versione in solo testo ricavata dal contenuto. Il testo integrale resta comunque nella piattaforma, come US-30 già prevede.
+7. **Email (US-30, aggiornato il 06/12/2026 con [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)).** In conformità al criterio 2 di US-30 e ad [ADR-007](ADR-007-comunicazione-e-tracciamento-lettura.md), l'avviso email è in solo testo e riporta esclusivamente il titolo della comunicazione e il link all'area riservata: né l'HTML del contenuto né il testo del corpo escono via email, così testo integrale, allegati e conferma di lettura restano solo nella piattaforma.
 8. **Intestazione CSP.** Si raccomanda di aggiungere in un secondo momento una `Content-Security-Policy` che vieti gli script in linea. Riduce il danno di un eventuale errore nella lista dei tag ammessi. Non è un prerequisito di questa ADR, ma va registrata nell'architecture backlog.
 
 ## Conseguenze

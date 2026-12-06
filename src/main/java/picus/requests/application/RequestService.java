@@ -11,22 +11,26 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.identity.api.AccountMailNotice;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.ProposalStatus;
 import picus.requests.domain.OutcomeNotificationRepository;
@@ -48,6 +52,7 @@ public class RequestService {
     private final CatalogQueryService catalog;
     private final ProviderQueryService providers;
     private final OutcomeNotificationRepository notifications;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -190,9 +195,12 @@ public class RequestService {
             List<ProviderView> candidates = rankCandidates(offering, accepted);
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
+            boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty()
+                && request.acceptedProviderId().map(this::isWithoutAccount).orElse(false);
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, accepted, request.getOrganizationId(),
-                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending)));
+                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
+                request.getAppointment().map(AppointmentView::of).orElse(null));
         });
     }
 
@@ -229,13 +237,18 @@ public class RequestService {
 
     /** Il Banco registra la risposta solo se il candidato non ha un account (Centro PICUS). */
     private boolean bancoRecordsAnswer(ProposalDetails pending) {
-        return pending == null || providers.findById(pending.providerId())
+        return pending == null || isWithoutAccount(pending.providerId());
+    }
+
+    /** Erogatore senza account (Centro PICUS): il Banco risponde e fissa l'appuntamento al suo posto. */
+    boolean isWithoutAccount(UUID providerId) {
+        return providers.findById(providerId)
             .map(provider -> provider.organizationId() == null && provider.accountUserId() == null)
             .orElse(true);
     }
 
     private static BancoActions actionsFor(ServiceRequest request, ProposalDetails pending, UUID nextInQueue,
-            List<ProviderView> candidates, boolean bancoRecordsAnswer) {
+            List<ProviderView> candidates, boolean bancoRecordsAnswer, boolean canScheduleAppointment) {
         boolean submitted = request.getStatus() == RequestStatus.INVIATA;
         boolean inProgress = request.getStatus() == RequestStatus.IN_LAVORAZIONE;
         boolean first = Objects.equals(request.getId(), nextInQueue);
@@ -246,7 +259,8 @@ public class RequestService {
             inProgress && pending == null && !candidates.isEmpty(),
             inProgress && pending != null,
             bancoRecordsAnswer,
-            inProgress);
+            inProgress,
+            canScheduleAppointment);
     }
 
     /** La prima richiesta Inviata in ordine di arrivo: è la sola che la presa in carico accetta. */
@@ -271,15 +285,36 @@ public class RequestService {
 
     @Transactional
     public UUID proposeToProvider(UUID id, UUID providerId) {
+        return proposeToProvider(id, providerId, true);
+    }
+
+    @Transactional
+    UUID proposeToProvider(UUID id, UUID providerId, boolean notifyByEmail) {
         return changeForBanco(id, "PROPOSTA", request -> {
             // Stessa lista mostrata al Banco: l'OPT richiedente non è mai proposta per la propria richiesta.
-            boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId())
-                .stream().anyMatch(provider -> provider.id().equals(providerId));
-            if (!offersMeasure) {
-                throw new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta.");
+            ProviderView candidate = providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId())
+                .stream().filter(provider -> provider.id().equals(providerId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta."));
+            UUID proposalId = request.proposeToProvider(providerId);
+            if (notifyByEmail) {
+                publishProposalNotice(request, candidate, proposalId);
             }
-            return request.proposeToProvider(providerId);
+            return proposalId;
         });
+    }
+
+    private void publishProposalNotice(ServiceRequest request, ProviderView candidate, UUID proposalId) {
+        UUID organizationId = candidate.organizationId();
+        UUID accountId = candidate.accountUserId();
+        if (organizationId == null && accountId == null) {
+            return;
+        }
+        String text = "Hai ricevuto una nuova proposta per la pratica "
+                + RequestReference.format(request.getNumber()) + ".\nMisura: " + measureNameOf(request);
+        events.publishEvent(new AccountMailNotice(proposalId,
+                organizationId != null ? Set.of(organizationId) : Set.of(),
+                accountId != null ? Set.of(accountId) : Set.of(),
+                "PICUS: nuova proposta", text, organizationId != null ? "/opt/proposals" : "/operatore/proposals"));
     }
 
     @Transactional
@@ -291,13 +326,26 @@ public class RequestService {
         });
     }
 
+    /** Il Banco registra l'accettazione del Centro PICUS insieme all'appuntamento (US-36, criterio 5). */
     @Transactional
-    public void recordAcceptance(UUID id, UUID proposalId) {
+    public void recordAcceptance(UUID id, UUID proposalId, AppointmentDetails appointment) {
+        Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
         changeForBanco(id, "ACCETTATA", request -> {
             requireBancoRecordsAnswer(request, proposalId);
-            request.recordAcceptance(proposalId);
+            request.recordAcceptance(proposalId, appointment, identity.currentUser().userId(), Instant.now());
             return proposalId;
         });
+    }
+
+    /** La proposta aperta del Centro PICUS che il Banco sta per accettare con l'appuntamento (US-36, criterio 5). */
+    public AppointmentTarget findProposalToAcceptForBanco(UUID id, UUID proposalId) {
+        requireRole(UserRole.OPERATORE_BANCO);
+        ServiceRequest request = requests.findByIdForBanco(id).orElseThrow(RequestNotFoundException::new);
+        requireBancoRecordsAnswer(request, proposalId);
+        if (!Objects.equals(proposalId, request.getPendingProposalId())) {
+            throw new InvalidTransitionException("La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
+        }
+        return target(request, proposalId, providerOf(request, proposalId).orElseThrow(RequestNotFoundException::new));
     }
 
     /** Proposte aperte verso gli erogatori che l'utente risponde (OPT erogatrice o Operatore pagato dal Banco). */
@@ -391,27 +439,63 @@ public class RequestService {
             .orElse("Erogatore non presente nell'elenco");
     }
 
-    /** Il candidato con account accetta (true) o rifiuta (false) la proposta aperta che riguarda il suo erogatore. */
+    /**
+     * Il candidato con account accetta la proposta aperta del suo erogatore e fissa l'appuntamento nella stessa
+     * transazione (US-36): se un dato non è valido non si salva né l'accettazione né l'appuntamento.
+     */
     @Transactional
-    public void answerAsCandidate(UUID requestId, UUID proposalId, boolean accept) {
+    public void acceptAsCandidate(UUID requestId, UUID proposalId, AppointmentDetails appointment) {
+        Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
         CurrentUser user = currentCandidate();
+        ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
+        applyChange(request, requestId, "ACCETTATA_DAL_CANDIDATO", current -> {
+            current.recordAcceptance(proposalId, appointment, user.userId(), Instant.now());
+            return proposalId;
+        });
+    }
+
+    /** Il candidato con account rifiuta la proposta aperta che riguarda il suo erogatore. */
+    @Transactional
+    public void refuseAsCandidate(UUID requestId, UUID proposalId) {
+        CurrentUser user = currentCandidate();
+        ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
+        applyChange(request, requestId, "RIFIUTO_CANDIDATO", current -> {
+            current.recordProviderRefusal(proposalId);
+            return proposalId;
+        });
+    }
+
+    /** La proposta aperta che il candidato sta per accettare, per la pagina dell'appuntamento (US-36). */
+    public AppointmentTarget findProposalToAccept(UUID requestId, UUID proposalId) {
+        CurrentUser user = currentCandidate();
+        ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
+        if (!proposalId.equals(request.getPendingProposalId())) {
+            throw new InvalidTransitionException("La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
+        }
+        return target(request, proposalId, providerOf(request, proposalId).orElseThrow());
+    }
+
+    /**
+     * Pratica con la proposta indicata rivolta a un erogatore dell'utente. Pratica assente, proposta di altri o
+     * proposta inesistente danno la stessa risposta, 404, senza rivelare quale delle tre (US-36, criterio 7).
+     */
+    private ServiceRequest requestOfCandidate(CurrentUser user, UUID requestId, UUID proposalId) {
         List<UUID> providerIds = answerableProviderIds(user);
-        // Pratica assente o di altri erogatori: stessa risposta negata, senza rivelare quale delle due.
         ServiceRequest request = providerIds.isEmpty() ? null
             : requests.findByIdWithProposalsOf(requestId, providerIds).orElse(null);
         UUID providerId = request == null ? null : providerOf(request, proposalId).orElse(null);
         if (providerId == null || !providerIds.contains(providerId)) {
             LOG.warn("Risposta alla proposta negata: userId={}, requestId={}", user.userId(), requestId);
-            throw new AccessDeniedException("Accesso non consentito.");
+            throw new RequestNotFoundException();
         }
-        applyChange(request, requestId, accept ? "ACCETTATA_DAL_CANDIDATO" : "RIFIUTO_CANDIDATO", current -> {
-            if (accept) {
-                current.recordAcceptance(proposalId);
-            } else {
-                current.recordProviderRefusal(proposalId);
-            }
-            return proposalId;
-        });
+        return request;
+    }
+
+    /** Dati della richiesta per la pagina dell'appuntamento; usato anche da {@link AppointmentService}. */
+    AppointmentTarget target(ServiceRequest request, UUID proposalId, UUID providerId) {
+        return new AppointmentTarget(request.getId(), proposalId, RequestReference.format(request.getNumber()),
+            measureNameOf(request), request.getRecipientType().getLabel(), request.getNote().getValue(),
+            providerNameOf(providerId));
     }
 
     @Transactional
@@ -448,7 +532,7 @@ public class RequestService {
         return user.organizationId();
     }
 
-    private CurrentUser requireRole(UserRole role) {
+    CurrentUser requireRole(UserRole role) {
         CurrentUser user = identity.currentUser();
         if (user.role() != role) {
             LOG.warn("Accesso alle richieste negato: userId={}, ruoloRichiesto={}", user.userId(), role);
@@ -508,11 +592,13 @@ public class RequestService {
             .filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED
                 && providerIds.contains(proposal.getProviderId()))
             .findFirst().orElseThrow();
-        return new AssignedRequestView(measureNameOf(request), request.getRecipientType().getLabel(),
-            request.getNote().getValue(), providerNameOf(accepted.getProviderId()), accepted.getResolvedAt());
+        return new AssignedRequestView(request.getId(), RequestReference.format(request.getNumber()),
+            measureNameOf(request), request.getRecipientType().getLabel(), request.getNote().getValue(),
+            providerNameOf(accepted.getProviderId()), accepted.getResolvedAt(),
+            request.getAppointment().map(AppointmentView::of).orElse(null));
     }
 
-    private CurrentUser currentCandidate() {
+    CurrentUser currentCandidate() {
         CurrentUser user = identity.currentUser();
         if (user.role() != UserRole.OPERATORE_OPT && user.role() != UserRole.OPERATORE_PAGATO_DAL_BANCO) {
             LOG.warn("Accesso alle proposte negato: userId={}, ruolo={}", user.userId(), user.role());
@@ -522,13 +608,13 @@ public class RequestService {
     }
 
     /** L'OPT risponde per la sua organizzazione, l'operatore per il suo utente. */
-    private List<UUID> answerableProviderIds(CurrentUser user) {
+    List<UUID> answerableProviderIds(CurrentUser user) {
         UUID organizationId = user.role() == UserRole.OPERATORE_OPT ? user.organizationId() : null;
         UUID userId = user.role() == UserRole.OPERATORE_PAGATO_DAL_BANCO ? user.userId() : null;
         return providers.findProviderIdsAnsweredBy(userId, organizationId);
     }
 
-    private void audit(String event, UUID requestId, UUID proposalId) {
+    void audit(String event, UUID requestId, UUID proposalId) {
         // Mai contenuto della nota o motivazione nei log. Nessuna retention arbitraria.
         LOG.info("Evento richieste: evento={}, userId={}, requestId={}, proposalId={}",
             event, identity.currentUser().userId(), requestId, proposalId);

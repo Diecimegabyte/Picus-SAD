@@ -175,6 +175,20 @@ Ogni riga è verificata da `RoleAccessMatrixTests` per tutti e quattro i ruoli e
 
 Richieste anonime: redirect a `/login`. [Guida US-33](28-us-33-export-csv-elenchi.md).
 
+## Appuntamento all'accettazione (US-36, #215)
+
+Le pagine sono verificate per i quattro ruoli da `RoleAccessMatrixTests.appointmentPagesAreOpenOnlyToTheirRole` e nel merito da `AppointmentAcceptanceFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Accetta e fissa (`GET`/`POST /opt/proposals/{id}/{proposta}/accept`) | Solo proposte ai propri erogatori; per le altre 404 | No (403) | No (403) | No (403) |
+| Accetta e fissa (`GET`/`POST /operatore/proposals/{id}/{proposta}/accept`) | No (403) | No (403) | Solo le proprie proposte; per le altre 404 | No (403) |
+| Fissa una richiesta già accettata (`/opt/assigned/{id}/appointment`, `/operatore/assigned/{id}/appointment`) | Solo se l'ha accettata un suo erogatore; altrimenti 404 | No (403) | Solo le proprie; altrimenti 404 | No (403) |
+| Accetta e fissa per il Centro PICUS (`GET`/`POST /banco/requests/{id}/accept`) | No (403) | Solo per erogatori senza account; per gli altri messaggio e ritorno al dettaglio | No (403) | No (403) |
+| Fissa per il Centro PICUS (`/banco/requests/{id}/appointment`) | No (403) | Come sopra | No (403) | No (403) |
+
+Richieste anonime: redirect a `/login`. [Guida US-36](29-us-36-appuntamento-accettazione.md).
+
 ## Dashboard delle schede e sollecito (US-18, #23)
 
 Ogni riga è verificata da `BancoSheetsReminderFlowTests` (MockMvc, Spring Security e H2 reali); i ruoli diversi dal Banco sono già coperti dalle righe di US-15 e US-12.
