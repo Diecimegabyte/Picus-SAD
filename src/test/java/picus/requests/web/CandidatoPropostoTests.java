@@ -54,4 +54,17 @@ class CandidatoPropostoTests {
         assertThat(righe.get(0).vicinanza()).isNull();
         assertThat(righe.get(0).carico()).isEqualTo("1 appuntamento accettato");
     }
+
+    @Test void showsWhereTheCandidateWorksAndKeepsTheSeatApart() {
+        // Operatore con sede a Casoria che copre Napoli, comune della richiesta.
+        var copre = new ProviderView(OPERATORE, "Operatore", ProviderType.OPERATORE_PAGATO_DAL_BANCO, "Casoria",
+            null, null, 0, "Napoli");
+        var righe = CandidatoProposto.elenco(List.of(copre, provider(OPT, ProviderType.OPT_EROGATRICE, 1)),
+            OPERATORE, Map.of(), true);
+
+        assertThat(righe.get(0).comune()).isEqualTo("Napoli");
+        assertThat(righe.get(0).sede()).isEqualTo("Casoria");
+        assertThat(righe.get(1).comune()).isEqualTo("Pozzuoli");
+        assertThat(righe.get(1).sede()).isNull();
+    }
 }

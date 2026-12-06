@@ -420,6 +420,7 @@ main.login + .site-footer { display: none; }
 .candidates tr:has(input:checked) td { background: var(--olive-soft); }
 .perche { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-top: .25rem; }
 .perche .carico { color: var(--muted); font-size: .85rem; }
+.candidates .sede { display: block; color: var(--muted); font-size: .8rem; }
 .motivo { margin: .25rem 0 0; color: var(--muted); font-size: .85rem; }
 .suggerito-badge { border-color: var(--orange); background: var(--orange); }
 .vicinanza.v-stesso { border-color: var(--map-l4); background: var(--map-l4); color: #fff; }

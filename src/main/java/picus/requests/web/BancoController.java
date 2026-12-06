@@ -105,13 +105,14 @@ public class BancoController {
         return "requests/detail";
     }
 
-    /** Filtra per nome o comune (senza distinzione di maiuscole) e per tipo, preservando la vicinanza. */
+    /** Filtra per nome, sede o comune in cui lavora (senza distinzione di maiuscole) e per tipo, preservando la vicinanza. */
     private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo) {
         String ricerca = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return candidati.stream()
             .filter(p -> ricerca.isEmpty()
                 || p.displayName().toLowerCase(Locale.ROOT).contains(ricerca)
-                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca))
+                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca)
+                || p.nearestMunicipality().toLowerCase(Locale.ROOT).contains(ricerca))
             .filter(p -> tipo == null || tipo.isBlank() || p.type().name().equals(tipo))
             .toList();
     }

@@ -15,8 +15,8 @@ import picus.providers.api.ProviderView;
 
 /**
  * Stato della mappa dei comuni nel dettaglio Banco, per il template generato {@code fragments/mappa-campania}.
- * I comuni sono colorati per vicinanza al comune della richiesta (US-08a): sede dei candidati nello stesso comune,
- * in un comune confinante o più lontano; i confinanti senza candidati in tinta chiara mostrano la zona. Il comune
+ * I comuni sono colorati per vicinanza al comune della richiesta (US-08a): candidati nello stesso comune, in un
+ * comune confinante o più lontano, contati dove lavorano (sede o comune coperto più vicino); i confinanti senza candidati in tinta chiara mostrano la zona. Il comune
  * della richiesta ha la classe {@code richiesta}, quello del candidato scelto il bordo arancio. Inquadratura e
  * linea tra richiesta e candidato scelto le fa {@code mappa-candidati.js}.
  *
@@ -40,10 +40,11 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
     static MappaCandidati of(List<ProviderView> candidati, UUID sceltoId, Municipality richiesta,
             MunicipalityDirectory directory, String path) {
         Map<String, Integer> perComune = new HashMap<>();
-        candidati.forEach(p -> directory.findByName(p.municipality())
+        // Il candidato sta dove lavora rispetto alla richiesta (sede o comune coperto), come nella tabella.
+        candidati.forEach(p -> directory.findByName(p.nearestMunicipality())
             .ifPresent(m -> perComune.merge(m.code(), 1, Integer::sum)));
         Municipality scelto = candidati.stream().filter(p -> p.id().equals(sceltoId)).findFirst()
-            .flatMap(p -> directory.findByName(p.municipality())).orElse(null);
+            .flatMap(p -> directory.findByName(p.nearestMunicipality())).orElse(null);
         // Una passata sui comuni della regione, non una per comune disegnato.
         Set<String> confinanti = richiesta == null ? Set.of() : directory.all().stream()
             .map(Municipality::code)

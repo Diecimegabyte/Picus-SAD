@@ -112,6 +112,7 @@
         inquadra(destinazione);
         if (testo) {
             testo.textContent = remoto ? 'Il Centro PICUS lavora da remoto: la sua sede non conta.'
+                : comune === richiesta ? 'Il candidato scelto lavora nel comune della richiesta: ' + nome
                 : comune ? 'Comune del candidato scelto: ' + nome : '';
         }
     }

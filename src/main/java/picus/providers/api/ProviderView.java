@@ -14,7 +14,15 @@ import java.util.UUID;
  * @param accountUserId utente che risponde per l'erogatore, {@code null} se non è un operatore collegato
  * @param proximityRank prossimità rispetto all'OPT richiedente: 0 = stesso comune, 1 = comune confinante,
  *                      2 = altro comune o sconosciuto (valore di default quando non calcolato)
+ * @param nearestMunicipality comune che ha dato {@code proximityRank}: per un operatore può essere uno dei comuni
+ *                            coperti invece della sede ({@code municipality}); senza OPT richiedente è la sede
  */
 public record ProviderView(UUID id, String displayName, ProviderType type, String municipality,
-        UUID organizationId, UUID accountUserId, int proximityRank) {
+        UUID organizationId, UUID accountUserId, int proximityRank, String nearestMunicipality) {
+
+    /** Vista senza riferimento di vicinanza: il comune più vicino è la sede. */
+    public ProviderView(UUID id, String displayName, ProviderType type, String municipality,
+            UUID organizationId, UUID accountUserId, int proximityRank) {
+        this(id, displayName, type, municipality, organizationId, accountUserId, proximityRank, municipality);
+    }
 }

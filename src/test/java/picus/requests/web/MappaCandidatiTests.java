@@ -91,4 +91,16 @@ class MappaCandidatiTests {
         assertThat(mappa.livello("063060")).isEqualTo("l1 richiesta");
         assertThat(mappa.viewBox()).isEqualTo("10 20 30 40");
     }
+
+    @Test void candidateIsPlacedWhereItWorksNotAtItsSeat() {
+        UUID operatore = UUID.randomUUID();
+        // Sede a Sant'Agnello, lontana, ma copre Pozzuoli: conta a Pozzuoli, il comune della richiesta.
+        var copre = new ProviderView(operatore, "Operatore", ProviderType.OPERATORE_PAGATO_DAL_BANCO, "Sant'Agnello",
+            null, null, 0, "Pozzuoli");
+        var mappa = MappaCandidati.of(List.of(copre), operatore, POZZUOLI, directory, "/banco/requests/x");
+
+        assertThat(mappa.livello("063060")).isEqualTo("l4 richiesta");
+        assertThat(mappa.livello("063071")).isEqualTo("l0");
+        assertThat(mappa.scelto()).isEqualTo(POZZUOLI);
+    }
 }

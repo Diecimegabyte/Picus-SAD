@@ -67,6 +67,16 @@ public record CandidatoProposto(ProviderView provider, Vicinanza vicinanza, Stri
         return provider.type() == ProviderType.CENTRO_PICUS;
     }
 
+    /** Comune in cui il candidato lavora rispetto alla richiesta: per un operatore può essere un comune coperto. */
+    public String comune() {
+        return provider.nearestMunicipality();
+    }
+
+    /** Sede, solo quando è diversa dal comune mostrato: altrimenti {@code null}. */
+    public String sede() {
+        return provider.municipality().equalsIgnoreCase(provider.nearestMunicipality()) ? null : provider.municipality();
+    }
+
     /** Etichetta del tipo, la stessa del filtro della pagina. */
     public String tipo() {
         return tipo(provider.type());

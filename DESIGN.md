@@ -176,7 +176,7 @@ Palette calda e istituzionale. L'oliva è l'azione, l'arancio è l'accento e l'a
 ### Mappa
 Scala sequenziale oliva a 5 classi (`--map-l0`…`--map-l4`): nessuna, 1, 2–4, 5–9, 10 o più OPT. Classi adiacenti distinguibili anche con i daltonismi; il comune scelto ha il bordo arancio.
 
-Nei candidati del dettaglio Banco la stessa scala conta la **vicinanza** al comune della richiesta (#230): `l4` sede nel comune della richiesta, `l3` in un comune confinante, `l2` più lontano, `l1` confinante senza candidati (la zona), `l0` il resto. Le pillole di vicinanza nella tabella usano gli stessi colori: `l4` e `l3` con testo bianco, `l2` con testo scuro, «Da remoto» con bordo tratteggiato.
+Nei candidati del dettaglio Banco la stessa scala conta la **vicinanza** al comune della richiesta (#230), con ogni candidato nel comune in cui lavora (sede o comune coperto più vicino): `l4` nel comune della richiesta, `l3` in un comune confinante, `l2` più lontano, `l1` confinante senza candidati (la zona), `l0` il resto. Le pillole di vicinanza nella tabella usano gli stessi colori: `l4` e `l3` con testo bianco, `l2` con testo scuro, «Da remoto» con bordo tratteggiato.
 
 ### Named Rules
 **The Orange Is Not Text Rule.** L'arancio pieno non porta mai testo bianco e non è mai testo su bianco. Il testo arancio usa l'Arancio Testo; il testo sopra l'arancio è inchiostro.

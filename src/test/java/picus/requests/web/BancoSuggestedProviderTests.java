@@ -60,9 +60,11 @@ class BancoSuggestedProviderTests {
             .andExpect(status().isOk())
             // L'OPT Alpha richiedente ha sede a Napoli: è il riferimento della vicinanza, nel testo e sulla mappa.
             .andExpect(content().string(containsString("Ordinati per vicinanza a <strong>Napoli</strong>")))
-            .andExpect(content().string(containsString("class=\"l1 richiesta\"")))
-            // L'Operatore demo del Banco ha sede a Casoria ma copre Napoli: è il suggerito. L'OPT Beta (Pozzuoli) confina.
+            // L'Operatore demo del Banco ha sede a Casoria ma copre Napoli: è il suggerito, conta a Napoli e non è
+            // «confinante». L'OPT Beta (Pozzuoli) confina.
+            .andExpect(content().string(containsString("class=\"l4 richiesta\"")))
             .andExpect(content().string(containsString("Nel comune della richiesta")))
+            .andExpect(content().string(containsString("sede: Casoria")))
             .andExpect(content().string(containsString("Comune confinante")))
             .andExpect(content().string(containsString("Nessun appuntamento accettato")))
             .andExpect(content().string(containsString("Da remoto")))
