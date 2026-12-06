@@ -14,10 +14,10 @@
     var LATO_MINIMO = 200;
     var MARGINE = 30;
 
-    // I link dei comuni filtrano per nome (?q=Nome): lo stesso nome identifica il comune del candidato.
+    // I link dei comuni filtrano per nome (?comune=Nome): lo stesso nome identifica il comune del candidato.
     var perNome = {};
     Array.prototype.forEach.call(svg.querySelectorAll('a'), function (a) {
-        var nome = new URL(a.getAttribute('href'), window.location.href).searchParams.get('q');
+        var nome = new URL(a.getAttribute('href'), window.location.href).searchParams.get('comune');
         if (nome) { perNome[nome.toLowerCase()] = a; }
     });
 

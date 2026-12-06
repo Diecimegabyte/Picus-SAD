@@ -65,7 +65,7 @@ class MappaCandidatiTests {
     @Test void municipalityLinkFiltersCandidatesByEncodedName() {
         var mappa = MappaCandidati.of(List.of(), null, null, directory, "/banco/requests/x");
 
-        assertThat(mappa.href("063071")).isEqualTo("/banco/requests/x?q=Sant'Agnello");
+        assertThat(mappa.href("063071")).isEqualTo("/banco/requests/x?comune=Sant'Agnello");
         assertThat(mappa.titolo("063071")).isEqualTo("Sant'Agnello: nessun candidato");
     }
 
@@ -90,6 +90,18 @@ class MappaCandidatiTests {
 
         assertThat(mappa.livello("063060")).isEqualTo("l1 richiesta");
         assertThat(mappa.viewBox()).isEqualTo("10 20 30 40");
+    }
+
+    @Test void centroPicusWorksRemotelyAndIsNotPlacedOnTheMap() {
+        // Richiesta da Pozzuoli con il solo Centro disponibile, con sede proprio a Pozzuoli: in tabella è «Da remoto».
+        UUID centro = UUID.randomUUID();
+        var soloCentro = new ProviderView(centro, "Centro PICUS", ProviderType.CENTRO_PICUS, "Pozzuoli", null, null, 0);
+        var mappa = MappaCandidati.of(List.of(soloCentro), centro, POZZUOLI, directory, "/banco/requests/x");
+
+        assertThat(mappa.candidati("063060")).isZero();
+        assertThat(mappa.livello("063060")).isEqualTo("l1 richiesta");
+        assertThat(mappa.scelto()).isNull();
+        assertThat(mappa.corrente("063060")).isNull();
     }
 
     @Test void candidateIsPlacedWhereItWorksNotAtItsSeat() {

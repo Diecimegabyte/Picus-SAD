@@ -40,6 +40,7 @@
             <form method="get" th:action="@{/banco/requests/{id}(id=${request.id})}" class="filter">
                 <label for="q">Cerca per nome o comune</label>
                 <input type="search" id="q" name="q" th:value="${q}">
+                <input type="hidden" name="comune" th:if="${comune}" th:value="${comune}">
                 <label for="tipo">Tipo di erogatore</label>
                 <select id="tipo" name="tipo">
                     <option value="" th:selected="${#strings.isEmpty(tipo)}">Tutti</option>
@@ -52,6 +53,7 @@
                 <a th:href="@{/banco/requests/{id}(id=${request.id})}">Azzera</a>
             </form>
             <p class="count" th:text="${#lists.size(providers) + ' erogatori su ' + providersTotal}"></p>
+            <p th:if="${comune}">Dalla mappa: erogatori che lavorano a <strong th:text="${comune}">Napoli</strong>.</p>
             <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
             <div class="ordine-candidati" th:if="${comuneRichiesta != null and providersTotal > 0}">
                 <p>Ordinati per vicinanza a <strong th:text="${comuneRichiesta.name}">Napoli</strong>, il comune della richiesta. A pari vicinanza vengono prima gli operatori del programma, poi chi ha meno appuntamenti accettati.</p>
@@ -63,7 +65,7 @@
                         <li><strong>Carico:</strong> a parità di tutto, prima chi ha meno appuntamenti accettati.</li>
                         <li><strong>Centro PICUS:</strong> lavora da remoto. È primo se nessuno è nel comune della richiesta o in un confinante, altrimenti è in fondo.</li>
                     </ol>
-                    <p>Il primo è il <strong>Suggerito</strong> ed è già selezionato. Puoi sceglierne un altro.</p>
+                    <p th:unless="${#lists.isEmpty(providers.?[suggerito])}">Il primo è il <strong>Suggerito</strong> ed è già selezionato. Puoi sceglierne un altro.</p>
                 </details>
             </div>
             <div class="offerta">

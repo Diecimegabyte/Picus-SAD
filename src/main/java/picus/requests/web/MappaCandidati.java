@@ -11,6 +11,7 @@ import org.springframework.web.util.UriComponentsBuilder;
 import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.Province;
+import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
 
 /**
@@ -25,7 +26,7 @@ import picus.providers.api.ProviderView;
  * @param scelto comune del candidato scelto, o {@code null}
  * @param richiesta comune dell'OPT richiedente, o {@code null} se non è noto
  * @param confinanti codici ISTAT dei comuni confinanti con quello della richiesta
- * @param path pagina del dettaglio: un clic su un comune filtra i candidati per quel comune
+ * @param path pagina del dettaglio: un clic su un comune mostra i candidati contati in quel comune
  */
 public record MappaCandidati(Map<String, Integer> candidatiPerComune, MunicipalityDirectory directory,
         Municipality scelto, Municipality richiesta, Set<String> confinanti, String path) {
@@ -41,9 +42,11 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
             MunicipalityDirectory directory, String path) {
         Map<String, Integer> perComune = new HashMap<>();
         // Il candidato sta dove lavora rispetto alla richiesta (sede o comune coperto), come nella tabella.
-        candidati.forEach(p -> directory.findByName(p.nearestMunicipality())
+        // Il Centro PICUS lavora da remoto: la sua sede non va sulla mappa, come «Da remoto» nella tabella.
+        List<ProviderView> inZona = candidati.stream().filter(MappaCandidati::sullaMappa).toList();
+        inZona.forEach(p -> directory.findByName(p.nearestMunicipality())
             .ifPresent(m -> perComune.merge(m.code(), 1, Integer::sum)));
-        Municipality scelto = candidati.stream().filter(p -> p.id().equals(sceltoId)).findFirst()
+        Municipality scelto = inZona.stream().filter(p -> p.id().equals(sceltoId)).findFirst()
             .flatMap(p -> directory.findByName(p.nearestMunicipality())).orElse(null);
         // Una passata sui comuni della regione, non una per comune disegnato.
         Set<String> confinanti = richiesta == null ? Set.of() : directory.all().stream()
@@ -51,6 +54,11 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
             .filter(code -> directory.areAdjacent(richiesta.code(), code))
             .collect(Collectors.toUnmodifiableSet());
         return new MappaCandidati(Map.copyOf(perComune), directory, scelto, richiesta, confinanti, path);
+    }
+
+    /** Candidati contati sulla mappa e trovati dai suoi link: tutti tranne il Centro PICUS, che lavora da remoto. */
+    static boolean sullaMappa(ProviderView p) {
+        return p.type() != ProviderType.CENTRO_PICUS;
     }
 
     /** Senza JavaScript la mappa resta sulla provincia della richiesta, o del candidato scelto se non è nota. */
@@ -84,7 +92,7 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
 
     public String href(String code) {
         return UriComponentsBuilder.fromPath(path)
-            .queryParam("q", directory.find(code).map(Municipality::name).orElse(code)).encode().toUriString();
+            .queryParam("comune", directory.find(code).map(Municipality::name).orElse(code)).encode().toUriString();
     }
 
     /** Valore di {@code aria-current}: {@code null} toglie l'attributo dai comuni non scelti. */

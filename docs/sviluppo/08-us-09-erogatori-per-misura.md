@@ -80,7 +80,7 @@ Aggiunta il 30/11/2026 con la [PR #190](https://github.com/SAD-2026-UNINA-Projec
 
 - sono colorati i comuni con almeno un erogatore candidato, calcolati su tutti i candidati, anche se la tabella è filtrata;
 - all'apertura è evidenziato il comune del candidato suggerito, con il riquadro sulla sua provincia (sulla regione intera se il comune non è riconosciuto);
-- un clic su un comune ricarica il dettaglio con il filtro `q=<nome del comune>`;
+- un clic su un comune ricarica il dettaglio con il filtro `comune=<nome del comune>`, che tiene solo i candidati contati in quel comune (comune in cui lavorano, Centro PICUS escluso); la ricerca libera `q` trova anche la sede;
 - con JavaScript, scegliendo un candidato la mappa si avvicina al suo comune (`static/js/mappa-candidati.js`).
 
 Lo stato della mappa è preparato da `requests.web.MappaCandidati`, che legge i comuni tramite `organizations.api.MunicipalityDirectory`; il disegno è il fragment generato `fragments/mappa-campania.html` (`tools/mappa/genera-mappa.mjs`, confini ISTAT, licenza CC-BY 4.0). La mappa non cambia l'ordine dei candidati né le autorizzazioni.

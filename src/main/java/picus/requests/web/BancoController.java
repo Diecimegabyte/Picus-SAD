@@ -77,7 +77,7 @@ public class BancoController {
 
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
-                  @RequestParam(required = false) String tipo, Model model, RedirectAttributes redirect) {
+                  @RequestParam(required = false) String tipo, @RequestParam(required = false) String comune, Model model, RedirectAttributes redirect) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         if (details.actions().waitingInQueue()) {
             // Una Inviata in coda non mostra il dettaglio: si apre solo quando è la prima.
@@ -93,7 +93,7 @@ public class BancoController {
         Municipality richiesta = organizations.findById(details.requestingOrganizationId())
             .map(OrganizationView::municipalityCode).flatMap(directory::find).orElse(null);
         model.addAttribute("providersTotal", details.candidates().size());
-        model.addAttribute("providers", CandidatoProposto.elenco(filtra(details.candidates(), q, tipo),
+        model.addAttribute("providers", CandidatoProposto.elenco(filtra(details.candidates(), q, tipo, comune),
             details.suggestedProviderId(), details.acceptedByCandidate(), richiesta != null));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
         model.addAttribute("comuneRichiesta", richiesta);
@@ -101,12 +101,16 @@ public class BancoController {
             directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
+        model.addAttribute("comune", comune == null || comune.isBlank() ? null : comune.trim());
         model.addAttribute("actions", details.actions());
         return "requests/detail";
     }
 
-    /** Filtra per nome, sede o comune in cui lavora (senza distinzione di maiuscole) e per tipo, preservando la vicinanza. */
-    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo) {
+    /**
+     * Filtra per nome, sede o comune in cui lavora (senza distinzione di maiuscole) e per tipo, preservando la vicinanza.
+     * {@code comune} arriva dai link della mappa: tiene solo chi la mappa conta in quel comune.
+     */
+    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo, String comune) {
         String ricerca = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return candidati.stream()
             .filter(p -> ricerca.isEmpty()
@@ -114,6 +118,8 @@ public class BancoController {
                 || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca)
                 || p.nearestMunicipality().toLowerCase(Locale.ROOT).contains(ricerca))
             .filter(p -> tipo == null || tipo.isBlank() || p.type().name().equals(tipo))
+            .filter(p -> comune == null || comune.isBlank()
+                || MappaCandidati.sullaMappa(p) && p.nearestMunicipality().equalsIgnoreCase(comune.trim()))
             .toList();
     }
 
