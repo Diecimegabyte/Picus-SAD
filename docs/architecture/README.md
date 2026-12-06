@@ -20,7 +20,7 @@ Architettura di PICUS: monolite modulare Spring Boot. La baseline del primo roun
 | [10-persistenza-comunicazione-e-dati.md](10-persistenza-comunicazione-e-dati.md) | S2-11: quattro deliverable, proprietà/privacy dei dati, OQ e verifiche (ADR-004, ADR-007) |
 | [11-spike-persistenza.md](11-spike-persistenza.md) | S2-14: esiti dello spike di persistenza su H2 e PostgreSQL |
 | [12-verifica-viste-s3.md](12-verifica-viste-s3.md) | Verifica S3 delle tre viste: baseline, implementazione, motivo ed evidenza (#184) |
-| [12-protezione-dati.md](12-protezione-dati.md) | Proposte per il PO, bozza del registro dei trattamenti, violazioni e DPIA (#171) |
+| [12-protezione-dati.md](12-protezione-dati.md) | Proposta di gestione accentrata per il PO, bozza del registro dei trattamenti, violazioni e DPIA (#171) |
 | [../Diagrams/](../Diagrams/README.md) | Diagrammi esportati, con l'indicazione di quali sono storici |
 | [../adr/](../adr/README.md) | Dodici ADR, tutte accettate (001…008 il 20/11/2026, 012 il 01/12, 009…011 il 02/12) |
 

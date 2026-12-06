@@ -1,8 +1,8 @@
 # Protezione dei dati in PICUS
 
-**Bozza per il Product Owner · 6 dicembre 2026**
+**Opzione A proposta al Product Owner · 6 dicembre 2026**
 
-La decisione richiesta al PO è quale modello approfondire con il Banco e chi incaricare di raccogliere le risposte. Il team può censire i flussi, preparare il registro, proporre la procedura per le violazioni e svolgere una prima valutazione dei rischi. Il Banco e gli altri enti coinvolti devono confermare, per i rispettivi trattamenti, ruoli, basi giuridiche, fornitori, tempi di conservazione e responsabilità. Il titolare decide sulla DPIA e chiede il parere del DPO durante la valutazione, se è stato designato. [Issue #171](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/171) · [Open Questions Log, C10 e OQ-16](../requirements/06-open-questions-log.md)
+Al PO si chiede di confermare l'opzione A come modello da approfondire con il Banco e di individuare il referente che raccoglierà le risposte. L'opzione A concentra presso il Banco la responsabilità per i flussi di cui il Banco determina finalità e mezzi essenziali. Il team può censire i flussi, preparare il registro, proporre la procedura per le violazioni e svolgere una prima valutazione dei rischi. Il Banco e gli altri enti coinvolti devono confermare, per i rispettivi trattamenti, ruoli, basi giuridiche, fornitori, tempi di conservazione e responsabilità. Il titolare decide sulla DPIA e chiede il parere del DPO durante la valutazione, se è stato designato. [Issue #171](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/171) · [Open Questions Log, C10 e OQ-16](../requirements/06-open-questions-log.md)
 
 Per la demo d'esame si propone di mantenere il perimetro con dati sintetici e casella SMTP locale. Un eventuale collaudo con indirizzi reali va concordato separatamente nella #169. Per un avvio con dati reali servono le decisioni e le evidenze elencate in fondo al documento. [Piano S3](../reviews/S3-piano-finale.md) · [Issue #169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)
 
@@ -14,13 +14,13 @@ Situazione verificata sul commit `c11dd93` di `main`. [Commit di riferimento](ht
 - Il Banco compila il portale ministeriale a partire dal riepilogo di PICUS. Il CSV degli operatori esclude codice fiscale, data e luogo di nascita. Il formato e i campi effettivamente richiesti sono da confermare in OQ-15. Vale la pena valutare anche il rischio di identificazione da conteggi piccoli prima di decidere la granularità degli export. [Guida US-17](../sviluppo/24-us-17-export-portale.md) · [OQ-15](../requirements/06-open-questions-log.md) · [Issue #174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174)
 - La #225 prepara `/privacy` con segnaposto per le decisioni della #171 e per le durate della #173. La #228 propone avvisi email su nuove proposte e comunicazioni. Per il registro vanno verificati destinatari, oggetto, testo dell'avviso, link e metadati che il relay riceve. Il testo completo delle comunicazioni e gli allegati restano nella piattaforma secondo il perimetro della #228. [PR #225](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/225) · [PR #228](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/228) · [Issue #173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)
 
-## Tre proposte per il PO
+## Modello proposto e alternative considerate
 
 La qualifica privacy si ricava da chi decide finalità e mezzi essenziali di ogni trattamento. La stessa organizzazione può avere ruoli diversi in flussi diversi. I sistemi citati mostrano prassi in uso per organizzare flussi, istruzioni e responsabilità. Per PICUS la verifica parte dai processi e dagli accordi effettivi. [Linee guida EDPB 07/2020](https://www.edpb.europa.eu/documents/guideline/guidelines-072020-on-the-concepts-of-controller-and-processor-in-the-gdpr_en)
 
 | Proposta | Quando è adatta | Conseguenza operativa |
 | --- | --- | --- |
-| **A. Banco titolare per il flusso accentrato** | Il Banco determina finalità e mezzi essenziali del flusso PICUS e le OPT coinvolte in quel flusso agiscono per suo conto e su istruzioni documentate. | Un solo titolare gestisce informativa, diritti e violazioni per il flusso. Il Banco deve poter impartire e verificare le istruzioni ex art. 28. |
+| **A. Banco titolare per il flusso accentrato · proposta** | Il Banco determina finalità e mezzi essenziali del flusso PICUS e le OPT coinvolte in quel flusso agiscono per suo conto e su istruzioni documentate. | Un solo titolare gestisce informativa, diritti e violazioni per il flusso. Il Banco deve poter impartire e verificare le istruzioni ex art. 28. |
 | **B. Banco e OPT titolari autonomi per le rispettive attività** | Il Banco decide come coordinare e rendicontare il programma e le OPT decidono autonomamente finalità e mezzi essenziali delle proprie attività. | Ogni titolare cura informativa, istanze e incidenti di propria competenza. Gli scambi richiedono un perimetro documentato per finalità, destinatario e dati necessari. |
 | **C. Contitolarità limitata a un flusso condiviso** | Banco e una o più OPT determinano insieme finalità e mezzi essenziali di un flusso identificabile, per esempio una presa in carico realmente decisa e gestita insieme. | L'accordo ex art. 26 richiede una ripartizione coordinata di informativa, diritti, sicurezza e violazioni. Gli interessati possono esercitare i propri diritti presso ciascun contitolare. |
 
@@ -29,6 +29,8 @@ La qualifica privacy si ricava da chi decide finalità e mezzi essenziali di ogn
 Il Banco approverebbe istruzioni su accessi, dati ammessi, destinatari e conservazione per ogni operazione affidata alle OPT. Un canale del Banco riceverebbe istanze e segnalazioni e garantirebbe una gestione uniforme. I trattamenti che un'OPT svolge per proprie finalità richiedono una valutazione separata. Il SIUSS dell'INPS è un riferimento per i **flussi centralizzati e tracciati** dagli enti erogatori, mentre per PICUS i ruoli vanno ricostruiti a partire dal mandato del Banco. [INPS, SIUSS](https://www.inps.it/it/it/dettaglio-scheda.it.schede-servizio-strumento.schede-servizi.siuss-casellario-dell-assistenza.html) · [GDPR, art. 28](https://eur-lex.europa.eu/eli/reg/2016/679/oj/?locale=it)
 
 **Da chiedere al PO.** Il Banco può indicare, per ogni operazione affidata, quali istruzioni vincolano le OPT e chi gestisce oggi accessi, correzioni e richieste delle persone?
+
+**Verifica proposta.** Ripercorrere con il Banco e una OPT una richiesta con proposta e una rendicontazione trimestrale. Per ciascun passaggio registrare chi decide scopo, dati e accessi, chi esegue l'operazione e per conto di chi. Dove l'OPT opera per conto del Banco, il team può preparare una scheda con oggetto, durata, istruzioni su accesso e conservazione, gestione di istanze e incidenti e restituzione o cancellazione dei dati. Il Banco può usarla per predisporre l'atto ex art. 28. Le operazioni che l'OPT decide autonomamente, o che gli enti decidono insieme, vanno qualificate per il loro perimetro. [GDPR, artt. 26 e 28](https://eur-lex.europa.eu/eli/reg/2016/679/oj/?locale=it)
 
 ### B. Titolari autonomi per le rispettive attività
 
@@ -41,8 +43,6 @@ Il Banco gestirebbe le proprie finalità di amministrazione degli account, coord
 Per il solo flusso deciso insieme, l'accordo definirebbe chi rende l'informativa, come si gestiscono le istanze, chi istruisce i fornitori, chi coordina gli incidenti e come si approvano conservazione e accessi. Gli elementi essenziali dell'accordo sarebbero messi a disposizione degli interessati. Il CTIS dell'EMA è un esempio di piattaforma con un accordo pubblicato che attribuisce compiti e misure alle parti, compresa la gestione delle violazioni. [EMA, accordo CTIS](https://www.ema.europa.eu/en/human-regulatory-overview/research-development/clinical-trials-human-medicines/clinical-trials-information-system-ctis) · [GDPR, art. 26](https://eur-lex.europa.eu/eli/reg/2016/679/oj/?locale=it)
 
 **Da chiedere al PO.** In quale flusso Banco e OPT deliberano insieme lo scopo, i dati da raccogliere, chi vi accede e con quali regole? Quale accordo o procedura lo dimostra?
-
-**Proposta da discutere per prima.** Partire da B come ipotesi di lavoro e verificarla con due casi concreti, una richiesta con proposta a un'OPT e una rendicontazione trimestrale. Se il Banco dimostra che per un flusso l'OPT opera solo su sue istruzioni, quel flusso segue A. Se emerge una decisione congiunta su finalità e mezzi essenziali, si valuta C per il perimetro documentato. [Linee guida EDPB 07/2020](https://www.edpb.europa.eu/documents/guideline/guidelines-072020-on-the-concepts-of-controller-and-processor-in-the-gdpr_en)
 
 ## Bozza del registro delle attività
 
@@ -82,7 +82,7 @@ Per la decisione sul rilascio reale, il team prepara una scheda con volumi e fre
 
 | Decisione richiesta | Chi fornisce la risposta | Evidenza da acquisire |
 | --- | --- | --- |
-| Quale perimetro si approva per la demo e quale si vuole approfondire per un eventuale rilascio reale? | PO e Banco | Esito della review e referente incaricato di raccogliere le decisioni. |
+| Il PO conferma di approfondire l'opzione A con il Banco? Quale perimetro si approva per la demo e quale si vuole approfondire per un eventuale rilascio reale? | PO e Banco | Esito della review e referente incaricato di raccogliere le decisioni. |
 | Per ogni flusso, chi decide finalità e mezzi essenziali, chi opera su istruzioni e chi riceve i dati per proprie finalità? | Banco e OPT coinvolte | Mappa per flusso approvata, istruzioni e accordi applicabili. |
 | Quale fonte giustifica ogni base, quali campi chiede effettivamente il Ministero e quali campi della scheda sono obbligatori? | Titolare con referente privacy e responsabile della rendicontazione | Riferimenti a norma, mandato o rapporto applicabile, tracciato ministeriale e decisione campo per campo. |
 | Chi informa anche chi non accede a PICUS, da dove provengono i dati e qual è il contatto per istanze e incidenti? | Titolare o contitolari per il flusso, con il DPO ove nominato | Fonte verificata, canale, tempi, versione dell'informativa e referenti. |
