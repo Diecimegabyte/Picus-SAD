@@ -394,6 +394,39 @@ public class OperatorQuarterlySheetService {
                 });
     }
 
+    /**
+     * Rettifica i soli dati anagrafici di una scheda trimestrale già inviata su richiesta
+     * dell'interessato (art. 16 GDPR, #175), lasciando inalterati trimestre, stato, firma e conteggi.
+     *
+     * @param sheetId identificativo della scheda
+     * @param command dati anagrafici rettificati
+     */
+    @Transactional
+    public void rectifySubmittedSheet(UUID sheetId, RectifyOperatorSheetCommand command) {
+        Objects.requireNonNull(sheetId, "Identificativo scheda obbligatorio");
+        Objects.requireNonNull(command, "I dati di rettifica sono obbligatori");
+        requireBanco();
+
+        OperatorQuarterlySheet sheet = sheets.findById(sheetId)
+                .filter(OperatorQuarterlySheet::isSubmitted)
+                .orElseThrow(() -> new IllegalArgumentException("Scheda trimestrale non trovata o non ancora inviata."));
+
+        UUID actorId = identity.currentUser().userId();
+        Instant now = now();
+        sheet.rectifyPersonalData(
+                command.firstName(),
+                command.lastName(),
+                command.birthPlace(),
+                command.birthDate(),
+                command.taxCode(),
+                actorId,
+                now,
+                today());
+        sheets.save(sheet);
+        log.info("AUDIT_GDPR_SHEET_RECTIFICATION sheetId={} quarter={} actorId={} timestamp={}",
+                sheet.getId(), sheet.getQuarter().code(), actorId, now);
+    }
+
     private OperatorQuarterlySheetStatusRowView toStatusRow(
             UUID accountId,
             String username,

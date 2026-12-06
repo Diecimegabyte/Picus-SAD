@@ -22,4 +22,6 @@ public interface OperatorQuarterlySheetRepository {
     Optional<OperatorQuarterlySheet> findById(UUID id);
 
     OperatorQuarterlySheet save(OperatorQuarterlySheet sheet);
+
+    void delete(OperatorQuarterlySheet sheet);
 }

@@ -10,4 +10,10 @@ public interface OutcomeNotificationRepository {
     List<OutcomeNotification> findByOrganizationId(UUID organizationId);
     Optional<OutcomeNotification> findByRequestIdAndOrganizationId(UUID requestId, UUID organizationId);
     long countUnseen(UUID organizationId, UUID userId);
+
+    /**
+     * Elenca le notifiche per cui l'utente indicato ha registrato lo stato personale di consultazione
+     * ({@code request_outcome_seen}); riservato all'export e alla cancellazione GDPR (#175).
+     */
+    List<OutcomeNotification> listBySeenUserId(UUID userId);
 }

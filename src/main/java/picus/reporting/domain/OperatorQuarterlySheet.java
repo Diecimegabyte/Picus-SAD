@@ -20,6 +20,7 @@ import java.time.ZoneId;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.HashSet;
+import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
@@ -27,6 +28,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import picus.shared.domain.ItalianTaxCodeDetector;
 
 /**
  * Scheda di monitoraggio trimestrale compilata da un Operatore pagato dal Banco (US-15, ADR-011).
@@ -50,6 +52,7 @@ import lombok.NoArgsConstructor;
 public class OperatorQuarterlySheet {
 
     private static final ZoneId ROME_ZONE = ZoneId.of("Europe/Rome");
+    private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
     @Id
     private UUID id;
@@ -254,6 +257,76 @@ public class OperatorQuarterlySheet {
     }
 
     /**
+     * Rettifica i soli dati anagrafici dell'operatore su una scheda già in stato {@link SubmissionStatus#SUBMITTED}
+     * su istanza dell'interessato (art. 16 GDPR, #175), lasciando inalterati trimestre, stato, firma e conteggi.
+     *
+     * @param firstName nome rettificato
+     * @param lastName cognome rettificato
+     * @param birthPlace luogo di nascita rettificato
+     * @param birthDate data di nascita rettificata
+     * @param taxCode codice fiscale rettificato
+     * @param actorAccountId account dell'operatore del Banco che esegue la rettifica
+     * @param now istante corrente
+     * @param today data corrente per la validazione della data di nascita
+     */
+    public void rectifyPersonalData(
+            String firstName,
+            String lastName,
+            String birthPlace,
+            LocalDate birthDate,
+            String taxCode,
+            UUID actorAccountId,
+            Instant now,
+            LocalDate today) {
+        if (!isSubmitted()) {
+            throw new IllegalStateException("La rettifica lato Banco è consentita solo sulle schede già inviate.");
+        }
+        Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
+        Objects.requireNonNull(now, "L'istante è obbligatorio");
+        Objects.requireNonNull(today, "La data corrente è obbligatoria");
+
+        String cleanFirstName = requireTrimmed(firstName, OperatorSheetContent.MAX_NAME_LENGTH, "Il nome");
+        String cleanLastName = requireTrimmed(lastName, OperatorSheetContent.MAX_NAME_LENGTH, "Il cognome");
+        String cleanBirthPlace = requireTrimmed(birthPlace, OperatorSheetContent.MAX_PLACE_LENGTH, "Il luogo di nascita");
+        if (birthDate == null || birthDate.isBefore(MIN_BIRTH_DATE) || !birthDate.isBefore(today)) {
+            throw new IllegalArgumentException(
+                    "La data di nascita deve essere compresa tra il 01/01/1900 e una data precedente a oggi.");
+        }
+        String cleanTaxCode = taxCode == null ? null : taxCode.trim().toUpperCase(Locale.ROOT);
+        if (cleanTaxCode == null || !ItalianTaxCodeDetector.matchesSyntax(cleanTaxCode)) {
+            throw new IllegalArgumentException(
+                    "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
+        }
+
+        this.firstName = cleanFirstName;
+        this.lastName = cleanLastName;
+        this.birthPlace = cleanBirthPlace;
+        this.birthDate = birthDate;
+        this.taxCode = cleanTaxCode;
+        this.updatedByAccountId = actorAccountId;
+        this.updatedAt = now;
+    }
+
+    /**
+     * Rimuove i dati anagrafici e le note personali dalla scheda già inviata (art. 17.3.b GDPR, #175),
+     * mantenendo intatti trimestre, stato, monte ore e conteggi aggregati per la rendicontazione.
+     *
+     * @param actorAccountId account che esegue l'anonimizzazione
+     * @param now istante corrente
+     */
+    public void anonymizePersonalData(UUID actorAccountId, Instant now) {
+        this.firstName = null;
+        this.lastName = null;
+        this.birthPlace = null;
+        this.birthDate = null;
+        this.taxCode = null;
+        this.serviceNetworkNotes = null;
+        this.signatureName = null;
+        this.updatedByAccountId = Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
+        this.updatedAt = Objects.requireNonNull(now, "L'istante è obbligatorio");
+    }
+
+    /**
      * Dice se la scheda è già stata inviata definitivamente.
      *
      * @return {@code true} se in stato {@link SubmissionStatus#SUBMITTED}
@@ -431,5 +504,16 @@ public class OperatorQuarterlySheet {
             return left == null && right == null;
         }
         return left.compareTo(right) == 0;
+    }
+
+    private static String requireTrimmed(String value, int maxLength, String label) {
+        if (value == null || value.isBlank()) {
+            throw new IllegalArgumentException(label + " è obbligatorio.");
+        }
+        String trimmed = value.trim();
+        if (trimmed.length() > maxLength) {
+            throw new IllegalArgumentException(label + " non può superare " + maxLength + " caratteri.");
+        }
+        return trimmed;
     }
 }
