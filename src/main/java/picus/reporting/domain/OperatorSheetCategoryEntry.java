@@ -22,7 +22,7 @@ public class OperatorSheetCategoryEntry {
 
     @Enumerated(EnumType.STRING)
     @Column(name = "category", nullable = false, length = 40)
-    private SectionOneCategory category;
+    private RecipientCategory category;
 
     @Column(name = "people_count", nullable = false)
     private int peopleCount;
@@ -31,9 +31,9 @@ public class OperatorSheetCategoryEntry {
      * Crea una voce aggregata positiva per la categoria indicata.
      *
      * @param category categoria dei destinatari
-     * @param peopleCount numero di persone (tra 1 e {@value SectionOneEntry#MAX_COUNT})
+     * @param peopleCount numero di persone (o di nuclei familiari per il gruppo {@link RecipientCategory.Group#NUCLEI}), tra 1 e {@value SectionOneEntry#MAX_COUNT}
      */
-    public OperatorSheetCategoryEntry(SectionOneCategory category, int peopleCount) {
+    public OperatorSheetCategoryEntry(RecipientCategory category, int peopleCount) {
         this.category = Objects.requireNonNull(category, "La categoria è obbligatoria");
         if (peopleCount < 1 || peopleCount > SectionOneEntry.MAX_COUNT) {
             throw new IllegalArgumentException(

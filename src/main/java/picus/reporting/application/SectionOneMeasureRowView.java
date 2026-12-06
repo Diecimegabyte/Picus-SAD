@@ -2,7 +2,7 @@ package picus.reporting.application;
 
 import java.util.Map;
 import java.util.UUID;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Riga della matrice di Sezione 1 (una misura di sostegno con i conteggi per categoria).
@@ -14,5 +14,5 @@ import picus.reporting.domain.SectionOneCategory;
 public record SectionOneMeasureRowView(
         UUID measureId,
         String measureName,
-        Map<SectionOneCategory, Long> countsByCategory) {
+        Map<RecipientCategory, Long> countsByCategory) {
 }

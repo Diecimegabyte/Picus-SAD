@@ -23,7 +23,7 @@ import picus.reporting.application.SaveSectionOneCommand;
 import picus.reporting.application.SectionOneService;
 import picus.reporting.application.SubmitSectionOneResult;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReportRepository;
 
@@ -60,7 +60,7 @@ class SectionOneConcurrencyTests {
         SecurityContextHolder.getContext().setAuthentication(
                 new TestingAuthenticationToken("operatore-opt", null, "ROLE_OPERATORE_OPT"));
         sectionOneService.saveDraftForCurrentOpt(new SaveSectionOneCommand(
-                quarter, Map.of(measureId, Map.of(SectionOneCategory.DONNE, 11))));
+                quarter, Map.of(measureId, Map.of(RecipientCategory.DONNE, 11))));
         SecurityContextHolder.clearContext();
 
         int threads = 4;
@@ -77,7 +77,7 @@ class SectionOneConcurrencyTests {
                         start.await();
                         SubmitSectionOneResult result = sectionOneService.submitForCurrentOpt(
                                 new SaveSectionOneCommand(
-                                        quarter, Map.of(measureId, Map.of(SectionOneCategory.DONNE, count))));
+                                        quarter, Map.of(measureId, Map.of(RecipientCategory.DONNE, count))));
                         return result.newlySubmitted();
                     } catch (OptimisticLockingFailureException | IllegalStateException conflict) {
                         return false;
@@ -104,6 +104,6 @@ class SectionOneConcurrencyTests {
         SectionOneReport stored = repository.findByOrganizationIdAndQuarter(OPT_ALPHA, quarter).orElseThrow();
         assertThat(stored.isSubmitted()).isTrue();
         assertThat(stored.getSubmittedAt()).isNotNull();
-        assertThat(stored.countFor(measureId, SectionOneCategory.DONNE)).isBetween(20, 23);
+        assertThat(stored.countFor(measureId, RecipientCategory.DONNE)).isBetween(20, 23);
     }
 }

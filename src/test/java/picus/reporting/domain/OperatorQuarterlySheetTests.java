@@ -33,10 +33,18 @@ class OperatorQuarterlySheetTests {
                 14,
                 22,
                 6,
-                Map.of(
-                        SectionOneCategory.DONNE, 12,
-                        SectionOneCategory.STRANIERI, 14,
-                        SectionOneCategory.SENZA_DIMORA, 0),
+                Map.ofEntries(
+                        Map.entry(RecipientCategory.DONNE, 12),
+                        Map.entry(RecipientCategory.UOMINI, 10),
+                        Map.entry(RecipientCategory.ETA_UNDER_18, 4),
+                        Map.entry(RecipientCategory.ETA_18_29, 5),
+                        Map.entry(RecipientCategory.ETA_30_64, 9),
+                        Map.entry(RecipientCategory.ETA_OVER_65, 4),
+                        Map.entry(RecipientCategory.CITTADINI_PAESI_TERZI, 3),
+                        Map.entry(RecipientCategory.STRANIERI_E_MINORANZE, 6),
+                        Map.entry(RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 8),
+                        Map.entry(RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 4),
+                        Map.entry(RecipientCategory.SENZA_DIMORA, 0)),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI, ServiceNetworkNode.ASL_SERVIZI_SANITARI),
                 "Raccordo settimanale con l'ambito sociale territoriale.",
                 true,
@@ -53,7 +61,7 @@ class OperatorQuarterlySheetTests {
                 OperatorEmploymentType.INTERNO, null, null,
                 new BigDecimal("22.5"), null,
                 null, null, null,
-                Map.of(SectionOneCategory.DONNE, 4, SectionOneCategory.UOMINI, 0),
+                Map.of(RecipientCategory.DONNE, 4, RecipientCategory.UOMINI, 0),
                 Set.of(), null, false, null);
 
         OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OPERATOR, Q3, partial, OPERATOR, t1, TODAY);
@@ -61,7 +69,7 @@ class OperatorQuarterlySheetTests {
         assertThat(sheet.isSubmitted()).isFalse();
         assertThat(sheet.getTaxCode()).isNull();
         assertThat(sheet.getCategoryEntries()).hasSize(1);
-        assertThat(sheet.countFor(SectionOneCategory.DONNE)).isEqualTo(4);
+        assertThat(sheet.countFor(RecipientCategory.DONNE)).isEqualTo(4);
         assertThat(sheet.estimatedTotalGrossCost()).isNull();
 
         OperatorSheetContent complete = validCompleteContent();
@@ -198,7 +206,7 @@ class OperatorQuarterlySheetTests {
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 3, 5, 2,
-                Map.of(SectionOneCategory.DONNE, 6), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+                Map.of(RecipientCategory.DONNE, 6), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
         OperatorQuarterlySheet draft = OperatorQuarterlySheet.draft(OPERATOR, Q3, base, OPERATOR, now, TODAY);
         assertThatThrownBy(() -> draft.submit(badCategory, OPERATOR, now, TODAY))
                 .isInstanceOf(IllegalArgumentException.class)
@@ -269,5 +277,72 @@ class OperatorQuarterlySheetTests {
                 OperatorQuarterlySheet.draft(OPERATOR, Q3, validOperationalNotes, OPERATOR, now, TODAY);
         assertThat(validNotesSheet.getServiceNetworkNotes())
                 .isEqualTo("Raccordo settimanale con l'ambito sociale territoriale (pratica 2026-Q3-0042).");
+
+        // Quadratura Genere (Donne + Uomini != totale destinatari): ammessa in bozza, rifiutata all'invio
+        OperatorSheetContent wrongGenderSum = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                14, 22, 6,
+                Map.of(
+                        RecipientCategory.DONNE, 12,
+                        RecipientCategory.UOMINI, 9,
+                        RecipientCategory.ETA_UNDER_18, 4,
+                        RecipientCategory.ETA_18_29, 5,
+                        RecipientCategory.ETA_30_64, 9,
+                        RecipientCategory.ETA_OVER_65, 4),
+                base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        OperatorQuarterlySheet.draft(OPERATOR, Q3, wrongGenderSum, OPERATOR, now, TODAY);
+        assertThatThrownBy(() -> draft.submit(wrongGenderSum, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Donne + Uomini");
+
+        // Quadratura Età (somma 4 fasce != totale destinatari): ammessa in bozza, rifiutata all'invio
+        OperatorSheetContent wrongAgeSum = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                14, 22, 6,
+                Map.of(
+                        RecipientCategory.DONNE, 12,
+                        RecipientCategory.UOMINI, 10,
+                        RecipientCategory.ETA_UNDER_18, 4,
+                        RecipientCategory.ETA_18_29, 5,
+                        RecipientCategory.ETA_30_64, 9,
+                        RecipientCategory.ETA_OVER_65, 2),
+                base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        OperatorQuarterlySheet.draft(OPERATOR, Q3, wrongAgeSum, OPERATOR, now, TODAY);
+        assertThatThrownBy(() -> draft.submit(wrongAgeSum, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("fasce d'età");
+
+        // Nuclei accompagnati > nuclei familiari incontrati (anche se <= destinatari finali) -> rifiutato all'invio
+        OperatorSheetContent tooManyAccompaniedHouseholds = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                5, 22, 6,
+                Map.of(
+                        RecipientCategory.DONNE, 12,
+                        RecipientCategory.UOMINI, 10,
+                        RecipientCategory.ETA_UNDER_18, 4,
+                        RecipientCategory.ETA_18_29, 5,
+                        RecipientCategory.ETA_30_64, 9,
+                        RecipientCategory.ETA_OVER_65, 4,
+                        RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 6),
+                base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        assertThatThrownBy(() -> draft.submit(tooManyAccompaniedHouseholds, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("nuclei familiari incontrati");
+
+        // Totale destinatari = 0 con categorie vuote -> ammesso all'invio
+        OperatorSheetContent zeroBeneficiaries = new OperatorSheetContent(
+                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                0, 0, 0,
+                Map.of(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+        OperatorQuarterlySheet zeroSheet = OperatorQuarterlySheet.draft(OTHER, Q3, zeroBeneficiaries, OTHER, now, TODAY);
+        assertThat(zeroSheet.submit(zeroBeneficiaries, OTHER, now, TODAY)).isTrue();
     }
 }

@@ -1,6 +1,7 @@
 package picus.reporting.application;
 
 import java.math.BigDecimal;
+import java.util.Map;
 
 /**
  * Riga di una scheda operatore inviata nel riepilogo trimestrale (US-17). Solo nome e cognome dell'operatore:
@@ -17,6 +18,7 @@ import java.math.BigDecimal;
  * @param assistedHouseholds nuclei familiari assistiti
  * @param totalBeneficiaries totale dei destinatari finali
  * @param directAccesses persone con accesso diretto senza richiesta PICUS
+ * @param countsByCategory conteggi per {@code RecipientCategory.name()}, in ordine di enum (0 se assente)
  */
 public record OperatorSummaryRowView(
         String lastName,
@@ -29,5 +31,6 @@ public record OperatorSummaryRowView(
         BigDecimal estimatedCost,
         int assistedHouseholds,
         int totalBeneficiaries,
-        int directAccesses) {
+        int directAccesses,
+        Map<String, Integer> countsByCategory) {
 }
