@@ -39,7 +39,7 @@
         <dd th:text="${detail.content().taxCode() ?: '—'}">CF</dd>
     </dl>
 
-    <details th:open="${rectifyError != null}">
+    <details th:if="${!detail.anonymized()}" th:open="${rectifyError != null}">
         <summary>Rettifica dati anagrafici (art. 16 GDPR)</summary>
         <form th:action="@{/banco/reporting/sheets/{id}/rectify(id=${detail.sheetId()})}" method="post">
             <p>
@@ -65,6 +65,9 @@
             <button type="submit" class="button">Salva rettifica anagrafica</button>
         </form>
     </details>
+    <p class="optional" th:if="${detail.anonymized()}">
+        Scheda anonimizzata ai sensi dell'art. 17.3.b GDPR: i dati anagrafici non sono più rettificabili.
+    </p>
 
     <h2>2. Tipologia e inquadramento contrattuale</h2>
     <dl>

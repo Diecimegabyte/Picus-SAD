@@ -390,7 +390,8 @@ public class OperatorQuarterlySheetService {
                             sheet.getSubmittedAt(),
                             sheet.getSignedAt(),
                             sheet.toContent(),
-                            sheet.estimatedTotalGrossCost());
+                            sheet.estimatedTotalGrossCost(),
+                            sheet.isAnonymized());
                 });
     }
 
@@ -410,6 +411,10 @@ public class OperatorQuarterlySheetService {
         OperatorQuarterlySheet sheet = sheets.findById(sheetId)
                 .filter(OperatorQuarterlySheet::isSubmitted)
                 .orElseThrow(() -> new IllegalArgumentException("Scheda trimestrale non trovata o non ancora inviata."));
+        if (sheet.isAnonymized()) {
+            throw new IllegalStateException(
+                    "La scheda trimestrale è stata anonimizzata e non può più essere rettificata.");
+        }
 
         UUID actorId = identity.currentUser().userId();
         Instant now = now();
@@ -456,8 +461,10 @@ public class OperatorQuarterlySheetService {
                 submitted ? sheet.getHoursWorked() : null,
                 submitted ? sheet.getTotalBeneficiariesCount() : null);
     }
-
     private static String fallbackFullName(OperatorQuarterlySheet sheet) {
+        if (sheet.isAnonymized()) {
+            return "Account anonimizzato";
+        }
         String first = sheet.getFirstName() == null ? "" : sheet.getFirstName();
         String last = sheet.getLastName() == null ? "" : sheet.getLastName();
         String joined = (first + " " + last).trim();

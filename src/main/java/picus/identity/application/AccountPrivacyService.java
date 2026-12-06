@@ -1,6 +1,5 @@
 package picus.identity.application;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.LinkedHashMap;
@@ -14,7 +13,6 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.AccountDataSection;
-import picus.identity.api.AccountDataSection.Entry;
 import picus.identity.api.AccountDataSection.Field;
 import picus.identity.api.AccountPrivacyParticipant;
 import picus.identity.api.IdentityQueryService;
@@ -44,6 +42,7 @@ public class AccountPrivacyService {
     private final OrganizationQueryService organizationQueries;
     private final IdentityQueryService identity;
     private final List<AccountPrivacyParticipant> participants;
+    private final AccountDataExportSerializer serializer;
 
     /**
      * Esporta i dati personali dell'account in formato JSON strutturato (artt. 15 e 20 GDPR).
@@ -56,13 +55,10 @@ public class AccountPrivacyService {
     public byte[] exportAsJson(UUID accountId) {
         UserAccount account = findManaged(accountId);
         Instant now = Instant.now();
-        List<Field> accountFields = buildAccountFields(account);
-        List<AccountDataSection> sections = collectSections(account);
-
-        String json = serializeJson(now, accountFields, sections);
+        byte[] payload = serializer.toJson(now, buildAccountFields(account), collectSections(account));
         log.info("AUDIT_GDPR_EXPORT accountId={} format=JSON actorId={} timestamp={}",
                 account.getId(), identity.currentUser().userId(), now);
-        return json.getBytes(StandardCharsets.UTF_8);
+        return payload;
     }
 
     /**
@@ -75,28 +71,10 @@ public class AccountPrivacyService {
     public byte[] exportAsCsv(UUID accountId) {
         UserAccount account = findManaged(accountId);
         Instant now = Instant.now();
-        List<Field> accountFields = buildAccountFields(account);
-        List<AccountDataSection> sections = collectSections(account);
-
-        StringBuilder csv = new StringBuilder();
-        csv.append("sezione,indice_record,campo,valore\n");
-        for (Field field : accountFields) {
-            appendCsvRow(csv, "account", "0", field.key(), field.value());
-        }
-        for (AccountDataSection section : sections) {
-            List<Entry> entries = section.entries() == null ? List.of() : section.entries();
-            for (int i = 0; i < entries.size(); i++) {
-                String index = String.valueOf(i + 1);
-                List<Field> fields = entries.get(i).fields() == null ? List.of() : entries.get(i).fields();
-                for (Field field : fields) {
-                    appendCsvRow(csv, section.section(), index, field.key(), field.value());
-                }
-            }
-        }
-
+        byte[] payload = serializer.toCsv(buildAccountFields(account), collectSections(account));
         log.info("AUDIT_GDPR_EXPORT accountId={} format=CSV actorId={} timestamp={}",
                 account.getId(), identity.currentUser().userId(), now);
-        return csv.toString().getBytes(StandardCharsets.UTF_8);
+        return payload;
     }
 
     /**
@@ -183,105 +161,9 @@ public class AccountPrivacyService {
         return List.copyOf(sections);
     }
 
-    private static String serializeJson(Instant exportedAt, List<Field> accountFields,
-                                        List<AccountDataSection> sections) {
-        StringBuilder sb = new StringBuilder();
-        sb.append("{\n");
-        sb.append("  \"exportedAt\": ").append(jsonString(exportedAt.toString())).append(",\n");
-        sb.append("  \"account\": ");
-        appendJsonFields(sb, accountFields, "  ");
-        sb.append(",\n");
-        sb.append("  \"sections\": [\n");
-        for (int i = 0; i < sections.size(); i++) {
-            AccountDataSection section = sections.get(i);
-            sb.append("    {\n");
-            sb.append("      \"section\": ").append(jsonString(section.section())).append(",\n");
-            sb.append("      \"entries\": [\n");
-            List<Entry> entries = section.entries() == null ? List.of() : section.entries();
-            for (int j = 0; j < entries.size(); j++) {
-                sb.append("        ");
-                appendJsonFields(sb, entries.get(j).fields(), "        ");
-                if (j < entries.size() - 1) {
-                    sb.append(',');
-                }
-                sb.append('\n');
-            }
-            sb.append("      ]\n");
-            sb.append("    }");
-            if (i < sections.size() - 1) {
-                sb.append(',');
-            }
-            sb.append('\n');
-        }
-        sb.append("  ]\n");
-        sb.append("}\n");
-        return sb.toString();
-    }
-
-    private static void appendJsonFields(StringBuilder sb, List<Field> fields, String indent) {
-        List<Field> safeFields = fields == null ? List.of() : fields;
-        sb.append("{\n");
-        for (int i = 0; i < safeFields.size(); i++) {
-            Field field = safeFields.get(i);
-            sb.append(indent).append("  ")
-                    .append(jsonString(field.key())).append(": ")
-                    .append(jsonString(field.value()));
-            if (i < safeFields.size() - 1) {
-                sb.append(',');
-            }
-            sb.append('\n');
-        }
-        sb.append(indent).append('}');
-    }
-
-    private static String jsonString(String value) {
-        if (value == null) {
-            return "null";
-        }
-        StringBuilder sb = new StringBuilder(value.length() + 2);
-        sb.append('"');
-        for (int i = 0; i < value.length(); i++) {
-            char c = value.charAt(i);
-            switch (c) {
-                case '"' -> sb.append("\\\"");
-                case '\\' -> sb.append("\\\\");
-                case '\b' -> sb.append("\\b");
-                case '\f' -> sb.append("\\f");
-                case '\n' -> sb.append("\\n");
-                case '\r' -> sb.append("\\r");
-                case '\t' -> sb.append("\\t");
-                default -> {
-                    if (c < 0x20) {
-                        sb.append(String.format("\\u%04x", (int) c));
-                    } else {
-                        sb.append(c);
-                    }
-                }
-            }
-        }
-        sb.append('"');
-        return sb.toString();
-    }
-
     private static void putIfPresent(Map<String, String> map, String key, Object value) {
         if (value != null) {
             map.put(key, value.toString());
         }
-    }
-
-    private static void appendCsvRow(StringBuilder sb, String section, String index, String field, String value) {
-        sb.append(escapeCsv(section)).append(',')
-                .append(escapeCsv(index)).append(',')
-                .append(escapeCsv(field)).append(',')
-                .append(escapeCsv(value)).append('\n');
-    }
-
-    private static String escapeCsv(String value) {
-        if (value == null) {
-            return "";
-        }
-        boolean needsQuotes = value.contains(",") || value.contains("\"") || value.contains("\n") || value.contains("\r");
-        String escaped = value.replace("\"", "\"\"");
-        return needsQuotes ? "\"" + escaped + "\"" : escaped;
     }
 }

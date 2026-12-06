@@ -107,6 +107,9 @@ public class OperatorQuarterlySheet {
     @Column(name = "direct_access_count")
     private Integer directAccessCount;
 
+    @Column(name = "anonymized", nullable = false)
+    private boolean anonymized;
+
     @ElementCollection
     @CollectionTable(
             name = "operator_quarterly_sheet_categories",
@@ -281,6 +284,10 @@ public class OperatorQuarterlySheet {
         if (!isSubmitted()) {
             throw new IllegalStateException("La rettifica lato Banco è consentita solo sulle schede già inviate.");
         }
+        if (isAnonymized()) {
+            throw new IllegalStateException(
+                    "La scheda trimestrale è stata anonimizzata e non può più essere rettificata.");
+        }
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
         Objects.requireNonNull(today, "La data corrente è obbligatoria");
@@ -322,8 +329,22 @@ public class OperatorQuarterlySheet {
         this.taxCode = null;
         this.serviceNetworkNotes = null;
         this.signatureName = null;
+        this.anonymized = true;
         this.updatedByAccountId = Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         this.updatedAt = Objects.requireNonNull(now, "L'istante è obbligatorio");
+    }
+
+    /**
+     * Dice se i dati anagrafici della scheda sono stati anonimizzati ex art. 17.3.b GDPR.
+     *
+     * @return {@code true} se la scheda è stata anonimizzata
+     */
+    public boolean isAnonymized() {
+        return anonymized || (isSubmitted()
+                && firstName == null
+                && lastName == null
+                && taxCode == null
+                && signatureName == null);
     }
 
     /**

@@ -2,10 +2,12 @@ package picus.identity.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
+import static org.hamcrest.Matchers.not;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
@@ -36,6 +38,11 @@ import picus.identity.domain.OperatorType;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.providers.api.ProviderQueryService;
+import picus.providers.api.ProviderView;
+import picus.providers.domain.Provider;
+import picus.providers.domain.ProviderKind;
+import picus.providers.domain.ProviderRepository;
 import picus.reporting.application.OperatorQuarterlySheetService;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
@@ -43,6 +50,7 @@ import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ReportingQuarter;
+import java.time.temporal.ChronoUnit;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -54,10 +62,12 @@ class AccountPrivacyFlowTests {
     @Autowired OperatorQuarterlySheetRepository sheets;
     @Autowired OperatorQuarterlySheetService sheetService;
     @Autowired CommunicationRecipientRepository communicationRecipients;
+    @Autowired ProviderRepository providers;
+    @Autowired ProviderQueryService providerQueries;
     @Autowired TransactionTemplate tx;
 
     @Test
-    void exportReturnsStructuredJsonAndCsvWithoutPasswordHash() throws Exception {
+    void exportReturnsStructuredJsonAndCsvWithoutPasswordHashAndNeutralizesCsvFormulas() throws Exception {
         String adminUsername = ensureAdminUsername();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String username = "op-export-" + suffix;
@@ -65,10 +75,30 @@ class AccountPrivacyFlowTests {
         UUID accountId = createOperatorViaAdmin(adminUsername, username, email, "Lucia Verdi", "0811234567");
 
         ReportingQuarter closedQuarter = sheetService.currentQuarter().previous();
+        OperatorSheetContent contentWithSpecialChars = new OperatorSheetContent(
+                "=1+1",
+                "+SUM(A1:A2)",
+                "-Napoli, Centro",
+                LocalDate.of(1985, 5, 1),
+                "VRDLCU85M41F839Z",
+                OperatorEmploymentType.INTERNO,
+                "@Tempo \"indeterminato\"",
+                "Livello 3",
+                new BigDecimal("22.50"),
+                new BigDecimal("40.00"),
+                5,
+                12,
+                2,
+                defaultCategoryCounts(),
+                Set.of(),
+                "Riga 1\nRiga 2",
+                true,
+                "Lucia Verdi");
+
         OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(
                 accountId,
                 closedQuarter,
-                sampleSheetContent("Lucia", "Verdi", "VRDLCU85M41F839Z"),
+                contentWithSpecialChars,
                 accountId,
                 Instant.now(),
                 LocalDate.now());
@@ -108,6 +138,11 @@ class AccountPrivacyFlowTests {
         assertThat(csv)
                 .startsWith("sezione,indice_record,campo,valore\n")
                 .contains("account,0,username," + username)
+                .contains("reporting_sheets,1,firstName,'=1+1\n")
+                .contains("reporting_sheets,1,lastName,'+SUM(A1:A2)\n")
+                .contains("reporting_sheets,1,birthPlace,\"'-Napoli, Centro\"\n")
+                .contains("reporting_sheets,1,contractType,\"'@Tempo \"\"indeterminato\"\"\"\n")
+                .contains("reporting_sheets,1,serviceNetworkNotes,\"Riga 1\nRiga 2\"\n")
                 .contains("reporting_sheets,1,taxCode,VRDLCU85M41F839Z")
                 .doesNotContain("PasswordSicura123!");
 
@@ -118,12 +153,26 @@ class AccountPrivacyFlowTests {
     }
 
     @Test
-    void anonymizeRequiresRevokedAccountAndPreservesSubmittedAggregates() throws Exception {
+    void anonymizeRequiresRevokedAccountPreservesAggregatesAnonymizesProviderAndBlocksRectification()
+            throws Exception {
         String adminUsername = ensureAdminUsername();
+        String bancoUsername = ensureBancoUsername();
         String suffix = UUID.randomUUID().toString().substring(0, 8);
         String username = "op-anon-" + suffix;
         UUID accountId = createOperatorViaAdmin(
                 adminUsername, username, username + "@example.org", "Marco Neri", "0817654321");
+
+        // Profilo erogatore collegato all'operatore nel modulo providers.
+        UUID providerId = UUID.randomUUID();
+        Provider provider = new Provider(
+                providerId,
+                "Marco Neri",
+                ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+                "Napoli",
+                Set.of(UUID.randomUUID()),
+                null,
+                accountId);
+        providers.save(provider);
 
         ReportingQuarter currentQuarter = sheetService.currentQuarter();
         ReportingQuarter closedQuarter = currentQuarter.previous();
@@ -155,7 +204,7 @@ class AccountPrivacyFlowTests {
 
         // Ricevuta di lettura comunicazione: deve conservare apertura/conferma ma mascherare il nome.
         RecipientKind accountKind = Arrays.stream(RecipientKind.values())
-                .filter(k -> !"OPT".equals(k.name()))
+                .filter(k -> k != RecipientKind.OPT)
                 .findFirst()
                 .orElseThrow();
         UUID commId = UUID.randomUUID();
@@ -194,9 +243,15 @@ class AccountPrivacyFlowTests {
         assertThat(anonymizedAccount.getEmail()).isEqualTo("anonimo-" + accountId + "@anonimizzato.local");
         assertThat(operatorProfiles.findById(accountId)).isEmpty();
 
+        // Il modulo providers non espone più il nominativo dell'operatore ma preserva l'ID dell'erogatore.
+        ProviderView providerView = providerQueries.findById(providerId).orElseThrow();
+        assertThat(providerView.displayName()).isEqualTo("Account anonimizzato");
+        assertThat(providerView.displayName()).doesNotContain("Marco Neri");
+
         // La bozza è stata eliminata, mentre la scheda inviata mantiene i totali senza PII.
         assertThat(sheets.findById(draftSheet.getId())).isEmpty();
         OperatorQuarterlySheet persistedSubmitted = sheets.findById(submittedSheet.getId()).orElseThrow();
+        assertThat(persistedSubmitted.isAnonymized()).isTrue();
         assertThat(persistedSubmitted.getFirstName()).isNull();
         assertThat(persistedSubmitted.getLastName()).isNull();
         assertThat(persistedSubmitted.getTaxCode()).isNull();
@@ -206,6 +261,34 @@ class AccountPrivacyFlowTests {
         assertThat(persistedSubmitted.getSignatureName()).isNull();
         assertThat(persistedSubmitted.getHoursWorked()).isEqualByComparingTo("40.00");
         assertThat(persistedSubmitted.getTotalBeneficiariesCount()).isEqualTo(12);
+
+        // La pagina dettaglio del Banco non mostra il form di rettifica su scheda anonimizzata.
+        mvc.perform(get("/banco/reporting/sheets/" + submittedSheet.getId())
+                        .with(user(bancoUsername).roles("OPERATORE_BANCO")))
+                .andExpect(status().isOk())
+                .andExpect(content().string(not(containsString("/rectify"))));
+
+        // Un POST diretto di rettifica dopo l'anonimizzazione deve fallire senza ripristinare i dati.
+        mvc.perform(post("/banco/reporting/sheets/" + submittedSheet.getId() + "/rectify")
+                        .with(csrf())
+                        .contentType(MediaType.APPLICATION_FORM_URLENCODED)
+                        .param("firstName", "Marco")
+                        .param("lastName", "Neri")
+                        .param("birthPlace", "Napoli")
+                        .param("birthDate", "1982-03-15")
+                        .param("taxCode", "NREMRC82C15F839W")
+                        .with(user(bancoUsername).roles("OPERATORE_BANCO")))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/banco/reporting/sheets/" + submittedSheet.getId()))
+                .andExpect(flash().attributeExists("rectifyError"));
+
+        OperatorQuarterlySheet stillAnonymized = sheets.findById(submittedSheet.getId()).orElseThrow();
+        assertThat(stillAnonymized.isAnonymized()).isTrue();
+        assertThat(stillAnonymized.getFirstName()).isNull();
+        assertThat(stillAnonymized.getLastName()).isNull();
+        assertThat(stillAnonymized.getTaxCode()).isNull();
+        assertThat(stillAnonymized.getHoursWorked()).isEqualByComparingTo("40.00");
+        assertThat(stillAnonymized.getTotalBeneficiariesCount()).isEqualTo(12);
 
         // La ricevuta di lettura mantiene il timestamp ma maschera il nome.
         CommunicationRecipient persistedReceipt = communicationRecipients.findById(receipt.getId()).orElseThrow();
@@ -218,6 +301,81 @@ class AccountPrivacyFlowTests {
                         .with(user(adminUsername).roles("AMMINISTRATORE_ACCOUNT")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attributeExists("error"));
+    }
+
+    @Test
+    void exportIncludesOptReadEvidenceOnlyForTheActingOperatorAccount() throws Exception {
+        String adminUsername = ensureAdminUsername();
+        UUID optOrgId = UUID.randomUUID();
+        String suffix = UUID.randomUUID().toString().substring(0, 8);
+
+        UserAccount firstOptUser = userAccounts.save(new UserAccount(
+                "opt-op1-" + suffix,
+                "opt-op1-" + suffix + "@example.org",
+                "{noop}test",
+                Role.OPERATORE_OPT,
+                optOrgId,
+                false));
+        UserAccount secondOptUser = userAccounts.save(new UserAccount(
+                "opt-op2-" + suffix,
+                "opt-op2-" + suffix + "@example.org",
+                "{noop}test",
+                Role.OPERATORE_OPT,
+                optOrgId,
+                false));
+
+        UUID commId = UUID.randomUUID();
+        CommunicationRecipient optReceipt = new CommunicationRecipient(
+                commId, RecipientKind.OPT, optOrgId, "OPT Territoriale");
+        communicationRecipients.save(optReceipt);
+        Instant openedAt = Instant.now().truncatedTo(ChronoUnit.MILLIS);
+        tx.executeWithoutResult(status ->
+                communicationRecipients.markOpened(optReceipt.getId(), openedAt, firstOptUser.getId()));
+
+        // Il primo operatore OPT vede la propria evidenza di apertura in JSON e CSV.
+        String firstJson = mvc.perform(get("/admin/accounts/" + firstOptUser.getId() + "/export")
+                        .param("format", "json")
+                        .with(user(adminUsername).roles("AMMINISTRATORE_ACCOUNT")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(firstJson)
+                .contains(commId.toString())
+                .contains("\"recipientKind\": \"OPT\"")
+                .contains("\"organizationId\": \"" + optOrgId + "\"")
+                .contains(openedAt.toString());
+
+        String firstCsv = mvc.perform(get("/admin/accounts/" + firstOptUser.getId() + "/export")
+                        .param("format", "csv")
+                        .with(user(adminUsername).roles("AMMINISTRATORE_ACCOUNT")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(firstCsv)
+                .contains("communications_receipts,1,communicationId," + commId)
+                .contains("communications_receipts,1,recipientKind,OPT")
+                .contains("communications_receipts,1,openedAt," + openedAt);
+
+        // Il secondo operatore della stessa OPT non eredita l'evidenza di lettura del collega.
+        String secondJson = mvc.perform(get("/admin/accounts/" + secondOptUser.getId() + "/export")
+                        .param("format", "json")
+                        .with(user(adminUsername).roles("AMMINISTRATORE_ACCOUNT")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(secondJson).doesNotContain(commId.toString());
+
+        String secondCsv = mvc.perform(get("/admin/accounts/" + secondOptUser.getId() + "/export")
+                        .param("format", "csv")
+                        .with(user(adminUsername).roles("AMMINISTRATORE_ACCOUNT")))
+                .andExpect(status().isOk())
+                .andReturn()
+                .getResponse()
+                .getContentAsString(StandardCharsets.UTF_8);
+        assertThat(secondCsv).doesNotContain(commId.toString());
     }
 
     @Test
@@ -328,18 +486,6 @@ class AccountPrivacyFlowTests {
     }
 
     private static OperatorSheetContent sampleSheetContent(String firstName, String lastName, String taxCode) {
-        Map<RecipientCategory, Integer> counts = new EnumMap<>(RecipientCategory.class);
-        RecipientCategory genderCategory = Arrays.stream(RecipientCategory.values())
-                .filter(c -> c.getGroup() == RecipientCategory.Group.GENERE)
-                .findFirst()
-                .orElseThrow();
-        RecipientCategory ageCategory = Arrays.stream(RecipientCategory.values())
-                .filter(c -> c.getGroup() == RecipientCategory.Group.ETA)
-                .findFirst()
-                .orElseThrow();
-        counts.put(genderCategory, 12);
-        counts.put(ageCategory, 12);
-
         return new OperatorSheetContent(
                 firstName,
                 lastName,
@@ -354,10 +500,25 @@ class AccountPrivacyFlowTests {
                 5,
                 12,
                 2,
-                counts,
+                defaultCategoryCounts(),
                 Set.of(),
                 "Raccordo con servizi sociali territoriali",
                 true,
                 firstName + " " + lastName);
+    }
+
+    private static Map<RecipientCategory, Integer> defaultCategoryCounts() {
+        Map<RecipientCategory, Integer> counts = new EnumMap<>(RecipientCategory.class);
+        RecipientCategory genderCategory = Arrays.stream(RecipientCategory.values())
+                .filter(c -> c.getGroup() == RecipientCategory.Group.GENERE)
+                .findFirst()
+                .orElseThrow();
+        RecipientCategory ageCategory = Arrays.stream(RecipientCategory.values())
+                .filter(c -> c.getGroup() == RecipientCategory.Group.ETA)
+                .findFirst()
+                .orElseThrow();
+        counts.put(genderCategory, 12);
+        counts.put(ageCategory, 12);
+        return counts;
     }
 }

@@ -16,8 +16,9 @@ import picus.identity.api.AccountPrivacyParticipant;
 
 /**
  * Partecipante privacy per il modulo {@code communications} (#175): esporta le ricevute di lettura
- * associate all'account e, in anonimizzazione, sostituisce il nominativo con "Account anonimizzato"
- * preservando le prove temporali ex art. 17.3.b GDPR e ADR-007.
+ * dirette dell'account nonché le evidenze individuali di apertura/conferma registrate sulle
+ * comunicazioni indirizzate alla propria OPT ({@code openedByAccountId} / {@code confirmedByAccountId}),
+ * senza esporre le attività degli altri operatori della stessa organizzazione.
  */
 @Component
 @RequiredArgsConstructor
@@ -28,9 +29,8 @@ public class CommunicationsAccountPrivacyParticipant implements AccountPrivacyPa
     @Override
     @Transactional(readOnly = true)
     public AccountDataSection exportAccountData(UUID accountId, UUID organizationId) {
-        List<CommunicationRecipient> receipts = findAccountReceipts(accountId);
-        List<Entry> entries = new ArrayList<>(receipts.size());
-        for (CommunicationRecipient receipt : receipts) {
+        List<Entry> entries = new ArrayList<>();
+        for (CommunicationRecipient receipt : findDirectAccountReceipts(accountId)) {
             List<Field> fields = new ArrayList<>();
             fields.add(new Field("communicationId", receipt.getCommunicationId().toString()));
             fields.add(new Field("recipientKind", receipt.getRecipientKind().name()));
@@ -43,22 +43,43 @@ public class CommunicationsAccountPrivacyParticipant implements AccountPrivacyPa
             }
             entries.add(new Entry(List.copyOf(fields)));
         }
+        if (organizationId != null) {
+            for (CommunicationRecipient receipt :
+                    recipients.findByRecipientKindAndRecipientId(RecipientKind.OPT, organizationId)) {
+                boolean openedByAccount = accountId.equals(receipt.getOpenedByAccountId());
+                boolean confirmedByAccount = accountId.equals(receipt.getConfirmedByAccountId());
+                if (!openedByAccount && !confirmedByAccount) {
+                    continue;
+                }
+                List<Field> fields = new ArrayList<>();
+                fields.add(new Field("communicationId", receipt.getCommunicationId().toString()));
+                fields.add(new Field("recipientKind", receipt.getRecipientKind().name()));
+                fields.add(new Field("organizationId", receipt.getRecipientId().toString()));
+                if (openedByAccount && receipt.getOpenedAt() != null) {
+                    fields.add(new Field("openedAt", receipt.getOpenedAt().toString()));
+                }
+                if (confirmedByAccount && receipt.getConfirmedAt() != null) {
+                    fields.add(new Field("confirmedAt", receipt.getConfirmedAt().toString()));
+                }
+                entries.add(new Entry(List.copyOf(fields)));
+            }
+        }
         return new AccountDataSection("communications_receipts", List.copyOf(entries));
     }
 
     @Override
     @Transactional
     public void anonymizeAccountData(UUID accountId) {
-        for (CommunicationRecipient receipt : findAccountReceipts(accountId)) {
+        for (CommunicationRecipient receipt : findDirectAccountReceipts(accountId)) {
             receipt.anonymizeDisplayName();
             recipients.save(receipt);
         }
     }
 
-    private List<CommunicationRecipient> findAccountReceipts(UUID accountId) {
+    private List<CommunicationRecipient> findDirectAccountReceipts(UUID accountId) {
         List<CommunicationRecipient> result = new ArrayList<>();
         for (RecipientKind kind : RecipientKind.values()) {
-            if (!"OPT".equals(kind.name())) {
+            if (kind != RecipientKind.OPT) {
                 result.addAll(recipients.findByRecipientKindAndRecipientId(kind, accountId));
             }
         }

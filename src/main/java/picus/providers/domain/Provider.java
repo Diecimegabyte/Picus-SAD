@@ -96,6 +96,11 @@ public class Provider {
 
     public Set<String> getCoveredMunicipalityCodes() { return Set.copyOf(coveredMunicipalityCodes); }
 
+
+    public void anonymizeDisplayName() {
+        this.displayName = "Account anonimizzato";
+    }
+
     private static String requiredText(String value) {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException("Nome e comune operativo sono obbligatori.");
