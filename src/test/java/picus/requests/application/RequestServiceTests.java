@@ -20,6 +20,9 @@ import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.*;
@@ -35,12 +38,13 @@ class RequestServiceTests {
     @Mock ProviderQueryService providers;
     @Mock CatalogQueryService catalog;
     @Mock OutcomeNotificationRepository notifications;
+    @Mock AuditEventRecorder auditEvents;
     static final UUID MEASURE_ID = UUID.randomUUID();
     RequestService service;
     UUID org = UUID.randomUUID(), userId = UUID.randomUUID(), id = UUID.randomUUID();
 
     @BeforeEach void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {});
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents);
         lenient().when(catalog.activeMeasures()).thenReturn(List.of(new MeasureView(MEASURE_ID, "Tutela legale", "Descrizione")));
         lenient().when(repository.countAcceptedProposalsByProviderId(any())).thenReturn(Map.of());
     }
@@ -54,7 +58,7 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.findForOpt(id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(MEASURE_ID,RecipientType.SINGOLO,"Nota"))).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.listOutcomeHistoryForOpt()).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository, providers);
+        verifyNoInteractions(repository, providers, auditEvents);
     }
 
     @ParameterizedTest @EnumSource(value=UserRole.class, names="OPERATORE_BANCO", mode=EnumSource.Mode.EXCLUDE)
@@ -69,19 +73,19 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.rejectRequest(id,"Motivo")).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.listProposalHistoryForBanco(List.of(ProposalStatus.ACCEPTED), 0)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.countSubmittedForBanco()).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository, providers);
+        verifyNoInteractions(repository, providers, auditEvents);
     }
 
     @Test void missingOrganizationFailsClosed() {
         as(UserRole.OPERATORE_OPT,null);
         assertThatThrownBy(() -> service.listForOpt()).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository, providers);
+        verifyNoInteractions(repository, providers, auditEvents);
     }
 
     @Test void apiCannotSelectAnotherOrganization() {
         as(UserRole.OPERATORE_OPT,org);
         assertThatThrownBy(() -> service.entitiesForOpt(UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
-        verifyNoInteractions(repository, providers);
+        verifyNoInteractions(repository, providers, auditEvents);
     }
 
     @Test void missingRequestsAreEmptyForOptButNotFoundForBancoMutation() {
@@ -93,6 +97,36 @@ class RequestServiceTests {
         assertThat(service.findForBanco(id)).isEmpty();
         assertThatThrownBy(() -> service.takeCharge(id)).isInstanceOf(RequestNotFoundException.class);
         verify(repository,never()).save(any());
+    }
+
+    @Test void bancoTransitionsRecordAuditEventsWithoutSensitiveData() {
+        as(UserRole.OPERATORE_BANCO, null);
+        ServiceRequest request = request();
+        ReflectionTestUtils.setField(request, "id", id);
+        ReflectionTestUtils.setField(request, "number", 42L);
+        UUID providerId = UUID.randomUUID();
+        when(repository.findOldestSubmittedForBanco()).thenReturn(Optional.of(request));
+        when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request));
+        when(providers.findProvidersOffering(MEASURE_ID, org)).thenReturn(List.of(
+                new ProviderView(providerId, "Centro PICUS", ProviderType.CENTRO_PICUS, "Napoli", null, null, 2)));
+        when(providers.findById(providerId)).thenReturn(Optional.of(
+                new ProviderView(providerId, "Centro PICUS", ProviderType.CENTRO_PICUS, "Napoli", null, null, 2)));
+
+        service.takeCharge(id);
+        verify(auditEvents).record(AuditEventType.RICHIESTA_PRESA_IN_CARICO, "utente",
+                AuditTargetType.PRATICA, id.toString(), "Richiesta 00042");
+
+        UUID firstProposal = service.proposeToProvider(id, providerId);
+        verify(auditEvents).record(AuditEventType.RICHIESTA_PROPOSTA, "utente",
+                AuditTargetType.PRATICA, id.toString(), "Richiesta 00042");
+
+        service.recordProviderRefusal(id, firstProposal);
+        verify(auditEvents).record(AuditEventType.RICHIESTA_RIFIUTATA_DA_EROGATORE, "utente",
+                AuditTargetType.PRATICA, id.toString(), "Richiesta 00042");
+
+        service.rejectRequest(id, "Motivazione riservata");
+        verify(auditEvents).record(AuditEventType.RICHIESTA_RIFIUTATA, "utente",
+                AuditTargetType.PRATICA, id.toString(), "Richiesta 00042");
     }
 
     @Test void bancoActionsFollowQueueAndStatus() {
@@ -194,7 +228,7 @@ class RequestServiceTests {
     @Test void invalidReferencesAreRejectedBeforeSaving() {
         as(UserRole.OPERATORE_OPT,org);
         assertThatThrownBy(() -> service.submitRequest(new SubmitRequestCommand(UUID.randomUUID(),RecipientType.SINGOLO,"Nota"))).isInstanceOf(IllegalArgumentException.class);
-        verifyNoInteractions(repository, providers);
+        verifyNoInteractions(repository, providers, auditEvents);
         as(UserRole.OPERATORE_BANCO,null);
         when(repository.findByIdForBanco(id)).thenReturn(Optional.of(request()));
         assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(IllegalArgumentException.class);
