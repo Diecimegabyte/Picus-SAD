@@ -141,7 +141,22 @@ La [verifica S2-15](15-verifica-base-tecnica-s2-15.md) registra il commit provat
 
 ### Prova email per la demo
 
-Per una prova senza Internet, avvia con il profilo Spring `demo` e apri `/demo/mail` come `amministratore-account`. Per una consegna reale, usa il profilo predefinito e una casella Gmail dedicata con verifica in due passaggi e una password per app. In un terminale PowerShell dedicato, dopo la build, imposta la configurazione per il solo processo.
+Per la demo del 17 dicembre usa il server SMTP locale, con gli account fittizi già disponibili. Da PowerShell, in un terminale senza configurazione SMTP esterna:
+
+```powershell
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
+```
+
+1. Accedi come `operatore-banco` e invia una comunicazione di prova a OPT Alpha, per esempio tramite un gruppo che contiene solo OPT Alpha. Usa un oggetto istituzionale e dati fittizi.
+2. In una seconda sessione, accedi come `amministratore-account` e apri [la casella SMTP di prova](http://localhost:8081/demo/mail). Aggiorna la pagina per vedere l'avviso destinato a `operatore-opt@picus.example`, con oggetto e URL.
+3. Copia l'URL dalla mail e aprilo in una sessione di `operatore-opt`. Il testo completo è visibile nella piattaforma, dove puoi anche confermare la lettura.
+4. Per mostrare l'altro evento, crea una nuova proposta indirizzata a OPT Alpha da una pratica di un'altra OPT per una misura offerta da Alpha. La casella locale mostra il riferimento, la misura e il link alle proposte.
+
+I dati precaricati all'avvio non generano avvisi. Il recapito degli avvisi avviene dopo il commit con una coda in memoria. Se l'app viene arrestata o il recapito fallisce non è previsto un ritentativo automatico.
+
+### Collaudo con un relay esterno
+
+Per il collaudo futuro della #169, usa il profilo predefinito e una casella Gmail dedicata con verifica in due passaggi e una password per app. In un terminale PowerShell dedicato, dopo la build, imposta la configurazione per il solo processo.
 
 ```powershell
 $env:SPRING_MAIL_HOST = 'smtp.gmail.com'
@@ -164,11 +179,7 @@ try {
 
 Il valore della password per app va conservato in un gestore password condiviso con chi gestisce la demo. Il comando la chiede senza mostrarla e la passa a PICUS tramite l'ambiente. Usa valori fittizi nella documentazione e nei test. La CI ordinaria continua a usare un server di test o un mittente finto. Se la demo viene spostata su un server, le credenziali vanno configurate nell'archivio segreti di quell'ambiente. I GitHub Actions Secrets servono solo se un workflow ha bisogno di quelle credenziali.
 
-1. Dal login, chiedi il reset di `operatore-opt` e verifica ricezione e link. Usa il browser sul computer che ospita PICUS se l'URL è `localhost`.
-2. Come Banco, invia una comunicazione di prova a OPT Alpha, per esempio tramite un gruppo che contiene solo OPT Alpha. Usa un oggetto istituzionale e dati fittizi.
-3. Apri l'avviso nella casella destinataria e segui il link come `operatore-opt`. Conferma la lettura nella piattaforma. Per dimostrare l'altro evento, crea una nuova proposta indirizzata a OPT Alpha da una pratica di un'altra OPT per una misura offerta da Alpha.
-
-I dati precaricati all'avvio non generano avvisi. Con un relay esterno gli avvisi ignorano gli indirizzi riservati `.example`. Il recapito degli avvisi avviene dopo il commit con una coda in memoria. Se l'app viene arrestata o il recapito fallisce non è previsto un ritentativo automatico.
+Dal login, chiedi il reset di `operatore-opt` e verifica ricezione e link prima di provare gli avvisi. Usa il browser sul computer che ospita PICUS se l'URL è `localhost`. Con un relay esterno gli avvisi ignorano gli indirizzi riservati `.example`.
 
 ## 4. La CI
 
