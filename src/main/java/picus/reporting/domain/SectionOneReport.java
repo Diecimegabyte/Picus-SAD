@@ -104,7 +104,7 @@ public class SectionOneReport {
      *
      * @param organizationId identificativo dell'OPT proprietaria
      * @param quarter trimestre di riferimento
-     * @param counts mappa dei conteggi per coppia (misura, categoria); i valori pari a 0 non vengono salvati
+     * @param counts mappa dei conteggi per coppia (misura, categoria); i valori {@code null} (celle vuote) non vengono salvati, mentre gli zeri espliciti restano in bozza
      * @param actorAccountId account dell'operatore OPT
      * @param now istante corrente
      * @return nuova bozza
@@ -120,7 +120,7 @@ public class SectionOneReport {
                 organizationId,
                 quarter,
                 SubmissionStatus.DRAFT,
-                toEntries(counts),
+                toDraftEntries(counts),
                 actorAccountId,
                 now);
     }
@@ -128,7 +128,7 @@ public class SectionOneReport {
     /**
      * Aggiorna i conteggi di una dichiarazione ancora in stato {@link SubmissionStatus#DRAFT}.
      *
-     * @param counts nuovi conteggi per (misura, categoria)
+     * @param counts nuovi conteggi per (misura, categoria); i valori {@code null} restano vuoti, gli zeri espliciti sono conservati
      * @param actorAccountId account dell'operatore OPT
      * @param now istante corrente
      * @throws IllegalStateException se la dichiarazione è già stata inviata
@@ -139,7 +139,7 @@ public class SectionOneReport {
         }
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        Set<SectionOneEntry> nextEntries = toEntries(counts);
+        Set<SectionOneEntry> nextEntries = toDraftEntries(counts);
         this.entries.clear();
         this.entries.addAll(nextEntries);
         this.updatedByAccountId = actorAccountId;
@@ -182,7 +182,7 @@ public class SectionOneReport {
             Function<UUID, String> measureLabelResolver) {
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        Set<SectionOneEntry> nextEntries = toEntries(counts);
+        Set<SectionOneEntry> nextEntries = toPositiveEntries(counts);
         if (isSubmitted()) {
             if (this.entries.equals(nextEntries)) {
                 return false;
@@ -307,18 +307,29 @@ public class SectionOneReport {
         return 0;
     }
 
-    private static Set<SectionOneEntry> toEntries(Map<MeasureCategoryKey, Integer> counts) {
+    private static Set<SectionOneEntry> toDraftEntries(Map<MeasureCategoryKey, Integer> counts) {
+        return toEntries(counts, true);
+    }
+
+    private static Set<SectionOneEntry> toPositiveEntries(Map<MeasureCategoryKey, Integer> counts) {
+        return toEntries(counts, false);
+    }
+
+    private static Set<SectionOneEntry> toEntries(Map<MeasureCategoryKey, Integer> counts, boolean keepZeroes) {
         Objects.requireNonNull(counts, "I conteggi sono obbligatori");
         Set<SectionOneEntry> result = new HashSet<>();
         for (Map.Entry<MeasureCategoryKey, Integer> item : counts.entrySet()) {
             MeasureCategoryKey key = Objects.requireNonNull(item.getKey(), "Chiave misura/categoria obbligatoria");
             Integer rawValue = item.getValue();
-            int value = rawValue == null ? 0 : rawValue;
+            if (rawValue == null) {
+                continue;
+            }
+            int value = rawValue;
             if (value < 0 || value > SectionOneEntry.MAX_COUNT) {
                 throw new IllegalArgumentException(
                         "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
             }
-            if (value > 0) {
+            if (value > 0 || keepZeroes) {
                 result.add(new SectionOneEntry(key.measureId(), key.category(), value));
             }
         }

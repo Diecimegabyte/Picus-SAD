@@ -34,7 +34,7 @@ flowchart LR
 
 ```mermaid
 erDiagram
-    SECTION_ONE_REPORTS ||--o{ SECTION_ONE_ENTRIES : "contiene conteggi > 0"
+    SECTION_ONE_REPORTS ||--o{ SECTION_ONE_ENTRIES : "contiene conteggi (in bozza anche 0)"
     SECTION_ONE_REPORTS {
         uuid id PK
         uuid organization_id "vincolo univoco con trimestre"
@@ -51,7 +51,7 @@ erDiagram
         uuid report_id FK
         uuid measure_id "misura da catalog.api"
         string category "RecipientCategory"
-        int people_count "1..1_000_000 (persone; nuclei familiari per il gruppo NUCLEI; nessun dato PII)"
+        int people_count "0..1_000_000 in bozza (0 per distinguere gli zeri espliciti dalle celle vuote); 1..1_000_000 all'invio (nessun dato PII)"
     }
 ```
 
@@ -74,7 +74,7 @@ stateDiagram-v2
 Le scelte operative seguenti sono implementate come ipotesi di lavoro in attesa delle risposte di committente, Banco e OPT. [ADR-011](../adr/ADR-011-confine-reporting-e-ciclo-trimestrale.md) è accettata dal gruppo dal 02/12/2026, ma le sue decisioni aperte restano ipotesi (#166):
 
 - **Origine dei conteggi:** inserimento manuale da parte dell'Operatore OPT autenticato per trimestre (`YYYY-Q#`), su tutte le misure attive del catalogo (`CatalogQueryService.activeMeasures()`), così `reporting` non dipende da `providers` o `requests` e copre anche gli accessi diretti e le attività di volontari/personale.
-- **Categorie (`RecipientCategory`, opzione A #166 / #221):** elenco unificato di 12 categorie allineato al modulo `Scheda operatore 1.xlsx`, diviso in quattro gruppi (`RecipientCategory.Group`): **Genere** (`Donne`, `Uomini`), **Età** (`Età < 18 anni`, `Età 18-29 anni`, `Età 30-64 anni`, `Età > 65 anni`), **Condizione** (`Persone con disabilità`, `Cittadini paesi terzi`, `Stranieri e minoranze`, `Senza dimora`, sovrapponibili) e **Nuclei accompagnati** (`Nuclei accompagnati ai servizi pubblici`, `Nuclei accompagnati ai servizi privati`, conteggi di nuclei familiari e non di persone). All'invio definitivo, per ogni misura in cui siano compilati sia **Genere** sia **Età**, i due totali devono coincidere (i salvataggi parziali in bozza restano consentiti). Uno zero inserito conta come gruppo compilato: con `Donne = 0`, `Uomini = 0` e `Età 18-29 anni = 5` l'invio è rifiutato. Un campo lasciato vuoto non compila il gruppo. Gli zeri non vengono salvati come voci. I totali tra categorie diverse non vanno sommati come totale di persone distinte.
+- **Categorie (`RecipientCategory`, opzione A #166 / #221):** elenco unificato di 12 categorie allineato al modulo `Scheda operatore 1.xlsx`, diviso in quattro gruppi (`RecipientCategory.Group`): **Genere** (`Donne`, `Uomini`), **Età** (`Età < 18 anni`, `Età 18-29 anni`, `Età 30-64 anni`, `Età > 65 anni`), **Condizione** (`Persone con disabilità`, `Cittadini paesi terzi`, `Stranieri e minoranze`, `Senza dimora`, sovrapponibili) e **Nuclei accompagnati** (`Nuclei accompagnati ai servizi pubblici`, `Nuclei accompagnati ai servizi privati`, conteggi di nuclei familiari e non di persone). All'invio definitivo, per ogni misura in cui siano compilati sia **Genere** sia **Età**, i due totali devono coincidere (i salvataggi parziali in bozza restano consentiti). Uno zero inserito conta come gruppo compilato: con `Donne = 0`, `Uomini = 0` e `Età 18-29 anni = 5` l'invio è rifiutato. Un campo lasciato vuoto non compila il gruppo. In bozza gli zeri espliciti sono conservati così alla riapertura del form restano distinti dalle celle vuote; all'invio definitivo vengono salvati solo i conteggi positivi (`> 0`). I totali tra categorie diverse non vanno sommati come totale di persone distinte.
 - **Finestra temporale del trimestre:** il salvataggio in bozza è consentito per i trimestri passati e per quello corrente (`Europe/Rome`) ed è vietato per i trimestri futuri; l'invio definitivo al Banco è consentito soltanto a trimestre chiuso (`quarter < currentQuarter`, decisione aperta in ADR-011 sulla scadenza di trimestre).
 - **Scadenza e stato «Scaduta» (01/12/2026):** come per le schede operatori, la scadenza indicativa è `picus.reporting.submission-grace-days` giorni dopo la fine del trimestre (predefinito `7`). Dopo quella data una consegna non inviata, in bozza o assente, si mostra **Scaduta** a OPT e Banco (`SectionOneDisplayStatus.EXPIRED`, calcolato e non salvato). È solo un'etichetta: l'invio resta consentito e viene marcato **Oltre scadenza**. Il Banco vede scadenza, «Scadute» e invii oltre scadenza nel riepilogo della pagina. Il blocco dell'invio con riapertura proposto da ADR-011 non è implementato.
 - **Nome nell'interfaccia:** dal 01/12/2026 le pagine si chiamano **Dati quantitativi** (OPT) e **Dati quantitativi OPT** (Banco); il testo ricorda che corrispondono alla Sezione 1 della scheda ministeriale. URL (`/…/reporting/section-one`), nome del CSV (`sezione-1`) e classi Java restano invariati.

@@ -30,7 +30,7 @@ Dati della bozza creata dal seed (tutti fittizi):
 | Tipologia contrattuale, livello | Contratto Co.Co.Co., Livello D1 |
 | Costo orario lordo, ore prestate | 24.50, 96.00 |
 | Nuclei, destinatari, accessi diretti | 11, 19, 4 |
-| Categorie | Donne 10, Uomini 9, Minori 5, Accompagnati ai servizi 8, le altre 0 |
+| Categorie | Donne 10, Uomini 9, Età < 18 anni 5, Età 18-29 anni 4, Età 30-64 anni 8, Età > 65 anni 2, Nuclei accompagnati ai servizi pubblici 6, le altre 0 |
 | Rete dei servizi | Servizi Sociali comunali |
 
 Il trimestre corrente (`2026-Q4`) consente la bozza ma non l'invio. Per questo lo scenario usa un trimestre chiuso, e l'invio verrà marcato «Oltre scadenza»: è il comportamento previsto.
@@ -48,9 +48,9 @@ Ogni cambio di account avviene dal menu account in alto a destra → **Esci**, p
 | 5 | `operatore-pagato-dal-banco` | **Confermo di aver letto** | «Lettura confermata. Il Banco vede la tua conferma.», con data e ora della conferma |
 | 6 | `operatore-pagato-dal-banco` | **Scheda trimestrale** (`/operatore/reporting/sheet`), trimestre **3° trimestre 2026**: i dati della bozza sono già presenti. Spunta la dichiarazione, firma «Giulia Esposito», **Firma e invia al Banco** e conferma nella finestra | «Scheda trimestrale per 3° trimestre 2026 firmata e inviata al Banco (oltre la scadenza indicativa).», «Stato: Inviata · Oltre scadenza». Il modulo non ha più «Salva bozza» né «Firma e invia al Banco» (sola lettura) |
 | 7 | `operatore-banco` | **Comunicazioni** → **Inviate**, poi apri il sollecito | Conferme **1 su 1 (100%)**. Nel dettaglio: «Aperta da 1 destinatario», «Tutti i destinatari hanno confermato la lettura» e il registro con data di apertura e di conferma di `operatore-pagato-dal-banco` |
-| 8 | `operatore-banco` | **Schede operatori**, `2026-Q3` | «Schede inviate: 1 / 1 (di cui 1 oltre scadenza) · Scadute: 0», «non c'è nessuno da sollecitare». Totali: ore **96.00**, costo **€ 2352.00**, nuclei **11**, destinatari **19**, accessi diretti **4**; categorie Donne 10, Uomini 9, Minori 5, Accompagnati ai servizi 8. La riga ha **Apri scheda** |
+| 8 | `operatore-banco` | **Schede operatori**, `2026-Q3` | «Schede inviate: 1 / 1 (di cui 1 oltre scadenza) · Scadute: 0», «non c'è nessuno da sollecitare». Totali: ore **96.00**, costo **€ 2352.00**, nuclei **11**, destinatari **19**, accessi diretti **4**; categorie Donne 10, Uomini 9, Età < 18 anni 5, Età 18-29 anni 4, Età 30-64 anni 8, Età > 65 anni 2, Nuclei accompagnati ai servizi pubblici 6 (le altre 0). La riga ha **Apri scheda** |
 | 9 | `operatore-banco` | **Riepilogo per il portale** (`/banco/reporting/summary`), `2026-Q3` | In «Schede degli operatori» la riga Esposito Giulia ha 24.50, 96.00, 2352.00, 11, 19, 4 e la riga «Totale (1 schede)». La sezione OPT mostra i dati quantitativi del seed (OPT Alpha e Parrocchia Santa Lucia) |
-| 10 | `operatore-banco` | **Scarica schede operatori (CSV)** | File `picus-operatori-2026-Q3.csv`, `text/csv;charset=UTF-8`, con BOM e separatore `;`: `Esposito;Giulia;Operatore interno pagato dal Banco;Contratto Co.Co.Co.;Livello D1;24,50;96,00;2352,00;11;19;4` e la riga `TOTALE;;;;;;96,00;2352,00;11;19;4` |
+| 10 | `operatore-banco` | **Scarica schede operatori (CSV)** | File `picus-operatori-2026-Q3.csv`, `text/csv;charset=UTF-8`, con BOM e separatore `;`: `Esposito;Giulia;Operatore interno pagato dal Banco;Contratto Co.Co.Co.;Livello D1;24,50;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0` e la riga `TOTALE;;;;;;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0` |
 
 Isolamento (facoltativo, 30 secondi): come `operatore-opt`, l'indirizzo della comunicazione dell'operatore (`/communications/<id>`) risponde **404**, mentre `/banco/reporting/summary` e il CSV rispondono **403**. Il log registra «Accesso negato a GET /banco/reporting/summary per l'utente operatore-opt».
 
