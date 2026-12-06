@@ -97,6 +97,16 @@ class OperatorQuarterlySheetFlowTests {
             String firstName,
             String hoursWorked,
             String serviceNetworkNotes) {
+        return withCompleteSheetParams(builder, quarter, firstName, hoursWorked, serviceNetworkNotes, "2");
+    }
+
+    private static MockHttpServletRequestBuilder withCompleteSheetParams(
+            MockHttpServletRequestBuilder builder,
+            String quarter,
+            String firstName,
+            String hoursWorked,
+            String serviceNetworkNotes,
+            String ageOver65) {
         return builder
                 .param("quarter", quarter)
                 .param("firstName", firstName)
@@ -114,9 +124,15 @@ class OperatorQuarterlySheetFlowTests {
                 .param("directAccessCount", "5")
                 .param("count_DONNE", "7")
                 .param("count_UOMINI", "5")
-                .param("count_STRANIERI", "4")
+                .param("count_ETA_UNDER_18", "3")
+                .param("count_ETA_18_29", "3")
+                .param("count_ETA_30_64", "4")
+                .param("count_ETA_OVER_65", ageOver65)
+                .param("count_CITTADINI_PAESI_TERZI", "2")
+                .param("count_STRANIERI_E_MINORANZE", "4")
                 .param("count_SENZA_DIMORA", "2")
-                .param("count_ACCOMPAGNATI_AI_SERVIZI", "6")
+                .param("count_NUCLEI_SERVIZI_PUBBLICI", "6")
+                .param("count_NUCLEI_SERVIZI_PRIVATI", "2")
                 .param("networkNodes", "SERVIZI_SOCIALI_COMUNALI")
                 .param("networkNodes", "ASL_SERVIZI_SANITARI")
                 .param("serviceNetworkNotes", serviceNetworkNotes)
@@ -331,6 +347,20 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
                 .andExpect(content().string(containsString("QS-03")));
+
+        // Quadratura Età non rispettata all'invio -> ri-rendering pulito con errore di validazione
+        mvc.perform(withCompleteSheetParams(
+                        post("/operatore/reporting/sheet/submit"),
+                        closedQuarter,
+                        "Mario",
+                        "10.00",
+                        "Raccordo con servizi sociali e consultorio.",
+                        "1")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("fasce d&#39;età")));
 
         // Codice fiscale con omocodia valido -> salvataggio bozza accettato
         mvc.perform(post("/operatore/reporting/sheet/draft")
