@@ -49,6 +49,24 @@ public interface UserAccountRepository {
     List<UserAccount> findByRoleInOrderByUsernameAsc(Collection<Role> roles);
 
     /**
+     * Restituisce le email degli account attivi con il ruolo indicato appartenenti alle organizzazioni date; può includere email vuote.
+     *
+     * @param role il ruolo richiesto
+     * @param ids gli identificativi delle organizzazioni
+     * @return le email trovate, solo per account attivi
+     */
+    List<String> findActiveEmailsByOrganizationIds(Role role, Collection<UUID> ids);
+
+    /**
+     * Restituisce le email degli account attivi con il ruolo e gli identificativi indicati; può includere email vuote.
+     *
+     * @param role il ruolo richiesto
+     * @param ids gli identificativi degli account
+     * @return le email trovate, solo per account attivi
+     */
+    List<String> findActiveEmailsByAccountIds(Role role, Collection<UUID> ids);
+
+    /**
      * Salva un account.
      *
      * @param account l'account da salvare

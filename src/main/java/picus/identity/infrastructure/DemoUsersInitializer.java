@@ -28,14 +28,17 @@ class DemoUsersInitializer implements ApplicationRunner {
     private final UserAccountRepository userAccounts;
     private final PasswordEncoder passwordEncoder;
     private final String demoPassword;
+    private final String demoOptEmail;
 
     DemoUsersInitializer(
             UserAccountRepository userAccounts,
             PasswordEncoder passwordEncoder,
-            @Value("${picus.security.demo-password}") String demoPassword) {
+            @Value("${picus.security.demo-password}") String demoPassword,
+            @Value("${picus.demo.opt-email:}") String demoOptEmail) {
         this.userAccounts = userAccounts;
         this.passwordEncoder = passwordEncoder;
         this.demoPassword = demoPassword;
+        this.demoOptEmail = demoOptEmail.trim();
     }
 
     /**
@@ -59,9 +62,11 @@ class DemoUsersInitializer implements ApplicationRunner {
         if (userAccounts.existsByUsername(username)) {
             return;
         }
+        String email = username.equals("operatore-opt") && !demoOptEmail.isBlank()
+                ? demoOptEmail : username + "@picus.example";
         userAccounts.save(new UserAccount(
             username,
-            username + "@picus.example",
+            email,
             passwordEncoder.encode(demoPassword),
             role,
             organizationId,

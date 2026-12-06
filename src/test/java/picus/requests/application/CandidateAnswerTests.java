@@ -44,7 +44,7 @@ class CandidateAnswerTests {
     UUID proposalId;
 
     @BeforeEach void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {});
         request = new ServiceRequest(requestOrg, MEASURE_ID, RecipientType.NUCLEO, "Nota");
         ReflectionTestUtils.setField(request, "id", requestId);
         request.takeCharge();

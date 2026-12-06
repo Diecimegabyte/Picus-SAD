@@ -11,16 +11,19 @@ import java.util.List;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Optional;
+import java.util.Set;
 import java.util.UUID;
 import java.util.function.Function;
 import lombok.RequiredArgsConstructor;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
+import picus.identity.api.AccountMailNotice;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -48,6 +51,7 @@ public class RequestService {
     private final CatalogQueryService catalog;
     private final ProviderQueryService providers;
     private final OutcomeNotificationRepository notifications;
+    private final ApplicationEventPublisher events;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -270,15 +274,36 @@ public class RequestService {
 
     @Transactional
     public UUID proposeToProvider(UUID id, UUID providerId) {
+        return proposeToProvider(id, providerId, true);
+    }
+
+    @Transactional
+    UUID proposeToProvider(UUID id, UUID providerId, boolean notifyByEmail) {
         return changeForBanco(id, "PROPOSTA", request -> {
             // Stessa lista mostrata al Banco: l'OPT richiedente non è mai proposta per la propria richiesta.
-            boolean offersMeasure = providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId())
-                .stream().anyMatch(provider -> provider.id().equals(providerId));
-            if (!offersMeasure) {
-                throw new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta.");
+            ProviderView candidate = providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId())
+                .stream().filter(provider -> provider.id().equals(providerId)).findFirst()
+                .orElseThrow(() -> new IllegalArgumentException("Selezionare un erogatore che offre la misura richiesta."));
+            UUID proposalId = request.proposeToProvider(providerId);
+            if (notifyByEmail) {
+                publishProposalNotice(request, candidate, proposalId);
             }
-            return request.proposeToProvider(providerId);
+            return proposalId;
         });
+    }
+
+    private void publishProposalNotice(ServiceRequest request, ProviderView candidate, UUID proposalId) {
+        UUID organizationId = candidate.organizationId();
+        UUID accountId = candidate.accountUserId();
+        if (organizationId == null && accountId == null) {
+            return;
+        }
+        String text = "Hai ricevuto una nuova proposta per la pratica "
+                + RequestReference.format(request.getNumber()) + ".\nMisura: " + measureNameOf(request);
+        events.publishEvent(new AccountMailNotice(proposalId,
+                organizationId != null ? Set.of(organizationId) : Set.of(),
+                accountId != null ? Set.of(accountId) : Set.of(),
+                "PICUS: nuova proposta", text, organizationId != null ? "/opt/proposals" : "/operatore/proposals"));
     }
 
     @Transactional
