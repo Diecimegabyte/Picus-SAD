@@ -96,15 +96,15 @@
             a.removeAttribute('aria-current');
         });
         var nome = radio ? (radio.getAttribute('data-comune') || '') : '';
-        // Il Centro PICUS lavora da remoto: nessuna linea verso la sua sede, si resta sulla richiesta.
-        var remoto = radio && radio.getAttribute('data-remoto') === 'true' && richiesta;
+        // Il Centro PICUS lavora da remoto: la sua sede non si evidenzia mai, anche se manca il comune della richiesta.
+        var remoto = radio && radio.getAttribute('data-remoto') === 'true';
         var comune = remoto ? null : perNome[nome.toLowerCase()];
         if (comune) { comune.setAttribute('aria-current', 'true'); }
         var comuni = [richiesta, comune].filter(Boolean);
         if (!comuni.length) {
             svg.setAttribute('viewBox', figura.getAttribute('data-regione'));
             disegna(null, 800);
-            if (testo) { testo.textContent = ''; }
+            if (testo) { testo.textContent = remoto ? 'Il Centro PICUS lavora da remoto: la sua sede non conta.' : ''; }
             return;
         }
         var destinazione = riquadro(comuni);
