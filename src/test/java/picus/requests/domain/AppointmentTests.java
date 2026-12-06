@@ -67,6 +67,10 @@ class AppointmentTests {
     @Test void freeTextRejectsFiscalCodesAndTooLongValues() {
         assertThat(invalid(() -> new AppointmentDetails(TOMORROW, AppointmentMode.IN_PRESENZA, "Sede", "RSSMRA85T10A562S", null))
             .getMessage()).contains("codici fiscali");
+        var link = invalid(() -> new AppointmentDetails(TOMORROW, AppointmentMode.A_DISTANZA, null, null,
+            "https://meet.example.org/room?assistito=RSSMRA85T10A562S"));
+        assertThat(link.getField()).isEqualTo("videoLink");
+        assertThat(link.getMessage()).contains("codici fiscali");
         assertThat(invalid(() -> new AppointmentDetails(TOMORROW, AppointmentMode.IN_PRESENZA,
             "x".repeat(AppointmentDetails.PLACE_MAX + 1), "Referente", null)).getField()).isEqualTo("place");
     }

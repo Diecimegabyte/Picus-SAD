@@ -34,6 +34,9 @@ class BancoRejectionErrorTests {
     @MockBean
     RequestService requests;
 
+    @MockBean
+    picus.requests.application.AppointmentService appointments;
+
     @Test
     @WithMockUser(roles = "OPERATORE_BANCO")
     void rejectWithDomainErrorReturnsToDetailWithMessage() throws Exception {

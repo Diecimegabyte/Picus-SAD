@@ -62,6 +62,10 @@ public record AppointmentDetails(Instant startsAt, AppointmentMode mode, String 
             throw new InvalidAppointmentException("videoLink",
                 "Il collegamento deve essere un indirizzo completo che inizia con https://");
         }
+        // Nomi di stanza o parametri del collegamento possono contenere il codice fiscale dell'assistito (QS-03).
+        if (ItalianTaxCodeDetector.containsPossibleFiscalCode(trimmed)) {
+            throw new InvalidAppointmentException("videoLink", "Non inserire codici fiscali o altri dati della persona assistita.");
+        }
         return trimmed;
     }
 

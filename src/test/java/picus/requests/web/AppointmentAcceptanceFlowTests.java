@@ -158,6 +158,41 @@ class AppointmentAcceptanceFlowTests {
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
     }
 
+    @Test void missingHourOfDaylightSavingIsRejectedNextToTheTime() throws Exception {
+        UUID proposal = propose(OPT_BETA_PROVIDER);
+        // 28 marzo 2027: in Italia le 02:00 diventano le 03:00, quindi le 02:30 non esistono.
+        mvc.perform(post(acceptPath(proposal)).with(beta()).with(csrf()).param("date", "2027-03-28").param("time", "02:30")
+                .param("mode", "IN_PRESENZA").param("place", "Sede").param("contactPerson", "Sportello accoglienza"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"time-error\"")))
+            .andExpect(content().string(containsString("passaggio all&#39;ora legale")));
+        flushAndClear();
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+        assertThat(reload().getAppointment()).isEmpty();
+    }
+
+    @Test void linkWithAFiscalCodeIsRejectedAndNothingIsSaved() throws Exception {
+        UUID proposal = propose(OPT_BETA_PROVIDER);
+        mvc.perform(post(acceptPath(proposal)).with(beta()).with(csrf()).param("date", inDays(4)).param("time", "11:00")
+                .param("mode", "A_DISTANZA").param("videoLink", "https://meet.example.org/room?assistito=RSSMRA85T10A562S"))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("id=\"videoLink-error\"")))
+            .andExpect(content().string(containsString("codici fiscali")));
+        flushAndClear();
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
+        assertThat(reload().getAppointment()).isEmpty();
+    }
+
+    @Test void invalidFormOnAnAnsweredProposalGoesBackToTheList() throws Exception {
+        UUID proposal = propose(OPT_BETA_PROVIDER);
+        mvc.perform(remote(acceptPath(proposal)).with(beta())).andExpect(status().isFound());
+        flushAndClear();
+        // Modulo incompleto inviato da una seconda scheda: niente pagina d'errore, si torna all'elenco.
+        mvc.perform(post(acceptPath(proposal)).with(beta()).with(csrf()).param("mode", "IN_PRESENZA"))
+            .andExpect(status().isFound()).andExpect(redirectedUrl("/opt/proposals"))
+            .andExpect(flash().attributeExists("error"));
+    }
+
     @Test void anotherProviderGetsNotFoundAndNothingChanges() throws Exception {
         UUID proposal = propose(OPT_BETA_PROVIDER);
         mvc.perform(get(acceptPath(proposal)).with(alpha())).andExpect(status().isNotFound());
@@ -189,6 +224,11 @@ class AppointmentAcceptanceFlowTests {
             .andExpect(status().isFound()).andExpect(redirectedUrl("/banco/requests/" + requestId));
         flushAndClear();
         assertThat(reload().getAppointment()).map(Appointment::getProviderId).hasValue(CENTRO);
+        // Modulo incompleto da una seconda scheda dopo l'accettazione: si torna al dettaglio, senza errore 500.
+        mvc.perform(post("/banco/requests/" + requestId + "/accept").param("proposalId", proposal.toString())
+                .with(banco()).with(csrf()).param("mode", "A_DISTANZA"))
+            .andExpect(status().isFound()).andExpect(redirectedUrl("/banco/requests/" + requestId))
+            .andExpect(flash().attributeExists("error"));
     }
 
     @Test void bancoCannotAcceptForAProviderWithAnAccount() throws Exception {
@@ -246,6 +286,10 @@ class AppointmentAcceptanceFlowTests {
         mvc.perform(remote(path).with(banco())).andExpect(status().isFound()).andExpect(redirectedUrl("/banco/requests/" + requestId));
         flushAndClear();
         assertThat(reload().getAppointment()).map(Appointment::getProviderId).hasValue(CENTRO);
+        // Modulo incompleto da una seconda scheda dopo che l'appuntamento è fissato: si torna al dettaglio.
+        mvc.perform(post(path).with(banco()).with(csrf()).param("mode", "A_DISTANZA"))
+            .andExpect(status().isFound()).andExpect(redirectedUrl("/banco/requests/" + requestId))
+            .andExpect(flash().attributeExists("error"));
     }
 
     @Test void operatorAreaUsesItsOwnPaths() throws Exception {

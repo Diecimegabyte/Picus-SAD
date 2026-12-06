@@ -39,6 +39,11 @@ public record AppointmentForm(String date, String time, String mode, String plac
         } else {
             required(videoLink, "videoLink", "Indicare il collegamento alla videochiamata.", errors);
         }
+        if (day != null && hour != null && ROME.getRules().getValidOffsets(day.atTime(hour)).isEmpty()) {
+            // Il passaggio all'ora legale salta un'ora: atZone la sposterebbe senza dirlo a nessuno.
+            errors.rejectValue("time", "appointment.time",
+                "Questo orario non esiste per il passaggio all'ora legale: scegline un altro.");
+        }
         if (errors.hasErrors()) {
             return null;
         }

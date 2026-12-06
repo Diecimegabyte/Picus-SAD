@@ -12,7 +12,7 @@ import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
-import picus.requests.application.AppointmentTarget;
+import picus.requests.application.AppointmentService;
 import picus.requests.application.RequestService;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.InvalidAppointmentException;
@@ -28,7 +28,10 @@ import picus.requests.domain.InvalidTransitionException;
 public class CandidateProposalController {
     private static final String OPT_BASE = "/opt";
     private static final String OPERATOR_BASE = "/operatore";
+    private static final String ALREADY_ANSWERED = "La proposta ha già ricevuto una risposta. Aggiornare la pagina.";
+    private static final String ALREADY_SCHEDULED = "L'appuntamento di questa richiesta è già fissato. Aggiornare la pagina.";
     private final RequestService requests;
+    private final AppointmentService appointments;
 
     @GetMapping("/opt/proposals")
     String listForOpt(Model model) { return list(model, OPT_BASE); }
@@ -67,12 +70,18 @@ public class CandidateProposalController {
             }
         } catch (InvalidAppointmentException e) {
             AppointmentForm.reject(e, errors);
-        } catch (InvalidTransitionException | ObjectOptimisticLockingFailureException e) {
-            redirect.addFlashAttribute("error", "La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
+        } catch (InvalidTransitionException | IllegalArgumentException | ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", ALREADY_ANSWERED);
             return "redirect:" + base + "/proposals";
         }
-        return AppointmentPage.accept(model, requests.findProposalToAccept(requestId, proposalId), form,
-            acceptPath(base, requestId, proposalId), base + "/proposals");
+        // La proposta può aver ricevuto risposta da un'altra scheda mentre l'utente correggeva il modulo.
+        try {
+            return AppointmentPage.accept(model, requests.findProposalToAccept(requestId, proposalId), form,
+                acceptPath(base, requestId, proposalId), base + "/proposals");
+        } catch (InvalidTransitionException e) {
+            redirect.addFlashAttribute("error", ALREADY_ANSWERED);
+            return "redirect:" + base + "/proposals";
+        }
     }
 
     @PostMapping({"/opt/proposals/{requestId}/{proposalId}/refuse", "/operatore/proposals/{requestId}/{proposalId}/refuse"})
@@ -94,7 +103,7 @@ public class CandidateProposalController {
                         RedirectAttributes redirect) {
         String base = base(http);
         try {
-            return AppointmentPage.schedule(model, requests.findAcceptedWithoutAppointment(requestId),
+            return AppointmentPage.schedule(model, appointments.findAcceptedWithoutAppointment(requestId),
                 AppointmentForm.empty(), base + "/assigned/" + requestId + "/appointment", assignedPage(base));
         } catch (InvalidTransitionException e) {
             redirect.addFlashAttribute("error", e.getMessage());
@@ -110,19 +119,23 @@ public class CandidateProposalController {
         try {
             AppointmentDetails details = form.toDetails(errors);
             if (details != null) {
-                requests.scheduleAppointmentAsCandidate(requestId, details);
+                appointments.scheduleAsCandidate(requestId, details);
                 redirect.addFlashAttribute("success", "Appuntamento fissato.");
                 return "redirect:" + assignedPage(base);
             }
         } catch (InvalidAppointmentException e) {
             AppointmentForm.reject(e, errors);
-        } catch (InvalidTransitionException | ObjectOptimisticLockingFailureException e) {
-            redirect.addFlashAttribute("error", "L'appuntamento di questa richiesta è già fissato. Aggiornare la pagina.");
+        } catch (InvalidTransitionException | IllegalArgumentException | ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", ALREADY_SCHEDULED);
             return "redirect:" + assignedPage(base);
         }
-        AppointmentTarget target = requests.findAcceptedWithoutAppointment(requestId);
-        return AppointmentPage.schedule(model, target, form, base + "/assigned/" + requestId + "/appointment",
-            assignedPage(base));
+        try {
+            return AppointmentPage.schedule(model, appointments.findAcceptedWithoutAppointment(requestId), form,
+                base + "/assigned/" + requestId + "/appointment", assignedPage(base));
+        } catch (InvalidTransitionException e) {
+            redirect.addFlashAttribute("error", ALREADY_SCHEDULED);
+            return "redirect:" + assignedPage(base);
+        }
     }
 
     /** Area dell'utente, ricavata dal percorso chiamato: {@code /opt} oppure {@code /operatore}. */

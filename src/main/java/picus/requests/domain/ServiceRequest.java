@@ -107,8 +107,9 @@ public class ServiceRequest {
      * @param now istante di riferimento: l'appuntamento deve essere successivo
      */
     public void recordAcceptance(UUID proposalId, AppointmentDetails details, UUID userId, Instant now) {
-        requireFuture(details, now);
+        // Prima lo stato: una proposta già chiusa vale più di una data sbagliata nel modulo.
         RequestProposal proposal = requirePendingProposal(proposalId);
+        requireFuture(details, now);
         recordAcceptance(proposalId);
         appointments.add(new Appointment(proposal.getProviderId(), details, userId, now));
     }

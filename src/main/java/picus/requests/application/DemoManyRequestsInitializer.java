@@ -64,6 +64,7 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
 
     private final RequestService requests;
     private final ServiceRequestRepository repository;
+    private final DemoRequestHistory history;
     private final CatalogQueryService catalog;
     private final ProviderQueryService providers;
 
@@ -153,7 +154,7 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
         if (account.isPresent()) {
             callAs(account.get(), () -> {
                 if (accept) {
-                    requests.acceptAsCandidate(requestId, proposalId, appointment.details(), appointment.now());
+                    history.accept(requestId, proposalId, appointment.details(), appointment.now());
                 } else {
                     requests.refuseAsCandidate(requestId, proposalId);
                 }
@@ -163,7 +164,7 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
         }
         callAs(BANCO, () -> {
             if (accept) {
-                requests.recordAcceptance(requestId, proposalId, appointment.details(), appointment.now());
+                history.accept(requestId, proposalId, appointment.details(), appointment.now());
             } else {
                 requests.recordProviderRefusal(requestId, proposalId);
             }
