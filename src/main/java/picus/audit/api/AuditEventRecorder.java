@@ -17,7 +17,7 @@ public interface AuditEventRecorder {
      * @param actor username dell'autore dell'operazione
      * @param targetType tipologia dell'oggetto coinvolto
      * @param targetId identificativo tecnico dell'oggetto (es. UUID)
-     * @param targetLabel riferimento sintetico non sensibile (es. {@code R-00001} o username), facoltativo
+     * @param targetLabel riferimento sintetico non sensibile (es. {@code Richiesta 00001} o username), facoltativo
      */
     default void record(
             AuditEventType type,

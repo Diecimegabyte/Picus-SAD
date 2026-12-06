@@ -1,11 +1,9 @@
 package picus.audit.web;
 
-import jakarta.servlet.http.HttpServletRequest;
 import java.time.LocalDate;
+import java.time.format.DateTimeParseException;
 import org.springframework.data.domain.Page;
 import org.springframework.ui.Model;
-import org.springframework.web.bind.annotation.ExceptionHandler;
-import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import picus.audit.api.AuditEventType;
 import picus.audit.api.AuditEventView;
 import picus.audit.api.AuditScope;
@@ -25,57 +23,72 @@ abstract class AbstractActivityController {
             AuditEventType tipo, LocalDate dal, LocalDate al, int page);
 
     protected String renderActivity(
-            AuditEventType tipo, LocalDate dal, LocalDate al, int page, Model model) {
-        populateCommonModel(model, tipo, dal, al);
+            String rawTipo, String rawDal, String rawAl, String rawPage, Model model) {
+        boolean invalidParam = false;
+
+        AuditEventType validType = null;
+        if (rawTipo != null && !rawTipo.isBlank()) {
+            try {
+                AuditEventType parsed = AuditEventType.valueOf(rawTipo.trim());
+                if (parsed.getScope() == scope()) {
+                    validType = parsed;
+                } else {
+                    invalidParam = true;
+                }
+            } catch (IllegalArgumentException ex) {
+                invalidParam = true;
+            }
+        }
+
+        LocalDate validDal = null;
+        if (rawDal != null && !rawDal.isBlank()) {
+            try {
+                validDal = LocalDate.parse(rawDal.trim());
+            } catch (DateTimeParseException ex) {
+                invalidParam = true;
+            }
+        }
+
+        LocalDate validAl = null;
+        if (rawAl != null && !rawAl.isBlank()) {
+            try {
+                validAl = LocalDate.parse(rawAl.trim());
+            } catch (DateTimeParseException ex) {
+                invalidParam = true;
+            }
+        }
+
+        int validPage = 0;
+        if (rawPage != null && !rawPage.isBlank()) {
+            try {
+                validPage = Integer.parseInt(rawPage.trim());
+                if (validPage < 0) {
+                    invalidParam = true;
+                    validPage = 0;
+                }
+            } catch (NumberFormatException ex) {
+                invalidParam = true;
+            }
+        }
+
+        model.addAttribute("basePath", basePath());
+        model.addAttribute("eventTypes", AuditEventType.byScope(scope()));
+        model.addAttribute("selectedType", validType);
+        model.addAttribute("dal", validDal);
+        model.addAttribute("al", validAl);
+
+        if (invalidParam) {
+            model.addAttribute("error", "Parametro di filtro non valido: verifica tipo di evento, date e pagina.");
+            model.addAttribute("events", Page.empty());
+            return viewName();
+        }
+
         try {
-            model.addAttribute("events", loadEvents(tipo, dal, al, page));
+            model.addAttribute("events", loadEvents(validType, validDal, validAl, validPage));
         } catch (IllegalArgumentException ex) {
             model.addAttribute("error", ex.getMessage());
             model.addAttribute("events", Page.empty());
         }
         return viewName();
-    }
-
-    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
-    String handleInvalidFilterParameter(
-            MethodArgumentTypeMismatchException ex, HttpServletRequest request, Model model) {
-        AuditEventType validType = parseValidType(request.getParameter("tipo"));
-        LocalDate validDal = parseValidDate(request.getParameter("dal"));
-        LocalDate validAl = parseValidDate(request.getParameter("al"));
-        populateCommonModel(model, validType, validDal, validAl);
-        model.addAttribute("error", "Parametro di filtro non valido: verifica tipo di evento e date.");
-        model.addAttribute("events", Page.empty());
-        return viewName();
-    }
-
-    private void populateCommonModel(Model model, AuditEventType tipo, LocalDate dal, LocalDate al) {
-        model.addAttribute("basePath", basePath());
-        model.addAttribute("eventTypes", AuditEventType.byScope(scope()));
-        model.addAttribute("selectedType", tipo);
-        model.addAttribute("dal", dal);
-        model.addAttribute("al", al);
-    }
-
-    private AuditEventType parseValidType(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            AuditEventType parsed = AuditEventType.valueOf(raw.trim());
-            return parsed.getScope() == scope() ? parsed : null;
-        } catch (IllegalArgumentException ex) {
-            return null;
-        }
-    }
-
-    private static LocalDate parseValidDate(String raw) {
-        if (raw == null || raw.isBlank()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(raw.trim());
-        } catch (RuntimeException ex) {
-            return null;
-        }
     }
 }

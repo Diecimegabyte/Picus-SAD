@@ -548,7 +548,7 @@ public class RequestService {
     private UUID changeForBanco(UUID id, String event, AuditEventType auditType, Function<ServiceRequest, UUID> change) {
         CurrentUser user = requireRole(UserRole.OPERATORE_BANCO);
         ServiceRequest request = requests.findByIdForBanco(id)
-                .orElseThrow(() -> new RequestNotFoundException());
+            .orElseThrow(() -> new RequestNotFoundException());
         return applyChange(request, id, event, auditType, user.username(), change);
     }
 

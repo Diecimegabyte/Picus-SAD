@@ -85,7 +85,7 @@ class AuditActivityIntegrationTest {
     void operazioneSuPraticaProduceEventoVisibileSoloAlBanco() throws Exception {
         UUID requestId = UUID.randomUUID();
         recorder.record(AuditEventType.RICHIESTA_PRESA_IN_CARICO, "operatore-banco",
-                AuditTargetType.PRATICA, requestId.toString(), "R-00999");
+                AuditTargetType.PRATICA, requestId.toString(), "Richiesta 00999");
         recorder.record(AuditEventType.ACCOUNT_REVOCATO, "amministratore-account",
                 AuditTargetType.ACCOUNT, UUID.randomUUID().toString(), "opt-revocata");
 
@@ -96,7 +96,7 @@ class AuditActivityIntegrationTest {
                         .param("al", today))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Presa in carico pratica")))
-                .andExpect(content().string(containsString("R-00999")))
+                .andExpect(content().string(containsString("Richiesta 00999")))
                 .andExpect(content().string(containsString("operatore-banco")))
                 .andExpect(content().string(not(containsString("opt-revocata"))));
     }
@@ -107,13 +107,13 @@ class AuditActivityIntegrationTest {
         recorder.record(AuditEventType.OPT_REGISTRATA, "amministratore-account",
                 AuditTargetType.OPT, UUID.randomUUID().toString(), "Associazione Sole");
         recorder.record(AuditEventType.RICHIESTA_ACCETTATA, "operatore-banco",
-                AuditTargetType.PRATICA, UUID.randomUUID().toString(), "R-00888");
+                AuditTargetType.PRATICA, UUID.randomUUID().toString(), "Richiesta 00888");
 
         mockMvc.perform(get("/admin/activity"))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Registrazione OPT")))
                 .andExpect(content().string(containsString("Associazione Sole")))
-                .andExpect(content().string(not(containsString("R-00888"))));
+                .andExpect(content().string(not(containsString("Richiesta 00888"))));
     }
 
     @Test
@@ -184,24 +184,31 @@ class AuditActivityIntegrationTest {
 
     @Test
     @WithMockUser(username = "operatore-banco", roles = "OPERATORE_BANCO")
-    void parametriMalformatiNeiFiltriMostranoMessaggioSenzaPaginaErrore() throws Exception {
+    void parametriMalformatiNeiFiltriMostranoMessaggioMantenendoIlMenu() throws Exception {
         mockMvc.perform(get("/banco/activity").param("dal", "2026-13-01"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Parametro di filtro non valido")));
+                .andExpect(content().string(containsString("Parametro di filtro non valido")))
+                .andExpect(content().string(containsString("/logout")));
 
         mockMvc.perform(get("/banco/activity").param("tipo", "EVENTO_INESISTENTE"))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Parametro di filtro non valido")));
+                .andExpect(content().string(containsString("Parametro di filtro non valido")))
+                .andExpect(content().string(containsString("/logout")));
+
+        mockMvc.perform(get("/banco/activity").param("page", "abc"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Parametro di filtro non valido")))
+                .andExpect(content().string(containsString("/logout")));
     }
 
     @Test
-    @WithMockUser(username = "amministratore-account", roles = "AMMINISTRATORE_ACCOUNT")
-    void mascheraTokenOLinkDiResetSenzaAnnullareOperazione() throws Exception {
+    @WithMockUser(username = "nopassword_admin", roles = "AMMINISTRATORE_ACCOUNT")
+    void mascheraTokenOLinkDiResetSenzaAnnullareOperazioneEAccettaUsernameConPassword() throws Exception {
         UUID optId = optRegistry.registerOpt(
                 "Coop token=segreto123", "063049", "Via Roma 5", "CF1122334455", "Marco Neri");
         recorder.recordAt(
                 AuditEventType.ACCOUNT_MODIFICATO,
-                "amministratore-account",
+                "nopassword_admin",
                 Instant.now(),
                 AuditTargetType.ACCOUNT,
                 UUID.randomUUID().toString(),
@@ -211,10 +218,42 @@ class AuditActivityIntegrationTest {
 
         mockMvc.perform(get("/admin/activity"))
                 .andExpect(status().isOk())
+                .andExpect(content().string(containsString("nopassword_admin")))
                 .andExpect(content().string(containsString("Coop token=***")))
                 .andExpect(content().string(containsString("[redacted]")))
                 .andExpect(content().string(not(containsString("segreto123"))))
                 .andExpect(content().string(not(containsString("token=segreto"))));
+    }
+
+    @Test
+    @WithMockUser(username = "amministratore-account", roles = "AMMINISTRATORE_ACCOUNT")
+    void conservaRagioneSocialeFinoA255CaratteriETroncaOltreConEllissi() {
+        String name240 = "A".repeat(240);
+        UUID optId = optRegistry.registerOpt(name240, "063049", "Via Roma 5", "CF2233445566", "Marco Neri");
+        assertThat(optRegistry.details(optId).name()).isEqualTo(name240);
+
+        String overLimit = "B".repeat(270);
+        recorder.record(AuditEventType.OPT_MODIFICATA, "amministratore-account",
+                AuditTargetType.OPT, UUID.randomUUID().toString(), overLimit);
+
+        var events = auditQueries.findAdminEvents(AuditEventType.OPT_MODIFICATA, null, null, 0);
+        assertThat(events.getContent())
+                .anySatisfy(e -> {
+                    assertThat(e.targetLabel()).hasSize(255);
+                    assertThat(e.targetLabel()).endsWith("…");
+                });
+    }
+
+    @Test
+    @WithMockUser(username = "amministratore-account", roles = "AMMINISTRATORE_ACCOUNT")
+    void paginaOltreLaFineRiportaAllUltimaPaginaValida() throws Exception {
+        recorder.record(AuditEventType.OPT_REGISTRATA, "admin",
+                AuditTargetType.OPT, UUID.randomUUID().toString(), "OPT Unica");
+
+        mockMvc.perform(get("/admin/activity").param("page", "999"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Pagina 1 di 1")))
+                .andExpect(content().string(containsString("OPT Unica")));
     }
 
     @Test

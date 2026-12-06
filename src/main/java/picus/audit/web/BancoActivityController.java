@@ -3,7 +3,6 @@ package picus.audit.web;
 import java.time.LocalDate;
 import lombok.RequiredArgsConstructor;
 import org.springframework.data.domain.Page;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -24,10 +23,10 @@ class BancoActivityController extends AbstractActivityController {
 
     @GetMapping("/banco/activity")
     String index(
-            @RequestParam(required = false) AuditEventType tipo,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate dal,
-            @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate al,
-            @RequestParam(defaultValue = "0") int page,
+            @RequestParam(required = false) String tipo,
+            @RequestParam(required = false) String dal,
+            @RequestParam(required = false) String al,
+            @RequestParam(defaultValue = "0") String page,
             Model model) {
         return renderActivity(tipo, dal, al, page, model);
     }

@@ -58,17 +58,22 @@ public class AuditQueryService {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("La data iniziale non può essere successiva alla data finale");
         }
+        int requestedPage = Math.max(0, page);
         if (requestedType != null && requestedType.getScope() != scope) {
-            return Page.empty(pageable(page));
+            return Page.empty(pageable(requestedPage));
         }
 
         Instant from = fromDate != null ? fromDate.atStartOfDay(APP_ZONE).toInstant() : null;
         Instant toExclusive = toDate != null ? toDate.plusDays(1).atStartOfDay(APP_ZONE).toInstant() : null;
 
+        AuditEventScope domainScope = AuditEventScope.valueOf(scope.name());
         AuditEventKind domainKind = requestedType == null ? null : AuditEventKind.valueOf(requestedType.name());
 
-        return repository.search(AuditEventScope.valueOf(scope.name()), domainKind, from, toExclusive, pageable(page))
-                .map(AuditQueryService::toView);
+        Page<AuditEvent> result = repository.search(domainScope, domainKind, from, toExclusive, pageable(requestedPage));
+        if (requestedPage > 0 && result.getTotalPages() > 0 && requestedPage >= result.getTotalPages()) {
+            result = repository.search(domainScope, domainKind, from, toExclusive, pageable(result.getTotalPages() - 1));
+        }
+        return result.map(AuditQueryService::toView);
     }
 
     private static Pageable pageable(int page) {

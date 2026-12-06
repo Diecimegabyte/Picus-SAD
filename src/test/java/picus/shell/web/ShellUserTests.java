@@ -28,7 +28,7 @@ class ShellUserTests {
     @Test
     void shellUserCarriesTheRoleLabelAndAGreeting() {
         var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
-                List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
 
         ShellModelAdvice.User user = advice().shellUser(principal);
 
@@ -57,7 +57,7 @@ class ShellUserTests {
     @Test
     void badgesKeepOnlyTheNonZeroCountsOfTheUsersArea() {
         var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
-                List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT")));
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT")));
         PendingWorkQueryService service = () -> new PendingWork(0, 0, 2);
         CommunicationInboxQueryService inbox = () -> 3;
         var beans = new StaticListableBeanFactory();
@@ -66,7 +66,7 @@ class ShellUserTests {
 
         Map<String, Long> badges = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
                 beans.getBeanProvider(CommunicationInboxQueryService.class))
-                .shellBadges(principal);
+            .shellBadges(principal);
 
         assertThat(badges).containsOnly(Map.entry("/opt/notifications", 2L), Map.entry("/communications", 3L));
     }
@@ -74,33 +74,34 @@ class ShellUserTests {
     @Test
     void menuShowsAlsoTheCountsAModulePutsInThePage() {
         var principal = new UsernamePasswordAuthenticationToken("operatore-banco", "x",
-                List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
         var beans = new StaticListableBeanFactory();
         beans.addBean("pendingWork", (PendingWorkQueryService) () -> new PendingWork(1, 0, 0));
 
         ShellModelAdvice advice = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
-                beans.getBeanProvider(CommunicationInboxQueryService.class));
+            beans.getBeanProvider(CommunicationInboxQueryService.class));
         ShellModelAdvice.Area area = advice.shellArea(principal, new MockHttpServletRequest("GET", "/banco"));
         Map<String, Long> fromAModule = Map.of("/banco/reporting/sheets", 3L, "/banco/catalog", 0L, "/opt/requests", 5L);
 
+        // Zero e voci di altre aree non si mostrano; senza contatori dei moduli restano quelli dello shell.
         assertThat(area.badges(advice.shellBadges(principal), fromAModule))
-                .containsOnly(Map.entry("/banco/requests", 1L), Map.entry("/banco/reporting/sheets", 3L));
+            .containsOnly(Map.entry("/banco/requests", 1L), Map.entry("/banco/reporting/sheets", 3L));
         assertThat(area.badges(advice.shellBadges(principal), null)).containsOnly(Map.entry("/banco/requests", 1L));
     }
 
     @Test
     void bancoAndAdminMenusExposeTheirAuditActivityPages() {
         var bancoPrincipal = new UsernamePasswordAuthenticationToken("operatore-banco", "x",
-                List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
         ShellModelAdvice.Area bancoArea = advice().shellArea(bancoPrincipal,
-                new MockHttpServletRequest("GET", "/banco/activity"));
+            new MockHttpServletRequest("GET", "/banco/activity"));
         assertThat(bancoArea.links()).extracting(ShellModelAdvice.Link::path).contains("/banco/activity");
         assertThat(bancoArea.currentPath()).isEqualTo("/banco/activity");
 
         var adminPrincipal = new UsernamePasswordAuthenticationToken("amministratore-account", "x",
-                List.of(new SimpleGrantedAuthority("ROLE_AMMINISTRATORE_ACCOUNT")));
+            List.of(new SimpleGrantedAuthority("ROLE_AMMINISTRATORE_ACCOUNT")));
         ShellModelAdvice.Area adminArea = advice().shellArea(adminPrincipal,
-                new MockHttpServletRequest("GET", "/admin/activity"));
+            new MockHttpServletRequest("GET", "/admin/activity"));
         assertThat(adminArea.links()).extracting(ShellModelAdvice.Link::path).contains("/admin/activity");
         assertThat(adminArea.currentPath()).isEqualTo("/admin/activity");
     }
@@ -108,6 +109,6 @@ class ShellUserTests {
     private static ShellModelAdvice advice() {
         var beans = new StaticListableBeanFactory();
         return new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
-                beans.getBeanProvider(CommunicationInboxQueryService.class));
+            beans.getBeanProvider(CommunicationInboxQueryService.class));
     }
 }

@@ -98,6 +98,22 @@ class OptRegistryServiceTests {
     }
 
     @Test
+    void updateOptWithoutChangesDoesNotSaveOrRecordAuditEvent() {
+        UUID id = UUID.randomUUID();
+        Organization existing = new Organization(
+                id, "Associazione Sole", "063049", "Napoli", "Via Roma 1", "CF123456789", "Anna Bianchi",
+                OrganizationKind.OPT, "Parrocchia");
+        when(organizations.findById(id)).thenReturn(Optional.of(existing));
+        when(municipalities.find("063049"))
+                .thenReturn(Optional.of(new Municipality("063049", "Napoli", "063", "NA")));
+
+        service.update(id, "Associazione Sole", "063049", "Via Roma 1", "cf123456789", "Anna Bianchi", "Parrocchia");
+
+        verify(organizations, never()).save(any());
+        verifyNoInteractions(auditEvents);
+    }
+
+    @Test
     void invalidMunicipalityRejectsBeforeSavingOrAuditing() {
         when(municipalities.find("999999")).thenReturn(Optional.empty());
 

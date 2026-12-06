@@ -1,10 +1,13 @@
 package picus.organizations.application;
 
 import java.time.Instant;
+import java.util.Locale;
+import java.util.Objects;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.security.access.prepost.PreAuthorize;
+import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
@@ -110,6 +113,19 @@ public class OptRegistryService implements OrganizationAdministrationService {
         Organization organization = findOpt(organizationId);
         Municipality municipality = findMunicipality(municipalityCode);
         String actor = currentUsername();
+        String normalizedCategory = category == null || category.trim().isEmpty() ? null : category.trim();
+        if (normalizedCategory != null && normalizedCategory.length() > 100) {
+            throw new IllegalArgumentException("Tipologia troppo lunga (massimo 100 caratteri)");
+        }
+        boolean unchanged = name != null && organization.getName().equals(name.trim())
+            && organization.getMunicipalityCode().equals(municipality.code())
+            && address != null && organization.getAddress().equals(address.trim())
+            && taxCode != null && organization.getTaxCode().equals(taxCode.trim().toUpperCase(Locale.ROOT))
+            && contactPerson != null && organization.getContactPerson().equals(contactPerson.trim())
+            && Objects.equals(organization.getCategory(), normalizedCategory);
+        if (unchanged) {
+            return;
+        }
         organization.update(name, municipality.code(), municipality.name(), address, taxCode, contactPerson, actor,
             Instant.now());
         organization.changeCategory(category);
@@ -131,9 +147,12 @@ public class OptRegistryService implements OrganizationAdministrationService {
             .orElseThrow(OrganizationNotFoundException::new);
     }
 
-    /** Lo username canonico dell'utente autenticato (ADR-005), o {@code sistema} fuori sessione. */
+    /** Lo username canonico dell'utente autenticato: è il nome del principal (ADR-005). */
     private static String currentUsername() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        return authentication == null ? "sistema" : authentication.getName();
+        if (authentication == null) {
+            throw new AuthenticationCredentialsNotFoundException("Nessun utente autenticato");
+        }
+        return authentication.getName();
     }
 }

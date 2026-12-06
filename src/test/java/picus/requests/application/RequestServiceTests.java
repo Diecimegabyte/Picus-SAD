@@ -2,7 +2,6 @@ package picus.requests.application;
 
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.eq;
-import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.*;
 import java.lang.reflect.RecordComponent;
 import java.time.Duration;

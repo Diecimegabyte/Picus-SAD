@@ -35,7 +35,7 @@ public class AuditEvent {
     private static final Pattern CREDENTIAL_PARAM =
             Pattern.compile("(?i)(password|token)\\s*=\\s*[^\\s&;]+");
     private static final Pattern RESET_PATH =
-            Pattern.compile("(?i)https?://[^\\s]*/password-reset[^\\s]*|/password-reset[^\\s]*");
+            Pattern.compile("(?i)https?://[^\\s/]*/password-reset[^\\s]*|/password-reset[^\\s]*");
 
     @Id
     @GeneratedValue
@@ -62,7 +62,7 @@ public class AuditEvent {
     @Column(nullable = false, length = 100)
     private String targetId;
 
-    @Column(length = 120)
+    @Column(length = 255)
     private String targetLabel;
 
     public AuditEvent(
@@ -80,7 +80,7 @@ public class AuditEvent {
         this.targetId = sanitizeIdentifier(targetId, "L'identificativo dell'oggetto è obbligatorio", 100);
         this.targetLabel = targetLabel == null || targetLabel.isBlank()
                 ? null
-                : sanitizeIdentifier(targetLabel, "", 120);
+                : sanitizeIdentifier(targetLabel, "", 255);
     }
 
     private static String sanitizeActor(String actor) {
@@ -96,6 +96,9 @@ public class AuditEvent {
         }
         String masked = RESET_PATH.matcher(value.trim()).replaceAll("[redacted]");
         masked = CREDENTIAL_PARAM.matcher(masked).replaceAll("$1=***");
-        return masked.length() > maxLength ? masked.substring(0, maxLength) : masked;
+        if (masked.length() <= maxLength) {
+            return masked;
+        }
+        return masked.substring(0, maxLength - 1) + "…";
     }
 }
