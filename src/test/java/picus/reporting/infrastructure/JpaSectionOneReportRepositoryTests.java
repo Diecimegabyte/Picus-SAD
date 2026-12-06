@@ -13,7 +13,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.dao.DataIntegrityViolationException;
 import org.springframework.transaction.annotation.Transactional;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -35,12 +35,12 @@ class JpaSectionOneReportRepositoryTests {
         Instant now = Instant.parse("2026-11-26T00:00:00Z");
 
         SectionOneReport r3 = SectionOneReport.draft(
-                optId, q3, Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.DONNE), 14), actorId, now);
-        r3.submit(Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.DONNE), 14), actorId, now);
+                optId, q3, Map.of(new MeasureCategoryKey(measureId, RecipientCategory.DONNE), 14), actorId, now);
+        r3.submit(Map.of(new MeasureCategoryKey(measureId, RecipientCategory.DONNE), 14), actorId, now);
         repository.save(r3);
 
         SectionOneReport r4 = SectionOneReport.draft(
-                optId, q4, Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.MINORI), 6), actorId, now);
+                optId, q4, Map.of(new MeasureCategoryKey(measureId, RecipientCategory.ETA_UNDER_18), 6), actorId, now);
         repository.save(r4);
 
         List<SectionOneReport> history = repository.findByOrganizationIdOrderByQuarterDesc(optId);

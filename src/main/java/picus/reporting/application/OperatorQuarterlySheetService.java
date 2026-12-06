@@ -35,7 +35,7 @@ import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SubmissionStatus;
 
 /**
@@ -265,7 +265,7 @@ public class OperatorQuarterlySheetService {
         long totalHouseholds = 0L;
         long totalBeneficiaries = 0L;
         long totalDirectAccess = 0L;
-        Map<SectionOneCategory, Long> totalsByCategory = zeroCategoryMap();
+        Map<RecipientCategory, Long> totalsByCategory = zeroCategoryMap();
 
         for (OperatorAccountView op : activeOperators.values()) {
             OperatorQuarterlySheet sheet = sheetsByOperator.get(op.id());
@@ -324,7 +324,7 @@ public class OperatorQuarterlySheetService {
             if (sheet.getDirectAccessCount() != null) {
                 totalDirectAccess += sheet.getDirectAccessCount();
             }
-            for (SectionOneCategory category : SectionOneCategory.values()) {
+            for (RecipientCategory category : RecipientCategory.values()) {
                 totalsByCategory.merge(category, (long) sheet.countFor(category), Long::sum);
             }
         }
@@ -463,9 +463,9 @@ public class OperatorQuarterlySheetService {
         };
     }
 
-    private static Map<SectionOneCategory, Long> zeroCategoryMap() {
-        Map<SectionOneCategory, Long> map = new EnumMap<>(SectionOneCategory.class);
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+    private static Map<RecipientCategory, Long> zeroCategoryMap() {
+        Map<RecipientCategory, Long> map = new EnumMap<>(RecipientCategory.class);
+        for (RecipientCategory category : RecipientCategory.values()) {
             map.put(category, 0L);
         }
         return map;

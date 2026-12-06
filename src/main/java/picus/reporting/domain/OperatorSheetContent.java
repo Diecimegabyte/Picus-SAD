@@ -34,7 +34,7 @@ public record OperatorSheetContent(
         Integer assistedHouseholdsCount,
         Integer totalBeneficiariesCount,
         Integer directAccessCount,
-        Map<SectionOneCategory, Integer> categoryCounts,
+        Map<RecipientCategory, Integer> categoryCounts,
         Set<ServiceNetworkNode> networkNodes,
         String serviceNetworkNotes,
         boolean signatureAccepted,
@@ -105,7 +105,7 @@ public record OperatorSheetContent(
             throw new IllegalArgumentException(
                     "Il numero di nuclei familiari assistiti non può superare il totale dei destinatari finali.");
         }
-        for (Map.Entry<SectionOneCategory, Integer> entry : categoryCounts.entrySet()) {
+        for (Map.Entry<RecipientCategory, Integer> entry : categoryCounts.entrySet()) {
             checkNonNegativeCount(entry.getValue(), "Il conteggio per " + entry.getKey().getLabel());
         }
         if (networkNodes.contains(ServiceNetworkNode.NESSUN_RACCORDO) && networkNodes.size() > 1) {
@@ -152,13 +152,18 @@ public record OperatorSheetContent(
             throw new IllegalArgumentException(
                     "Indica il numero di persone con accesso diretto senza richiesta PICUS (anche 0).");
         }
-        for (Map.Entry<SectionOneCategory, Integer> entry : categoryCounts.entrySet()) {
-            if (entry.getValue() > totalBeneficiariesCount) {
+        for (Map.Entry<RecipientCategory, Integer> entry : categoryCounts.entrySet()) {
+            boolean households = entry.getKey().getGroup() == RecipientCategory.Group.NUCLEI;
+            int limit = households ? assistedHouseholdsCount : totalBeneficiariesCount;
+            if (entry.getValue() > limit) {
                 throw new IllegalArgumentException(
-                        "Il conteggio della categoria «" + entry.getKey().getLabel()
-                                + "» non può superare il totale dei destinatari finali.");
+                        "Il conteggio della categoria «" + entry.getKey().getLabel() + "» non può superare "
+                                + (households ? "il numero dei nuclei familiari incontrati."
+                                        : "il totale dei destinatari finali."));
             }
         }
+        requireGroupMatchesTotal(RecipientCategory.Group.GENERE, "Donne + Uomini");
+        requireGroupMatchesTotal(RecipientCategory.Group.ETA, "La somma delle quattro fasce d'età");
         if (networkNodes.isEmpty() && serviceNetworkNotes == null) {
             throw new IllegalArgumentException(
                     "Indica almeno un nodo della rete dei servizi o descrivi i raccordi territoriali attivati.");
@@ -166,6 +171,28 @@ public record OperatorSheetContent(
         if (!signatureAccepted || signatureName == null) {
             throw new IllegalArgumentException(
                     "Per inviare la scheda è necessario accettare la dichiarazione e inserire la firma dell'operatore.");
+        }
+    }
+
+    /**
+     * Somma dei conteggi delle categorie del gruppo indicato (0 per le categorie non compilate).
+     *
+     * @param group gruppo di categorie
+     * @return somma dei conteggi
+     */
+    public int sumOf(RecipientCategory.Group group) {
+        return categoryCounts.entrySet().stream()
+                .filter(entry -> entry.getKey().getGroup() == group)
+                .mapToInt(Map.Entry::getValue)
+                .sum();
+    }
+
+    /** Scheda ufficiale (#221): Genere ed Età ripartiscono i destinatari finali, quindi la somma deve coincidere. */
+    private void requireGroupMatchesTotal(RecipientCategory.Group group, String subject) {
+        int sum = sumOf(group);
+        if (sum != totalBeneficiariesCount) {
+            throw new IllegalArgumentException(subject + " (" + sum + ") deve essere uguale al totale dei destinatari "
+                    + "finali (" + totalBeneficiariesCount + ").");
         }
     }
 
@@ -204,13 +231,13 @@ public record OperatorSheetContent(
         return value.setScale(2, RoundingMode.HALF_UP);
     }
 
-    private static Map<SectionOneCategory, Integer> normalizeCategoryCounts(Map<SectionOneCategory, Integer> raw) {
+    private static Map<RecipientCategory, Integer> normalizeCategoryCounts(Map<RecipientCategory, Integer> raw) {
         if (raw == null || raw.isEmpty()) {
             return Map.of();
         }
-        EnumMap<SectionOneCategory, Integer> normalized = new EnumMap<>(SectionOneCategory.class);
-        for (Map.Entry<SectionOneCategory, Integer> entry : raw.entrySet()) {
-            SectionOneCategory category = Objects.requireNonNull(entry.getKey(), "La categoria è obbligatoria");
+        EnumMap<RecipientCategory, Integer> normalized = new EnumMap<>(RecipientCategory.class);
+        for (Map.Entry<RecipientCategory, Integer> entry : raw.entrySet()) {
+            RecipientCategory category = Objects.requireNonNull(entry.getKey(), "La categoria è obbligatoria");
             int count = entry.getValue() == null ? 0 : entry.getValue();
             if (count < 0 || count > SectionOneEntry.MAX_COUNT) {
                 throw new IllegalArgumentException(

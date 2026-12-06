@@ -10,7 +10,7 @@ import org.springframework.web.bind.annotation.RequestParam;
 import picus.reporting.application.SectionOneBancoOverview;
 import picus.reporting.application.SectionOneService;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Consultazione aggregata dei dati trimestrali di Sezione 1 delle OPT per il Banco (US-21, ADR-011).
@@ -42,7 +42,7 @@ public class BancoSectionOneController {
         SectionOneBancoOverview overview = sectionOneService.overviewForBanco(selectedQuarter);
 
         model.addAttribute("overview", overview);
-        model.addAttribute("categories", SectionOneCategory.values());
+        model.addAttribute("categories", RecipientCategory.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         return "reporting/banco-section-one";
     }

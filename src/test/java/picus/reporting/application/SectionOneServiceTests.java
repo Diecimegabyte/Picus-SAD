@@ -31,7 +31,7 @@ import picus.organizations.api.OrganizationType;
 import picus.organizations.api.OrganizationView;
 import picus.reporting.api.SectionOneAggregateView;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -95,7 +95,7 @@ class SectionOneServiceTests {
         UUID unknownMeasure = UUID.randomUUID();
 
         assertThatThrownBy(() -> service.saveDraftForCurrentOpt(new SaveSectionOneCommand(
-                Q4, Map.of(unknownMeasure, Map.of(SectionOneCategory.DONNE, 4)))))
+                Q4, Map.of(unknownMeasure, Map.of(RecipientCategory.DONNE, 4)))))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("Misura non attiva");
         verify(reports, never()).save(any());
@@ -113,12 +113,12 @@ class SectionOneServiceTests {
         SectionOneReport alphaSubmitted = SectionOneReport.draft(
                 OPT_ALPHA, Q4, Map.of(), OPT_USER, now);
         alphaSubmitted.submit(Map.of(
-                new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 10,
-                new MeasureCategoryKey(MEASURE_A, SectionOneCategory.STRANIERI), 4), OPT_USER, now);
+                new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 10,
+                new MeasureCategoryKey(MEASURE_A, RecipientCategory.STRANIERI_E_MINORANZE), 4), OPT_USER, now);
 
         SectionOneReport betaDraft = SectionOneReport.draft(
                 OPT_BETA, Q4,
-                Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 99),
+                Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 99),
                 OPT_USER, now);
 
         when(reports.findByQuarter(Q4)).thenReturn(List.of(alphaSubmitted, betaDraft));
@@ -128,8 +128,8 @@ class SectionOneServiceTests {
         assertThat(overview.submittedCount()).isEqualTo(1);
         assertThat(overview.draftCount()).isEqualTo(1);
         assertThat(overview.missingCount()).isZero();
-        assertThat(overview.totalsByCategory().get(SectionOneCategory.DONNE)).isEqualTo(10L);
-        assertThat(overview.totalsByCategory().get(SectionOneCategory.STRANIERI)).isEqualTo(4L);
+        assertThat(overview.totalsByCategory().get(RecipientCategory.DONNE)).isEqualTo(10L);
+        assertThat(overview.totalsByCategory().get(RecipientCategory.STRANIERI_E_MINORANZE)).isEqualTo(4L);
 
         SectionOneAggregateView apiView = queryService.aggregateForQuarter(2026, 4);
         assertThat(apiView.submittedOptCount()).isEqualTo(1);
@@ -142,21 +142,21 @@ class SectionOneServiceTests {
                 new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
         Instant firstInstant = Instant.parse("2026-11-25T09:00:00Z");
         SectionOneReport submitted = SectionOneReport.draft(OPT_ALPHA, Q3, Map.of(), OPT_USER, firstInstant);
-        submitted.submit(Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.UOMINI), 8), OPT_USER, firstInstant);
+        submitted.submit(Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.UOMINI), 8), OPT_USER, firstInstant);
         when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.of(submitted));
 
         // Retry identico -> idempotente
         SubmitSectionOneResult identicalRetry = service.submitForCurrentOpt(new SaveSectionOneCommand(
-                Q3, Map.of(MEASURE_A, Map.of(SectionOneCategory.UOMINI, 8))));
+                Q3, Map.of(MEASURE_A, Map.of(RecipientCategory.UOMINI, 8))));
         assertThat(identicalRetry.newlySubmitted()).isFalse();
-        assertThat(submitted.countFor(MEASURE_A, SectionOneCategory.UOMINI)).isEqualTo(8);
+        assertThat(submitted.countFor(MEASURE_A, RecipientCategory.UOMINI)).isEqualTo(8);
 
         // Tentativo con conteggi diversi -> rifiutato esplicitamente senza sovrascrivere
         assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(
-                Q3, Map.of(MEASURE_A, Map.of(SectionOneCategory.UOMINI, 25)))))
+                Q3, Map.of(MEASURE_A, Map.of(RecipientCategory.UOMINI, 25)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("già stata inviata e non può essere modificata");
-        assertThat(submitted.countFor(MEASURE_A, SectionOneCategory.UOMINI)).isEqualTo(8);
+        assertThat(submitted.countFor(MEASURE_A, RecipientCategory.UOMINI)).isEqualTo(8);
         verify(reports, never()).save(any());
     }
 
@@ -179,10 +179,10 @@ class SectionOneServiceTests {
         assertThat(openView.futureQuarter()).isFalse();
 
         service.saveDraftForCurrentOpt(new SaveSectionOneCommand(
-                Q4, Map.of(MEASURE_A, Map.of(SectionOneCategory.DONNE, 3))));
+                Q4, Map.of(MEASURE_A, Map.of(RecipientCategory.DONNE, 3))));
 
         assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(
-                Q4, Map.of(MEASURE_A, Map.of(SectionOneCategory.DONNE, 3)))))
+                Q4, Map.of(MEASURE_A, Map.of(RecipientCategory.DONNE, 3)))))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("non è ancora chiuso");
 
@@ -240,7 +240,7 @@ class SectionOneServiceTests {
                 .containsOnly(SectionOneDisplayStatus.EXPIRED);
 
         // L'invio resta possibile dopo la scadenza: torna «Inviata» ed è marcato oltre scadenza.
-        alphaDraft.submit(Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 3),
+        alphaDraft.submit(Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 3),
                 OPT_USER, afterMidnight);
         SectionOneBancoOverview submitted = afterDeadline.overviewForBanco(quarter);
         assertThat(submitted.submittedCount()).isEqualTo(1);
@@ -256,5 +256,40 @@ class SectionOneServiceTests {
                 Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneOffset.UTC), 7);
 
         assertThat(service.currentQuarter()).isEqualTo(new ReportingQuarter(2027, 1));
+    }
+
+    @Test
+    void submitRejectsMismatchedGenderAndAgeTotalsPerMeasureWhileDraftAllowsThem() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.empty());
+        when(reports.save(any())).thenAnswer(inv -> inv.getArgument(0));
+
+        Map<UUID, Map<RecipientCategory, Integer>> mismatched = Map.of(
+                MEASURE_A, Map.of(
+                        RecipientCategory.DONNE, 5,
+                        RecipientCategory.UOMINI, 3,
+                        RecipientCategory.ETA_UNDER_18, 12,
+                        RecipientCategory.ETA_30_64, 8));
+
+        service.saveDraftForCurrentOpt(new SaveSectionOneCommand(Q3, mismatched));
+        verify(reports).save(any());
+
+        assertThatThrownBy(() -> service.submitForCurrentOpt(new SaveSectionOneCommand(Q3, mismatched)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("Accoglienza e ascolto")
+                .hasMessageContaining("Genere = 8")
+                .hasMessageContaining("Età = 20");
+        verify(reports, org.mockito.Mockito.times(1)).save(any());
+
+        Map<UUID, Map<RecipientCategory, Integer>> balanced = Map.of(
+                MEASURE_A, Map.of(
+                        RecipientCategory.DONNE, 5,
+                        RecipientCategory.UOMINI, 3,
+                        RecipientCategory.ETA_UNDER_18, 5,
+                        RecipientCategory.ETA_30_64, 3,
+                        RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 2));
+        SubmitSectionOneResult result = service.submitForCurrentOpt(new SaveSectionOneCommand(Q3, balanced));
+        assertThat(result.newlySubmitted()).isTrue();
     }
 }
