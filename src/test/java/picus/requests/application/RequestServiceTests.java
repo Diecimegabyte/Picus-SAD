@@ -65,7 +65,7 @@ class RequestServiceTests {
         assertThatThrownBy(() -> service.takeCharge(id)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.proposeToProvider(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.recordProviderRefusal(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
-        assertThatThrownBy(() -> service.recordAcceptance(id,UUID.randomUUID())).isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.recordAcceptance(id,UUID.randomUUID(),picus.requests.TestAppointments.valid())).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.rejectRequest(id,"Motivo")).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.listProposalHistoryForBanco(List.of(ProposalStatus.ACCEPTED), 0)).isInstanceOf(AccessDeniedException.class);
         assertThatThrownBy(() -> service.countSubmittedForBanco()).isInstanceOf(AccessDeniedException.class);

@@ -40,7 +40,7 @@ class OutcomeNotificationAtomicityTests {
         });
         when(notifications.save(any())).thenThrow(new IllegalStateException("Errore simulato di persistenza"));
         // Un guasto tecnico non è un conflitto di stato: non diventa 409.
-        assertThatThrownBy(() -> mvc.perform(post("/banco/requests/"+ids[0]+"/accept").with(user("operatore-banco").roles("OPERATORE_BANCO"))
+        assertThatThrownBy(() -> mvc.perform(post("/banco/requests/"+ids[0]+"/accept").with(picus.requests.TestAppointments.params()).with(user("operatore-banco").roles("OPERATORE_BANCO"))
                 .with(csrf()).param("proposalId",ids[1].toString())))
             .hasRootCauseInstanceOf(IllegalStateException.class);
         transactions.executeWithoutResult(status -> {

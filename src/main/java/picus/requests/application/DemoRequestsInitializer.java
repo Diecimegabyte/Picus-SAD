@@ -59,8 +59,9 @@ class DemoRequestsInitializer implements ApplicationRunner {
         runAsBanco(() -> requests.takeCharge(accettata));
         UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare)));
         // L'OPT erogatrice risponde dal proprio account: il Banco non registra l'accettazione.
+        // Con l'appuntamento fissato all'accettazione (US-36): fra tre giorni alle 10, nella sede dell'OPT Beta.
         callAs(OPT_BETA_USERNAME, () -> {
-            requests.answerAsCandidate(accettata, proposta, true);
+            requests.acceptAsCandidate(accettata, proposta, DemoAppointments.inPerson(3, 10));
             return null;
         });
 

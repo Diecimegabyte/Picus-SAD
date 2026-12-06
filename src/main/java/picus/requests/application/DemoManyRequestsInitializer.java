@@ -148,22 +148,31 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
     /** Risponde chi ha l'account dell'erogatore; per un erogatore senza account registra la risposta il Banco. */
     private void answer(UUID requestId, UUID proposalId, ProviderView provider, boolean accept) {
         Optional<String> account = accountOf(provider);
+        // Appuntamenti vari (US-36): futuri in presenza e a distanza, passati, e qualche pratica ancora da fissare.
+        DemoAppointments.Demo appointment = DemoAppointments.forIndex(answered++);
         if (account.isPresent()) {
             callAs(account.get(), () -> {
-                requests.answerAsCandidate(requestId, proposalId, accept);
+                if (accept) {
+                    requests.acceptAsCandidate(requestId, proposalId, appointment.details(), appointment.now());
+                } else {
+                    requests.refuseAsCandidate(requestId, proposalId);
+                }
                 return null;
             });
             return;
         }
         callAs(BANCO, () -> {
             if (accept) {
-                requests.recordAcceptance(requestId, proposalId);
+                requests.recordAcceptance(requestId, proposalId, appointment.details(), appointment.now());
             } else {
                 requests.recordProviderRefusal(requestId, proposalId);
             }
             return null;
         });
     }
+
+    /** Risposte date finora: sceglie il tipo di appuntamento demo. */
+    private int answered;
 
     private static Optional<String> accountOf(ProviderView provider) {
         if (OPT_BETA_ID.equals(provider.organizationId())) {

@@ -18,6 +18,7 @@ import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -51,6 +52,11 @@ public class ServiceRequest {
     @OrderColumn(name = "proposal_order")
     private List<RequestProposal> proposals = new ArrayList<>();
     @Column(length = 500) private String rejectionReason;
+    // Al più un appuntamento (US-36): la lista lascia spazio a quelli annullati (US-38) e non svolti (US-41).
+    @OneToMany(cascade = CascadeType.ALL)
+    @JoinColumn(name = "request_id", nullable = false)
+    @Getter(AccessLevel.NONE)
+    private List<Appointment> appointments = new ArrayList<>();
 
     public ServiceRequest(UUID organizationId, UUID measureId, RecipientType recipientType, String note) {
         this.organizationId = Objects.requireNonNull(organizationId, "Organizzazione obbligatoria");
@@ -92,6 +98,52 @@ public class ServiceRequest {
         pendingProposalId = null;
         status = RequestStatus.ACCETTATA;
         resolvedAt = Instant.now();
+    }
+
+    /**
+     * Accettazione con appuntamento (US-36): il candidato accetta e fissa giorno, ora e modalità insieme. Se un dato
+     * non è valido non cambia nulla, né la proposta né la richiesta.
+     *
+     * @param now istante di riferimento: l'appuntamento deve essere successivo
+     */
+    public void recordAcceptance(UUID proposalId, AppointmentDetails details, UUID userId, Instant now) {
+        requireFuture(details, now);
+        RequestProposal proposal = requirePendingProposal(proposalId);
+        recordAcceptance(proposalId);
+        appointments.add(new Appointment(proposal.getProviderId(), details, userId, now));
+    }
+
+    /**
+     * Appuntamento fissato dopo l'accettazione (US-36, criterio 6), per le richieste accettate senza appuntamento.
+     *
+     * @param now istante di riferimento: l'appuntamento deve essere successivo
+     */
+    public void scheduleAppointment(AppointmentDetails details, UUID userId, Instant now) {
+        requireStatus(RequestStatus.ACCETTATA);
+        if (!appointments.isEmpty()) {
+            throw new InvalidTransitionException("L'appuntamento di questa richiesta è già fissato.");
+        }
+        requireFuture(details, now);
+        UUID providerId = acceptedProviderId()
+            .orElseThrow(() -> new InvalidTransitionException("La richiesta non ha un erogatore che ha accettato."));
+        appointments.add(new Appointment(providerId, details, userId, now));
+    }
+
+    /** L'appuntamento della richiesta, se è stato fissato. */
+    public Optional<Appointment> getAppointment() {
+        return appointments.stream().findFirst();
+    }
+
+    /** Erogatore della proposta accettata; vuoto se la richiesta non è accettata. */
+    public Optional<UUID> acceptedProviderId() {
+        return proposals.stream().filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED)
+            .map(RequestProposal::getProviderId).findFirst();
+    }
+
+    private static void requireFuture(AppointmentDetails details, Instant now) {
+        if (!details.startsAt().isAfter(now)) {
+            throw new InvalidAppointmentException("date", "Scegliere una data e un'ora future.");
+        }
     }
 
     /** Storico ordinato non modificabile dall'esterno dell'aggregato. */

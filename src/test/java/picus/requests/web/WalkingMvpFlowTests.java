@@ -73,7 +73,7 @@ class WalkingMvpFlowTests {
         banco(banco,id,"propose","providerId",B.toString());
         UUID second=requests.findByIdForBanco(id).orElseThrow().getPendingProposalId();
         if(accepted) {
-            mvc.perform(post("/opt/proposals/"+id+"/"+second+"/accept").session(beta).with(csrf())).andExpect(status().is3xxRedirection());
+            mvc.perform(post("/opt/proposals/"+id+"/"+second+"/accept").with(picus.requests.TestAppointments.params()).session(beta).with(csrf())).andExpect(status().is3xxRedirection());
             reload();
         }
         else { banco(banco,id,"reject","reason","Nessuna soluzione disponibile"); }
