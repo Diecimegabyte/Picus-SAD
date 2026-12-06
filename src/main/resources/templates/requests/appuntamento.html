@@ -1,0 +1,78 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${title + ' — PICUS'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header(${title})}"></header>
+<main id="contenuto">
+<h1 th:text="${title}">Accetta e fissa l'appuntamento</h1>
+<p th:if="${accepting}">Indica quando e come incontrerai la persona: l'accettazione e l'appuntamento si salvano insieme e l'OPT richiedente li vedrà nella sua richiesta.</p>
+<p th:unless="${accepting}">La richiesta è già accettata: indica quando e come incontrerai la persona, così l'OPT richiedente lo vede nella sua richiesta.</p>
+<div th:replace="~{fragments/layout :: flash}"></div>
+
+<section aria-labelledby="richiesta-titolo">
+    <h2 id="richiesta-titolo" th:text="${target.reference + ' · ' + target.measureName}">Richiesta 00001 · Misura</h2>
+    <dl>
+        <dt>Erogatore</dt><dd th:text="${target.providerName}"></dd>
+        <dt>Destinatario</dt><dd th:text="${target.recipientLabel}"></dd>
+        <dt>Nota</dt><dd th:text="${target.note}"></dd>
+    </dl>
+</section>
+
+<form th:action="@{${action}}" method="post" th:object="${form}" novalidate data-appointment-form>
+    <input th:if="${target.proposalId != null}" type="hidden" name="proposalId" th:value="${target.proposalId}">
+    <ul class="error" th:if="${#fields.hasGlobalErrors()}"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
+
+    <fieldset>
+        <legend>Quando</legend>
+        <label for="date">Data</label>
+        <input id="date" type="date" th:field="*{date}" th:min="${today}" required
+               th:aria-invalid="${#fields.hasErrors('date')}" th:aria-describedby="${#fields.hasErrors('date') ? 'date-error' : null}">
+        <p class="error" id="date-error" th:if="${#fields.hasErrors('date')}" th:errors="*{date}"></p>
+        <label for="time">Ora (ora italiana)</label>
+        <input id="time" type="time" th:field="*{time}" step="300" required
+               th:aria-invalid="${#fields.hasErrors('time')}" th:aria-describedby="${#fields.hasErrors('time') ? 'time-error' : null}">
+        <p class="error" id="time-error" th:if="${#fields.hasErrors('time')}" th:errors="*{time}"></p>
+    </fieldset>
+
+    <fieldset th:aria-describedby="${#fields.hasErrors('mode') ? 'mode-error' : null}">
+        <legend>Come</legend>
+        <label th:each="m : ${modes}"><input type="radio" th:field="*{mode}" th:value="${m.name()}" data-mode> <span th:text="${m.label}">In presenza</span></label>
+        <p class="field-hint" data-mode-empty hidden>Scegli la modalità: compariranno i campi da compilare.</p>
+        <p class="error" id="mode-error" th:if="${#fields.hasErrors('mode')}" th:errors="*{mode}"></p>
+    </fieldset>
+
+    <div class="privacy-alert" role="note" data-mode-any><strong>Privacy:</strong> nei campi qui sotto non inserire nomi, codici fiscali o altri dati della persona assistita. Il controllo automatico riconosce solo i codici fiscali.</div>
+
+    <fieldset data-mode-fields="IN_PRESENZA">
+        <legend>Se in presenza</legend>
+        <label for="place">Luogo</label>
+        <input id="place" type="text" th:field="*{place}" maxlength="200" autocomplete="off"
+               th:aria-invalid="${#fields.hasErrors('place')}" th:aria-describedby="${#fields.hasErrors('place') ? 'place-hint place-error' : 'place-hint'}">
+        <p id="place-hint" class="field-hint">Indirizzo della sede, piano o stanza.</p>
+        <p class="error" id="place-error" th:if="${#fields.hasErrors('place')}" th:errors="*{place}"></p>
+        <label for="contactPerson">Referente</label>
+        <input id="contactPerson" type="text" th:field="*{contactPerson}" maxlength="120" autocomplete="off"
+               th:aria-invalid="${#fields.hasErrors('contactPerson')}" th:aria-describedby="${#fields.hasErrors('contactPerson') ? 'contactPerson-hint contactPerson-error' : 'contactPerson-hint'}">
+        <p id="contactPerson-hint" class="field-hint">Chi cercare all'arrivo: nome dell'operatore o ufficio.</p>
+        <p class="error" id="contactPerson-error" th:if="${#fields.hasErrors('contactPerson')}" th:errors="*{contactPerson}"></p>
+    </fieldset>
+
+    <fieldset data-mode-fields="A_DISTANZA">
+        <legend>Se a distanza</legend>
+        <label for="videoLink">Collegamento alla videochiamata</label>
+        <input id="videoLink" type="url" th:field="*{videoLink}" maxlength="500" placeholder="https://" autocomplete="off"
+               th:aria-invalid="${#fields.hasErrors('videoLink')}" th:aria-describedby="${#fields.hasErrors('videoLink') ? 'videoLink-hint videoLink-error' : 'videoLink-hint'}">
+        <p id="videoLink-hint" class="field-hint">Indirizzo completo che inizia con https://</p>
+        <p class="error" id="videoLink-error" th:if="${#fields.hasErrors('videoLink')}" th:errors="*{videoLink}"></p>
+    </fieldset>
+
+    <div class="form-actions">
+        <button type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> <span th:text="${submitLabel}">Accetta e fissa l'appuntamento</span></button>
+        <a class="button button-ghost" th:href="@{${back}}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Annulla</a>
+    </div>
+</form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:src="@{/js/appuntamento-form.js}"></script>
+</body>
+</html>

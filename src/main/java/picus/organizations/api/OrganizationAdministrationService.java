@@ -12,7 +12,8 @@ import java.util.UUID;
 public interface OrganizationAdministrationService {
 
     /**
-     * Registra l'anagrafica di una nuova OPT.
+     * Registra l'anagrafica di una nuova OPT e annota l'evento nel registro di audit (con autore
+     * {@code sistema} se invocato fuori da una sessione autenticata, es. seeder o test).
      *
      * @param name ragione sociale
      * @param municipalityCode codice ISTAT del comune

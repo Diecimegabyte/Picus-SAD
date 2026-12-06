@@ -58,6 +58,7 @@ class ProposalHistoryFlowTests {
     void reply(String action, UUID proposal, int expectedStatus) throws Exception {
         mvc.perform(post("/banco/requests/" + requestId + "/" + action)
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .with(picus.requests.TestAppointments.params())
                 .param("proposalId", proposal.toString()))
             .andExpect(status().is(expectedStatus));
         flushAndClear();
@@ -69,7 +70,7 @@ class ProposalHistoryFlowTests {
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         UUID second = propose(B);
         // L'OPT Beta risponde dal proprio account: il Banco non registra l'accettazione.
-        mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept")
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound());
         flushAndClear();
@@ -116,7 +117,7 @@ class ProposalHistoryFlowTests {
         requests.save(other);
         flushAndClear();
         reply("accept", foreignProposal, 409);
-        mvc.perform(post("/banco/requests/" + requestId + "/accept")
+        mvc.perform(post("/banco/requests/" + requestId + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("providerId", A.toString()))
             .andExpect(status().isBadRequest());
         assertThat(reload().getPendingProposalId()).isEqualTo(active);
@@ -190,7 +191,7 @@ class ProposalHistoryFlowTests {
         UUID first = propose(A);
         reply("provider-refusal", first, 302);
         UUID second = propose(B);
-        mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept")
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + second + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound());
 

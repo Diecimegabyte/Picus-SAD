@@ -58,9 +58,6 @@ public class AuditQueryService {
         if (fromDate != null && toDate != null && fromDate.isAfter(toDate)) {
             throw new IllegalArgumentException("La data iniziale non può essere successiva alla data finale");
         }
-        AuditEventType effectiveType = (requestedType != null && requestedType.getScope() == scope)
-                ? requestedType
-                : null;
         if (requestedType != null && requestedType.getScope() != scope) {
             return Page.empty(pageable(page));
         }
@@ -68,7 +65,7 @@ public class AuditQueryService {
         Instant from = fromDate != null ? fromDate.atStartOfDay(APP_ZONE).toInstant() : null;
         Instant toExclusive = toDate != null ? toDate.plusDays(1).atStartOfDay(APP_ZONE).toInstant() : null;
 
-        AuditEventKind domainKind = effectiveType == null ? null : AuditEventKind.valueOf(effectiveType.name());
+        AuditEventKind domainKind = requestedType == null ? null : AuditEventKind.valueOf(requestedType.name());
 
         return repository.search(AuditEventScope.valueOf(scope.name()), domainKind, from, toExclusive, pageable(page))
                 .map(AuditQueryService::toView);

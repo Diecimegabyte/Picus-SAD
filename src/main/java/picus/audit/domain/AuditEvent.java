@@ -9,9 +9,9 @@ import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import java.time.Instant;
-import java.util.Locale;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.regex.Pattern;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -31,6 +31,11 @@ import org.hibernate.annotations.Immutable;
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class AuditEvent {
+
+    private static final Pattern CREDENTIAL_PARAM =
+            Pattern.compile("(?i)(password|token)\\s*=\\s*[^\\s&;]+");
+    private static final Pattern RESET_PATH =
+            Pattern.compile("(?i)https?://[^\\s]*/password-reset[^\\s]*|/password-reset[^\\s]*");
 
     @Id
     @GeneratedValue
@@ -89,14 +94,8 @@ public class AuditEvent {
         if (value == null || value.isBlank()) {
             throw new IllegalArgumentException(emptyMessage);
         }
-        String trimmed = value.trim();
-        String lower = trimmed.toLowerCase(Locale.ROOT);
-        if (lower.contains("/password-reset")
-                || lower.contains("password-reset?")
-                || lower.contains("token=")
-                || lower.contains("password=")) {
-            throw new IllegalArgumentException("I dati di audit non possono contenere credenziali, token o link di reset");
-        }
-        return trimmed.length() > maxLength ? trimmed.substring(0, maxLength) : trimmed;
+        String masked = RESET_PATH.matcher(value.trim()).replaceAll("[redacted]");
+        masked = CREDENTIAL_PARAM.matcher(masked).replaceAll("$1=***");
+        return masked.length() > maxLength ? masked.substring(0, maxLength) : masked;
     }
 }

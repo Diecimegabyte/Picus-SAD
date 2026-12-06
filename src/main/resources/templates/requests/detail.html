@@ -27,6 +27,25 @@
     </dl>
     <p th:if="${request.acceptedProvider == null}">Dati dell'erogatore non disponibili. Contatta il Banco per le indicazioni.</p>
 </section>
+<section th:if="${banco and request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
+    <h2 id="appointment-title">Appuntamento</h2>
+    <dl th:if="${appointment != null}">
+        <dt>Data e ora</dt><dd><time th:text="${@dates.format(appointment.startsAt)}"></time></dd>
+        <dt>Modalità</dt><dd th:text="${appointment.mode.label}"></dd>
+        <th:block th:if="${appointment.place != null}">
+            <dt>Luogo</dt><dd th:text="${appointment.place}"></dd>
+            <dt>Referente</dt><dd th:text="${appointment.contactPerson}"></dd>
+        </th:block>
+        <th:block th:if="${appointment.videoLink != null}">
+            <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer" th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></a></dd>
+        </th:block>
+    </dl>
+    <th:block th:if="${appointment == null}">
+        <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
+        <p th:unless="${actions.canScheduleAppointment}">Lo fissa l'erogatore dal proprio account.</p>
+        <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento per il Centro PICUS</a>
+    </th:block>
+</section>
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
@@ -97,10 +116,7 @@
             <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time></p>
             <th:block th:if="${actions.bancoRecordsAnswer}">
                 <p>Registra la risposta ricevuta da questo candidato.</p>
-                <form th:action="@{/banco/requests/{id}/accept(id=${request.id})}" method="post" data-confirm="Registri che il candidato ha accettato: la richiesta sarà chiusa come accettata." data-confirm-ok="Registra accettazione">
-                    <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
-                    <button>Registra accettazione</button>
-                </form>
+                <a class="button" th:href="@{/banco/requests/{id}/accept(id=${request.id},proposalId=${pendingProposal.id})}">Registra accettazione e appuntamento</a>
                 <form th:action="@{/banco/requests/{id}/provider-refusal(id=${request.id})}" method="post" data-confirm="Registri il rifiuto del candidato: potrai proporre la richiesta a un altro erogatore." data-confirm-ok="Registra rifiuto">
                     <input type="hidden" name="proposalId" th:value="${pendingProposal.id}">
                     <button>Registra rifiuto del candidato</button>

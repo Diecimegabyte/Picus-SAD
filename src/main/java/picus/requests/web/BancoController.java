@@ -5,12 +5,18 @@ import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.validation.BindingResult;
+import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.InvalidAppointmentException;
+import picus.requests.domain.InvalidTransitionException;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.providers.api.ProviderView;
+import picus.requests.application.AppointmentService;
 import picus.requests.application.BancoRequestCsv;
 import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
@@ -23,6 +29,7 @@ import picus.requests.domain.RequestStatus;
 @RequestMapping("/banco")
 public class BancoController {
     private final RequestService requests;
+    private final AppointmentService appointments;
     private final MunicipalityDirectory directory;
 
     @GetMapping
@@ -93,6 +100,7 @@ public class BancoController {
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
         model.addAttribute("actions", details.actions());
+        model.addAttribute("appointment", details.appointment());
         return "requests/detail";
     }
 
@@ -136,15 +144,86 @@ public class BancoController {
         return redirect(id);
     }
 
-    @PostMapping("/requests/{id}/accept")
-    String accept(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
+    /** Accettazione del Centro PICUS: il Banco la registra con l'appuntamento (US-36, criterio 5). */
+    @GetMapping("/requests/{id}/accept")
+    String acceptPage(@PathVariable UUID id, @RequestParam UUID proposalId, Model model, RedirectAttributes redirect) {
         try {
-            requests.recordAcceptance(id, proposalId);
-            redirect.addFlashAttribute("success", "Accettazione registrata.");
-        } catch (IllegalArgumentException e) {
+            return AppointmentPage.accept(model, requests.findProposalToAcceptForBanco(id, proposalId),
+                AppointmentForm.empty(), "/banco/requests/" + id + "/accept", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
         }
-        return redirect(id);
+    }
+
+    @PostMapping("/requests/{id}/accept")
+    String accept(@PathVariable UUID id, @RequestParam UUID proposalId, @ModelAttribute("form") AppointmentForm form,
+                  BindingResult errors, Model model, RedirectAttributes redirect) {
+        try {
+            AppointmentDetails details = form.toDetails(errors);
+            if (details != null) {
+                requests.recordAcceptance(id, proposalId, details);
+                redirect.addFlashAttribute("success", "Accettazione e appuntamento registrati.");
+                return redirect(id);
+            }
+        } catch (InvalidAppointmentException e) {
+            AppointmentForm.reject(e, errors);
+        } catch (IllegalArgumentException e) {
+            // Una proposta già chiusa resta un 409, come per il rifiuto del candidato.
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", "La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
+            return redirect(id);
+        }
+        // La pratica può essere cambiata da un'altra scheda mentre l'operatore correggeva il modulo.
+        try {
+            return AppointmentPage.accept(model, requests.findProposalToAcceptForBanco(id, proposalId), form,
+                "/banco/requests/" + id + "/accept", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
+    }
+
+    /** Richiesta accettata dal Centro PICUS senza appuntamento: il Banco lo fissa (US-36, criterio 6). */
+    @GetMapping("/requests/{id}/appointment")
+    String schedulePage(@PathVariable UUID id, Model model, RedirectAttributes redirect) {
+        try {
+            return AppointmentPage.schedule(model, appointments.findAcceptedWithoutAppointmentForBanco(id),
+                AppointmentForm.empty(), "/banco/requests/" + id + "/appointment", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
+    }
+
+    @PostMapping("/requests/{id}/appointment")
+    String schedule(@PathVariable UUID id, @ModelAttribute("form") AppointmentForm form, BindingResult errors,
+                    Model model, RedirectAttributes redirect) {
+        try {
+            AppointmentDetails details = form.toDetails(errors);
+            if (details != null) {
+                appointments.scheduleForBanco(id, details);
+                redirect.addFlashAttribute("success", "Appuntamento fissato.");
+                return redirect(id);
+            }
+        } catch (InvalidAppointmentException e) {
+            AppointmentForm.reject(e, errors);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", "L'appuntamento di questa richiesta è già fissato. Aggiornare la pagina.");
+            return redirect(id);
+        }
+        try {
+            return AppointmentPage.schedule(model, appointments.findAcceptedWithoutAppointmentForBanco(id), form,
+                "/banco/requests/" + id + "/appointment", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
     }
 
     @PostMapping("/requests/{id}/reject")

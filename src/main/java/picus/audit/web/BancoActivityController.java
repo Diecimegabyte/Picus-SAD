@@ -18,7 +18,7 @@ import picus.audit.application.AuditQueryService;
  */
 @Controller
 @RequiredArgsConstructor
-class BancoActivityController {
+class BancoActivityController extends AbstractActivityController {
 
     private final AuditQueryService auditQueries;
 
@@ -29,17 +29,26 @@ class BancoActivityController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate al,
             @RequestParam(defaultValue = "0") int page,
             Model model) {
-        model.addAttribute("eventTypes", AuditEventType.byScope(AuditScope.BANCO));
-        model.addAttribute("selectedType", tipo);
-        model.addAttribute("dal", dal);
-        model.addAttribute("al", al);
-        try {
-            Page<AuditEventView> events = auditQueries.findBancoEvents(tipo, dal, al, page);
-            model.addAttribute("events", events);
-        } catch (IllegalArgumentException ex) {
-            model.addAttribute("error", ex.getMessage());
-            model.addAttribute("events", Page.empty());
-        }
+        return renderActivity(tipo, dal, al, page, model);
+    }
+
+    @Override
+    protected AuditScope scope() {
+        return AuditScope.BANCO;
+    }
+
+    @Override
+    protected String basePath() {
+        return "/banco/activity";
+    }
+
+    @Override
+    protected String viewName() {
         return "banco/activity";
+    }
+
+    @Override
+    protected Page<AuditEventView> loadEvents(AuditEventType tipo, LocalDate dal, LocalDate al, int page) {
+        return auditQueries.findBancoEvents(tipo, dal, al, page);
     }
 }

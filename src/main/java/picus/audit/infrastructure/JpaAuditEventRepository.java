@@ -8,19 +8,24 @@ import java.util.UUID;
 import org.springframework.data.domain.Page;
 import org.springframework.data.domain.Pageable;
 import org.springframework.data.jpa.domain.Specification;
-import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.JpaSpecificationExecutor;
 import org.springframework.data.jpa.repository.Modifying;
+import org.springframework.data.jpa.repository.Query;
+import org.springframework.data.repository.Repository;
+import org.springframework.data.repository.query.Param;
 import picus.audit.domain.AuditEvent;
 import picus.audit.domain.AuditEventKind;
 import picus.audit.domain.AuditEventRepository;
 import picus.audit.domain.AuditEventScope;
 
 /**
- * Implementazione JPA del repository degli eventi di audit.
+ * Implementazione JPA append-only del repository degli eventi di audit.
  */
 public interface JpaAuditEventRepository
-        extends JpaRepository<AuditEvent, UUID>, JpaSpecificationExecutor<AuditEvent>, AuditEventRepository {
+        extends Repository<AuditEvent, UUID>, JpaSpecificationExecutor<AuditEvent>, AuditEventRepository {
+
+    @Override
+    AuditEvent save(AuditEvent event);
 
     @Override
     default Page<AuditEvent> search(
@@ -47,6 +52,7 @@ public interface JpaAuditEventRepository
     }
 
     @Override
-    @Modifying
-    long deleteByOccurredAtBefore(Instant cutoff);
+    @Modifying(clearAutomatically = true, flushAutomatically = true)
+    @Query("delete from AuditEvent e where e.occurredAt < :cutoff")
+    int deleteByOccurredAtBefore(@Param("cutoff") Instant cutoff);
 }

@@ -18,7 +18,7 @@ import picus.audit.application.AuditQueryService;
  */
 @Controller
 @RequiredArgsConstructor
-class AdminActivityController {
+class AdminActivityController extends AbstractActivityController {
 
     private final AuditQueryService auditQueries;
 
@@ -29,17 +29,26 @@ class AdminActivityController {
             @RequestParam(required = false) @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate al,
             @RequestParam(defaultValue = "0") int page,
             Model model) {
-        model.addAttribute("eventTypes", AuditEventType.byScope(AuditScope.AMMINISTRATORE));
-        model.addAttribute("selectedType", tipo);
-        model.addAttribute("dal", dal);
-        model.addAttribute("al", al);
-        try {
-            Page<AuditEventView> events = auditQueries.findAdminEvents(tipo, dal, al, page);
-            model.addAttribute("events", events);
-        } catch (IllegalArgumentException ex) {
-            model.addAttribute("error", ex.getMessage());
-            model.addAttribute("events", Page.empty());
-        }
+        return renderActivity(tipo, dal, al, page, model);
+    }
+
+    @Override
+    protected AuditScope scope() {
+        return AuditScope.AMMINISTRATORE;
+    }
+
+    @Override
+    protected String basePath() {
+        return "/admin/activity";
+    }
+
+    @Override
+    protected String viewName() {
         return "admin/activity";
+    }
+
+    @Override
+    protected Page<AuditEventView> loadEvents(AuditEventType tipo, LocalDate dal, LocalDate al, int page) {
+        return auditQueries.findAdminEvents(tipo, dal, al, page);
     }
 }

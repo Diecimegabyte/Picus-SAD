@@ -53,11 +53,11 @@ class CandidateRankingTests {
 
     @BeforeEach
     void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications, auditEvents);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents);
         lenient().when(identity.currentUser())
-                .thenReturn(new CurrentUser(UUID.randomUUID(), "banco", UserRole.OPERATORE_BANCO, null));
+            .thenReturn(new CurrentUser(UUID.randomUUID(), "banco", UserRole.OPERATORE_BANCO, null));
         lenient().when(catalog.findById(MEASURE_ID))
-                .thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Tutela legale", "D")));
+            .thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Tutela legale", "D")));
         lenient().when(repository.countAcceptedProposalsByProviderId(any())).thenReturn(Map.of());
     }
 
@@ -82,14 +82,14 @@ class CandidateRankingTests {
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Entrambi rank 0 (stesso comune): l'OPT è lista prima ma il Banco deve mettere l'Operatore per primo.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(optId, ProviderType.OPT_EROGATRICE, 0),
-                pv(operatoreId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0)));
+            pv(optId, ProviderType.OPT_EROGATRICE, 0),
+            pv(operatoreId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0)));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(operatoreId, optId);
+            .containsExactly(operatoreId, optId);
     }
 
     @Test
@@ -100,14 +100,14 @@ class CandidateRankingTests {
         ServiceRequest request = inProgressRequest();
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(optSameId, ProviderType.OPT_EROGATRICE, 0),
-                pv(operatoreAdjId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 1)));
+            pv(optSameId, ProviderType.OPT_EROGATRICE, 0),
+            pv(operatoreAdjId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 1)));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(optSameId, operatoreAdjId);
+            .containsExactly(optSameId, operatoreAdjId);
     }
 
     // ── Criterio 2: a parità di prossimità e tipo, chi ha meno proposte ACCEPTED va per primo ──
@@ -120,16 +120,16 @@ class CandidateRankingTests {
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Entrambi OPT, rank 1: busy ha 5 accettazioni, free ne ha 1.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(busyId, ProviderType.OPT_EROGATRICE, 1),
-                pv(freeId, ProviderType.OPT_EROGATRICE, 1)));
+            pv(busyId, ProviderType.OPT_EROGATRICE, 1),
+            pv(freeId, ProviderType.OPT_EROGATRICE, 1)));
         when(repository.countAcceptedProposalsByProviderId(any()))
-                .thenReturn(Map.of(busyId, 5L, freeId, 1L));
+            .thenReturn(Map.of(busyId, 5L, freeId, 1L));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(freeId, busyId);
+            .containsExactly(freeId, busyId);
     }
 
     @Test
@@ -139,17 +139,17 @@ class CandidateRankingTests {
         ServiceRequest request = inProgressRequest();
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(loadedId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0),
-                pv(freshId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0)));
+            pv(loadedId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0),
+            pv(freshId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0)));
         // loadedId ha una accettazione, freshId non compare nella mappa → 0
         when(repository.countAcceptedProposalsByProviderId(any()))
-                .thenReturn(Map.of(loadedId, 2L));
+            .thenReturn(Map.of(loadedId, 2L));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(freshId, loadedId);
+            .containsExactly(freshId, loadedId);
     }
 
     // ── Criterio 3: fallback remoto del Centro PICUS ──
@@ -162,14 +162,14 @@ class CandidateRankingTests {
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Tutti rank 2: il Centro PICUS deve finire primo.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(optDistantId, ProviderType.OPT_EROGATRICE, 2),
-                pv(centroId, ProviderType.CENTRO_PICUS, 2)));
+            pv(optDistantId, ProviderType.OPT_EROGATRICE, 2),
+            pv(centroId, ProviderType.CENTRO_PICUS, 2)));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(centroId, optDistantId);
+            .containsExactly(centroId, optDistantId);
     }
 
     @Test
@@ -180,14 +180,14 @@ class CandidateRankingTests {
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // OPT è rank 0, Centro è rank 2: Centro deve stare dopo.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(centroId, ProviderType.CENTRO_PICUS, 2),
-                pv(optSameId, ProviderType.OPT_EROGATRICE, 0)));
+            pv(centroId, ProviderType.CENTRO_PICUS, 2),
+            pv(optSameId, ProviderType.OPT_EROGATRICE, 0)));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(optSameId, centroId);
+            .containsExactly(optSameId, centroId);
     }
 
     @Test
@@ -199,15 +199,15 @@ class CandidateRankingTests {
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         // Il Centro rimane un fallback remoto anche se è nello stesso comune.
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(centroId, ProviderType.CENTRO_PICUS, 0),
-                pv(operatoreAdjId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 1),
-                pv(distantOptId, ProviderType.OPT_EROGATRICE, 2)));
+            pv(centroId, ProviderType.CENTRO_PICUS, 0),
+            pv(operatoreAdjId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 1),
+            pv(distantOptId, ProviderType.OPT_EROGATRICE, 2)));
 
         List<ProviderView> candidates = service.findForBanco(request.getId())
-                .orElseThrow().candidates();
+            .orElseThrow().candidates();
 
         assertThat(candidates).extracting(ProviderView::id)
-                .containsExactly(operatoreAdjId, distantOptId, centroId);
+            .containsExactly(operatoreAdjId, distantOptId, centroId);
     }
 
     // ── Suggerito è il primo della lista riordinata ──
@@ -219,8 +219,8 @@ class CandidateRankingTests {
         ServiceRequest request = inProgressRequest();
         when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
         when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
-                pv(optId, ProviderType.OPT_EROGATRICE, 0),
-                pv(operatoreId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0)));
+            pv(optId, ProviderType.OPT_EROGATRICE, 0),
+            pv(operatoreId, ProviderType.OPERATORE_PAGATO_DAL_BANCO, 0)));
 
         BancoRequestDetails details = service.findForBanco(request.getId()).orElseThrow();
 

@@ -49,6 +49,7 @@ public class OptController {
         model.addAttribute("states", states);
         model.addAttribute("groups", groupByStatus(requests.listForOpt()));
         model.addAttribute("assigned", requests.listAssignedToCandidate());
+        model.addAttribute("assignedBase", "/opt");
         model.addAttribute("banco", false);
         return "requests/list";
     }

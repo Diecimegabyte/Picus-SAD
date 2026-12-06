@@ -13,5 +13,5 @@ public interface AuditEventRepository {
 
     Page<AuditEvent> search(AuditEventScope scope, AuditEventKind eventType, Instant from, Instant toExclusive, Pageable pageable);
 
-    long deleteByOccurredAtBefore(Instant cutoff);
+    int deleteByOccurredAtBefore(Instant cutoff);
 }

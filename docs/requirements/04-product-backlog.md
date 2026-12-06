@@ -364,10 +364,10 @@ Testo ripreso dalle issue. Priorità dalle etichette delle issue; Epic proposta,
   5. Gli invii a molti destinatari (comunicazione a tutte le OPT) non rallentano la richiesta del Banco: l'invio avviene dopo il commit.
   6. Test: un avviso per una nuova proposta e uno per una comunicazione, con un mail sender finto.
 * **Dipendenze e note:**
-  * Dipende da [#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169) (SMTP reale e mittente del team).
+  * Verificabile in locale con la casella SMTP demo (`/demo/mail`); il collaudo con un relay esterno e account del team resta tracciato in [#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169).
   * Da valutare: un riepilogo giornaliero al posto di un'email per ogni evento, se il committente preferisce meno messaggi.
   * Collegata a EPIC-05 ([#28](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/28)).
-* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (dipende da #169)
+* **Definition of Ready:** Soddisfatta ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169) riguarda solo il collaudo su relay reale).
 
 ### US-31: Capacità e carico dei candidati nella scelta dell’erogatore
 * **ID:** US-31 | **Epic:** EPIC-03 (proposta) | **Priorità:** Media | **Issue:** [#193](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/193)
