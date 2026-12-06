@@ -68,7 +68,7 @@ class OptCandidateFlowTests {
         mvc.perform(get("/opt/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(proposal.toString())));
-        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept")
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound());
         flushAndClear();
