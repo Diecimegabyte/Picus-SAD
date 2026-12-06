@@ -4,7 +4,7 @@
 
 **Data:** 15/11/2026. **Ambito:** [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40).
 
-**Estensione US-30.** La [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192) aggiunge un avviso SMTP facoltativo per le nuove proposte e comunicazioni. Dopo il commit, `identity` risolve gli account attivi del pubblico già identificato dai casi d'uso e invia un messaggio separato per indirizzo. La coda è in memoria e gli errori SMTP non incidono sulle operazioni del Banco. Testo della comunicazione, allegati e conferme di lettura restano nella piattaforma.
+**Estensione US-30 (06/12/2026).** La [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192) aggiorna K9 ([01-driver-architetturali.md](../architecture/01-driver-architetturali.md) §8) aggiungendo un avviso SMTP facoltativo per le nuove proposte e comunicazioni. Dopo il commit, `identity` risolve gli account attivi del pubblico già identificato dai casi d'uso e invia in un unico lotto SMTP un messaggio separato per indirizzo. La coda è in memoria e gli errori SMTP non incidono sulle operazioni del Banco. Testo della comunicazione, allegati e conferme di lettura restano nella piattaforma.
 
 **Fonti:** K9/AB-03 (proposta PO del 13/11), [ADR-005](ADR-005-approccio-di-autenticazione.md) (reset credenziali), [backlog](../requirements/04-product-backlog.md) US-11/US-12/US-13/US-14/US-19/US-17, [QS-09](../quality-scenarios/QS-09-prova-di-lettura.md), [domande aperte](../requirements/06-open-questions-log.md). ADR-006 è proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/71), integrata in main il 15/11; il numero non viene riutilizzato.
 

@@ -1,6 +1,8 @@
 package picus.identity.infrastructure;
 
+import java.util.ArrayList;
 import java.util.LinkedHashSet;
+import java.util.List;
 import java.util.Locale;
 import java.util.Optional;
 import java.util.Set;
@@ -67,9 +69,11 @@ class NotificationMailDispatcher {
                         Role.OPERATORE_PAGATO_DAL_BANCO, notice.operatorAccountIds()));
             }
         } catch (RuntimeException e) {
-            log.warn("Impossibile risolvere i destinatari dell'avviso email: evento={}", notice.eventId());
+            log.warn("Impossibile risolvere i destinatari dell'avviso email: evento={}, errore={}",
+                    notice.eventId(), e.getClass().getSimpleName());
             return;
         }
+        List<SimpleMailMessage> messages = new ArrayList<>();
         for (String email : emails) {
             if (email == null || email.isBlank()
                     || (!localMailbox && email.toLowerCase(Locale.ROOT).endsWith(".example"))) {
@@ -80,11 +84,16 @@ class NotificationMailDispatcher {
             message.setTo(email);
             message.setSubject(notice.subject());
             message.setText(notice.text() + "\n\nApri PICUS: " + baseUrl + notice.path());
-            try {
-                sender.orElseThrow().send(message);
-            } catch (MailException e) {
-                log.warn("Invio avviso email fallito: evento={}", notice.eventId());
-            }
+            messages.add(message);
+        }
+        if (messages.isEmpty()) {
+            return;
+        }
+        try {
+            sender.orElseThrow().send(messages.toArray(SimpleMailMessage[]::new));
+        } catch (MailException e) {
+            log.warn("Invio avviso email fallito: evento={}, errore={}",
+                    notice.eventId(), e.getClass().getSimpleName());
         }
     }
 }

@@ -3,6 +3,7 @@ package picus.identity.infrastructure;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
@@ -27,7 +28,8 @@ class MailResetLinkSender implements ResetLinkSender {
     }
 
     /**
-     * Invia l'email con il link se SMTP è configurato.
+     * Invia l'email con il link se SMTP è configurato. Un errore di recapito viene registrato nel log
+     * senza propagarsi al chiamante, così la risposta HTTP resta uniforme (QS-02).
      *
      * @param email indirizzo del destinatario
      * @param link link di reset
@@ -41,7 +43,11 @@ class MailResetLinkSender implements ResetLinkSender {
             message.setSubject("PICUS: reimposta la password");
             message.setText("Per reimpostare la password apri questo link: " + link
                 + "\n\nIl link vale 30 minuti e una sola volta.");
-            mailSender.get().send(message);
+            try {
+                mailSender.get().send(message);
+            } catch (MailException e) {
+                log.warn("Invio email di reset fallito: errore={}", e.getClass().getSimpleName());
+            }
         } else {
             log.warn("SMTP non configurato: invio del link di reset saltato (configurare spring.mail.host)");
         }
