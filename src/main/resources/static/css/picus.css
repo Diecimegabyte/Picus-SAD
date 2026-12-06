@@ -418,7 +418,6 @@ main.login + .site-footer { display: none; }
 .candidates thead th { position: sticky; top: 0; z-index: 1; }
 .candidates td label { display: block; margin: 0; font-weight: 600; cursor: pointer; }
 .candidates tr:has(input:checked) td { background: var(--olive-soft); }
-.candidates tr.suggerito td:first-child { box-shadow: inset 4px 0 0 var(--orange); }
 .perche { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-top: .25rem; }
 .perche .carico { color: var(--muted); font-size: .85rem; }
 .motivo { margin: .25rem 0 0; color: var(--muted); font-size: .85rem; }

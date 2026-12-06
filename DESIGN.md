@@ -294,7 +294,7 @@ Sull'avatar nella testata: nome e ruolo, «Cambia password», «Esci da PICUS».
 - SVG generato dai confini ISTAT (CC-BY 4.0, crediti sotto la mappa), reso dal server: ogni comune è un link con il nome come titolo.
 - **Offerta delle OPT:** filtri per misura, provincia e comune; zoom animato sulla provincia o sul comune; pannello con le OPT e le fasce orarie.
 - **Candidati nel dettaglio della richiesta (#230):** comuni colorati per vicinanza al comune della richiesta, che ha il bordo oliva scuro tratteggiato. Scegliendo un candidato la mappa inquadra richiesta e candidato con uno zoom di 0,45 s; una linea tratteggiata li collega, con l'etichetta «Richiesta» e un punto arancio sul candidato. Il Centro PICUS lavora da remoto: nessuna linea verso la sua sede. Clic su un comune per filtrare i candidati. Senza JavaScript restano colori e bordo, sulla provincia della richiesta.
-- **Perché quell'ordine:** sopra la tabella una frase con il comune della richiesta e un «Come funziona l'ordine» apribile con le quattro regole di US-08b. Ogni riga mostra la pillola di vicinanza e gli appuntamenti accettati; il suggerito ha la pillola arancio «Suggerito» e una barretta arancio a sinistra.
+- **Perché quell'ordine:** sopra la tabella una frase con il comune della richiesta e un «Come funziona l'ordine» apribile con le quattro regole di US-08b. Ogni riga mostra la pillola di vicinanza e gli appuntamenti accettati; il suggerito ha la pillola arancio «Suggerito».
 - I bordi non crescono con lo zoom (`vector-effect: non-scaling-stroke`); il focus da tastiera colora il bordo di arancio.
 
 ### Pagina di accesso
