@@ -2,14 +2,17 @@ package picus.organizations.application;
 
 import java.time.Instant;
 import java.util.UUID;
-import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.OrganizationAdministrationService;
@@ -25,20 +28,44 @@ import picus.organizations.domain.OrganizationRepository;
  */
 @Slf4j
 @Service
-@RequiredArgsConstructor
 @PreAuthorize("hasRole('AMMINISTRATORE_ACCOUNT')")
 public class OptRegistryService implements OrganizationAdministrationService {
 
     private final OrganizationRepository organizations;
     private final MunicipalityDirectory municipalities;
+    private final AuditEventRecorder auditEvents;
+
+    @Autowired
+    public OptRegistryService(
+            OrganizationRepository organizations,
+            MunicipalityDirectory municipalities,
+            AuditEventRecorder auditEvents) {
+        this.organizations = organizations;
+        this.municipalities = municipalities;
+        this.auditEvents = auditEvents;
+    }
+
+    OptRegistryService(
+            OrganizationRepository organizations,
+            MunicipalityDirectory municipalities) {
+        this(organizations, municipalities,
+                (type, actor, occurredAt, targetType, targetId, targetLabel) -> {});
+    }
 
     @Override
     @Transactional
     public UUID registerOpt(String name, String municipalityCode, String address, String taxCode,
-            String contactPerson) {
+                            String contactPerson) {
         Municipality municipality = findMunicipality(municipalityCode);
+        String actor = currentUsername();
         Organization organization = organizations.save(new Organization(name, municipality.code(), municipality.name(),
-            address, taxCode, contactPerson, OrganizationKind.OPT));
+                address, taxCode, contactPerson, OrganizationKind.OPT));
+        auditEvents.record(
+                AuditEventType.OPT_REGISTRATA,
+                actor,
+                AuditTargetType.OPT,
+                organization.getId().toString(),
+                organization.getName());
         log.info("OPT {} registrata", organization.getId());
         return organization.getId();
     }
@@ -54,16 +81,16 @@ public class OptRegistryService implements OrganizationAdministrationService {
     public OptDetails details(UUID organizationId) {
         Organization organization = findOpt(organizationId);
         return new OptDetails(
-            organization.getId(),
-            organization.getName(),
-            organization.getMunicipality(),
-            organization.getMunicipalityCode(),
-            organization.getAddress(),
-            organization.getTaxCode(),
-            organization.getContactPerson(),
-            organization.getCategory(),
-            organization.getUpdatedBy(),
-            organization.getUpdatedAt());
+                organization.getId(),
+                organization.getName(),
+                organization.getMunicipality(),
+                organization.getMunicipalityCode(),
+                organization.getAddress(),
+                organization.getTaxCode(),
+                organization.getContactPerson(),
+                organization.getCategory(),
+                organization.getUpdatedBy(),
+                organization.getUpdatedAt());
     }
 
     /**
@@ -80,9 +107,9 @@ public class OptRegistryService implements OrganizationAdministrationService {
      */
     @Transactional
     public void update(UUID organizationId, String name, String municipalityCode, String address, String taxCode,
-            String contactPerson) {
+                       String contactPerson) {
         update(organizationId, name, municipalityCode, address, taxCode, contactPerson,
-            findOpt(organizationId).getCategory());
+                findOpt(organizationId).getCategory());
     }
 
     /**
@@ -100,27 +127,33 @@ public class OptRegistryService implements OrganizationAdministrationService {
      */
     @Transactional
     public void update(UUID organizationId, String name, String municipalityCode, String address, String taxCode,
-            String contactPerson, String category) {
+                       String contactPerson, String category) {
         Organization organization = findOpt(organizationId);
         Municipality municipality = findMunicipality(municipalityCode);
         String actor = currentUsername();
         organization.update(name, municipality.code(), municipality.name(), address, taxCode, contactPerson, actor,
-            Instant.now());
+                Instant.now());
         organization.changeCategory(category);
         organizations.save(organization);
+        auditEvents.record(
+                AuditEventType.OPT_MODIFICATA,
+                actor,
+                AuditTargetType.OPT,
+                organization.getId().toString(),
+                organization.getName());
         log.info("Anagrafica dell'OPT {} modificata", organizationId);
     }
 
     private Municipality findMunicipality(String code) {
         return municipalities.find(code)
-            .orElseThrow(() -> new IllegalArgumentException(
-                "Comune non valido: scegli un comune della Campania dall'elenco."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "Comune non valido: scegli un comune della Campania dall'elenco."));
     }
 
     private Organization findOpt(UUID organizationId) {
         return organizations.findById(organizationId)
-            .filter(organization -> organization.getType() == OrganizationKind.OPT)
-            .orElseThrow(OrganizationNotFoundException::new);
+                .filter(organization -> organization.getType() == OrganizationKind.OPT)
+                .orElseThrow(OrganizationNotFoundException::new);
     }
 
     /** Lo username canonico dell'utente autenticato: è il nome del principal (ADR-005). */
