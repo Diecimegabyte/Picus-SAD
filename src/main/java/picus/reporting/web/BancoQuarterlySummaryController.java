@@ -16,7 +16,7 @@ import picus.reporting.application.QuarterlySummaryService;
 import picus.reporting.application.QuarterlySummaryView;
 import picus.reporting.application.SummarySection;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Riepilogo trimestrale per il portale del Banco (US-17, ADR-011): tabelle a schermo e download CSV delle tre sezioni.
@@ -46,7 +46,7 @@ public class BancoQuarterlySummaryController {
         ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, anno, trimestre, currentQuarter);
 
         model.addAttribute("summary", summaryService.summaryFor(selectedQuarter));
-        model.addAttribute("categories", SectionOneCategory.values());
+        model.addAttribute("categories", RecipientCategory.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         model.addAttribute("sections", SummarySection.values());
         return "reporting/banco-quarterly-summary";

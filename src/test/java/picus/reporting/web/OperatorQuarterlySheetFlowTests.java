@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,8 @@ import picus.identity.api.UserRole;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.ReportingQuarter;
@@ -52,6 +55,9 @@ class OperatorQuarterlySheetFlowTests {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private RequestPostProcessor paidOperator() {
         return user("operatore-pagato-dal-banco").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name());
@@ -97,6 +103,16 @@ class OperatorQuarterlySheetFlowTests {
             String firstName,
             String hoursWorked,
             String serviceNetworkNotes) {
+        return withCompleteSheetParams(builder, quarter, firstName, hoursWorked, serviceNetworkNotes, "2");
+    }
+
+    private static MockHttpServletRequestBuilder withCompleteSheetParams(
+            MockHttpServletRequestBuilder builder,
+            String quarter,
+            String firstName,
+            String hoursWorked,
+            String serviceNetworkNotes,
+            String ageOver65) {
         return builder
                 .param("quarter", quarter)
                 .param("firstName", firstName)
@@ -105,8 +121,8 @@ class OperatorQuarterlySheetFlowTests {
                 .param("birthDate", "1985-08-01")
                 .param("taxCode", "RSSMRA85M01F839K")
                 .param("operatorType", "ESTERNO_TERRITORIO")
-                .param("contractType", "Collaborazione coordinata e continuativa (Co.co.co.)")
-                .param("contractLevel", "Area sociale / Livello D1")
+                .param("contractType", "CO_CO_CO")
+                .param("contractLevel", "D1")
                 .param("hourlyGrossCost", "25.00")
                 .param("hoursWorked", hoursWorked)
                 .param("assistedHouseholdsCount", "8")
@@ -114,9 +130,15 @@ class OperatorQuarterlySheetFlowTests {
                 .param("directAccessCount", "5")
                 .param("count_DONNE", "7")
                 .param("count_UOMINI", "5")
-                .param("count_STRANIERI", "4")
+                .param("count_ETA_UNDER_18", "3")
+                .param("count_ETA_18_29", "3")
+                .param("count_ETA_30_64", "4")
+                .param("count_ETA_OVER_65", ageOver65)
+                .param("count_CITTADINI_PAESI_TERZI", "2")
+                .param("count_STRANIERI_E_MINORANZE", "4")
                 .param("count_SENZA_DIMORA", "2")
-                .param("count_ACCOMPAGNATI_AI_SERVIZI", "6")
+                .param("count_NUCLEI_SERVIZI_PUBBLICI", "6")
+                .param("count_NUCLEI_SERVIZI_PRIVATI", "2")
                 .param("networkNodes", "SERVIZI_SOCIALI_COMUNALI")
                 .param("networkNodes", "ASL_SERVIZI_SANITARI")
                 .param("serviceNetworkNotes", serviceNetworkNotes)
@@ -220,7 +242,7 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(content().string(containsString("60.00")))
                 .andExpect(content().string(containsString("1500.00")))
                 .andExpect(content().string(not(containsString("RSSMRA85M01F839K"))))
-                .andExpect(content().string(not(containsString("Co.co.co."))))
+                .andExpect(content().string(not(containsString("Co.Co.Co."))))
                 .andExpect(content().string(not(containsString("Livello D1"))))
                 .andExpect(content().string(not(containsString("25.00"))))
                 .andExpect(content().string(containsString("Apri scheda")));
@@ -332,6 +354,20 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
                 .andExpect(content().string(containsString("QS-03")));
 
+        // Quadratura Età non rispettata all'invio -> ri-rendering pulito con errore di validazione
+        mvc.perform(withCompleteSheetParams(
+                        post("/operatore/reporting/sheet/submit"),
+                        closedQuarter,
+                        "Mario",
+                        "10.00",
+                        "Raccordo con servizi sociali e consultorio.",
+                        "1")
+                        .with(paidOperator())
+                        .with(csrf()))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                .andExpect(content().string(containsString("fasce d&#39;età")));
+
         // Codice fiscale con omocodia valido -> salvataggio bozza accettato
         mvc.perform(post("/operatore/reporting/sheet/draft")
                         .with(paidOperator())
@@ -340,5 +376,39 @@ class OperatorQuarterlySheetFlowTests {
                         .param("taxCode", "RSSMRA85M0LF83VK"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("success", containsString("Bozza")));
+    }
+
+    @Test
+    void contractAndLevelTravelAsCodesAndAreShownAsLabels() throws Exception {
+        String quarter = ReportingQuarter.current().code();
+        UUID operatorId = userAccounts.findByUsernameOrEmail("operatore-pagato-dal-banco").orElseThrow().getId();
+
+        // Scelte vuote in bozza: ammesse.
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).with(csrf())
+                        .param("quarter", quarter).param("contractType", "").param("contractLevel", ""))
+                .andExpect(status().is3xxRedirection());
+
+        // Il form invia il codice; la scheda salva l'enum e, riletta dal database, mostra l'etichetta.
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).with(csrf())
+                        .param("quarter", quarter).param("contractType", "CO_CO_CO").param("contractLevel", "D1"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        entityManager.clear();
+        OperatorQuarterlySheet saved = repository
+                .findByOperatorAccountIdAndQuarter(operatorId, ReportingQuarter.parse(quarter)).orElseThrow();
+        assertThat(saved.getContractType()).isEqualTo(OperatorContractType.CO_CO_CO);
+        assertThat(saved.getContractLevel()).isEqualTo(OperatorContractLevel.D1);
+        mvc.perform(get("/operatore/reporting/sheet").param("quarter", quarter).with(paidOperator()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"CO_CO_CO\" selected=\"selected\"")))
+                .andExpect(content().string(containsString("Contratto Co.Co.Co.")))
+                .andExpect(content().string(containsString("value=\"D1\" selected=\"selected\"")));
+
+        // Un codice sconosciuto (anche la vecchia etichetta) viene rifiutato senza errore del server.
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).with(csrf())
+                        .param("quarter", quarter).param("contractType", "Contratto Co.Co.Co.").param("contractLevel", "C1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Scegli una tipologia contrattuale tra quelle della scheda.")))
+                .andExpect(content().string(containsString("Scegli un&#39;area o livello tra quelli della scheda.")));
     }
 }

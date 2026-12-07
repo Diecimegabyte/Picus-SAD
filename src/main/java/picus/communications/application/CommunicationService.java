@@ -15,8 +15,10 @@ import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import java.util.stream.Collectors;
+import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
 import picus.communications.api.RecipientGroupSummaryView;
@@ -33,6 +35,7 @@ import picus.communications.domain.ContentFormat;
 import picus.communications.domain.RecipientKind;
 import picus.communications.domain.RecipientGroupType;
 import picus.shared.domain.ItalianTaxCodeDetector;
+import picus.identity.api.AccountMailNotice;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -52,6 +55,9 @@ public class CommunicationService {
     private final CommunicationRecipientRepository recipientRepository;
     private final CommunicationAccessPolicy accessPolicy;
     private final Clock clock;
+    private final ApplicationEventPublisher events;
+
+    private static final Pattern POSSIBLE_CONTACT = Pattern.compile("@|(?:\\+?\\d[ .()-]*){7,}");
 
     @Autowired
     public CommunicationService(
@@ -62,7 +68,8 @@ public class CommunicationService {
             IdentityQueryService identityQueryService,
             CommunicationRecipientRepository recipientRepository,
             CommunicationAccessPolicy accessPolicy,
-            Clock clock) {
+            Clock clock,
+            ApplicationEventPublisher events) {
         this.communicationRepository = communicationRepository;
         this.recipientResolver = recipientResolver;
         this.recipientGroupService = recipientGroupService;
@@ -71,6 +78,7 @@ public class CommunicationService {
         this.recipientRepository = recipientRepository;
         this.accessPolicy = accessPolicy;
         this.clock = clock;
+        this.events = events;
     }
 
     /**
@@ -84,6 +92,11 @@ public class CommunicationService {
      */
     @Transactional
     public UUID createCommunication(CreateCommunicationCommand command) {
+        return createCommunication(command, true);
+    }
+
+    @Transactional
+    UUID createCommunication(CreateCommunicationCommand command, boolean notifyByEmail) {
         UUID communicationId = command.communicationId() != null ? command.communicationId() : UUID.randomUUID();
         // Stesso id e stessi dati = stesso invio (doppio clic, reinvio dopo un timeout): non si crea una seconda comunicazione.
         if (isAlreadySent(command)) {
@@ -119,6 +132,21 @@ public class CommunicationService {
         }
         for (CommunicationAttachment attachment : validatedAttachments) {
             attachmentRepository.save(attachment);
+        }
+        if (notifyByEmail && !audience.recipients().isEmpty()) {
+            String title = communication.getTitle();
+            String text = ItalianTaxCodeDetector.containsPossibleFiscalCode(title)
+                    || POSSIBLE_CONTACT.matcher(title).find()
+                    ? "Hai una nuova comunicazione. Accedi a PICUS per vedere l'oggetto."
+                    : "Hai una nuova comunicazione: " + title;
+            Set<UUID> optIds = audience.recipients().stream()
+                    .filter(r -> r.recipientType() == picus.communications.api.RecipientGroupType.OPT)
+                    .map(ResolvedRecipientView::recipientId).collect(Collectors.toSet());
+            Set<UUID> operatorIds = audience.recipients().stream()
+                    .filter(r -> r.recipientType() == picus.communications.api.RecipientGroupType.OPERATORE)
+                    .map(ResolvedRecipientView::recipientId).collect(Collectors.toSet());
+            events.publishEvent(new AccountMailNotice(communicationId, optIds, operatorIds,
+                    "PICUS: nuova comunicazione", text, "/communications/" + communicationId));
         }
         return communication.getId();
     }

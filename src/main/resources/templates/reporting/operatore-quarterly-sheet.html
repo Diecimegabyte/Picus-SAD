@@ -10,6 +10,10 @@
 <p>Compila e invia al Banco la tua scheda di monitoraggio trimestrale sull'attività svolta.
     I tuoi dati anagrafici e contrattuali sono visibili esclusivamente a te e al Banco.
     <strong>Non inserire alcun dato identificativo delle persone assistite.</strong></p>
+<!-- Informativa breve prima dei campi anagrafici (#172). -->
+<p class="optional"><strong>Privacy:</strong> il Banco usa i dati di questa scheda per la rendicontazione al Ministero.
+    Codice fiscale, luogo e data di nascita non entrano nel riepilogo per il portale ministeriale.
+    Dettagli su titolare, conservazione e diritti nell'<a th:href="@{/privacy#operatori}" href="/privacy#operatori">informativa privacy</a>.</p>
 
 <form th:replace="~{fragments/trimestre :: selettore(@{/operatore/reporting/sheet})}"></form>
 
@@ -89,29 +93,19 @@
         <div class="sheet-field-grid">
             <div>
                 <label for="contractType">Tipologia contrattuale</label>
-                <input id="contractType" name="contractType" type="text" maxlength="120"
-                       list="contract-type-suggestions" th:value="${form.contractType()}"
-                       placeholder="Es. Tempo indeterminato, Co.co.co., Partita IVA">
-                <datalist id="contract-type-suggestions">
-                    <option value="Tempo indeterminato"></option>
-                    <option value="Tempo determinato"></option>
-                    <option value="Collaborazione coordinata e continuativa (Co.co.co.)"></option>
-                    <option value="Partita IVA / Libero professionista"></option>
-                    <option value="Prestazione occasionale"></option>
-                </datalist>
+                <select id="contractType" name="contractType">
+                    <option value="">Seleziona</option>
+                    <option th:each="t : ${contractTypes}" th:value="${t.name()}" th:text="${t.label}"
+                            th:selected="${t.name() == form.contractType()}">Contratto</option>
+                </select>
             </div>
             <div>
                 <label for="contractLevel">Area o livello</label>
-                <input id="contractLevel" name="contractLevel" type="text" maxlength="120"
-                       list="contract-level-suggestions" th:value="${form.contractLevel()}"
-                       placeholder="Es. Area D / Livello 2">
-                <datalist id="contract-level-suggestions">
-                    <option value="Area sociale / Livello C1"></option>
-                    <option value="Area sociale / Livello D1"></option>
-                    <option value="Area psicologica / Livello D2"></option>
-                    <option value="Area sanitaria / Livello D3"></option>
-                    <option value="Inquadramento professionale autonomo"></option>
-                </datalist>
+                <select id="contractLevel" name="contractLevel">
+                    <option value="">Seleziona</option>
+                    <option th:each="l : ${contractLevels}" th:value="${l.name()}" th:text="${l.label}"
+                            th:selected="${l.name() == form.contractLevel()}">Livello</option>
+                </select>
             </div>
         </div>
     </fieldset>
@@ -158,16 +152,18 @@
             </div>
         </div>
 
-        <p class="optional"><strong>Categorie sovrapponibili:</strong> la stessa persona può essere contata in più categorie
-            (es. una persona con disabilità e straniera). Non sommare le colonne come totale di persone distinte.</p>
+        <p class="optional"><strong>Regole di compilazione:</strong> la somma di <strong>Genere</strong> (Donne + Uomini)
+            e la somma delle quattro fasce d'<strong>Età</strong> devono coincidere con il totale dei destinatari finali;
+            le <strong>Condizioni</strong> sono sovrapponibili; i <strong>Nuclei accompagnati</strong> contano nuclei familiari
+            e non possono superare i nuclei familiari raggiunti.</p>
         <div class="table-scroll">
             <table class="reporting-grid">
-                <caption>Ripartizione aggregata per genere, età e condizione</caption>
+                <caption>Ripartizione aggregata per genere, età, condizione e nuclei accompagnati</caption>
                 <thead>
                 <tr>
                     <th scope="col">Ambito</th>
                     <th scope="col">Categoria</th>
-                    <th scope="col">Persone</th>
+                    <th scope="col">Conteggio</th>
                 </tr>
                 </thead>
                 <tbody>
@@ -250,9 +246,9 @@
         <dt>Tipologia operatore</dt>
         <dd th:text="${sheet.content().operatorType() != null ? sheet.content().operatorType().label : '—'}">Tipologia</dd>
         <dt>Tipologia contrattuale</dt>
-        <dd th:text="${sheet.content().contractType()}">Contratto</dd>
+        <dd th:text="${sheet.content().contractType() != null ? sheet.content().contractType().label : '—'}">Contratto</dd>
         <dt>Area o livello</dt>
-        <dd th:text="${sheet.content().contractLevel()}">Livello</dd>
+        <dd th:text="${sheet.content().contractLevel() != null ? sheet.content().contractLevel().label : '—'}">Livello</dd>
     </dl>
 
     <h2>3. Impegno e costo</h2>
@@ -280,7 +276,7 @@
             <tr>
                 <th scope="col">Ambito</th>
                 <th scope="col">Categoria</th>
-                <th scope="col" class="num">Persone</th>
+                <th scope="col" class="num">Conteggio</th>
             </tr>
             </thead>
             <tbody>

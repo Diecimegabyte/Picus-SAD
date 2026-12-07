@@ -111,8 +111,7 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
         }
 
         return candidates.stream()
-            .map(provider -> withProximityRank(view(provider, opts::get),
-                proximityRank(requestingCode.get(), municipalityCodes(provider, opts))))
+            .map(provider -> nearest(requestingCode.get(), provider, view(provider, opts::get), opts))
             .sorted(Comparator
                 .comparingInt(ProviderView::proximityRank)
                 .thenComparing(ProviderView::municipality, String.CASE_INSENSITIVE_ORDER)
@@ -121,9 +120,25 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
             .toList();
     }
 
-    /** Vale il codice più vicino: il minimo dei ranghi dei codici coperti dal candidato; 2 se non ne ha. */
-    private int proximityRank(String requestingCode, Set<String> candidateCodes) {
-        return candidateCodes.stream().mapToInt(code -> codeRank(requestingCode, code)).min().orElse(2);
+    /**
+     * Vale il codice più vicino tra quelli del candidato (rango 2 se non ne ha): la vista porta il rango e il nome di
+     * quel comune, così la pagina mostra dove il candidato lavora rispetto alla richiesta. A pari rango vince la sede.
+     */
+    private ProviderView nearest(String requestingCode, Provider p, ProviderView v, Map<UUID, OrganizationView> opts) {
+        Optional<String> sedeCode = sedeCode(p, opts);
+        Set<String> codes = new HashSet<>(sedeCode.map(Set::of).orElse(Set.of()));
+        if (p.getKind() != ProviderKind.OPT_EROGATRICE || p.getOrganizationId() == null) {
+            codes.addAll(p.getCoveredMunicipalityCodes());
+        }
+        Optional<String> best = codes.stream()
+            .min(Comparator.comparingInt((String code) -> codeRank(requestingCode, code))
+                .thenComparing(code -> !code.equals(sedeCode.orElse(null)))
+                .thenComparing(Comparator.naturalOrder()));
+        int rank = best.map(code -> codeRank(requestingCode, code)).orElse(2);
+        String municipality = best.filter(code -> !code.equals(sedeCode.orElse(null)))
+            .flatMap(directory::find).map(Municipality::name).orElse(v.municipality());
+        return new ProviderView(v.id(), v.displayName(), v.type(), v.municipality(),
+            v.organizationId(), v.accountUserId(), rank, municipality);
     }
 
     /** 0 stesso comune, 1 comune confinante, 2 altro comune. */
@@ -133,17 +148,14 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
     }
 
     /**
-     * Codici ISTAT coperti dal candidato: per un'OPT erogatrice quello attuale dell'organizzazione; per gli altri il
-     * comune principale, se noto, più i comuni coperti dichiarati.
+     * Codice ISTAT della sede: per un'OPT erogatrice quello attuale dell'organizzazione; per gli altri il comune
+     * principale, se noto. Gli altri candidati aggiungono i comuni coperti dichiarati.
      */
-    private Set<String> municipalityCodes(Provider p, Map<UUID, OrganizationView> opts) {
+    private Optional<String> sedeCode(Provider p, Map<UUID, OrganizationView> opts) {
         if (p.getKind() == ProviderKind.OPT_EROGATRICE && p.getOrganizationId() != null) {
-            return Optional.ofNullable(opts.get(p.getOrganizationId())).map(OrganizationView::municipalityCode)
-                .map(Set::of).orElse(Set.of());
+            return Optional.ofNullable(opts.get(p.getOrganizationId())).map(OrganizationView::municipalityCode);
         }
-        Set<String> codes = new HashSet<>(p.getCoveredMunicipalityCodes());
-        directory.findByName(p.getMunicipality()).map(Municipality::code).ifPresent(codes::add);
-        return codes;
+        return directory.findByName(p.getMunicipality()).map(Municipality::code);
     }
 
     @Override
@@ -202,11 +214,6 @@ class ProviderQueryServiceImpl implements ProviderQueryService {
         }
         return new ProviderView(p.getId(), p.getDisplayName(), providerType(p.getKind()), municipality,
             p.getOrganizationId(), p.getAccountUserId(), 2);
-    }
-
-    private static ProviderView withProximityRank(ProviderView v, int rank) {
-        return new ProviderView(v.id(), v.displayName(), v.type(), v.municipality(),
-            v.organizationId(), v.accountUserId(), rank);
     }
 
     /** Switch senza default: un nuovo tipo interno non compila finché non ha un tipo pubblico. */

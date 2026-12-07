@@ -42,7 +42,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-32 Verifica in due passaggi | 1 | Media | | | No |
 | US-33 Export CSV degli elenchi | 6 | Bassa | QS-03, QS-04 | | No |
 | US-34 Modifica anagrafica OPT | 1 | Bassa | QS-02 | | No |
-| US-35 Attività recenti | 6 | Bassa | QS-03 | OQ-16 | No |
+| US-35 Registro attività | 6 | Bassa | QS-03 | OQ-16 | No |
 
 ## 2. Scenari di qualità e storie
 

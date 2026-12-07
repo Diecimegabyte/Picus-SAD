@@ -68,7 +68,7 @@ class CommunicationAttachmentServiceTests {
                 identityQueryService,
                 recipientRepository,
                 new CommunicationAccessPolicy(identityQueryService, recipientRepository),
-                clock);
+                clock, mock(org.springframework.context.ApplicationEventPublisher.class));
     }
 
     @Test

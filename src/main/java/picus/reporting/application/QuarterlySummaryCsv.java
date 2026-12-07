@@ -8,7 +8,7 @@ import java.util.List;
 import picus.reporting.api.SectionOneAggregateView;
 import picus.reporting.api.SectionOneCategoryCountView;
 import picus.reporting.api.SectionOneMeasureAggregateView;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Traduce il riepilogo trimestrale in CSV per il Banco (US-17): UTF-8 con BOM, separatore {@code ;}, fine riga
@@ -41,25 +41,40 @@ public final class QuarterlySummaryCsv {
     }
 
     private static void renderOperators(QuarterlySummaryView view, StringBuilder out) {
-        line(out, Arrays.asList(text("Cognome"), text("Nome"), text("Tipo operatore"), text("Tipo contratto"),
-                text("Livello"), text("Costo orario lordo"), text("Ore lavorate"), text("Costo stimato"),
-                text("Nuclei assistiti"), text("Beneficiari"), text("Accessi diretti")));
+        List<String> header = new ArrayList<>(Arrays.asList(text("Cognome"), text("Nome"), text("Tipo operatore"),
+                text("Tipo contratto"), text("Livello"), text("Costo orario lordo"), text("Ore lavorate"),
+                text("Costo stimato"), text("Nuclei assistiti"), text("Beneficiari"), text("Accessi diretti")));
+        for (RecipientCategory category : RecipientCategory.values()) {
+            header.add(text(category.getLabel()));
+        }
+        line(out, header);
+
         for (OperatorSummaryRowView row : view.operators()) {
-            line(out, Arrays.asList(text(row.lastName()), text(row.firstName()), text(row.operatorTypeLabel()),
-                    text(row.contractType()), text(row.contractLevel()), decimal(row.hourlyGrossCost()),
-                    decimal(row.hoursWorked()), decimal(row.estimatedCost()),
+            List<String> cells = new ArrayList<>(Arrays.asList(text(row.lastName()), text(row.firstName()),
+                    text(row.operatorTypeLabel()), text(row.contractType()), text(row.contractLevel()),
+                    decimal(row.hourlyGrossCost()), decimal(row.hoursWorked()), decimal(row.estimatedCost()),
                     String.valueOf(row.assistedHouseholds()), String.valueOf(row.totalBeneficiaries()),
                     String.valueOf(row.directAccesses())));
+            for (RecipientCategory category : RecipientCategory.values()) {
+                cells.add(String.valueOf(row.countsByCategory().getOrDefault(category.name(), 0)));
+            }
+            line(out, cells);
         }
+
         OperatorSummaryTotalsView totals = view.operatorTotals();
-        line(out, Arrays.asList(text("TOTALE"), "", "", "", "", "", decimal(totals.hoursWorked()),
-                decimal(totals.estimatedCost()), String.valueOf(totals.assistedHouseholds()),
-                String.valueOf(totals.totalBeneficiaries()), String.valueOf(totals.directAccesses())));
+        List<String> total = new ArrayList<>(Arrays.asList(text("TOTALE"), "", "", "", "", "",
+                decimal(totals.hoursWorked()), decimal(totals.estimatedCost()),
+                String.valueOf(totals.assistedHouseholds()), String.valueOf(totals.totalBeneficiaries()),
+                String.valueOf(totals.directAccesses())));
+        for (RecipientCategory category : RecipientCategory.values()) {
+            total.add(String.valueOf(totals.totalsByCategory().getOrDefault(category.name(), 0L)));
+        }
+        line(out, total);
     }
 
     private static void renderOpts(QuarterlySummaryView view, StringBuilder out) {
         List<String> header = new ArrayList<>(List.of(text("OPT"), text("Dati quantitativi inviati")));
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        for (RecipientCategory category : RecipientCategory.values()) {
             header.add(text(category.getLabel()));
         }
         header.addAll(List.of(text("Subtotale dichiarato Donne + Uomini"), text("Richieste fatte"),
@@ -69,7 +84,7 @@ public final class QuarterlySummaryCsv {
         for (OptSummaryRowView row : view.opts()) {
             List<String> cells = new ArrayList<>(Arrays.asList(text(row.optName()),
                     text(row.sectionOneSubmitted() ? "Sì" : "No")));
-            for (SectionOneCategory category : SectionOneCategory.values()) {
+            for (RecipientCategory category : RecipientCategory.values()) {
                 cells.add(String.valueOf(row.assistedByCategory().getOrDefault(category.name(), 0L)));
             }
             cells.add(String.valueOf(row.assistedTotal()));
@@ -79,7 +94,7 @@ public final class QuarterlySummaryCsv {
         }
 
         List<String> total = new ArrayList<>(Arrays.asList(text("TOTALE"), ""));
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        for (RecipientCategory category : RecipientCategory.values()) {
             total.add(String.valueOf(view.optAssistedByCategoryTotals().getOrDefault(category.name(), 0L)));
         }
         total.add(String.valueOf(view.optAssistedTotal()));

@@ -4,17 +4,26 @@
 <section th:fragment="assegnate" aria-labelledby="assegnate-titolo">
 <h2 id="assegnate-titolo">Richieste assegnate a me</h2>
 <p th:if="${#lists.isEmpty(assigned)}">Nessuna richiesta assegnata.</p>
+<p th:unless="${#lists.isEmpty(assigned)}">Per ogni richiesta accettata indica l'appuntamento: l'OPT richiedente lo vede nella sua richiesta.</p>
 <div th:unless="${#lists.isEmpty(assigned)}" tabindex="0" role="region" aria-label="Richieste assegnate a me">
     <table>
         <caption>Richieste accettate</caption>
-        <thead><tr><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Erogatore</th><th scope="col">Nota</th><th scope="col">Accettata il</th></tr></thead>
+        <thead><tr><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Erogatore</th><th scope="col">Nota</th><th scope="col">Accettata il</th><th scope="col">Appuntamento</th></tr></thead>
         <tbody>
             <tr th:each="r : ${assigned}">
-                <td th:text="${r.measureName}"></td>
+                <td><a th:href="@{${assignedBase + '/assigned/' + r.requestId}}" th:text="${r.measureName}"></a></td>
                 <td th:text="${r.recipientLabel}"></td>
                 <td th:text="${r.providerName}"></td>
                 <td th:text="${r.note}"></td>
                 <td><time th:text="${@dates.format(r.acceptedAt)}"></time></td>
+                <td th:if="${r.appointment != null}">
+                    <time th:text="${@dates.format(r.appointment.startsAt)}"></time><br>
+                    <span th:text="${r.appointment.mode.label}">In presenza</span>
+                </td>
+                <td th:if="${r.appointment == null}">
+                    <span class="status-badge status-badge--draft">Da fissare</span><br>
+                    <a class="button button-secondary" th:href="@{${assignedBase + '/assigned/' + r.requestId + '/appointment'}}" th:aria-label="${'Fissa l''appuntamento della ' + r.reference}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa</a>
+                </td>
             </tr>
         </tbody>
     </table>

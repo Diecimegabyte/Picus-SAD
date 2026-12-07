@@ -57,10 +57,11 @@ class DemoRequestsInitializer implements ApplicationRunner {
         UUID accettata = submit(alimentare, RecipientType.NUCLEO,
             "Nucleo con due minori, richiesta di supporto alimentare per tre mesi");
         runAsBanco(() -> requests.takeCharge(accettata));
-        UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare)));
+        UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare), false));
         // L'OPT erogatrice risponde dal proprio account: il Banco non registra l'accettazione.
+        // Con l'appuntamento fissato all'accettazione (US-36): fra tre giorni alle 10, nella sede dell'OPT Beta.
         callAs(OPT_BETA_USERNAME, () -> {
-            requests.answerAsCandidate(accettata, proposta, true);
+            requests.acceptAsCandidate(accettata, proposta, DemoAppointments.inPerson(3, 10));
             return null;
         });
 
@@ -73,7 +74,7 @@ class DemoRequestsInitializer implements ApplicationRunner {
             "Persona sola over 65, richiesta di colloqui di sostegno psicologico");
         runAsBanco(() -> requests.takeCharge(inLavorazione));
         // Proposta aperta all'Operatore pagato dal Banco: la risposta si dà da /operatore/proposals.
-        callAsBanco(() -> requests.proposeToProvider(inLavorazione, operatorCandidate(psicologico)));
+        callAsBanco(() -> requests.proposeToProvider(inLavorazione, operatorCandidate(psicologico), false));
 
         submit(scolastico, RecipientType.SINGOLO,
             "Studente delle superiori, richiesta di sostegno scolastico nel pomeriggio");

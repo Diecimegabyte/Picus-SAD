@@ -14,11 +14,16 @@ import jakarta.persistence.UniqueConstraint;
 import jakarta.persistence.Version;
 import java.time.Instant;
 import java.time.ZoneId;
+import java.util.Comparator;
+import java.util.EnumMap;
+import java.util.HashMap;
 import java.util.HashSet;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
 import java.util.UUID;
+import java.util.function.Function;
+import java.util.stream.Collectors;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
@@ -99,7 +104,7 @@ public class SectionOneReport {
      *
      * @param organizationId identificativo dell'OPT proprietaria
      * @param quarter trimestre di riferimento
-     * @param counts mappa dei conteggi per coppia (misura, categoria); i valori pari a 0 non vengono salvati
+     * @param counts mappa dei conteggi per coppia (misura, categoria); i valori {@code null} (celle vuote) non vengono salvati, mentre gli zeri espliciti restano in bozza
      * @param actorAccountId account dell'operatore OPT
      * @param now istante corrente
      * @return nuova bozza
@@ -115,7 +120,7 @@ public class SectionOneReport {
                 organizationId,
                 quarter,
                 SubmissionStatus.DRAFT,
-                toEntries(counts),
+                toDraftEntries(counts),
                 actorAccountId,
                 now);
     }
@@ -123,7 +128,7 @@ public class SectionOneReport {
     /**
      * Aggiorna i conteggi di una dichiarazione ancora in stato {@link SubmissionStatus#DRAFT}.
      *
-     * @param counts nuovi conteggi per (misura, categoria)
+     * @param counts nuovi conteggi per (misura, categoria); i valori {@code null} restano vuoti, gli zeri espliciti sono conservati
      * @param actorAccountId account dell'operatore OPT
      * @param now istante corrente
      * @throws IllegalStateException se la dichiarazione è già stata inviata
@@ -134,7 +139,7 @@ public class SectionOneReport {
         }
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        Set<SectionOneEntry> nextEntries = toEntries(counts);
+        Set<SectionOneEntry> nextEntries = toDraftEntries(counts);
         this.entries.clear();
         this.entries.addAll(nextEntries);
         this.updatedByAccountId = actorAccountId;
@@ -151,11 +156,33 @@ public class SectionOneReport {
      * @param now istante di invio
      * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata con gli stessi dati
      * @throws IllegalStateException se la dichiarazione è già stata inviata e i conteggi proposti differiscono
+     * @throws IllegalArgumentException se per una misura più gruppi di partizione compilati hanno totali diversi
      */
     public boolean submit(Map<MeasureCategoryKey, Integer> counts, UUID actorAccountId, Instant now) {
+        return submit(counts, actorAccountId, now, null);
+    }
+
+    /**
+     * Conferma definitivamente i conteggi verificando che, per ciascuna misura in cui siano compilati
+     * più gruppi che ripartiscono i destinatari ({@link RecipientCategory.Group#isPartitionOfRecipients()}),
+     * i relativi totali coincidano.
+     *
+     * @param counts conteggi da confermare
+     * @param actorAccountId account dell'operatore OPT
+     * @param now istante di invio
+     * @param measureLabelResolver risolutore facoltativo del nome della misura per messaggi di errore leggibili
+     * @return {@code true} se questo invio ha effettuato la transizione, {@code false} se era già inviata con gli stessi dati
+     * @throws IllegalStateException se la dichiarazione è già stata inviata e i conteggi proposti differiscono
+     * @throws IllegalArgumentException se per una misura più gruppi di partizione compilati hanno totali diversi
+     */
+    public boolean submit(
+            Map<MeasureCategoryKey, Integer> counts,
+            UUID actorAccountId,
+            Instant now,
+            Function<UUID, String> measureLabelResolver) {
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        Set<SectionOneEntry> nextEntries = toEntries(counts);
+        Set<SectionOneEntry> nextEntries = toPositiveEntries(counts);
         if (isSubmitted()) {
             if (this.entries.equals(nextEntries)) {
                 return false;
@@ -164,6 +191,7 @@ public class SectionOneReport {
                     "La consegna dei dati quantitativi di questo trimestre è già stata inviata e non può essere modificata. "
                             + "I nuovi conteggi non sono stati salvati.");
         }
+        validatePartitionConsistency(counts, measureLabelResolver);
         this.entries.clear();
         this.entries.addAll(nextEntries);
         this.status = SubmissionStatus.SUBMITTED;
@@ -172,6 +200,60 @@ public class SectionOneReport {
         this.submittedByAccountId = actorAccountId;
         this.submittedAt = now;
         return true;
+    }
+
+    /**
+     * Legge i conteggi proposti, non le voci salvate: uno zero esplicito non diventa una voce ma rende compilato il
+     * suo gruppo (Donne = 0 e Uomini = 0 danno Genere = 0), mentre un valore {@code null} lo lascia vuoto.
+     */
+    private static void validatePartitionConsistency(
+            Map<MeasureCategoryKey, Integer> counts,
+            Function<UUID, String> measureLabelResolver) {
+        Map<UUID, EnumMap<RecipientCategory.Group, Integer>> partitionSumsByMeasure = new HashMap<>();
+        for (Map.Entry<MeasureCategoryKey, Integer> item : counts.entrySet()) {
+            RecipientCategory.Group group = item.getKey().category().getGroup();
+            if (item.getValue() == null || !group.isPartitionOfRecipients()) {
+                continue;
+            }
+            partitionSumsByMeasure
+                    .computeIfAbsent(item.getKey().measureId(), ignored -> new EnumMap<>(RecipientCategory.Group.class))
+                    .merge(group, item.getValue(), Integer::sum);
+        }
+
+        partitionSumsByMeasure.entrySet().stream()
+                .sorted(Comparator.comparing(
+                        e -> resolveSortKey(e.getKey(), measureLabelResolver),
+                        String.CASE_INSENSITIVE_ORDER))
+                .forEach(entry -> {
+                    EnumMap<RecipientCategory.Group, Integer> sums = entry.getValue();
+                    if (sums.size() > 1 && sums.values().stream().distinct().count() > 1) {
+                        String details = sums.entrySet().stream()
+                                .map(e -> e.getKey().getLabel() + " = " + e.getValue())
+                                .collect(Collectors.joining(", "));
+                        String measureLabel = resolveMeasureLabel(entry.getKey(), measureLabelResolver);
+                        if (measureLabel != null) {
+                            throw new IllegalArgumentException("Per la misura «" + measureLabel
+                                    + "»: i gruppi che ripartiscono i destinatari devono avere lo stesso totale ("
+                                    + details + ").");
+                        }
+                        throw new IllegalArgumentException(
+                                "I gruppi che ripartiscono i destinatari devono avere lo stesso totale ("
+                                        + details + ").");
+                    }
+                });
+    }
+
+    private static String resolveMeasureLabel(UUID measureId, Function<UUID, String> resolver) {
+        if (resolver == null) {
+            return null;
+        }
+        String label = resolver.apply(measureId);
+        return label == null || label.isBlank() ? null : label;
+    }
+
+    private static String resolveSortKey(UUID measureId, Function<UUID, String> resolver) {
+        String label = resolveMeasureLabel(measureId, resolver);
+        return label != null ? label : measureId.toString();
     }
 
     /**
@@ -213,7 +295,7 @@ public class SectionOneReport {
      * @param category categoria della Sezione 1
      * @return conteggio salvato o {@code 0}
      */
-    public int countFor(UUID measureId, SectionOneCategory category) {
+    public int countFor(UUID measureId, RecipientCategory category) {
         if (measureId == null || category == null) {
             return 0;
         }
@@ -225,18 +307,29 @@ public class SectionOneReport {
         return 0;
     }
 
-    private static Set<SectionOneEntry> toEntries(Map<MeasureCategoryKey, Integer> counts) {
+    private static Set<SectionOneEntry> toDraftEntries(Map<MeasureCategoryKey, Integer> counts) {
+        return toEntries(counts, true);
+    }
+
+    private static Set<SectionOneEntry> toPositiveEntries(Map<MeasureCategoryKey, Integer> counts) {
+        return toEntries(counts, false);
+    }
+
+    private static Set<SectionOneEntry> toEntries(Map<MeasureCategoryKey, Integer> counts, boolean keepZeroes) {
         Objects.requireNonNull(counts, "I conteggi sono obbligatori");
         Set<SectionOneEntry> result = new HashSet<>();
         for (Map.Entry<MeasureCategoryKey, Integer> item : counts.entrySet()) {
             MeasureCategoryKey key = Objects.requireNonNull(item.getKey(), "Chiave misura/categoria obbligatoria");
             Integer rawValue = item.getValue();
-            int value = rawValue == null ? 0 : rawValue;
+            if (rawValue == null) {
+                continue;
+            }
+            int value = rawValue;
             if (value < 0 || value > SectionOneEntry.MAX_COUNT) {
                 throw new IllegalArgumentException(
                         "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
             }
-            if (value > 0) {
+            if (value > 0 || keepZeroes) {
                 result.add(new SectionOneEntry(key.measureId(), key.category(), value));
             }
         }
@@ -244,7 +337,7 @@ public class SectionOneReport {
     }
 
     /** Chiave composita (misura, categoria) per l'aggiornamento dei conteggi. */
-    public record MeasureCategoryKey(UUID measureId, SectionOneCategory category) {
+    public record MeasureCategoryKey(UUID measureId, RecipientCategory category) {
 
         public MeasureCategoryKey {
             Objects.requireNonNull(measureId, "La misura è obbligatoria");

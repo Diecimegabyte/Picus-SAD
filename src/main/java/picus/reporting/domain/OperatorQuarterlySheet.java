@@ -83,11 +83,13 @@ public class OperatorQuarterlySheet {
     @Column(name = "operator_employment_type", length = 30)
     private OperatorEmploymentType operatorType;
 
-    @Column(name = "contract_type", length = OperatorSheetContent.MAX_CONTRACT_LENGTH)
-    private String contractType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "contract_type", length = 30)
+    private OperatorContractType contractType;
 
-    @Column(name = "contract_level", length = OperatorSheetContent.MAX_CONTRACT_LENGTH)
-    private String contractLevel;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "contract_level", length = 30)
+    private OperatorContractLevel contractLevel;
 
     @Column(name = "hourly_gross_cost", precision = 10, scale = 2)
     private BigDecimal hourlyGrossCost;
@@ -300,7 +302,7 @@ public class OperatorQuarterlySheet {
      * @param category categoria dei destinatari
      * @return conteggio salvato o {@code 0}
      */
-    public int countFor(SectionOneCategory category) {
+    public int countFor(RecipientCategory category) {
         if (category == null) {
             return 0;
         }
@@ -330,7 +332,7 @@ public class OperatorQuarterlySheet {
      * @return contenuto corrente della scheda
      */
     public OperatorSheetContent toContent() {
-        Map<SectionOneCategory, Integer> counts = new EnumMap<>(SectionOneCategory.class);
+        Map<RecipientCategory, Integer> counts = new EnumMap<>(RecipientCategory.class);
         for (OperatorSheetCategoryEntry entry : categoryEntries) {
             counts.put(entry.getCategory(), entry.getPeopleCount());
         }

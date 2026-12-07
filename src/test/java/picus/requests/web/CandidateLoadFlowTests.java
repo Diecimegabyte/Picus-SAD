@@ -72,6 +72,7 @@ class CandidateLoadFlowTests {
 
         UUID proposal = requests.findByIdForBanco(first).orElseThrow().getPendingProposalId();
         mvc.perform(post("/banco/requests/" + first + "/accept").param("proposalId", proposal.toString())
+                .with(picus.requests.TestAppointments.params())
                 .with(BANCO).with(csrf()))
             .andExpect(status().isFound());
 

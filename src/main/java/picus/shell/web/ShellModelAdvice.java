@@ -222,6 +222,7 @@ public class ShellModelAdvice {
             link("/opt/requests/new", "Nuova richiesta", "plus", "Nuova", "", true),
             link("/opt/requests", "Le mie richieste", "file", "Richieste", "", true),
             link("/opt/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+            link("/opt/appointments", "Appuntamenti", "calendar", "Agenda", "", false, "/opt/assigned"),
             link("/opt/history", "Storico", "clock", "Storico", "", false),
             link("/opt/measures", "Misure e capacità", "apple", "Misure", "La mia organizzazione", false),
             link("/opt/reporting/section-one", "Dati quantitativi", "scale", "Dati", "La mia organizzazione", false),
@@ -231,6 +232,7 @@ public class ShellModelAdvice {
             link("/banco", "Scrivania", "home", "Scrivania", "", true),
             link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
             link("/banco/history", "Storico", "clock", "Storico", "", false),
+            link("/banco/activity", "Registro attività", "activity", "Attività", "", false),
             link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
             link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
             link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
@@ -242,6 +244,7 @@ public class ShellModelAdvice {
         "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
             link("/operatore", "La mia area", "home", "Home", "", true),
             link("/operatore/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+            link("/operatore/appointments", "Appuntamenti", "calendar", "Agenda", "", true, "/operatore/assigned"),
             link("/operatore/history", "Storico", "clock", "Storico", "", false),
             link("/operatore/reporting/sheet", "Scheda trimestrale", "file", "Scheda", "Rendicontazione", true),
             link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
@@ -249,7 +252,8 @@ public class ShellModelAdvice {
             link("/admin", "Account e accessi", "users", "Account", "", true),
             link("/admin/accounts/new-opt", "Nuovo account OPT", "heart", "OPT", "Nuovo account", true),
             link("/admin/accounts/new-operator", "Nuovo account operatore", "briefcase", "Operatore", "Nuovo account", true),
-            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true)), null));
+            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true),
+            link("/admin/activity", "Registro attività", "activity", "Attività", "Controllo", true)), null));
 
     private static final Map<String, String> ROLE_LABELS = Map.of(
         "ROLE_OPERATORE_OPT", "OPT",

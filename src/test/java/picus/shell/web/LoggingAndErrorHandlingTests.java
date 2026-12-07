@@ -2,6 +2,7 @@ package picus.shell.web;
 
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
+import static org.awaitility.Awaitility.await;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.matchesPattern;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
@@ -21,6 +22,7 @@ import ch.qos.logback.core.rolling.RollingFileAppender;
 import ch.qos.logback.core.rolling.SizeAndTimeBasedRollingPolicy;
 import jakarta.servlet.FilterChain;
 import jakarta.servlet.RequestDispatcher;
+import java.time.Duration;
 import java.util.List;
 import java.util.UUID;
 import java.util.concurrent.atomic.AtomicReference;
@@ -233,6 +235,42 @@ class LoggingAndErrorHandlingTests {
                             .containsAnyOf("operatore-opt@picus.example", "token="));
         } finally {
             rootLogger.detachAppender(appender);
+        }
+    }
+
+    @Test
+    void communicationArrivesInDemoMailboxAndRecipientCanOpenIt() throws Exception {
+        UUID communicationId = UUID.randomUUID();
+        String path = "/communications/" + communicationId;
+        demoMailbox.clear();
+        try {
+            mockMvc.perform(post("/banco/communications")
+                            .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                            .param("communicationId", communicationId.toString())
+                            .param("audience", "TUTTE_LE_OPT")
+                            .param("excludedIds", "22222222-2222-2222-2222-222222222222")
+                            .param("category", "INSTITUTIONAL")
+                            .param("title", "Incontro di dicembre")
+                            .param("content", "Testo disponibile solo in PICUS"))
+                    .andExpect(status().isFound());
+
+            await().atMost(Duration.ofSeconds(10)).untilAsserted(() ->
+                    mockMvc.perform(get("/demo/mail")
+                                    .with(user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT")))
+                            .andExpect(status().isOk())
+                            .andExpect(content().string(containsString("operatore-opt@picus.example")))
+                            .andExpect(content().string(containsString("Incontro di dicembre")))
+                            .andExpect(content().string(containsString("http://localhost:8081" + path))));
+
+            assertThat(demoMailbox.recentMessages()).singleElement().satisfies(email -> {
+                assertThat(email.recipients()).containsExactly("operatore-opt@picus.example");
+                assertThat(email.rawContent()).doesNotContain("Testo disponibile solo in PICUS");
+            });
+            mockMvc.perform(get(path).with(user("operatore-opt").roles("OPERATORE_OPT")))
+                    .andExpect(status().isOk())
+                    .andExpect(content().string(containsString("Testo disponibile solo in PICUS")));
+        } finally {
+            demoMailbox.clear();
         }
     }
 
