@@ -38,11 +38,29 @@ class MaskingMessageConverterTests {
     }
 
     @Test
+    void masksQuotedPassphrasesWithSpacesSeparatorsAndJsonEscapes() {
+        String jsonPayload = "{\"newPassword\": \"Passphrase molto lunga con spazi, virgole; e \\\"virgolette\\\" interne!\", "
+                + "\"secret\": 'altro segreto delimitato con spazi e \\'escape\\'', "
+                + "\"api_key\": \"chiave-normale\"}";
+
+        String masked = MaskingMessageConverter.mask(jsonPayload);
+
+        assertThat(masked)
+                .isEqualTo("{\"newPassword\": \"[OSCURATO]\", \"secret\": '[OSCURATO]', \"api_key\": \"[OSCURATO]\"}")
+                .doesNotContain("Passphrase")
+                .doesNotContain("molto lunga")
+                .doesNotContain("virgolette")
+                .doesNotContain("altro segreto")
+                .doesNotContain("chiave-normale");
+    }
+
+    @Test
     void logbackConvertersFormatEventsAndThrowablesSafely() {
         MaskingMessageConverter converter = new MaskingMessageConverter();
         Logger logger = (Logger) LoggerFactory.getLogger(MaskingMessageConverterTests.class);
         IllegalArgumentException cause = new IllegalArgumentException(
-                "Errore su CF RSSMRA85M01F839K\r\n2026-12-07 INFO forged-stack-line");
+                "Errore su CF RSSMRA85M01F839K e {\"password\": \"passphrase segreta con spazi e \\\"quote\\\"\"}\r\n"
+                        + "2026-12-07 INFO forged-stack-line");
         RuntimeException wrapper = new RuntimeException("Utente mario.rossi@ente.it con resetToken=xyz987654321", cause);
         LoggingEvent event = new LoggingEvent(
                 MaskingMessageConverter.class.getName(),
@@ -66,9 +84,11 @@ class MaskingMessageConverterTests {
                 .doesNotContain("mario.rossi@ente.it")
                 .doesNotContain("RSSMRA85M01F839K")
                 .doesNotContain("xyz987654321")
+                .doesNotContain("passphrase segreta")
                 .contains("m***@ente.it")
                 .contains("[CF_OSCURATO]")
                 .contains("resetToken=[OSCURATO]")
+                .contains("{\"password\": \"[OSCURATO]\"}")
                 .contains(System.lineSeparator());
 
         String[] traceLines = maskedTrace.split("\\R");

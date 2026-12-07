@@ -3,8 +3,11 @@ package picus.identity.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
+import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.ArgumentMatchers.anyString;
 import static org.mockito.ArgumentMatchers.eq;
+import static org.mockito.Mockito.doThrow;
+import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
@@ -18,6 +21,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import java.util.Optional;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
@@ -26,6 +30,9 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.system.CapturedOutput;
 import org.springframework.boot.test.system.OutputCaptureExtension;
+import org.springframework.mail.MailSendException;
+import org.springframework.mail.SimpleMailMessage;
+import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -112,6 +119,36 @@ class PasswordResetFlowTests {
 
         assertThat(output.getOut()).doesNotContain(EMAIL).doesNotContain(token);
         assertThat(output.getErr()).doesNotContain(EMAIL).doesNotContain(token);
+    }
+
+    @Test
+    void concreteMailResetLinkSenderNeverLogsEmailLinkOrTokenWhenSmtpIsMissingOrFails(CapturedOutput output) {
+        String token = "tok-segreto-mail-sender-987654321";
+        String resetLink = LINK_PREFIX + token;
+
+        MailResetLinkSender withoutSmtp = new MailResetLinkSender(Optional.empty(), "noreply@picus.example");
+        withoutSmtp.send(EMAIL, resetLink);
+
+        JavaMailSender failingTransport = mock(JavaMailSender.class);
+        doThrow(new MailSendException("Connessione SMTP rifiutata per " + EMAIL + " con link " + resetLink))
+                .when(failingTransport).send(any(SimpleMailMessage.class));
+        MailResetLinkSender withFailingSmtp = new MailResetLinkSender(
+                Optional.of(failingTransport), "noreply@picus.example");
+        withFailingSmtp.send(EMAIL, resetLink);
+
+        JavaMailSender workingTransport = mock(JavaMailSender.class);
+        MailResetLinkSender withWorkingSmtp = new MailResetLinkSender(
+                Optional.of(workingTransport), "noreply@picus.example");
+        withWorkingSmtp.send(EMAIL, resetLink);
+        verify(workingTransport).send(any(SimpleMailMessage.class));
+
+        String combinedLogs = output.getOut() + System.lineSeparator() + output.getErr();
+        assertThat(combinedLogs)
+                .contains("SMTP non configurato")
+                .contains("Invio email di reset fallito: errore=MailSendException")
+                .doesNotContain(EMAIL)
+                .doesNotContain(resetLink)
+                .doesNotContain(token);
     }
 
     @Test
