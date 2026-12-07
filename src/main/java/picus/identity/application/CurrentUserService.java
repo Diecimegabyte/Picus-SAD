@@ -111,6 +111,12 @@ class CurrentUserService implements IdentityQueryService {
                 structuredType);
     }
 
+    @Override
+    @Transactional(readOnly = true)
+    public boolean isActiveAccount(UUID accountId) {
+        return accountId != null && userAccounts.findById(accountId).filter(UserAccount::isActive).isPresent();
+    }
+
     private UserAccount authenticatedAccount() {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
         if (authentication == null || !authentication.isAuthenticated()

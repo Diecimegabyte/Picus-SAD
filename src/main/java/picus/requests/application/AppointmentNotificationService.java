@@ -33,13 +33,20 @@ public class AppointmentNotificationService {
     private final ProviderQueryService providers;
     private final IdentityQueryService identity;
 
-    /** Notifica l'OPT richiedente e l'erogatore che ha un account; il Centro PICUS non ne ha. */
+    /**
+     * Notifica l'OPT richiedente e l'erogatore: la sua OPT, oppure il suo account di operatore se è ancora attivo. Il
+     * Centro PICUS non ha account. Un operatore revocato o anonimizzato resta nella pratica ma non riceve più
+     * notifiche personali (#175): l'anonimizzazione le ha cancellate e non devono ricomparire.
+     */
     void notifyScheduled(ServiceRequest request, Instant now) {
         notifications.save(AppointmentNotification.forRequester(request, now));
-        request.acceptedProviderId().flatMap(providers::findById)
-            .filter(provider -> provider.organizationId() != null || provider.accountUserId() != null)
-            .ifPresent(provider -> notifications.save(AppointmentNotification.forProvider(request,
-                provider.organizationId(), provider.organizationId() == null ? provider.accountUserId() : null, now)));
+        request.acceptedProviderId().flatMap(providers::findById).ifPresent(provider -> {
+            if (provider.organizationId() != null) {
+                notifications.save(AppointmentNotification.forProvider(request, provider.organizationId(), null, now));
+            } else if (identity.isActiveAccount(provider.accountUserId())) {
+                notifications.save(AppointmentNotification.forProvider(request, null, provider.accountUserId(), now));
+            }
+        });
     }
 
     /** Le notifiche dell'utente: prima le nuove, poi dalla più recente. */

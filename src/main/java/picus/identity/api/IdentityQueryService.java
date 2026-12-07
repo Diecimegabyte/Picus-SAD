@@ -61,4 +61,14 @@ public interface IdentityQueryService {
      * @throws org.springframework.security.access.AccessDeniedException se l'utente corrente non è del Banco
      */
     Optional<OperatorContactView> findOperatorContact(UUID accountId);
+
+    /**
+     * Dice se l'account esiste ed è attivo, cioè non revocato né anonimizzato (#175). Serve a chi sta per scrivere
+     * un dato personale indirizzato all'account, per esempio una notifica di {@code requests} (US-42): un account
+     * revocato non deve tornare destinatario.
+     *
+     * @param accountId identificativo dell'account; {@code null} vale come assente
+     * @return {@code true} solo per un account esistente e attivo
+     */
+    boolean isActiveAccount(UUID accountId);
 }

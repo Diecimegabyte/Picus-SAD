@@ -9,6 +9,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import jakarta.persistence.EntityManager;
 import java.time.LocalDate;
 import java.time.ZoneId;
+import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
@@ -20,6 +21,7 @@ import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilde
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
+import picus.identity.domain.Role;
 import picus.requests.domain.*;
 
 /**
@@ -41,6 +43,9 @@ class AppointmentAcceptanceFlowTests {
     @Autowired CatalogQueryService catalog;
     @Autowired ServiceRequestRepository requests;
     @Autowired EntityManager entityManager;
+    @Autowired AppointmentNotificationRepository appointmentNotifications;
+    @Autowired picus.identity.domain.UserAccountRepository accounts;
+    @Autowired picus.requests.application.RequestsAppointmentPrivacyParticipant appointmentPrivacy;
     UUID requestId;
 
     @BeforeEach void createRequest() {
@@ -176,6 +181,40 @@ class AppointmentAcceptanceFlowTests {
         mvc.perform(remote(schedulePath()).with(banco()))
             .andExpect(status().isFound()).andExpect(flash().attributeExists("error"));
         mvc.perform(get(schedulePath()).with(banco())).andExpect(status().isFound());
+    }
+
+    /**
+     * Review di #250 (#175): l'operatore accetta, poi l'amministratore revoca e anonimizza il suo account, poi il Banco
+     * fissa. L'erogatore resta nella pratica ma non ricompare una notifica personale per l'account anonimizzato;
+     * l'OPT richiedente la riceve comunque.
+     */
+    @Test void anonymizedOperatorGetsNoPersonalNotificationWhenTheBancoSchedulesLater() throws Exception {
+        var request = reload();
+        UUID proposal = request.proposeToProvider(OPERATOR_PROVIDER);
+        requests.save(request);
+        flushAndClear();
+        mvc.perform(post(acceptPath("/operatore", proposal)).with(operator()).with(csrf())).andExpect(status().isFound());
+        flushAndClear();
+        UUID operatorAccount = accounts.findByRoleInOrderByUsernameAsc(Set.of(Role.OPERATORE_PAGATO_DAL_BANCO)).stream()
+            .filter(a -> a.getUsername().equals("operatore-pagato-dal-banco")).findFirst().orElseThrow().getId();
+        var admin = user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT");
+        mvc.perform(post("/admin/accounts/" + operatorAccount + "/revoke").with(admin).with(csrf()))
+            .andExpect(status().isFound()).andExpect(flash().attributeCount(1)).andExpect(flash().attributeExists("revoked"));
+        mvc.perform(post("/admin/accounts/" + operatorAccount + "/anonymize").with(admin).with(csrf()))
+            .andExpect(status().isFound()).andExpect(flash().attributeCount(1))
+            .andExpect(result -> assertThat(result.getFlashMap().containsKey("error")).isFalse());
+        flushAndClear();
+        assertThat(appointmentPrivacy.exportAccountData(operatorAccount, null).entries()).isEmpty();
+
+        mvc.perform(remote(schedulePath()).with(banco())).andExpect(status().isFound())
+            .andExpect(flash().attributeExists("success"));
+        flushAndClear();
+
+        assertThat(reload().getAppointment()).isPresent();
+        assertThat(appointmentNotifications.findByAccountId(operatorAccount)).isEmpty();
+        assertThat(appointmentPrivacy.exportAccountData(operatorAccount, null).entries()).isEmpty();
+        assertThat(appointmentNotifications.findByOrganizationId(ALPHA))
+            .anySatisfy(n -> assertThat(n.getRequestId()).isEqualTo(requestId));
     }
 
     @Test void bancoSchedulesForAnOperatorAndTheOperatorIsNotified() throws Exception {

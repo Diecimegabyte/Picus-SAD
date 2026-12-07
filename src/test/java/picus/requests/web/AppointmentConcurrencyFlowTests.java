@@ -21,6 +21,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
@@ -34,8 +35,11 @@ import picus.identity.domain.UserAccountRepository;
 import picus.requests.TestAppointments;
 import picus.requests.application.AppointmentNotificationService;
 import picus.requests.application.AppointmentService;
+import picus.requests.application.OutcomeNotificationService;
 import picus.requests.domain.AppointmentNotification;
 import picus.requests.domain.AppointmentNotificationRepository;
+import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.RecipientType;
 import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
@@ -57,7 +61,6 @@ class AppointmentConcurrencyFlowTests {
     static final UUID ALPHA = UUID.fromString("11111111-1111-1111-1111-111111111111");
     static final UUID OPT_BETA_PROVIDER = UUID.fromString("55555555-5555-5555-5555-555555555555");
     static final String SECOND_BANCO = "operatore-banco-concorrenza";
-    static final long PAUSE_MS = 1_000;
 
     @Autowired MockMvc mvc;
     @Autowired TransactionTemplate tx;
@@ -68,6 +71,9 @@ class AppointmentConcurrencyFlowTests {
     @Autowired AppointmentService appointments;
     @Autowired AppointmentNotificationService notificationService;
     @Autowired UserAccountRepository accounts;
+    @Autowired OutcomeNotificationRepository outcomes;
+    @Autowired OutcomeNotificationService outcomeService;
+    @Autowired JdbcTemplate jdbc;
     UUID requestId;
 
     @BeforeEach void acceptedRequestWithoutAppointment() {
@@ -86,26 +92,13 @@ class AppointmentConcurrencyFlowTests {
     }
 
     @Test void secondBancoOperatorGetsAMessageAndOnlyOneAppointmentWithItsNotificationsRemains() throws Exception {
-        var firstHolds = new CountDownLatch(1);
-        var release = new CountDownLatch(1);
-        // Primo operatore: fissa e scrive nel database, ma non chiude la transazione finché non glielo si dice.
-        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> as("operatore-banco", () -> tx.execute(s -> {
-            appointments.scheduleForBanco(requestId, TestAppointments.valid());
-            entityManager.flush();
-            firstHolds.countDown();
-            await(release);
-            return null;
-        })));
-        await(firstHolds);
-        // Secondo operatore, dalla pagina: legge la richiesta ancora senza appuntamento e si ferma sul salvataggio.
-        CompletableFuture<MvcResult> second = CompletableFuture.supplyAsync(() -> perform(post(schedulePath())
-            .with(user(SECOND_BANCO).roles("OPERATORE_BANCO")).with(csrf())
-            .param("date", LocalDate.now(ZoneId.of("Europe/Rome")).plusDays(4).toString()).param("time", "11:00")
-            .param("mode", "A_DISTANZA").param("videoLink", "https://meet.example.org/secondo")));
-        Thread.sleep(PAUSE_MS);
-        release.countDown();
-        first.get(30, TimeUnit.SECONDS);
-        MvcResult loser = second.get(30, TimeUnit.SECONDS);
+        // Il primo operatore fissa e scrive; il secondo, dalla pagina, ha letto la richiesta ancora senza appuntamento
+        // e resta fermo sul salvataggio finché il primo non chiude.
+        MvcResult loser = firstHoldsWhileSecondWaits("operatore-banco",
+            () -> appointments.scheduleForBanco(requestId, TestAppointments.valid()),
+            post(schedulePath()).with(user(SECOND_BANCO).roles("OPERATORE_BANCO")).with(csrf())
+                .param("date", LocalDate.now(ZoneId.of("Europe/Rome")).plusDays(4).toString()).param("time", "11:00")
+                .param("mode", "A_DISTANZA").param("videoLink", "https://meet.example.org/secondo"));
 
         assertThat(loser.getResponse().getStatus()).isEqualTo(302);
         assertThat(loser.getResponse().getRedirectedUrl()).isEqualTo("/banco/requests/" + requestId);
@@ -128,12 +121,35 @@ class AppointmentConcurrencyFlowTests {
 
     @Test void markingTheSameNotificationSeenFromTwoTabsKeepsOneConsultation() throws Exception {
         UUID notificationId = scheduled();
-        holdWhileSecondTabPosts(notificationId, post("/opt/notifications/appointments/" + notificationId + "/seen"));
+        Instant released = secondTabSucceeds(() -> notificationService.markSeen(notificationId),
+            post("/opt/notifications/appointments/" + notificationId + "/seen"));
+        assertOneConsultationBefore(notificationId, released);
     }
 
     @Test void markingAllSeenWhileAnotherTabMarksOneKeepsOneConsultation() throws Exception {
         UUID notificationId = scheduled();
-        holdWhileSecondTabPosts(notificationId, post("/opt/notifications/seen"));
+        Instant released = secondTabSucceeds(() -> notificationService.markSeen(notificationId),
+            post("/opt/notifications/seen"));
+        assertOneConsultationBefore(notificationId, released);
+    }
+
+    /**
+     * Review di #250: una scheda segna come visto un esito mentre l'altra usa «Segna tutte come viste», con esito e
+     * appuntamento entrambi nuovi. La conferma in blocco aspetta, poi riesce: un solo «visto» sull'esito e
+     * l'appuntamento segnato anche lui.
+     */
+    @Test void markingAllSeenWhileAnotherTabMarksTheOutcomeSeesBothCategories() throws Exception {
+        UUID notificationId = scheduled();
+        tx.executeWithoutResult(s -> outcomes.save(OutcomeNotification.forRequest(requests.findByIdForBanco(requestId).orElseThrow())));
+        Instant released = secondTabSucceeds(() -> outcomeService.markSeen(requestId), post("/opt/notifications/seen"));
+
+        UUID userId = optAlphaUserId();
+        Number outcomeRows = jdbc.queryForObject(
+            "select count(*) from request_outcome_seen where request_id = ? and user_id = ?", Number.class, requestId, userId);
+        assertThat(outcomeRows.longValue()).isEqualTo(1L);
+        tx.executeWithoutResult(s -> assertThat(outcomes.findByRequestIdAndOrganizationId(requestId, ALPHA).orElseThrow()
+            .seenAtBy(userId)).hasValueSatisfying(seenAt -> assertThat(seenAt).isBefore(released)));
+        assertOneConsultationBefore(notificationId, Instant.now());
     }
 
     /** Il Banco fissa; restituisce la notifica dell'OPT richiedente (OPT Alpha). */
@@ -147,31 +163,63 @@ class AppointmentConcurrencyFlowTests {
     }
 
     /**
-     * L'utente di OPT Alpha segna come vista in una transazione che resta aperta; intanto la seconda scheda invia
-     * il suo modulo. La seconda deve aspettare e poi riuscire, lasciando una sola consultazione: quella della prima,
-     * salvata prima di lasciarla proseguire.
+     * L'utente di OPT Alpha segna come vista nella prima scheda, con la transazione aperta; la seconda scheda invia il
+     * suo modulo, aspetta la prima e poi riesce (302, non 500).
+     *
+     * @return quando la prima scheda è stata lasciata chiudere: le consultazioni salvate devono essere precedenti
      */
-    void holdWhileSecondTabPosts(UUID notificationId, MockHttpServletRequestBuilder secondTab) throws Exception {
+    Instant secondTabSucceeds(Runnable firstTab, MockHttpServletRequestBuilder secondTab) throws Exception {
+        Instant[] released = new Instant[1];
+        MvcResult result = firstHoldsWhileSecondWaits("operatore-opt", firstTab,
+            secondTab.with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf()), () -> released[0] = Instant.now());
+        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        return released[0];
+    }
+
+    MvcResult firstHoldsWhileSecondWaits(String firstUser, Runnable firstAction, MockHttpServletRequestBuilder second)
+            throws Exception {
+        return firstHoldsWhileSecondWaits(firstUser, firstAction, second, () -> { });
+    }
+
+    /**
+     * La prima operazione scrive nel database e tiene aperta la transazione. La seconda arriva dalla pagina; si
+     * rilascia la prima solo quando H2 dice che una sessione è bloccata da un'altra, cioè quando la seconda è ferma
+     * sul punto di contesa. Così il test non può diventare un'esecuzione in sequenza.
+     */
+    MvcResult firstHoldsWhileSecondWaits(String firstUser, Runnable firstAction, MockHttpServletRequestBuilder second,
+                                         Runnable beforeRelease) throws Exception {
         var firstHolds = new CountDownLatch(1);
         var release = new CountDownLatch(1);
-        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> as("operatore-opt", () -> tx.execute(s -> {
-            notificationService.markSeen(notificationId);
+        CompletableFuture<Void> first = CompletableFuture.runAsync(() -> as(firstUser, () -> tx.execute(s -> {
+            firstAction.run();
             entityManager.flush();
             firstHolds.countDown();
             await(release);
             return null;
         })));
         await(firstHolds);
-        CompletableFuture<MvcResult> second = CompletableFuture.supplyAsync(() -> perform(secondTab
-            .with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())));
-        Thread.sleep(PAUSE_MS);
-        assertThat(second).as("la seconda scheda aspetta la prima").isNotDone();
-        Instant released = Instant.now();
+        assertThat(blockedSessions()).isZero();
+        CompletableFuture<MvcResult> secondDone = CompletableFuture.supplyAsync(() -> perform(second));
+        awaitBlockedSession(secondDone);
+        assertThat(secondDone).as("la seconda operazione aspetta la prima").isNotDone();
+        beforeRelease.run();
         release.countDown();
         first.get(30, TimeUnit.SECONDS);
-        MvcResult result = second.get(30, TimeUnit.SECONDS);
-        assertThat(result.getResponse().getStatus()).isEqualTo(302);
-        assertOneConsultationBefore(notificationId, released);
+        return secondDone.get(30, TimeUnit.SECONDS);
+    }
+
+    long blockedSessions() {
+        return jdbc.queryForObject("select count(*) from information_schema.sessions where blocker_id is not null",
+            Long.class);
+    }
+
+    void awaitBlockedSession(CompletableFuture<?> second) throws InterruptedException {
+        long deadline = System.nanoTime() + TimeUnit.SECONDS.toNanos(20);
+        while (blockedSessions() == 0) {
+            assertThat(second).as("la seconda operazione è finita senza aspettare la prima").isNotDone();
+            assertThat(System.nanoTime()).as("nessuna sessione bloccata entro 20 secondi").isLessThan(deadline);
+            Thread.sleep(10);
+        }
     }
 
     void assertOneConsultationBefore(UUID notificationId, Instant released) {

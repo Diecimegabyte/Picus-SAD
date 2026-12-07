@@ -9,6 +9,7 @@ import org.springframework.web.bind.annotation.PathVariable;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestMapping;
 import picus.requests.application.AppointmentNotificationService;
+import picus.requests.application.OptNotificationsService;
 import picus.requests.application.OutcomeNotificationService;
 
 /** Notifiche dell'OPT: esiti delle richieste e appuntamenti fissati dal Banco (US-42). */
@@ -18,6 +19,7 @@ import picus.requests.application.OutcomeNotificationService;
 public class OutcomeNotificationController {
     private final OutcomeNotificationService notifications;
     private final AppointmentNotificationService appointments;
+    private final OptNotificationsService inbox;
 
     @GetMapping
     String list(Model model) {
@@ -33,8 +35,7 @@ public class OutcomeNotificationController {
 
     @PostMapping("/seen")
     String markAllSeen() {
-        notifications.markAllSeen();
-        appointments.markAllSeen();
+        inbox.markAllSeen();
         return "redirect:/opt/notifications";
     }
 

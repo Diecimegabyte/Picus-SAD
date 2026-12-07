@@ -9,6 +9,13 @@ public interface OutcomeNotificationRepository {
     OutcomeNotification save(OutcomeNotification notification);
     List<OutcomeNotification> findByOrganizationId(UUID organizationId);
     Optional<OutcomeNotification> findByRequestIdAndOrganizationId(UUID requestId, UUID organizationId);
+
+    /**
+     * Come le letture senza blocco, ma le righe restano bloccate fino alla fine della transazione: due «segna come
+     * vista» dello stesso utente si mettono in fila e il secondo trova la consultazione già salvata.
+     */
+    List<OutcomeNotification> findLockedByOrganizationId(UUID organizationId);
+    Optional<OutcomeNotification> findLockedByRequestIdAndOrganizationId(UUID requestId, UUID organizationId);
     long countUnseen(UUID organizationId, UUID userId);
 
     /**

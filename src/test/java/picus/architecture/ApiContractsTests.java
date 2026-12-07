@@ -29,7 +29,7 @@ class ApiContractsTests {
 
     static Stream<Arguments> contracts() {
         return Stream.of(
-                Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "currentOperator", "findActiveOperators", "findOperatorContact")),
+                Arguments.of("identity", "IdentityQueryService", List.of("currentUser", "currentOperator", "findActiveOperators", "findOperatorContact", "isActiveAccount")),
                 Arguments.of("organizations", "OrganizationQueryService", List.of("findById", "exists", "existsOptByTaxCode", "findAllOpts")),
                 Arguments.of("organizations", "OrganizationAdministrationService", List.of("registerOpt")),
                 Arguments.of("catalog", "CatalogQueryService", List.of("activeMeasures", "findById")),

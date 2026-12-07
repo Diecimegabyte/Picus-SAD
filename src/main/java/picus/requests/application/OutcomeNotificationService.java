@@ -39,10 +39,11 @@ public class OutcomeNotificationService {
         return notifications.countUnseen(user.organizationId(), user.userId());
     }
 
+    /** Idempotente anche fra transazioni: la notifica resta bloccata fino alla fine (come per gli appuntamenti). */
     @Transactional
     public void markSeen(UUID requestId) {
         CurrentUser user = currentOpt();
-        var notification = notifications.findByRequestIdAndOrganizationId(requestId, user.organizationId())
+        var notification = notifications.findLockedByRequestIdAndOrganizationId(requestId, user.organizationId())
             .orElseThrow(() -> {
                 LOG.info("Notifica assente o accesso negato: userId={}, requestId={}", user.userId(), requestId);
                 return new RequestNotFoundException();
@@ -53,7 +54,8 @@ public class OutcomeNotificationService {
 
     /**
      * Segna come viste tutte le notifiche della propria organizzazione per l'utente corrente (#149).
-     * Come {@link #markSeen(UUID)}, ognuno vede le notifiche della sola OPT di appartenenza.
+     * Come {@link #markSeen(UUID)}, ognuno vede le notifiche della sola OPT di appartenenza e le righe restano
+     * bloccate fino alla fine. Dalla pagina si chiama attraverso {@link OptNotificationsService#markAllSeen()}.
      *
      * @return quante notifiche erano nuove
      */
@@ -61,7 +63,7 @@ public class OutcomeNotificationService {
     public int markAllSeen() {
         CurrentUser user = currentOpt();
         int changed = 0;
-        for (var notification : notifications.findByOrganizationId(user.organizationId())) {
+        for (var notification : notifications.findLockedByOrganizationId(user.organizationId())) {
             if (notification.isUnseenBy(user.userId())) {
                 notification.markSeenBy(user.userId());
                 notifications.save(notification);

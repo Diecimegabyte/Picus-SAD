@@ -43,7 +43,7 @@ public class OutcomeNotification {
     @MapKeyColumn(name = "user_id")
     @Column(name = "seen_at", nullable = false)
     @Getter(AccessLevel.NONE)
-    // shortcut: lo stesso utente da due schede in contemporanea viola il vincolo unico (errore 500), da gestire se diventa un caso reale.
+    // Lo stesso utente da due schede: le letture «Locked» del repository mettono in fila le scritture (review di #250).
     @OptimisticLock(excluded = true)
     private Map<UUID, Instant> seenAtByUser = new HashMap<>();
 
