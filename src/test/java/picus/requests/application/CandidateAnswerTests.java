@@ -65,7 +65,7 @@ class CandidateAnswerTests {
         when(providers.findProviderIdsAnsweredBy(null, optBeta)).thenReturn(List.of(providerId));
         when(repository.findByIdWithProposalsOf(requestId, List.of(providerId))).thenReturn(Optional.of(request));
 
-        service.acceptAsCandidate(requestId, proposalId, TestAppointments.valid());
+        service.acceptAsCandidate(requestId, proposalId);
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         verify(repository).save(request);
@@ -76,7 +76,7 @@ class CandidateAnswerTests {
         as(UserRole.OPERATORE_OPT, optAlpha);
         when(providers.findProviderIdsAnsweredBy(null, optAlpha)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> service.acceptAsCandidate(requestId, proposalId, TestAppointments.valid()))
+        assertThatThrownBy(() -> service.acceptAsCandidate(requestId, proposalId))
             .isInstanceOf(RequestNotFoundException.class);
         assertThat(request.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         assertThat(request.getPendingProposalId()).isEqualTo(proposalId);
@@ -131,7 +131,7 @@ class CandidateAnswerTests {
         as(UserRole.OPERATORE_OPT, optBeta);
         when(providers.findProviderIdsAnsweredBy(null, optBeta)).thenReturn(List.of(providerId));
         when(repository.findByIdWithProposalsOf(requestId, List.of(providerId))).thenReturn(Optional.of(request));
-        service.acceptAsCandidate(requestId, proposalId, TestAppointments.valid());
+        service.acceptAsCandidate(requestId, proposalId);
 
         when(repository.findWithAcceptedProposalTo(List.of(providerId))).thenReturn(List.of(request));
         when(catalog.findById(MEASURE_ID)).thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Sostegno psicologico", "D")));

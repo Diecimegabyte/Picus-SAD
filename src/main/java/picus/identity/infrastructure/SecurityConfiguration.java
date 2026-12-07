@@ -67,7 +67,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
-                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/appointments", "/operatore/history",
+                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/appointments", "/operatore/notifications", "/operatore/notifications/**", "/operatore/history",
                     "/operatore/reporting/sheet", "/operatore/reporting/sheet/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
                 // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.

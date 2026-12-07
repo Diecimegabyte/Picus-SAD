@@ -1,0 +1,16 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Notifiche — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Notifiche')}"></header>
+<main id="contenuto">
+<h1>Notifiche</h1>
+<div class="notices-bar">
+    <p th:text="${unseenCount == 0 ? 'Nessuna notifica nuova' : (unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche')}">2 nuove notifiche</p>
+    <form th:if="${unseenCount > 1}" th:action="@{/operatore/notifications/seen}" method="post"><button class="button-secondary" type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> Segna tutte come viste</button></form>
+</div>
+<th:block th:replace="~{requests/notifiche-appuntamenti :: elenco}"></th:block>
+<a class="button button-secondary" th:href="@{/operatore/appointments}">Appuntamenti</a> <a class="button button-ghost" th:href="@{/operatore}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla mia area</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body></html>

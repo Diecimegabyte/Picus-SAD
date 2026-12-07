@@ -36,6 +36,9 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/opt/history", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/opt/appointments", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/operatore/appointments", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
+            // US-42: appuntamenti da fissare del Banco e notifiche dell'operatore.
+            Arguments.of(role, "/banco/appointments", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/operatore/notifications", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/banco/history", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/operators", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/operators/new", role == UserRole.OPERATORE_BANCO),
@@ -66,13 +69,14 @@ class RoleAccessMatrixTests {
             .andExpect(allowed ? status().isOk() : status().isForbidden());
     }
 
-    /** Pagine dell'appuntamento (US-36) su una richiesta che non esiste: il ruolo giusto arriva al caso d'uso (404). */
+    /**
+     * Pagine dell'appuntamento su una richiesta che non esiste: il ruolo giusto arriva al caso d'uso (404). Le pagine
+     * «Fissa» dell'erogatore non esistono più (US-42): rispondono 404 al suo ruolo e 403 agli altri.
+     */
     static Stream<Arguments> appointmentRoutes() {
         String request = "/00000000-0000-0000-0000-0000000000aa";
         String proposal = "/00000000-0000-0000-0000-0000000000bb";
         return Stream.of(UserRole.values()).flatMap(role -> Stream.of(
-            Arguments.of(role, "/opt/proposals" + request + proposal + "/accept", role == UserRole.OPERATORE_OPT),
-            Arguments.of(role, "/operatore/proposals" + request + proposal + "/accept", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/opt/assigned" + request + "/appointment", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/opt/assigned" + request, role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/operatore/assigned" + request, role == UserRole.OPERATORE_PAGATO_DAL_BANCO),

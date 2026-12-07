@@ -4,14 +4,14 @@ import org.springframework.ui.Model;
 import picus.requests.application.AppointmentTarget;
 import picus.requests.domain.AppointmentMode;
 
-/** Modello della pagina dell'appuntamento (US-36), uguale per erogatore con account e Banco. */
+/** Modello della pagina dell'appuntamento del Banco (US-36, US-42). */
 final class AppointmentPage {
     static final String VIEW = "requests/appuntamento";
 
     private AppointmentPage() {
     }
 
-    /** Accettazione della proposta con l'appuntamento. */
+    /** Accettazione del Centro PICUS con l'appuntamento. */
     static String accept(Model model, AppointmentTarget target, AppointmentForm form, String action, String back) {
         model.addAttribute("title", "Accetta e fissa l'appuntamento");
         model.addAttribute("submitLabel", "Accetta e fissa l'appuntamento");

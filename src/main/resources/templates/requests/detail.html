@@ -32,8 +32,8 @@
     <th:block th:if="${appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl></th:block>
     <th:block th:if="${appointment == null}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
-        <p th:unless="${actions.canScheduleAppointment}">Lo fissa l'erogatore dal proprio account.</p>
-        <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento per il Centro PICUS</a>
+        <p>Lo fissa il Banco: l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
+        <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
     </th:block>
 </section>
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>

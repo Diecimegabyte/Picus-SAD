@@ -90,7 +90,7 @@ class CandidateAnswerFlowTests {
         mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound())
-            .andExpect(flash().attribute("success", "Proposta accettata e appuntamento fissato."));
+            .andExpect(flash().attribute("success", "Proposta accettata. Il Banco fisserà l'appuntamento: riceverai una notifica con data e ora."));
         flushAndClear();
 
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);

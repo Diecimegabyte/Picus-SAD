@@ -12,8 +12,8 @@ import picus.requests.domain.ServiceRequestRepository;
 import picus.requests.domain.OutcomeNotificationRepository;
 
 /**
- * Solo per i dati demo: accettazioni con appuntamenti già passati, o senza appuntamento come le pratiche accettate
- * prima di US-36. I casi d'uso di {@link RequestService} non lo permettono, quindi il seed li scrive qui, con le
+ * Solo per i dati demo: accettazioni con appuntamenti già passati, o senza appuntamento, in attesa che il Banco
+ * lo fissi (US-42). I casi d'uso di {@link RequestService} non lo permettono, quindi il seed li scrive qui, con le
  * regole del dominio e la stessa notifica dell'esito. Chi agisce è l'utente del contesto di sicurezza del seed.
  */
 @Component

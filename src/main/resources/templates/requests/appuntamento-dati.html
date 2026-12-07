@@ -7,7 +7,7 @@
     <dt>Modalità</dt><dd th:text="${appointment.mode.label}"></dd>
     <th:block th:if="${appointment.place != null}">
         <dt>Luogo</dt><dd th:text="${appointment.place}"></dd>
-        <dt>Referente</dt><dd th:text="${appointment.contactPerson}"></dd>
+        <dt>Referente e recapito</dt><dd th:text="${appointment.contactPerson}"></dd>
     </th:block>
     <th:block th:if="${appointment.videoLink != null}">
         <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer" th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></a></dd>
