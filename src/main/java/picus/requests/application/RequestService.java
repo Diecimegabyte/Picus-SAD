@@ -192,24 +192,25 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            List<ProviderView> candidates = rankCandidates(
-                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId()));
+            List<ProviderView> offering =
+                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId());
+            Map<UUID, Long> accepted = offering.isEmpty() ? Map.of()
+                : requests.countAcceptedProposalsByProviderId(offering.stream().map(ProviderView::id).toList());
+            List<ProviderView> candidates = rankCandidates(offering, accepted);
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty()
                 && request.acceptedProviderId().map(this::isWithoutAccount).orElse(false);
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
-                candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending),
-                    bancoSchedules), request.getAppointment().map(AppointmentView::of).orElse(null));
+                candidates, suggested, accepted, request.getOrganizationId(),
+                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
+                request.getAppointment().map(AppointmentView::of).orElse(null));
         });
     }
 
     /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
-    private List<ProviderView> rankCandidates(List<ProviderView> candidates) {
+    private List<ProviderView> rankCandidates(List<ProviderView> candidates, Map<UUID, Long> accepted) {
         if (candidates.isEmpty()) { return candidates; }
-
-        List<UUID> ids = candidates.stream().map(ProviderView::id).toList();
-        Map<UUID, Long> accepted = requests.countAcceptedProposalsByProviderId(ids);
 
         // Il Centro interviene da remoto: la sua sede non conta come disponibilità in zona.
         boolean hasNearbyProvider = candidates.stream()

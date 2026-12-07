@@ -59,6 +59,7 @@
             <form method="get" th:action="@{/banco/requests/{id}(id=${request.id})}" class="filter">
                 <label for="q">Cerca per nome o comune</label>
                 <input type="search" id="q" name="q" th:value="${q}">
+                <input type="hidden" name="comune" th:if="${comune}" th:value="${comune}">
                 <label for="tipo">Tipo di erogatore</label>
                 <select id="tipo" name="tipo">
                     <option value="" th:selected="${#strings.isEmpty(tipo)}">Tutti</option>
@@ -71,7 +72,21 @@
                 <a th:href="@{/banco/requests/{id}(id=${request.id})}">Azzera</a>
             </form>
             <p class="count" th:text="${#lists.size(providers) + ' erogatori su ' + providersTotal}"></p>
+            <p th:if="${comune}">Dalla mappa: erogatori che lavorano a <strong th:text="${comune}">Napoli</strong>.</p>
             <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
+            <div class="ordine-candidati" th:if="${comuneRichiesta != null and providersTotal > 0}">
+                <p>Ordinati per vicinanza a <strong th:text="${comuneRichiesta.name}">Napoli</strong>, il comune della richiesta. A pari vicinanza vengono prima gli operatori del programma, poi chi ha meno appuntamenti accettati.</p>
+                <details>
+                    <summary>Come funziona l'ordine</summary>
+                    <ol>
+                        <li><strong>Vicinanza:</strong> prima chi lavora nel comune della richiesta, poi nei comuni confinanti, poi più lontano. Per un operatore contano anche i comuni che copre.</li>
+                        <li><strong>Tipo:</strong> a pari vicinanza, l'Operatore pagato dal Banco viene prima delle OPT.</li>
+                        <li><strong>Carico:</strong> a parità di tutto, prima chi ha meno appuntamenti accettati.</li>
+                        <li><strong>Centro PICUS:</strong> lavora da remoto. È primo se nessuno è nel comune della richiesta o in un confinante, altrimenti è in fondo.</li>
+                    </ol>
+                    <p th:unless="${#lists.isEmpty(providers.?[suggerito])}">Il primo è il <strong>Suggerito</strong> ed è già selezionato. Puoi sceglierne un altro.</p>
+                </details>
+            </div>
             <div class="offerta">
             <form th:unless="${#lists.isEmpty(providers)}" th:action="@{/banco/requests/{id}/propose(id=${request.id})}" method="post" data-confirm="La richiesta sarà proposta all'erogatore selezionato." data-confirm-ok="Registra proposta">
                 <div class="candidates" tabindex="0" role="region" aria-label="Erogatori candidati">
@@ -79,19 +94,19 @@
                         <caption>Scegli l'erogatore a cui proporre la richiesta</caption>
                         <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col">Erogatore</th><th scope="col">Tipo</th><th scope="col">Comune</th></tr></thead>
                         <tbody>
-                            <tr th:each="p : ${providers}">
-                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${p.id == suggestedProviderId}" required th:data-comune="${p.municipality}"></td>
+                            <tr th:each="c : ${providers}" th:with="p=${c.provider}">
+                                <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${c.suggerito}" required th:data-comune="${c.comune}" th:data-remoto="${c.remoto}" th:attr="aria-describedby=${'perche-' + p.id}"></td>
                                 <td>
                                     <label th:for="${'p-' + p.id}" th:text="${p.displayName}"></label>
-                                    <strong th:if="${p.id == suggestedProviderId}">Suggerito</strong>
+                                    <div class="perche" th:id="${'perche-' + p.id}">
+                                        <strong class="state suggerito-badge" th:if="${c.suggerito}">Suggerito</strong>
+                                        <span class="state vicinanza" th:if="${c.vicinanza != null}" th:classappend="${c.vicinanza.classe}" th:text="${c.vicinanza.label}"></span>
+                                        <span class="carico" th:unless="${c.remoto}" th:text="${c.carico}"></span>
+                                    </div>
+                                    <p class="motivo" th:if="${c.motivo != null}" th:text="${c.motivo}"></p>
                                 </td>
-                                <td th:switch="${p.type.name()}">
-                                    <span th:case="'OPT_EROGATRICE'">OPT erogatrice</span>
-                                    <span th:case="'OPERATORE_PAGATO_DAL_BANCO'">Operatore pagato dal Banco</span>
-                                    <span th:case="'CENTRO_PICUS'">Centro PICUS</span>
-                                    <span th:case="'OPERATORE_OPT'">Operatore di un'OPT</span>
-                                </td>
-                                <td th:text="${p.municipality}"></td>
+                                <td th:text="${c.tipo}"></td>
+                                <td><span th:text="${c.comune}">Napoli</span><small class="sede" th:if="${c.sede != null}" th:text="${'sede: ' + c.sede}"></small></td>
                             </tr>
                         </tbody>
                     </table>
@@ -101,7 +116,14 @@
             <figure class="offerta-mappa mappa-candidati" th:attr="data-regione=${mappa.viewBoxRegione}">
                 <svg th:replace="~{fragments/mappa-campania :: mappa}"></svg>
                 <figcaption>
-                    <ul class="legenda">
+                    <ul class="legenda" th:if="${comuneRichiesta != null}">
+                        <li><span class="campione campione-richiesta" aria-hidden="true"></span>Comune della richiesta</li>
+                        <li><span class="campione l4" aria-hidden="true"></span>Nel comune della richiesta</li>
+                        <li><span class="campione l3" aria-hidden="true"></span>Comune confinante</li>
+                        <li><span class="campione l2" aria-hidden="true"></span>Più lontano</li>
+                        <li><span class="campione l1" aria-hidden="true"></span>Zona senza candidati</li>
+                    </ul>
+                    <ul class="legenda" th:unless="${comuneRichiesta != null}">
                         <li><span class="campione l2" aria-hidden="true"></span>Comuni con erogatori candidati</li>
                     </ul>
                     <p id="mappa-comune" aria-live="polite" th:text="${mappa.scelto == null ? '' : 'Comune del candidato scelto: ' + mappa.scelto.name}"></p>
