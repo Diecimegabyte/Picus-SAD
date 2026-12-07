@@ -40,6 +40,8 @@ Leggi i tre file in quest'ordine. Ogni guida usa i termini della precedente.
 | [25-us-18-dashboard-scadenze.md](25-us-18-dashboard-scadenze.md) | Dashboard delle schede con filtro per stato e sollecito a chi non ha inviato tramite il form comunicazioni («Operatori scelti uno per uno») | Mentre sviluppi o verifichi US-18 (#23) o tocchi i destinatari delle comunicazioni |
 | [26-us-19-import-csv.md](26-us-19-import-csv.md) | Tracciato tecnico provvisorio SAP, validazione strutturale e regole di importazione degli account | Mentre sviluppi o verifichi US-19; da validare con il committente (OQ-05) |
 | [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md) | Passaggio dalla grafica della prima versione a quella dei mockup: guscio, componenti, pannello, comunicazioni in tre schede, testo formattato, pagina di benvenuto | Prima di toccare template, CSS o script dell'interfaccia (#149) |
+| [29-us-36-appuntamento-accettazione.md](29-us-36-appuntamento-accettazione.md) | Appuntamento fissato all'accettazione: modello nell'aggregato della richiesta, pagina del modulo, Centro PICUS, «Da fissare», 404 per gli estranei, decisioni su AB-11 | Mentre sviluppi o verifichi US-36 (#215) o una storia di EPIC-07 (US-37…US-41) |
+| [28-us-33-export-csv-elenchi.md](28-us-33-export-csv-elenchi.md) | «Scarica CSV» su coda, richieste chiuse, offerta delle OPT e schede: filtri, colonne, privacy, formula injection, posizione del pulsante | Mentre sviluppi o verifichi US-33 (#195) o aggiungi un altro export |
 
 Per la presa in carico e le prove concorrenti della coda, vedi [11-us-23-coda-fifo.md](11-us-23-coda-fifo.md).
 

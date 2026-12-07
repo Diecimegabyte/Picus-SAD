@@ -181,6 +181,9 @@ class ProviderQueryServiceImplTests {
 
         assertThat(ordered).extracting(ProviderView::municipality)
             .containsExactly("Napoli", "Pozzuoli", "Salerno");
+        // Senza comuni coperti il comune più vicino è la sede.
+        assertThat(ordered).extracting(ProviderView::nearestMunicipality)
+            .containsExactly("Napoli", "Pozzuoli", "Salerno");
     }
 
     @Test
@@ -215,9 +218,14 @@ class ProviderQueryServiceImplTests {
         when(providerRepository.findOffering(MEASURE_1)).thenReturn(List.of(operator));
         when(directory.findByName("Salerno")).thenReturn(Optional.of(new Municipality("065116", "Salerno", "065", "SA")));
         when(directory.areAdjacent("063049", "065116")).thenReturn(false);
+        when(directory.find("063049")).thenReturn(Optional.of(new Municipality("063049", "Napoli", "063", "NA")));
 
-        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).singleElement()
-            .satisfies(view -> assertThat(view.proximityRank()).isZero());
+        // Lavora a Napoli, comune della richiesta: la pagina lo mostra lì, con la sede a parte.
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).singleElement().satisfies(view -> {
+            assertThat(view.proximityRank()).isZero();
+            assertThat(view.nearestMunicipality()).isEqualTo("Napoli");
+            assertThat(view.municipality()).isEqualTo("Salerno");
+        });
     }
 
     @Test
@@ -231,9 +239,12 @@ class ProviderQueryServiceImplTests {
         when(directory.findByName("Salerno")).thenReturn(Optional.of(new Municipality("065116", "Salerno", "065", "SA")));
         when(directory.areAdjacent("063049", "065116")).thenReturn(false);
         when(directory.areAdjacent("063049", "063060")).thenReturn(true);
+        when(directory.find("063060")).thenReturn(Optional.of(new Municipality("063060", "Pozzuoli", "063", "NA")));
 
-        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).singleElement()
-            .satisfies(view -> assertThat(view.proximityRank()).isEqualTo(1));
+        assertThat(service.findProvidersOffering(MEASURE_1, ORG_ALPHA)).singleElement().satisfies(view -> {
+            assertThat(view.proximityRank()).isEqualTo(1);
+            assertThat(view.nearestMunicipality()).isEqualTo("Pozzuoli");
+        });
     }
 
     @Test

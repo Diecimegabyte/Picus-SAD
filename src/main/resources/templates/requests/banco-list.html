@@ -2,9 +2,14 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org"><head th:replace="~{fragments/layout :: head('Coda richieste — PICUS')}"></head><body>
 <header th:replace="~{fragments/layout :: header('Coda richieste')}"></header>
 <main id="contenuto">
-<h1>Coda richieste</h1>
+<div class="page-head">
+    <div>
+        <h1>Coda richieste</h1>
+        <p>Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p>
+    </div>
+    <div class="actions"><a class="button button-secondary" th:href="@{/banco/requests/export.csv}" download><svg th:replace="~{fragments/icone :: icona('arrowDown')}"></svg> Scarica CSV</a></div>
+</div>
 <div th:replace="~{fragments/layout :: flash}"></div>
-<p>Ordine di arrivo, dalla più vecchia. La presa in carico segue la prima richiesta ancora Inviata.</p>
 
 <nav class="request-status-nav" aria-label="Richieste per stato">
     <a href="#sez-inviate" th:text="${'Inviate (' + #lists.size(list.submitted) + ')'}"></a>

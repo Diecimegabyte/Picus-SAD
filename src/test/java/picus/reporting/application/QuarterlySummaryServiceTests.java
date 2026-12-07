@@ -30,12 +30,14 @@ import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationType;
 import picus.organizations.api.OrganizationView;
 import picus.reporting.api.SectionOneCategoryCountView;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -97,14 +99,22 @@ class QuarterlySummaryServiceTests {
                 LocalDate.of(1985, 8, 1),
                 "RSSMRA85M01F839K",
                 OperatorEmploymentType.INTERNO,
-                "Tempo indeterminato",
-                "Area D / Livello 1",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 hourly,
                 hours,
                 10,
                 15,
                 4,
-                Map.of(SectionOneCategory.DONNE, 3),
+                Map.of(
+                        RecipientCategory.DONNE, 9,
+                        RecipientCategory.UOMINI, 6,
+                        RecipientCategory.ETA_UNDER_18, 3,
+                        RecipientCategory.ETA_18_29, 4,
+                        RecipientCategory.ETA_30_64, 5,
+                        RecipientCategory.ETA_OVER_65, 3,
+                        RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 4,
+                        RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 2),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Collaborazione con ambito comunale.",
                 true,
@@ -151,6 +161,8 @@ class QuarterlySummaryServiceTests {
         assertThat(bianchiRow.operatorTypeLabel()).isEqualTo(OperatorEmploymentType.INTERNO.getLabel());
         assertThat(bianchiRow.estimatedCost()).isEqualByComparingTo("112.50");
         assertThat(bianchiRow.assistedHouseholds()).isEqualTo(10);
+        assertThat(bianchiRow.countsByCategory().get(RecipientCategory.DONNE.name())).isEqualTo(9);
+        assertThat(bianchiRow.countsByCategory().get(RecipientCategory.NUCLEI_SERVIZI_PRIVATI.name())).isEqualTo(2);
         assertThat(view.operatorTotals().sheetCount()).isEqualTo(2);
         assertThat(view.operatorTotals().hoursWorked()).isEqualByComparingTo("14.50");
         assertThat(view.operatorTotals().estimatedCost())
@@ -158,6 +170,9 @@ class QuarterlySummaryServiceTests {
         assertThat(view.operatorTotals().assistedHouseholds()).isEqualTo(20);
         assertThat(view.operatorTotals().totalBeneficiaries()).isEqualTo(30);
         assertThat(view.operatorTotals().directAccesses()).isEqualTo(8);
+        assertThat(view.operatorTotals().totalsByCategory().get(RecipientCategory.DONNE.name())).isEqualTo(18L);
+        assertThat(view.operatorTotals().totalsByCategory().get(RecipientCategory.NUCLEI_SERVIZI_PRIVATI.name()))
+                .isEqualTo(4L);
     }
 
     @Test
@@ -186,8 +201,9 @@ class QuarterlySummaryServiceTests {
     void mergesSectionOneAndRequestStatisticsPerOpt() {
         when(reports.findByQuarter(Q4)).thenReturn(List.of(
                 submittedSectionOne(OPT_A, Map.of(
-                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 5,
-                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.MINORI), 3)),
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 5,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_UNDER_18), 3,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_30_64), 2)),
                 draftSectionOne(OPT_C)));
         when(requestStatistics.countByOrganization(any(), any())).thenReturn(List.of(
                 new OrganizationRequestCountView(OPT_A, 3, 1),
@@ -200,9 +216,9 @@ class QuarterlySummaryServiceTests {
         OptSummaryRowView alpha = view.opts().get(0);
         assertThat(alpha.sectionOneSubmitted()).isTrue();
         assertThat(alpha.assistedTotal()).isEqualTo(5L);
-        assertThat(alpha.assistedByCategory().get(SectionOneCategory.DONNE.name())).isEqualTo(5L);
-        assertThat(alpha.assistedByCategory().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
-        assertThat(alpha.assistedByCategory().get(SectionOneCategory.UOMINI.name())).isEqualTo(0L);
+        assertThat(alpha.assistedByCategory().get(RecipientCategory.DONNE.name())).isEqualTo(5L);
+        assertThat(alpha.assistedByCategory().get(RecipientCategory.ETA_UNDER_18.name())).isEqualTo(3L);
+        assertThat(alpha.assistedByCategory().get(RecipientCategory.UOMINI.name())).isEqualTo(0L);
         assertThat(alpha.requestsCreated()).isEqualTo(3L);
         assertThat(alpha.requestsAccepted()).isEqualTo(1L);
 
@@ -216,28 +232,30 @@ class QuarterlySummaryServiceTests {
         assertThat(view.totalRequestsAccepted()).isEqualTo(1L);
 
         assertThat(view.optAssistedTotal()).isEqualTo(5L);
-        assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.DONNE.name())).isEqualTo(5L);
-        assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
-        assertThat(view.optAssistedByCategoryTotals().get(SectionOneCategory.UOMINI.name())).isZero();
+        assertThat(view.optAssistedByCategoryTotals().get(RecipientCategory.DONNE.name())).isEqualTo(5L);
+        assertThat(view.optAssistedByCategoryTotals().get(RecipientCategory.ETA_UNDER_18.name())).isEqualTo(3L);
+        assertThat(view.optAssistedByCategoryTotals().get(RecipientCategory.UOMINI.name())).isZero();
         assertThat(view.optAssistedByCategoryTotals().keySet()).containsExactly(
-                Arrays.stream(SectionOneCategory.values()).map(Enum::name).toArray(String[]::new));
+                Arrays.stream(RecipientCategory.values()).map(Enum::name).toArray(String[]::new));
     }
 
     @Test
     void assistedTotalSumsOnlyDonneAndUomeniAcrossMeasures() {
         when(reports.findByQuarter(Q4)).thenReturn(List.of(
                 submittedSectionOne(OPT_A, Map.of(
-                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 5,
-                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.UOMINI), 2,
-                        new MeasureCategoryKey(MEASURE_A, SectionOneCategory.MINORI), 3,
-                        new MeasureCategoryKey(MEASURE_B, SectionOneCategory.UOMINI), 1,
-                        new MeasureCategoryKey(MEASURE_B, SectionOneCategory.ANZIANI), 4))));
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 5,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.UOMINI), 2,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_UNDER_18), 3,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.ETA_30_64), 4,
+                        new MeasureCategoryKey(MEASURE_B, RecipientCategory.UOMINI), 1,
+                        new MeasureCategoryKey(MEASURE_B, RecipientCategory.ETA_OVER_65), 1,
+                        new MeasureCategoryKey(MEASURE_B, RecipientCategory.STRANIERI_E_MINORANZE), 4))));
 
         QuarterlySummaryView view = service.summaryFor(Q4);
 
         OptSummaryRowView alpha = view.opts().get(0);
         assertThat(alpha.assistedTotal()).isEqualTo(8L);
-        assertThat(alpha.assistedByCategory().get(SectionOneCategory.MINORI.name())).isEqualTo(3L);
+        assertThat(alpha.assistedByCategory().get(RecipientCategory.ETA_UNDER_18.name())).isEqualTo(3L);
         assertThat(view.optAssistedTotal()).isEqualTo(8L);
     }
 
@@ -261,7 +279,7 @@ class QuarterlySummaryServiceTests {
         Map<String, Long> byCategory = service.summaryFor(Q4).opts().get(0).assistedByCategory();
 
         assertThat(byCategory.keySet()).containsExactly(
-                Arrays.stream(SectionOneCategory.values()).map(Enum::name).toArray(String[]::new));
+                Arrays.stream(RecipientCategory.values()).map(Enum::name).toArray(String[]::new));
         assertThat(byCategory.values()).allMatch(value -> value == 0L);
     }
 
@@ -276,7 +294,7 @@ class QuarterlySummaryServiceTests {
         assertThat(view.operatorTotals().estimatedCost()).isEqualByComparingTo(BigDecimal.ZERO);
         assertThat(view.opts()).isEmpty();
         assertThat(view.optAssistedTotal()).isZero();
-        assertThat(view.optAssistedByCategoryTotals().keySet()).hasSize(SectionOneCategory.values().length);
+        assertThat(view.optAssistedByCategoryTotals().keySet()).hasSize(RecipientCategory.values().length);
         assertThat(view.optAssistedByCategoryTotals().values()).allMatch(value -> value == 0L);
         assertThat(view.totalRequestsCreated()).isZero();
         assertThat(view.totalRequestsAccepted()).isZero();
@@ -294,7 +312,7 @@ class QuarterlySummaryServiceTests {
         // Un invio tra due letture darebbe una tabella OPT vuota e persone nel dettaglio per misura.
         when(reports.findByQuarter(Q4)).thenReturn(
                 List.of(),
-                List.of(submittedSectionOne(OPT_A, Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 9))));
+                List.of(submittedSectionOne(OPT_A, Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 9))));
 
         QuarterlySummaryView view = service.summaryFor(Q4);
 
@@ -308,15 +326,15 @@ class QuarterlySummaryServiceTests {
     @Test
     void sectionOneDetailMatchesOptTable() {
         when(reports.findByQuarter(Q4)).thenReturn(List.of(
-                submittedSectionOne(OPT_A, Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 9)),
+                submittedSectionOne(OPT_A, Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 9)),
                 draftSectionOne(OPT_C)));
 
         QuarterlySummaryView view = service.summaryFor(Q4);
 
-        assertThat(view.opts().get(0).assistedByCategory().get(SectionOneCategory.DONNE.name())).isEqualTo(9L);
+        assertThat(view.opts().get(0).assistedByCategory().get(RecipientCategory.DONNE.name())).isEqualTo(9L);
         assertThat(view.sectionOne().submittedOptCount()).isEqualTo(1);
         assertThat(view.sectionOne().measures().get(0).categoryTotals())
-                .filteredOn(c -> c.categoryCode().equals(SectionOneCategory.DONNE.name()))
+                .filteredOn(c -> c.categoryCode().equals(RecipientCategory.DONNE.name()))
                 .extracting(SectionOneCategoryCountView::peopleCount).containsExactly(9L);
     }
 
@@ -333,6 +351,6 @@ class QuarterlySummaryServiceTests {
 
     private static SectionOneReport draftSectionOne(UUID organizationId) {
         return SectionOneReport.draft(organizationId, Q4,
-                Map.of(new MeasureCategoryKey(MEASURE_A, SectionOneCategory.DONNE), 2), OPT_USER, NOW);
+                Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 2), OPT_USER, NOW);
     }
 }

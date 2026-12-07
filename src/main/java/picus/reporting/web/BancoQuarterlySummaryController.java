@@ -1,13 +1,7 @@
 package picus.reporting.web;
 
-import java.nio.charset.StandardCharsets;
 import lombok.RequiredArgsConstructor;
-import org.springframework.core.io.ByteArrayResource;
-import org.springframework.core.io.Resource;
-import org.springframework.http.ContentDisposition;
-import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
-import org.springframework.http.MediaType;
 import org.springframework.http.ResponseEntity;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
@@ -22,7 +16,7 @@ import picus.reporting.application.QuarterlySummaryService;
 import picus.reporting.application.QuarterlySummaryView;
 import picus.reporting.application.SummarySection;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Riepilogo trimestrale per il portale del Banco (US-17, ADR-011): tabelle a schermo e download CSV delle tre sezioni.
@@ -33,8 +27,6 @@ import picus.reporting.domain.SectionOneCategory;
 @PreAuthorize("hasRole('OPERATORE_BANCO')")
 @RequiredArgsConstructor
 public class BancoQuarterlySummaryController {
-
-    private static final MediaType CSV = new MediaType("text", "csv", StandardCharsets.UTF_8);
 
     private final QuarterlySummaryService summaryService;
 
@@ -54,7 +46,7 @@ public class BancoQuarterlySummaryController {
         ReportingQuarter selectedQuarter = ReportingQuarterSupport.parseQuarterOr400(quarter, anno, trimestre, currentQuarter);
 
         model.addAttribute("summary", summaryService.summaryFor(selectedQuarter));
-        model.addAttribute("categories", SectionOneCategory.values());
+        model.addAttribute("categories", RecipientCategory.values());
         ReportingQuarterSupport.addQuarterPicker(model, selectedQuarter, currentQuarter);
         model.addAttribute("sections", SummarySection.values());
         return "reporting/banco-quarterly-summary";
@@ -68,7 +60,7 @@ public class BancoQuarterlySummaryController {
      * @return il file CSV come allegato
      */
     @GetMapping("/export/{section}.csv")
-    public ResponseEntity<Resource> export(
+    public ResponseEntity<byte[]> export(
             @PathVariable String section,
             @RequestParam(required = false) String quarter) {
         SummarySection summarySection = SummarySection.fromSlug(section)
@@ -78,10 +70,6 @@ public class BancoQuarterlySummaryController {
         QuarterlySummaryView summary = summaryService.summaryFor(selectedQuarter);
 
         String fileName = "picus-" + summarySection.slug() + "-" + selectedQuarter.code() + ".csv";
-        return ResponseEntity.ok()
-                .header(HttpHeaders.CONTENT_DISPOSITION, ContentDisposition.attachment().filename(fileName).build().toString())
-                .header("X-Content-Type-Options", "nosniff")
-                .contentType(CSV)
-                .body(new ByteArrayResource(QuarterlySummaryCsv.render(summary, summarySection)));
+        return CsvDownload.of(fileName, QuarterlySummaryCsv.render(summary, summarySection));
     }
 }

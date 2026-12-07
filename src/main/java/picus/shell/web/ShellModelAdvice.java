@@ -16,6 +16,8 @@ import java.util.Set;
 import java.util.stream.Collectors;
 import java.util.stream.Stream;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.GrantedAuthority;
@@ -38,17 +40,27 @@ public class ShellModelAdvice {
 
     private final ObjectProvider<PendingWorkQueryService> pendingWork;
     private final ObjectProvider<CommunicationInboxQueryService> inbox;
+    private final boolean demoSmtpEnabled;
 
     /**
      * I servizi dei conteggi sono opzionali: le slice di test web che non li caricano ottengono menu senza contatori.
      *
      * @param pendingWork fornitore del servizio dei conteggi delle richieste, se presente
      * @param inbox fornitore del conteggio delle comunicazioni non lette (ADR-010 §5), se presente
+     * @param demoSmtpEnabled {@code true} quando la casella SMTP demo ({@code /demo/mail}) è attiva
      */
+    @Autowired
     ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
-            ObjectProvider<CommunicationInboxQueryService> inbox) {
+            ObjectProvider<CommunicationInboxQueryService> inbox,
+            @Value("${picus.demo.smtp:false}") boolean demoSmtpEnabled) {
         this.pendingWork = pendingWork;
         this.inbox = inbox;
+        this.demoSmtpEnabled = demoSmtpEnabled;
+    }
+
+    ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
+            ObjectProvider<CommunicationInboxQueryService> inbox) {
+        this(pendingWork, inbox, false);
     }
 
     /**
@@ -219,6 +231,7 @@ public class ShellModelAdvice {
             link("/banco", "Scrivania", "home", "Scrivania", "", true),
             link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
             link("/banco/history", "Storico", "clock", "Storico", "", false),
+            link("/banco/activity", "Registro attività", "activity", "Attività", "", false),
             link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
             link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
             link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
@@ -237,7 +250,8 @@ public class ShellModelAdvice {
             link("/admin", "Account e accessi", "users", "Account", "", true),
             link("/admin/accounts/new-opt", "Nuovo account OPT", "heart", "OPT", "Nuovo account", true),
             link("/admin/accounts/new-operator", "Nuovo account operatore", "briefcase", "Operatore", "Nuovo account", true),
-            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true)), null));
+            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true),
+            link("/admin/activity", "Registro attività", "activity", "Attività", "Controllo", true)), null));
 
     private static final Map<String, String> ROLE_LABELS = Map.of(
         "ROLE_OPERATORE_OPT", "OPT",
@@ -257,6 +271,16 @@ public class ShellModelAdvice {
         }
         return authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
             .filter(AREAS::containsKey).findFirst().map(AREAS::get).orElse(null);
+    }
+
+    private Area areaFor(Authentication authentication) {
+        Area base = areaOf(authentication);
+        if (base == null || !demoSmtpEnabled || !"/admin".equals(base.path())) {
+            return base;
+        }
+        List<Link> extended = new ArrayList<>(base.links());
+        extended.add(link("/demo/mail", "Casella SMTP demo", "chat", "Mail demo", "Demo", false));
+        return new Area(base.path(), base.label(), List.copyOf(extended), base.currentPath());
     }
 
     /**
@@ -283,7 +307,7 @@ public class ShellModelAdvice {
      */
     @ModelAttribute("shellArea")
     Area shellArea(Principal principal, HttpServletRequest request) {
-        Area area = principal instanceof Authentication authentication ? areaOf(authentication) : null;
+        Area area = principal instanceof Authentication authentication ? areaFor(authentication) : null;
         if (area == null) {
             return null;
         }
@@ -301,7 +325,7 @@ public class ShellModelAdvice {
      */
     @ModelAttribute("shellBadges")
     Map<String, Long> shellBadges(Principal principal) {
-        Area area = principal instanceof Authentication authentication ? areaOf(authentication) : null;
+        Area area = principal instanceof Authentication authentication ? areaFor(authentication) : null;
         PendingWorkQueryService service = pendingWork.getIfAvailable();
         if (area == null || service == null) {
             return Map.of();

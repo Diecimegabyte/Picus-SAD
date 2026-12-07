@@ -12,9 +12,11 @@ import java.util.Map;
 import java.util.Set;
 import java.util.regex.Pattern;
 import org.springframework.util.MultiValueMap;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorSheetContent;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneEntry;
 import picus.reporting.domain.ServiceNetworkNode;
 
@@ -47,7 +49,7 @@ public record OperatorQuarterlySheetFormState(
 
     static OperatorQuarterlySheetFormState fromContent(OperatorSheetContent content) {
         Map<String, String> counts = new LinkedHashMap<>();
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        for (RecipientCategory category : RecipientCategory.values()) {
             int value = content.categoryCounts().getOrDefault(category, 0);
             counts.put(category.name(), Integer.toString(value));
         }
@@ -62,8 +64,8 @@ public record OperatorQuarterlySheetFormState(
                 content.birthDate() == null ? "" : content.birthDate().toString(),
                 emptyIfNull(content.taxCode()),
                 content.operatorType() == null ? "" : content.operatorType().name(),
-                emptyIfNull(content.contractType()),
-                emptyIfNull(content.contractLevel()),
+                content.contractType() == null ? "" : content.contractType().name(),
+                content.contractLevel() == null ? "" : content.contractLevel().name(),
                 content.hourlyGrossCost() == null ? "" : content.hourlyGrossCost().toPlainString(),
                 content.hoursWorked() == null ? "" : content.hoursWorked().toPlainString(),
                 content.assistedHouseholdsCount() == null ? "" : Integer.toString(content.assistedHouseholdsCount()),
@@ -99,7 +101,12 @@ public record OperatorQuarterlySheetFormState(
         String signatureName = raw(params, "signatureName");
 
         LocalDate birthDate = parseDate(birthDateRaw, errors);
-        OperatorEmploymentType operatorType = parseEmploymentType(operatorTypeRaw, errors);
+        OperatorEmploymentType operatorType = parseEnum(OperatorEmploymentType.class, operatorTypeRaw,
+                "Tipologia di operatore non valida.", errors);
+        OperatorContractType contractTypeCode = parseEnum(OperatorContractType.class, contractType,
+                "Scegli una tipologia contrattuale tra quelle della scheda.", errors);
+        OperatorContractLevel contractLevelCode = parseEnum(OperatorContractLevel.class, contractLevel,
+                "Scegli un'area o livello tra quelli della scheda.", errors);
         BigDecimal hourlyGrossCost = parseDecimal(hourlyGrossCostRaw, "Il costo orario lordo", errors);
         BigDecimal hoursWorked = parseDecimal(hoursWorkedRaw, "Le ore prestate", errors);
         Integer assistedHouseholdsCount = parseCount(assistedHouseholdsRaw, "Il numero di nuclei familiari", errors);
@@ -107,8 +114,8 @@ public record OperatorQuarterlySheetFormState(
         Integer directAccessCount = parseCount(directAccessRaw, "Il numero di accessi diretti", errors);
 
         Map<String, String> rawCategoryCounts = new LinkedHashMap<>();
-        Map<SectionOneCategory, Integer> parsedCategoryCounts = new EnumMap<>(SectionOneCategory.class);
-        for (SectionOneCategory category : SectionOneCategory.values()) {
+        Map<RecipientCategory, Integer> parsedCategoryCounts = new EnumMap<>(RecipientCategory.class);
+        for (RecipientCategory category : RecipientCategory.values()) {
             String rawVal = raw(params, COUNT_PREFIX + category.name());
             rawCategoryCounts.put(category.name(), rawVal);
             if (!rawVal.isEmpty()) {
@@ -167,8 +174,8 @@ public record OperatorQuarterlySheetFormState(
                         birthDate,
                         taxCode,
                         operatorType,
-                        contractType,
-                        contractLevel,
+                        contractTypeCode,
+                        contractLevelCode,
                         hourlyGrossCost,
                         hoursWorked,
                         assistedHouseholdsCount,
@@ -187,7 +194,7 @@ public record OperatorQuarterlySheetFormState(
         return new ParseResult(formState, content, List.copyOf(errors));
     }
 
-    public String categoryValue(SectionOneCategory category) {
+    public String categoryValue(RecipientCategory category) {
         return categoryCounts.getOrDefault(category.name(), "0");
     }
 
@@ -216,14 +223,15 @@ public record OperatorQuarterlySheetFormState(
         }
     }
 
-    private static OperatorEmploymentType parseEmploymentType(String raw, Set<String> errors) {
+    /** Codice di una scelta fissa del form: vuoto resta {@code null} (bozza), un codice sconosciuto è un errore. */
+    private static <E extends Enum<E>> E parseEnum(Class<E> type, String raw, String error, Set<String> errors) {
         if (raw.isEmpty()) {
             return null;
         }
         try {
-            return OperatorEmploymentType.valueOf(raw);
+            return Enum.valueOf(type, raw);
         } catch (IllegalArgumentException ex) {
-            errors.add("Tipologia di operatore non valida.");
+            errors.add(error);
             return null;
         }
     }

@@ -30,12 +30,14 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.annotation.Transactional;
 import picus.catalog.api.CatalogQueryService;
 import picus.identity.api.UserRole;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.ReportingQuarter;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -159,7 +161,7 @@ class QuarterlySummaryFlowTests {
         sheets.save(submitted);
 
         Map<MeasureCategoryKey, Integer> submittedCounts =
-                Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.DONNE), 4711);
+                Map.of(new MeasureCategoryKey(measureId, RecipientCategory.DONNE), 4711);
         SectionOneReport submittedReport = SectionOneReport.draft(UUID.randomUUID(), Q4, submittedCounts, actor, NOW);
         submittedReport.submit(submittedCounts, actor, NOW);
         sectionOneReports.save(submittedReport);
@@ -168,7 +170,7 @@ class QuarterlySummaryFlowTests {
         OperatorSheetContent draftContent = operatorContent("Bozzetti");
         sheets.save(OperatorQuarterlySheet.draft(UUID.randomUUID(), Q4, draftContent, actor, NOW, TODAY));
         Map<MeasureCategoryKey, Integer> draftCounts =
-                Map.of(new MeasureCategoryKey(measureId, SectionOneCategory.ANZIANI), 9137);
+                Map.of(new MeasureCategoryKey(measureId, RecipientCategory.ETA_OVER_65), 9137);
         sectionOneReports.save(SectionOneReport.draft(UUID.randomUUID(), Q4, draftCounts, actor, NOW));
 
         String page = mvc.perform(get("/banco/reporting/summary").param("quarter", QUARTER).with(banco()))
@@ -178,7 +180,11 @@ class QuarterlySummaryFlowTests {
         assertThat(page).contains("Rossi").contains("4711").doesNotContain("Bozzetti").doesNotContain("9137");
 
         String operatori = csv("operatori");
-        assertThat(operatori).contains("Rossi").doesNotContain("Bozzetti");
+        assertThat(operatori)
+                .contains("Rossi")
+                .contains("Cittadini paesi terzi")
+                .contains("Nuclei accompagnati ai servizi pubblici")
+                .doesNotContain("Bozzetti");
         assertThat(csv("opt")).contains("4711").doesNotContain("9137");
         assertThat(csv("sezione-1")).contains("Donne;4711\r\n").doesNotContain("9137");
     }
@@ -222,14 +228,22 @@ class QuarterlySummaryFlowTests {
                 LocalDate.of(1985, 8, 1),
                 "RSSMRA85M01F839K",
                 OperatorEmploymentType.INTERNO,
-                "Tempo indeterminato",
-                "Area D / Livello 1",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 new BigDecimal("20.00"),
                 new BigDecimal("10.00"),
                 10,
                 15,
                 4,
-                Map.of(SectionOneCategory.DONNE, 3),
+                Map.of(
+                        RecipientCategory.DONNE, 9,
+                        RecipientCategory.UOMINI, 6,
+                        RecipientCategory.ETA_UNDER_18, 3,
+                        RecipientCategory.ETA_18_29, 4,
+                        RecipientCategory.ETA_30_64, 5,
+                        RecipientCategory.ETA_OVER_65, 3,
+                        RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 4,
+                        RecipientCategory.NUCLEI_SERVIZI_PRIVATI, 2),
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Collaborazione con ambito comunale.",
                 true,

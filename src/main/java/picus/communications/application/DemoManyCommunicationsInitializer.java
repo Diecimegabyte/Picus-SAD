@@ -104,7 +104,7 @@ class DemoManyCommunicationsInitializer implements ApplicationRunner {
                     .filter(g -> g.getName().equals(invio.group())).findFirst().map(RecipientGroup::getId).orElseThrow();
                 UUID id = callAs(BANCO, () -> communications.createCommunication(new CreateCommunicationCommand(
                     invio.title(), invio.content(), invio.audience(), groupId, Set.of(), invio.category(), author,
-                    List.of(), null, Set.of(), invio.format())));
+                    List.of(), null, Set.of(), invio.format()), false));
                 read(id, invio);
             } catch (RuntimeException e) {
                 // Una comunicazione demo che non si può inviare non deve fermare l'avvio.

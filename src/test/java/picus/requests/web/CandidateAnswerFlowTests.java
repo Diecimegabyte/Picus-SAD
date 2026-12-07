@@ -69,6 +69,15 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("/js/mappa-candidati.js")));
     }
 
+    @Test void mapDoesNotMarkTheSuggestedWhenTheFilterHidesIt() throws Exception {
+        // Il suggerito non è il Centro: filtrando per Centro PICUS esce dalla tabella e la mappa non lo indica.
+        mvc.perform(get("/banco/requests/" + requestId).param("tipo", "CENTRO_PICUS")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("aria-current=\"true\""))))
+            .andExpect(content().string(not(containsString("Comune del candidato scelto: "))));
+    }
+
     @Test void optBetaAnswersFromItsAreaAndTheBancoSeesAcceptance() throws Exception {
         UUID proposal = propose(OPT_BETA_PROVIDER);
         mvc.perform(get("/opt/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
@@ -78,10 +87,10 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString(proposal.toString())))
             .andExpect(content().string(containsString("Altro da definire")));
 
-        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept")
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound())
-            .andExpect(flash().attribute("success", "Proposta accettata."));
+            .andExpect(flash().attribute("success", "Proposta accettata e appuntamento fissato."));
         flushAndClear();
 
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);
@@ -96,9 +105,9 @@ class CandidateAnswerFlowTests {
         mvc.perform(get("/opt/proposals").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString(proposal.toString()))));
-        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept")
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf()))
-            .andExpect(status().isForbidden());
+            .andExpect(status().isNotFound());
         flushAndClear();
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         assertThat(reload().getPendingProposalId()).isEqualTo(proposal);
@@ -111,7 +120,7 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("In attesa della risposta di OPT Beta dal suo account.")))
             .andExpect(content().string(not(containsString("Registra accettazione"))))
             .andExpect(content().string(not(containsString("Registra rifiuto del candidato"))));
-        mvc.perform(post("/banco/requests/" + requestId + "/accept")
+        mvc.perform(post("/banco/requests/" + requestId + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
                 .param("proposalId", proposal.toString()))
             .andExpect(status().is3xxRedirection())
@@ -146,7 +155,7 @@ class CandidateAnswerFlowTests {
 
     @Test void acceptedRequestAppearsOnlyInTheAcceptingOptAssignedSection() throws Exception {
         UUID proposal = propose(OPT_BETA_PROVIDER);
-        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept")
+        mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound());
         flushAndClear();
@@ -169,7 +178,7 @@ class CandidateAnswerFlowTests {
         UUID proposal = propose(OPERATOR_PROVIDER);
         mvc.perform(get("/operatore/proposals").with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")))
             .andExpect(content().string(containsString("Nessuna richiesta assegnata.")));
-        mvc.perform(post("/operatore/proposals/" + requestId + "/" + proposal + "/accept")
+        mvc.perform(post("/operatore/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-pagato-dal-banco").roles("OPERATORE_PAGATO_DAL_BANCO")).with(csrf()))
             .andExpect(status().isFound());
         flushAndClear();

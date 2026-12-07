@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,6 +14,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.domain.OperatorProfile;
 import picus.identity.domain.OperatorProfileRepository;
@@ -34,7 +38,8 @@ import picus.organizations.api.OrganizationView;
  *       e la comunica fuori dall'app. L'account nasce con l'obbligo di cambiarla al primo accesso (ADR-005).</li>
  *   <li>La revoca disattiva l'account senza cancellarlo ed è definitiva (criteri 3 e 4). Un account
  *       revocato non si modifica più.</li>
- *   <li>Creazione, modifica e revoca registrano autore e data (QS-02).</li>
+ *   <li>Creazione, modifica e revoca registrano autore e data (QS-02); nei log applicativi vengono
+ *       scritti solo gli identificativi tecnici ({@code UUID}) senza username né email (QS-03).</li>
  *   <li>Gli account del Banco e degli altri Amministratori non sono gestibili da qui: per questo servizio
  *       non esistono.</li>
  * </ul>
@@ -54,6 +59,7 @@ public class AccountAdministrationService {
     private final IdentityQueryService identity;
     private final OrganizationAdministrationService organizationAdministration;
     private final OrganizationQueryService organizationQueries;
+    private final AuditEventRecorder auditEvents;
 
     /**
      * Elenca gli account gestiti, anche revocati, in ordine di username.
@@ -96,7 +102,9 @@ public class AccountAdministrationService {
             command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
         UserAccount account = newAccount(username, email, command.initialPassword(), Role.OPERATORE_OPT,
             organizationId, actor);
-        log.info("Account OPT {} creato da {}", account.getUsername(), actor);
+        auditEvents.record(AuditEventType.ACCOUNT_OPT_CREATO, actor, AuditTargetType.ACCOUNT,
+            account.getId().toString(), account.getUsername());
+        log.info("Account OPT {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
 
@@ -117,7 +125,9 @@ public class AccountAdministrationService {
             Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
         // Se il profilo non è valido, l'eccezione annulla anche la creazione dell'account.
         operatorProfiles.save(new OperatorProfile(account.getId(), command.type(), command.fullName(), command.phone()));
-        log.info("Account operatore {} creato da {}", account.getUsername(), actor);
+        auditEvents.record(AuditEventType.ACCOUNT_OPERATORE_CREATO, actor, AuditTargetType.ACCOUNT,
+            account.getId().toString(), account.getUsername());
+        log.info("Account operatore {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
 
@@ -135,10 +145,14 @@ public class AccountAdministrationService {
     public void updateOptAccount(UUID accountId, String email) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_OPT);
         String actor = actor();
-        changeEmailIfNeeded(account, normalizedEmail(email), actor);
+        if (!changeEmailIfNeeded(account, normalizedEmail(email), actor)) {
+            return;
+        }
         account.recordUpdate(actor, Instant.now());
         userAccounts.save(account);
-        log.info("Account OPT {} modificato da {}", account.getUsername(), actor);
+        auditEvents.record(AuditEventType.ACCOUNT_MODIFICATO, actor, AuditTargetType.ACCOUNT,
+            account.getId().toString(), account.getUsername());
+        log.info("Account OPT {} modificato da {}", account.getId(), actorId());
     }
 
     /**
@@ -159,14 +173,27 @@ public class AccountAdministrationService {
             String phone) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_PAGATO_DAL_BANCO);
         String actor = actor();
-        OperatorProfile profile = operatorProfiles.findById(accountId)
+        Optional<OperatorProfile> existing = operatorProfiles.findById(accountId);
+        OperatorProfile profile = existing
             .orElseGet(() -> new OperatorProfile(accountId, type, fullName, phone));
+        OperatorType previousType = profile.getType();
+        String previousFullName = profile.getFullName();
+        String previousPhone = profile.getPhone();
         profile.update(type, fullName, phone);
-        changeEmailIfNeeded(account, normalizedEmail(email), actor);
+        boolean profileChanged = existing.isEmpty()
+            || previousType != profile.getType()
+            || !Objects.equals(previousFullName, profile.getFullName())
+            || !Objects.equals(previousPhone, profile.getPhone());
+        boolean emailChanged = changeEmailIfNeeded(account, normalizedEmail(email), actor);
+        if (!profileChanged && !emailChanged) {
+            return;
+        }
         account.recordUpdate(actor, Instant.now());
         operatorProfiles.save(profile);
         userAccounts.save(account);
-        log.info("Account operatore {} modificato da {}", account.getUsername(), actor);
+        auditEvents.record(AuditEventType.ACCOUNT_MODIFICATO, actor, AuditTargetType.ACCOUNT,
+            account.getId().toString(), account.getUsername());
+        log.info("Account operatore {} modificato da {}", account.getId(), actorId());
     }
 
     /**
@@ -183,7 +210,9 @@ public class AccountAdministrationService {
         String actor = actor();
         account.revoke(actor, Instant.now());
         userAccounts.save(account);
-        log.info("Account {} revocato da {}", account.getUsername(), actor);
+        auditEvents.record(AuditEventType.ACCOUNT_REVOCATO, actor, AuditTargetType.ACCOUNT,
+            account.getId().toString(), account.getUsername());
+        log.info("Account {} revocato da {}", account.getId(), actorId());
     }
 
     private UserAccount newAccount(String username, String email, String initialPassword, Role role,
@@ -213,14 +242,15 @@ public class AccountAdministrationService {
         }
     }
 
-    private void changeEmailIfNeeded(UserAccount account, String email, String actor) {
+    private boolean changeEmailIfNeeded(UserAccount account, String email, String actor) {
         if (email == null || email.equals(account.getEmail())) {
-            return;
+            return false;
         }
         if (userAccounts.existsByEmail(email)) {
             throw new IllegalArgumentException("L'email è già in uso");
         }
         account.changeEmail(email, actor, Instant.now());
+        return true;
     }
 
     private UserAccount findEditable(UUID accountId, Role role) {
@@ -270,6 +300,10 @@ public class AccountAdministrationService {
 
     private String actor() {
         return identity.currentUser().username();
+    }
+
+    private UUID actorId() {
+        return identity.currentUser().userId();
     }
 
     private static String normalizedUsername(String username) {

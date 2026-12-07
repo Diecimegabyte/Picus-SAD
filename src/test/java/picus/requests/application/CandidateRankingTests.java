@@ -15,6 +15,7 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import picus.audit.api.AuditEventRecorder;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
@@ -43,6 +44,7 @@ class CandidateRankingTests {
     @Mock ProviderQueryService providers;
     @Mock CatalogQueryService catalog;
     @Mock OutcomeNotificationRepository notifications;
+    @Mock AuditEventRecorder auditEvents;
 
     static final UUID MEASURE_ID = UUID.randomUUID();
     static final UUID ORG_ID = UUID.randomUUID();
@@ -51,7 +53,7 @@ class CandidateRankingTests {
 
     @BeforeEach
     void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents);
         lenient().when(identity.currentUser())
             .thenReturn(new CurrentUser(UUID.randomUUID(), "banco", UserRole.OPERATORE_BANCO, null));
         lenient().when(catalog.findById(MEASURE_ID))

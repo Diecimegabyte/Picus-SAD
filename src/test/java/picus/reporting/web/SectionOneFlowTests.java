@@ -14,7 +14,12 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import jakarta.persistence.EntityManager;
+import java.util.LinkedHashMap;
+import java.util.Map;
 import java.util.UUID;
+import java.util.regex.Matcher;
+import java.util.regex.Pattern;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -28,6 +33,7 @@ import picus.catalog.api.CatalogQueryService;
 import picus.identity.api.UserRole;
 import picus.reporting.api.SectionOneAggregateView;
 import picus.reporting.api.SectionOneQueryService;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -55,6 +61,9 @@ class SectionOneFlowTests {
 
     @Autowired
     private SectionOneQueryService sectionOneQueryService;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private RequestPostProcessor optAlpha() {
         return user("operatore-opt").roles(UserRole.OPERATORE_OPT.name());
@@ -97,7 +106,7 @@ class SectionOneFlowTests {
                         .with(csrf())
                         .param("quarter", quarter)
                         .param("count_" + measureId + "_DONNE", "12")
-                        .param("count_" + measureId + "_MINORI", "4"))
+                        .param("count_" + measureId + "_ETA_UNDER_18", "4"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
                 .andExpect(flash().attribute("success", containsString("Bozza")));
@@ -123,7 +132,7 @@ class SectionOneFlowTests {
                         .with(csrf())
                         .param("quarter", quarter)
                         .param("count_" + measureId + "_DONNE", "15")
-                        .param("count_" + measureId + "_STRANIERI", "5"))
+                        .param("count_" + measureId + "_STRANIERI_E_MINORANZE", "5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
                 .andExpect(flash().attribute("success", containsString("inviati al Banco")));
@@ -139,7 +148,7 @@ class SectionOneFlowTests {
                         .with(csrf())
                         .param("quarter", quarter)
                         .param("count_" + measureId + "_DONNE", "15")
-                        .param("count_" + measureId + "_STRANIERI", "5"))
+                        .param("count_" + measureId + "_STRANIERI_E_MINORANZE", "5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
                 .andExpect(flash().attribute("success", containsString("già inviati")));
@@ -188,7 +197,7 @@ class SectionOneFlowTests {
                         .with(optAlpha())
                         .with(csrf())
                         .param("quarter", "2026-Q1")
-                        .param("count_" + measureId + "_ANZIANI", "9"))
+                        .param("count_" + measureId + "_ETA_OVER_65", "9"))
                 .andExpect(status().is3xxRedirection());
 
         SecurityContextHolder.getContext().setAuthentication(
@@ -276,5 +285,183 @@ class SectionOneFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/opt-section-one"))
                 .andExpect(content().string(containsString("numeri interi validi")));
+    }
+
+    @Test
+    void submitRejectsMismatchedGenderAndAgeTotalsWithInlineErrorAndSucceedsOnceBalanced() throws Exception {
+        var measure = catalog.activeMeasures().get(0);
+        UUID measureId = measure.id();
+        String quarter = ReportingQuarter.current().previous().code();
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "5")
+                        .param("count_" + measureId + "_UOMINI", "3")
+                        .param("count_" + measureId + "_ETA_UNDER_18", "10")
+                        .param("count_" + measureId + "_ETA_30_64", "10"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString(measure.name())))
+                .andExpect(content().string(containsString("stesso totale")))
+                .andExpect(content().string(containsString("value=\"10\"")));
+
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter))).isEmpty();
+
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "5")
+                        .param("count_" + measureId + "_UOMINI", "3")
+                        .param("count_" + measureId + "_ETA_UNDER_18", "5")
+                        .param("count_" + measureId + "_ETA_30_64", "3"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter))
+                .andExpect(flash().attribute("success", containsString("inviati al Banco")));
+
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter)))
+                .get()
+                .satisfies(report -> assertThat(report.isSubmitted()).isTrue());
+    }
+
+    @Test
+    void submitRejectsExplicitZeroGenderAgainstNonZeroAgeTotals() throws Exception {
+        var measure = catalog.activeMeasures().get(0);
+        UUID measureId = measure.id();
+        String quarter = ReportingQuarter.current().previous().code();
+
+        // Zeri espliciti: il gruppo Genere è compilato (= 0) e non quadra con Età = 5.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "0")
+                        .param("count_" + measureId + "_UOMINI", "0")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("stesso totale")));
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter))).isEmpty();
+
+        // Campi vuoti: Genere non è compilato e l'invio passa.
+        mvc.perform(post("/opt/reporting/section-one/submit")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "")
+                        .param("count_" + measureId + "_UOMINI", "")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().is3xxRedirection());
+    }
+
+    @Test
+    void reloadedDraftPreservesBlankVsExplicitZeroOnSubmit() throws Exception {
+        UUID measureId = catalog.activeMeasures().get(0).id();
+        String quarter = ReportingQuarter.current().previous().code();
+        ReportingQuarter parsedQuarter = ReportingQuarter.parse(quarter);
+
+        // 1. Bozza con solo Età 18-29 = 5 e Genere vuoto: ricaricando il form, i campi vuoti restano "" e l'invio passa.
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "")
+                        .param("count_" + measureId + "_UOMINI", "")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        entityManager.clear();
+
+        String alphaHtml = mvc.perform(get("/opt/reporting/section-one").param("quarter", quarter).with(optAlpha()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Map<String, String> alphaInputs = extractCountInputs(alphaHtml);
+        assertThat(alphaInputs.get("count_" + measureId + "_ETA_18_29")).isEqualTo("5");
+        assertThat(alphaInputs.get("count_" + measureId + "_DONNE")).isEmpty();
+        assertThat(alphaInputs.get("count_" + measureId + "_UOMINI")).isEmpty();
+
+        var alphaSubmit = post("/opt/reporting/section-one/submit").with(optAlpha()).with(csrf()).param("quarter", quarter);
+        alphaInputs.forEach(alphaSubmit::param);
+        mvc.perform(alphaSubmit)
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter));
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_ALPHA, parsedQuarter))
+                .get().satisfies(r -> assertThat(r.isSubmitted()).isTrue());
+
+        // 2. Bozza con zeri espliciti in Genere e Età 18-29 = 5: ricaricando il form, gli zeri restano "0" e l'invio fallisce.
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optBeta())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "0")
+                        .param("count_" + measureId + "_UOMINI", "0")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        entityManager.clear();
+
+        String betaHtml = mvc.perform(get("/opt/reporting/section-one").param("quarter", quarter).with(optBeta()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Map<String, String> betaInputs = extractCountInputs(betaHtml);
+        assertThat(betaInputs.get("count_" + measureId + "_DONNE")).isEqualTo("0");
+        assertThat(betaInputs.get("count_" + measureId + "_UOMINI")).isEqualTo("0");
+        assertThat(betaInputs.get("count_" + measureId + "_ETA_18_29")).isEqualTo("5");
+        assertThat(betaInputs.get("count_" + measureId + "_ETA_UNDER_18")).isEmpty();
+
+        var betaSubmit = post("/opt/reporting/section-one/submit").with(optBeta()).with(csrf()).param("quarter", quarter);
+        betaInputs.forEach(betaSubmit::param);
+        mvc.perform(betaSubmit)
+                .andExpect(status().isOk())
+                .andExpect(view().name("reporting/opt-section-one"))
+                .andExpect(content().string(containsString("stesso totale")))
+                .andExpect(content().string(containsString("Genere = 0")))
+                .andExpect(content().string(containsString("Età = 5")));
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_BETA, parsedQuarter))
+                .get().satisfies(r -> assertThat(r.isSubmitted()).isFalse());
+
+        // Svuotando gli zeri in bozza e ricaricando, le celle tornano "" e l'invio riesce.
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optBeta())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "")
+                        .param("count_" + measureId + "_UOMINI", "")
+                        .param("count_" + measureId + "_ETA_18_29", "5"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        entityManager.clear();
+
+        String clearedHtml = mvc.perform(get("/opt/reporting/section-one").param("quarter", quarter).with(optBeta()))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString();
+        Map<String, String> clearedInputs = extractCountInputs(clearedHtml);
+        assertThat(clearedInputs.get("count_" + measureId + "_DONNE")).isEmpty();
+        assertThat(clearedInputs.get("count_" + measureId + "_UOMINI")).isEmpty();
+
+        var clearedSubmit = post("/opt/reporting/section-one/submit").with(optBeta()).with(csrf()).param("quarter", quarter);
+        clearedInputs.forEach(clearedSubmit::param);
+        mvc.perform(clearedSubmit).andExpect(status().is3xxRedirection());
+        assertThat(repository.findByOrganizationIdAndQuarter(OPT_BETA, parsedQuarter))
+                .get().satisfies(r -> assertThat(r.isSubmitted()).isTrue());
+    }
+
+    private Map<String, String> extractCountInputs(String html) {
+        Map<String, String> inputs = new LinkedHashMap<>();
+        Matcher tagMatcher = Pattern.compile("<input\\b[^>]*>").matcher(html);
+        Pattern namePattern = Pattern.compile("name=\"(count_[^\"]+)\"");
+        Pattern valuePattern = Pattern.compile("value=\"([^\"]*)\"");
+        while (tagMatcher.find()) {
+            String tag = tagMatcher.group();
+            Matcher nameMatcher = namePattern.matcher(tag);
+            if (nameMatcher.find()) {
+                Matcher valueMatcher = valuePattern.matcher(tag);
+                inputs.put(nameMatcher.group(1), valueMatcher.find() ? valueMatcher.group(1) : "");
+            }
+        }
+        assertThat(inputs).hasSize(catalog.activeMeasures().size() * RecipientCategory.values().length);
+        return inputs;
     }
 }

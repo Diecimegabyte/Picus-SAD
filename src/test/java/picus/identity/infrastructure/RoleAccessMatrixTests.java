@@ -49,6 +49,11 @@ class RoleAccessMatrixTests {
             // US-17: riepilogo trimestrale per il portale e download CSV.
             Arguments.of(role, "/banco/reporting/summary", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/reporting/summary/export/opt.csv", role == UserRole.OPERATORE_BANCO),
+            // US-33: CSV degli elenchi del Banco.
+            Arguments.of(role, "/banco/requests/export.csv", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/requests/closed/export.csv?esito=accettate", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/offered-measures/export.csv", role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/reporting/sheets/export.csv", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/operatore/history", role == UserRole.OPERATORE_PAGATO_DAL_BANCO)));
     }
 
@@ -57,6 +62,26 @@ class RoleAccessMatrixTests {
     void eachRoleCanOpenOnlyItsOwnArea(UserRole role, String path, boolean allowed) throws Exception {
         mvc.perform(get(path).with(user(demoAccountOf(role)).roles(role.name())))
             .andExpect(allowed ? status().isOk() : status().isForbidden());
+    }
+
+    /** Pagine dell'appuntamento (US-36) su una richiesta che non esiste: il ruolo giusto arriva al caso d'uso (404). */
+    static Stream<Arguments> appointmentRoutes() {
+        String request = "/00000000-0000-0000-0000-0000000000aa";
+        String proposal = "/00000000-0000-0000-0000-0000000000bb";
+        return Stream.of(UserRole.values()).flatMap(role -> Stream.of(
+            Arguments.of(role, "/opt/proposals" + request + proposal + "/accept", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/operatore/proposals" + request + proposal + "/accept", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
+            Arguments.of(role, "/opt/assigned" + request + "/appointment", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/operatore/assigned" + request + "/appointment", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
+            Arguments.of(role, "/banco/requests" + request + "/accept?proposalId=" + proposal.substring(1), role == UserRole.OPERATORE_BANCO),
+            Arguments.of(role, "/banco/requests" + request + "/appointment", role == UserRole.OPERATORE_BANCO)));
+    }
+
+    @ParameterizedTest(name = "{0} -> {1}: consentito={2}")
+    @MethodSource("appointmentRoutes")
+    void appointmentPagesAreOpenOnlyToTheirRole(UserRole role, String path, boolean allowed) throws Exception {
+        mvc.perform(get(path).with(user(demoAccountOf(role)).roles(role.name())))
+            .andExpect(allowed ? status().isNotFound() : status().isForbidden());
     }
 
     /** Le aree che leggono dati caricano l'account dal database: serve un account demo reale. */

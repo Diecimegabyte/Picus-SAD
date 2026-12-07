@@ -10,8 +10,9 @@
 
 <p>Inserisci i conteggi aggregati delle persone che hanno ricevuto ciascuna misura della tua OPT nel trimestre,
     includendo gli accessi diretti e le attività svolte da volontari e personale.
-    <strong>Non inserire alcun dato personale degli assistiti.</strong> Le categorie sono sovrapponibili:
-    la stessa persona può essere contata in più colonne.
+    <strong>Non inserire alcun dato personale degli assistiti.</strong> Genere ed Età ripartiscono i destinatari per misura
+    (all'invio, se compilati entrambi sulla stessa misura, devono avere lo stesso totale),
+    le Condizioni si sovrappongono e i Nuclei accompagnati contano nuclei familiari (non persone).
     I dati corrispondono alla Sezione 1 della scheda di monitoraggio ministeriale.</p>
 
 <form th:replace="~{fragments/trimestre :: selettore(@{/opt/reporting/section-one})}"></form>
@@ -64,7 +65,7 @@
                 <td th:each="cat : ${categories}"
                     th:with="fieldName=${'count_' + row.measureId() + '_' + cat.name()}, currentVal=${rawValues.containsKey(fieldName) ? rawValues.get(fieldName) : row.countsByCategory().get(cat)}">
                     <input type="number" min="0" max="1000000" step="1"
-                           th:name="${fieldName}" th:value="${currentVal}"
+                           th:name="${fieldName}" th:value="${currentVal != null ? currentVal : ''}"
                            th:aria-label="${row.measureName() + ' — ' + cat.label}">
                 </td>
             </tr>

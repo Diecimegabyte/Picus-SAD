@@ -176,6 +176,46 @@ public class Organization {
     }
 
     /**
+     * Aggiorna anagrafica e tipologia registrando autore e data solo se almeno un campo è cambiato.
+     *
+     * @return {@code true} se l'anagrafica è stata effettivamente modificata
+     */
+    public boolean updateDetails(
+            String name,
+            String municipalityCode,
+            String municipality,
+            String address,
+            String taxCode,
+            String contactPerson,
+            String category,
+            String actor,
+            Instant at) {
+        String author = requiredText(actor, "Autore della modifica");
+        Instant when = Objects.requireNonNull(at, "Data della modifica obbligatoria");
+        String prevName = this.name;
+        String prevMunicipalityCode = this.municipalityCode;
+        String prevMunicipality = this.municipality;
+        String prevAddress = this.address;
+        String prevTaxCode = this.taxCode;
+        String prevContact = this.contactPerson;
+        String prevCategory = this.category;
+        apply(name, municipalityCode, municipality, address, taxCode, contactPerson);
+        changeCategory(category);
+        boolean changed = !Objects.equals(prevName, this.name)
+                || !Objects.equals(prevMunicipalityCode, this.municipalityCode)
+                || !Objects.equals(prevMunicipality, this.municipality)
+                || !Objects.equals(prevAddress, this.address)
+                || !Objects.equals(prevTaxCode, this.taxCode)
+                || !Objects.equals(prevContact, this.contactPerson)
+                || !Objects.equals(prevCategory, this.category);
+        if (changed) {
+            this.updatedBy = author;
+            this.updatedAt = when;
+        }
+        return changed;
+    }
+
+    /**
      * Imposta la tipologia dell'OPT usata per comporre i gruppi di destinatari (US-24, AC 2).
      *
      * @param category tipologia (es. Parrocchia, Comune, Protezione Civile); vuota o {@code null} la toglie

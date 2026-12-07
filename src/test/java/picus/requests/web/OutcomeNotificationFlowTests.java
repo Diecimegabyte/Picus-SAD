@@ -55,7 +55,8 @@ class OutcomeNotificationFlowTests {
     }
     void reload() { em.flush(); em.clear(); }
     void action(String operation, String parameter, String value) throws Exception {
-        var call=post("/banco/requests/"+requestId+"/"+operation).with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf());
+        var call=post("/banco/requests/"+requestId+"/"+operation).with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+            .with(picus.requests.TestAppointments.params());
         if(parameter!=null) { call.param(parameter,value); }
         mvc.perform(call).andExpect(status().isFound());
         reload();
@@ -78,7 +79,7 @@ class OutcomeNotificationFlowTests {
         assertThat(notifications.findByOrganizationId(ALPHA)).isEmpty();
         UUID second=propose(B);
         // L'OPT Beta risponde dal proprio account.
-        mvc.perform(post("/opt/proposals/"+requestId+"/"+second+"/accept").with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
+        mvc.perform(post("/opt/proposals/"+requestId+"/"+second+"/accept").with(picus.requests.TestAppointments.params()).with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound());
         reload();
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
@@ -91,7 +92,7 @@ class OutcomeNotificationFlowTests {
             .andExpect(content().string(not(containsString("Centro PICUS"))))
             .andExpect(content().string(not(containsString("OPT Beta"))))
             .andExpect(content().string(not(containsString(first.toString()))));
-        mvc.perform(post("/banco/requests/"+requestId+"/accept").with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("proposalId",second.toString()))
+        mvc.perform(post("/banco/requests/"+requestId+"/accept").with(picus.requests.TestAppointments.params()).with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()).param("proposalId",second.toString()))
             .andExpect(status().isConflict());
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
     }

@@ -3,6 +3,7 @@ package picus.identity.infrastructure;
 import java.util.Optional;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.mail.MailException;
 import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.stereotype.Component;
@@ -12,7 +13,7 @@ import picus.identity.domain.ResetLinkSender;
  * Invia il link di reset per email (US-02, Fase C).
  *
  * <p>Il {@link JavaMailSender} esiste solo se è configurato {@code spring.mail.host}. Senza SMTP il
- * link va nel log, così la demo locale resta utilizzabile.
+ * ripristino via email resta disattivato. Per le prove locali si può usare il profilo demo.
  */
 @Slf4j
 @Component
@@ -27,7 +28,8 @@ class MailResetLinkSender implements ResetLinkSender {
     }
 
     /**
-     * Invia l'email con il link, oppure scrive il link nel log se SMTP non è configurato.
+     * Invia l'email con il link se SMTP è configurato. Un errore di recapito viene registrato nel log
+     * senza propagarsi al chiamante, così la risposta HTTP resta uniforme (QS-02).
      *
      * @param email indirizzo del destinatario
      * @param link link di reset
@@ -41,10 +43,13 @@ class MailResetLinkSender implements ResetLinkSender {
             message.setSubject("PICUS: reimposta la password");
             message.setText("Per reimpostare la password apri questo link: " + link
                 + "\n\nIl link vale 30 minuti e una sola volta.");
-            mailSender.get().send(message);
+            try {
+                mailSender.get().send(message);
+            } catch (MailException e) {
+                log.warn("Invio email di reset fallito: errore={}", e.getClass().getSimpleName());
+            }
         } else {
-            // shortcut: il link finisce nel log solo per la demo locale senza SMTP; in produzione si configura spring.mail.host (AB-04).
-            log.warn("SMTP non configurato: link di reset per {}: {}", email, link);
+            log.warn("SMTP non configurato: invio del link di reset saltato (configurare spring.mail.host)");
         }
     }
 }

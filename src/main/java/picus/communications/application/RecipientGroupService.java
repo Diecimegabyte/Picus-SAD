@@ -149,7 +149,7 @@ public class RecipientGroupService {
         );
 
         RecipientGroup saved = recipientGroups.save(group);
-        log.info("Gruppo destinatari {} ({}) creato da {}", saved.getId(), saved.getName(), operatorUsername);
+        log.info("Gruppo destinatari {} ({}) creato", saved.getId(), saved.getName());
         return saved.getId();
     }
 
@@ -186,7 +186,7 @@ public class RecipientGroupService {
         );
 
         recipientGroups.save(group);
-        log.info("Gruppo destinatari {} ({}) aggiornato da {}", group.getId(), group.getName(), operatorUsername);
+        log.info("Gruppo destinatari {} ({}) aggiornato", group.getId(), group.getName());
     }
 
     /**

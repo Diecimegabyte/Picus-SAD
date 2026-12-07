@@ -1,5 +1,7 @@
 package picus.requests.application;
 
+import picus.requests.TestAppointments;
+
 import static org.assertj.core.api.Assertions.*;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.*;
@@ -12,8 +14,10 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
-import org.springframework.security.access.AccessDeniedException;
 import org.springframework.test.util.ReflectionTestUtils;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
@@ -36,6 +40,7 @@ class CandidateAnswerTests {
     @Mock ProviderQueryService providers;
     @Mock CatalogQueryService catalog;
     @Mock OutcomeNotificationRepository notifications;
+    @Mock AuditEventRecorder auditEvents;
     RequestService service;
     static final UUID MEASURE_ID = UUID.randomUUID();
     UUID requestOrg = UUID.randomUUID(), optBeta = UUID.randomUUID(), optAlpha = UUID.randomUUID();
@@ -44,7 +49,7 @@ class CandidateAnswerTests {
     UUID proposalId;
 
     @BeforeEach void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents);
         request = new ServiceRequest(requestOrg, MEASURE_ID, RecipientType.NUCLEO, "Nota");
         ReflectionTestUtils.setField(request, "id", requestId);
         request.takeCharge();
@@ -60,7 +65,7 @@ class CandidateAnswerTests {
         when(providers.findProviderIdsAnsweredBy(null, optBeta)).thenReturn(List.of(providerId));
         when(repository.findByIdWithProposalsOf(requestId, List.of(providerId))).thenReturn(Optional.of(request));
 
-        service.answerAsCandidate(requestId, proposalId, true);
+        service.acceptAsCandidate(requestId, proposalId, TestAppointments.valid());
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         verify(repository).save(request);
@@ -71,12 +76,13 @@ class CandidateAnswerTests {
         as(UserRole.OPERATORE_OPT, optAlpha);
         when(providers.findProviderIdsAnsweredBy(null, optAlpha)).thenReturn(List.of());
 
-        assertThatThrownBy(() -> service.answerAsCandidate(requestId, proposalId, true))
-            .isInstanceOf(AccessDeniedException.class);
+        assertThatThrownBy(() -> service.acceptAsCandidate(requestId, proposalId, TestAppointments.valid()))
+            .isInstanceOf(RequestNotFoundException.class);
         assertThat(request.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         assertThat(request.getPendingProposalId()).isEqualTo(proposalId);
         verify(repository, never()).save(any());
         verify(notifications, never()).save(any());
+        verifyNoInteractions(auditEvents);
     }
 
     @Test void bancoCannotRecordAnswerForOptLinkedCandidate() {
@@ -85,11 +91,12 @@ class CandidateAnswerTests {
         when(providers.findById(providerId)).thenReturn(Optional.of(
             new ProviderView(providerId, "OPT Beta", ProviderType.OPT_EROGATRICE, "Comune demo", optBeta, null, 0)));
 
-        assertThatThrownBy(() -> service.recordAcceptance(requestId, proposalId))
+        assertThatThrownBy(() -> service.recordAcceptance(requestId, proposalId, TestAppointments.valid()))
             .isInstanceOf(IllegalArgumentException.class).hasMessage("Questo candidato risponde dal proprio account.");
         assertThat(request.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         verify(repository, never()).save(any());
         verify(notifications, never()).save(any());
+        verifyNoInteractions(auditEvents);
     }
 
     @Test void bancoStillRecordsAnswerForCentroPicus() {
@@ -98,7 +105,7 @@ class CandidateAnswerTests {
         when(providers.findById(providerId)).thenReturn(Optional.of(
             new ProviderView(providerId, "Centro PICUS", ProviderType.CENTRO_PICUS, "Altro comune", null, null, 2)));
 
-        service.recordAcceptance(requestId, proposalId);
+        service.recordAcceptance(requestId, proposalId, TestAppointments.valid());
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         verify(notifications).save(any());
@@ -124,7 +131,7 @@ class CandidateAnswerTests {
         as(UserRole.OPERATORE_OPT, optBeta);
         when(providers.findProviderIdsAnsweredBy(null, optBeta)).thenReturn(List.of(providerId));
         when(repository.findByIdWithProposalsOf(requestId, List.of(providerId))).thenReturn(Optional.of(request));
-        service.answerAsCandidate(requestId, proposalId, true);
+        service.acceptAsCandidate(requestId, proposalId, TestAppointments.valid());
 
         when(repository.findWithAcceptedProposalTo(List.of(providerId))).thenReturn(List.of(request));
         when(catalog.findById(MEASURE_ID)).thenReturn(Optional.of(new MeasureView(MEASURE_ID, "Sostegno psicologico", "D")));

@@ -15,7 +15,7 @@ La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, 
 | Database | **H2 in memoria**, dentro la stessa JVM | **PostgreSQL** su un nodo separato ([ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) |
 | Schema | Ricreato a ogni avvio (`ddl-auto: create-drop`) | Migrazioni Flyway (K5, AB-08) |
 | Dati | Solo fittizi, dai seed. **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04) |
-| Email di reset | Nessun server SMTP: il link finisce nel log | Server SMTP ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
+| Email di reset e avvisi | Il profilo `demo` usa il server SMTP locale in memoria (`127.0.0.1:3025`) e la casella `/demo/mail`. Senza SMTP gli invii vengono saltati | Server SMTP ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
 | Stato | **In uso e verificato** | **Non realizzato**: decisione rimandata al primo rilascio reale |
 
 ## 2. Ambiente reale: la demo
@@ -27,12 +27,12 @@ flowchart LR
     subgraph JVM["Una JVM, Java 21"]
       JAR["picus.jar, Spring Boot 3.5.6, Tomcat embedded<br/>identity, organizations, catalog, providers,<br/>requests, communications, reporting<br/>e il guscio shell"]
       DB[("H2 in memoria<br/>jdbc:h2:mem:picus")]
-      LOG["Log dell'applicazione<br/>link di reset password"]
+      SMTP["Server SMTP demo in memoria<br/>127.0.0.1:3025 (profilo demo)"]
     end
   end
   BR -->|"HTTP, porta 8081"| JAR
   JAR -->|"JDBC, stesso processo"| DB
-  JAR -->|"al posto dell'SMTP"| LOG
+  JAR -->|"SMTP locale"| SMTP
 ```
 
 | Nodo o elemento | Contenuto | Dove si vede |
@@ -64,7 +64,7 @@ flowchart LR
   SMTP["Server SMTP"]
   BR -->|"HTTPS"| JAR
   JAR -->|"JDBC"| DB
-  JAR -->|"SMTP, solo reset password"| SMTP
+  JAR -->|"SMTP per reset e avvisi US-30"| SMTP
 ```
 
 **Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `SPRING_MAIL_*`), senza profili Spring (ADR-004).
@@ -77,14 +77,14 @@ flowchart LR
 
 | Servizio | Nella demo | In produzione |
 | --- | --- | --- |
-| Server SMTP | **Simulato.** Senza `spring.mail.host` Spring non crea il `JavaMailSender` e `MailResetLinkSender` scrive il link nel log con «SMTP non configurato». La pagina mostra comunque «riceverai un'email»: è lo stesso messaggio per tutti, così non rivela chi è registrato (QS-02) | Reale, solo per il reset della password (ADR-005). Le altre notifiche restano dentro la Web App (K9, OQ-04) |
+| Server SMTP | Il profilo `demo` attiva il server SMTP locale in memoria su `127.0.0.1:3025`. L'Amministratore Account consulta i messaggi su `/demo/mail`. Senza SMTP, il reset mostra la stessa risposta generica a tutti (QS-02) | Relay SMTP per il reset (ADR-005) e per gli avvisi US-30 (ADR-007). Testo, allegati e stati di lettura restano nella Web App |
 | Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
 | SAP del Banco | **Assente.** Si carica a mano un file CSV (US-19), su un tracciato ipotizzato (OQ-05) | Uguale |
 | Confini dei comuni (ISTAT) | Dati statici dentro il jar, nessuna chiamata | Uguale |
 
 Le comunicazioni del Banco, l'apertura e la conferma di lettura sono **reali**: non passano da servizi esterni, sono righe nel database dell'applicazione.
 
-**Limite noto.** Se l'SMTP è configurato ma irraggiungibile, `PasswordResetService.requestReset` non intercetta l'errore e la richiesta fallisce. È emerso dalla lettura del codice in #180 e non è provato. Non riguarda la demo.
+**Comportamento con SMTP indisponibile.** Il reset attende il tentativo SMTP con timeout e mantiene la risposta generica se l'invio fallisce. Gli avvisi US-30 attendono il commit e usano una coda in memoria separata dalla richiesta del Banco. Un invio fallito viene registrato con il solo identificativo dell'evento.
 
 ## 5. Legame con gli scenari di qualità
 

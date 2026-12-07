@@ -39,8 +39,8 @@ flowchart LR
 ### Model (`reporting/application`, record immutabili)
 
 * `QuarterlySummaryView`: trimestre, righe operatori, totali operatori, righe OPT, `optAssistedByCategoryTotals` (somma degli assistiti per categoria su tutte le righe OPT), `optAssistedTotal` (somma degli assistiti per misura, Donne + Uomini, di tutte le righe OPT), totali richieste create e accettate, `SectionOneAggregateView`.
-* `OperatorSummaryRowView`: nome, cognome, tipo operatore, tipo e livello di contratto, costo orario lordo, ore lavorate, costo stimato (`estimatedTotalGrossCost()` di US-15), nuclei assistiti, beneficiari, accessi diretti.
-* `OptSummaryRowView`: nome OPT, Sezione 1 inviata sì/no, assistiti per categoria, assistiti per misura (`assistedTotal`: Donne + Uomini su tutte le misure), richieste fatte, richieste accettate. Le categorie si sovrappongono (ADR-011): il totale non è un numero di persone distinte, e lo dice una nota sotto la tabella OPT.
+* `OperatorSummaryRowView`: nome, cognome, tipo operatore, tipo e livello di contratto, costo orario lordo, ore lavorate, costo stimato (`estimatedTotalGrossCost()` di US-15), nuclei assistiti, beneficiari, accessi diretti e conteggi per ciascuna delle 12 categorie di `RecipientCategory` (in ordine di enum, 0 se assente). `OperatorSummaryTotalsView` espone i corrispondenti totali per ore, costo, nuclei, beneficiari, accessi diretti e per ciascuna categoria.
+* `OptSummaryRowView`: nome OPT, Sezione 1 inviata sì/no, assistiti per categoria (`RecipientCategory`), assistiti per misura (`assistedTotal`: Donne + Uomini su tutte le misure), richieste fatte, richieste accettate. Genere ed Età ripartiscono i destinatari per misura, le Condizioni si sovrappongono e i Nuclei accompagnati contano nuclei familiari (non persone).
 
 ### Logica (`reporting/application`)
 
@@ -80,7 +80,7 @@ public record OrganizationRequestCountView(UUID organizationId, long created, lo
 
 `summaryFor(q)` in una transazione di sola lettura:
 
-1. **Schede:** `OperatorQuarterlySheetRepository.findByQuarter(q)`, filtrate con `isSubmitted()`. Righe ordinate per cognome e nome; totali per ore, costo stimato, nuclei, beneficiari, accessi diretti.
+1. **Schede:** `OperatorQuarterlySheetRepository.findByQuarter(q)`, filtrate con `isSubmitted()`. Righe ordinate per cognome e nome; totali per ore, costo stimato, nuclei, beneficiari, accessi diretti e per tutte le 12 categorie di `RecipientCategory` (esposte anche nel CSV `operatori`).
 2. **Sezione 1 per OPT:** consegne `SUBMITTED` del trimestre dal repository di `reporting`, raggruppate per `organizationId`, con totale per categoria e il totale "Subtotale dichiarato Donne + Uomini" (solo Donne e Uomini, per il motivo in §2).
 3. **Richieste:** `countByOrganization(q.startInstant(), q.endInstant())`.
 4. **Nomi OPT:** `organizations.api`.

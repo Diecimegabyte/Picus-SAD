@@ -1,5 +1,7 @@
 package picus.identity.infrastructure;
 
+import java.security.Principal;
+
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -35,7 +37,8 @@ import picus.identity.domain.UserAccountRepository;
  * Chi deve ancora cambiare la password al primo accesso viene reindirizzato a {@code /account/password}.
  *
  * <p>I servizi della gestione account ripetono il controllo del ruolo con {@code @PreAuthorize} (US-01,
- * QS-02). Ogni accesso negato viene registrato nel log con utente e indirizzo (QS-02).
+ * QS-02). Ogni accesso negato viene registrato nel log con il riferimento tecnico dell'account e
+ * l'indirizzo richiesto, senza esporre username (QS-02, QS-03).
  */
 @Slf4j
 @Configuration
@@ -61,9 +64,10 @@ public class SecurityConfiguration {
                 // Stile e font servono anche alla pagina di login.
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
+                        .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
-                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/history",
+                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/history",
                     "/operatore/reporting/sheet", "/operatore/reporting/sheet/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
                 // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.
@@ -73,7 +77,7 @@ public class SecurityConfiguration {
                 .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
             .requestCache(cache -> cache.requestCache(areaPagesOnly()))
             .logout(Customizer.withDefaults())
-            .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler()))
+            .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
 
         userAccounts.ifAvailable(repository ->
@@ -101,13 +105,26 @@ public class SecurityConfiguration {
         return PasswordEncoderFactories.createDelegatingPasswordEncoder();
     }
 
-    /** Registra l'accesso negato (QS-02) e risponde con il 403 standard. */
-    private static AccessDeniedHandler loggingAccessDeniedHandler() {
+    /** Registra l'accesso negato (QS-02) con il riferimento tecnico dell'account senza username (QS-03). */
+    private static AccessDeniedHandler loggingAccessDeniedHandler(ObjectProvider<UserAccountRepository> userAccounts) {
         AccessDeniedHandlerImpl delegate = new AccessDeniedHandlerImpl();
         return (request, response, exception) -> {
-            String user = request.getUserPrincipal() == null ? "anonimo" : request.getUserPrincipal().getName();
-            log.warn("Accesso negato a {} {} per l'utente {}", request.getMethod(), request.getRequestURI(), user);
+            String actorRef = resolveActorReference(request.getUserPrincipal(), userAccounts.getIfAvailable());
+            log.warn("Accesso negato a {} {} (riferimento utente: {})",
+                    request.getMethod(), request.getRequestURI(), actorRef);
             delegate.handle(request, response, exception);
         };
+    }
+
+    private static String resolveActorReference(Principal principal, UserAccountRepository repository) {
+        if (principal == null) {
+            return "anonimo";
+        }
+        if (repository != null) {
+            return repository.findByUsernameOrEmail(principal.getName())
+                    .map(account -> account.getId().toString())
+                    .orElse("autenticato");
+        }
+        return "autenticato";
     }
 }

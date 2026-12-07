@@ -29,6 +29,7 @@ Ogni riga è verificata con tutti i ruoli da `RequestFlowTests`, con MockMvc, Sp
 | Invio (`POST /opt/requests`) | Organizzazione ricavata dall'utente | No | No | No |
 | Elenco e dettaglio globali (`GET /banco/requests`, `/{id}`) | No | Sì: elenco in quattro sezioni FIFO senza UUID; si apre solo la prima Inviata, le altre danno un avviso | No | No |
 | Richieste chiuse (`GET /banco/requests/closed`) | No | Sì: tutte le accettate o le rifiutate, 50 per pagina, dalla più recente | No | No |
+| CSV della coda e delle chiuse (`GET /banco/requests/export.csv`, `/closed/export.csv`, US-33) | No | Sì: le stesse righe a schermo, le chiuse senza pagine | No | No |
 | Presa in carico (`POST /banco/requests/{id}/take-charge`) | No | Sì, prima Inviata in ordine FIFO | No | No |
 | Proposta (`POST /banco/requests/{id}/propose`) | No | Sì, una aperta per volta | No | No |
 | Rifiuto intermedio (`POST /banco/requests/{id}/provider-refusal`) | No | Sì, solo se il candidato corrente è il Centro PICUS (senza account) | No | No |
@@ -160,6 +161,33 @@ Ogni riga è verificata da `RoleAccessMatrixTests` e `QuarterlySummaryFlowTests`
 | Download CSV `GET /banco/reporting/summary/export/{sezione}.csv`, con `{sezione}` in `operatori`, `opt`, `sezione-1` | No (403) | Sì; sezione inesistente `404` | No (403) | No (403) |
 
 Trimestre non valido: `400 Bad Request`. Richieste anonime: redirect a `/login`. [Guida US-17](24-us-17-export-portale.md).
+
+## Export CSV degli elenchi del Banco (US-33, #195)
+
+Ogni riga è verificata da `RoleAccessMatrixTests` per tutti e quattro i ruoli e dai test di flusso di ogni modulo (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| CSV della coda `GET /banco/requests/export.csv` | No (403) | Sì; le righe delle quattro sezioni della pagina, senza la nota della richiesta | No (403) | No (403) |
+| CSV delle chiuse `GET /banco/requests/closed/export.csv?esito=` | No (403) | Sì; tutte le accettate o le rifiutate, senza pagine | No (403) | No (403) |
+| CSV dell'offerta `GET /banco/offered-measures/export.csv?misura=&provincia=&comune=` | No (403) | Sì; filtro sconosciuto = nessun filtro, come la pagina | No (403) | No (403) |
+| CSV delle schede `GET /banco/reporting/sheets/export.csv?quarter=&stato=` | No (403) | Sì; ore e destinatari solo delle schede `Inviata`; trimestre o stato non validi `400` | No (403) | No (403) |
+
+Richieste anonime: redirect a `/login`. [Guida US-33](28-us-33-export-csv-elenchi.md).
+
+## Appuntamento all'accettazione (US-36, #215)
+
+Le pagine sono verificate per i quattro ruoli da `RoleAccessMatrixTests.appointmentPagesAreOpenOnlyToTheirRole` e nel merito da `AppointmentAcceptanceFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Accetta e fissa (`GET`/`POST /opt/proposals/{id}/{proposta}/accept`) | Solo proposte ai propri erogatori; per le altre 404 | No (403) | No (403) | No (403) |
+| Accetta e fissa (`GET`/`POST /operatore/proposals/{id}/{proposta}/accept`) | No (403) | No (403) | Solo le proprie proposte; per le altre 404 | No (403) |
+| Fissa una richiesta già accettata (`/opt/assigned/{id}/appointment`, `/operatore/assigned/{id}/appointment`) | Solo se l'ha accettata un suo erogatore; altrimenti 404 | No (403) | Solo le proprie; altrimenti 404 | No (403) |
+| Accetta e fissa per il Centro PICUS (`GET`/`POST /banco/requests/{id}/accept`) | No (403) | Solo per erogatori senza account; per gli altri messaggio e ritorno al dettaglio | No (403) | No (403) |
+| Fissa per il Centro PICUS (`/banco/requests/{id}/appointment`) | No (403) | Come sopra | No (403) | No (403) |
+
+Richieste anonime: redirect a `/login`. [Guida US-36](29-us-36-appuntamento-accettazione.md).
 
 ## Dashboard delle schede e sollecito (US-18, #23)
 

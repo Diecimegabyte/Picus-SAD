@@ -4,11 +4,15 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Schede operatori')}"></header>
 <main id="contenuto">
-<h1>Schede trimestrali degli operatori</h1>
+<div class="page-head">
+    <div>
+        <h1>Schede trimestrali degli operatori</h1>
+        <p>Stato delle consegne e totali aggregati calcolati esclusivamente sulle schede <strong>Inviate</strong>
+            dagli operatori pagati dal Banco (le bozze restano private finché l'operatore non firma e invia).</p>
+    </div>
+    <div class="actions"><a class="button button-secondary" th:href="@{/banco/reporting/sheets/export.csv(quarter=${selectedQuarter},stato=${selectedFilter.name()})}" download><svg th:replace="~{fragments/icone :: icona('arrowDown')}"></svg> Scarica CSV</a></div>
+</div>
 <div th:replace="~{fragments/layout :: flash}"></div>
-
-<p>Stato delle consegne e totali aggregati calcolati esclusivamente sulle schede <strong>Inviate</strong>
-    dagli operatori pagati dal Banco (le bozze restano private finché l'operatore non firma e invia).</p>
 
 <form th:replace="~{fragments/trimestre :: selettore(@{/banco/reporting/sheets})}"></form>
 
@@ -70,7 +74,7 @@
 
     <div class="table-scroll">
         <table class="reporting-grid">
-            <caption>Totali per categorie sovrapponibili — <span th:text="${overview.quarterLabel()}">Trimestre</span></caption>
+            <caption>Totali per categoria — <span th:text="${overview.quarterLabel()}">Trimestre</span></caption>
             <thead>
             <tr>
                 <th scope="col" th:each="cat : ${categories}" th:text="${cat.label}">Categoria</th>

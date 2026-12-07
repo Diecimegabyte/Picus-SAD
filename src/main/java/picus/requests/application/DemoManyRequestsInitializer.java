@@ -64,6 +64,7 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
 
     private final RequestService requests;
     private final ServiceRequestRepository repository;
+    private final DemoRequestHistory history;
     private final CatalogQueryService catalog;
     private final ProviderQueryService providers;
 
@@ -131,14 +132,14 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
             return;
         }
         ProviderView first = candidates.get(i % candidates.size());
-        UUID proposal = callAs(BANCO, () -> requests.proposeToProvider(id, first.id()));
+        UUID proposal = callAs(BANCO, () -> requests.proposeToProvider(id, first.id(), false));
         if (esito == Esito.PROPOSTA_APERTA) {
             return;
         }
         if (esito == Esito.RIFIUTATA_DAL_CANDIDATO_POI_ACCETTATA && candidates.size() > 1) {
             answer(id, proposal, first, false);
             ProviderView second = candidates.get((i + 1) % candidates.size());
-            UUID next = callAs(BANCO, () -> requests.proposeToProvider(id, second.id()));
+            UUID next = callAs(BANCO, () -> requests.proposeToProvider(id, second.id(), false));
             answer(id, next, second, true);
         } else {
             answer(id, proposal, first, true);
@@ -148,22 +149,31 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
     /** Risponde chi ha l'account dell'erogatore; per un erogatore senza account registra la risposta il Banco. */
     private void answer(UUID requestId, UUID proposalId, ProviderView provider, boolean accept) {
         Optional<String> account = accountOf(provider);
+        // Appuntamenti vari (US-36): futuri in presenza e a distanza, passati, e qualche pratica ancora da fissare.
+        DemoAppointments.Demo appointment = DemoAppointments.forIndex(answered++);
         if (account.isPresent()) {
             callAs(account.get(), () -> {
-                requests.answerAsCandidate(requestId, proposalId, accept);
+                if (accept) {
+                    history.accept(requestId, proposalId, appointment.details(), appointment.now());
+                } else {
+                    requests.refuseAsCandidate(requestId, proposalId);
+                }
                 return null;
             });
             return;
         }
         callAs(BANCO, () -> {
             if (accept) {
-                requests.recordAcceptance(requestId, proposalId);
+                history.accept(requestId, proposalId, appointment.details(), appointment.now());
             } else {
                 requests.recordProviderRefusal(requestId, proposalId);
             }
             return null;
         });
     }
+
+    /** Risposte date finora: sceglie il tipo di appuntamento demo. */
+    private int answered;
 
     private static Optional<String> accountOf(ProviderView provider) {
         if (OPT_BETA_ID.equals(provider.organizationId())) {

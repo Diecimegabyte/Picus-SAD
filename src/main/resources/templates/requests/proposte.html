@@ -19,9 +19,7 @@
                 <td th:text="${p.note}"></td>
                 <td><time th:text="${@dates.format(p.proposedAt)}"></time></td>
                 <td>
-                    <form th:action="@{${base + '/proposals/' + p.requestId + '/' + p.proposalId + '/accept'}}" method="post" class="inline" data-confirm="Accetti la richiesta: il Banco e l'OPT vedranno che te ne occupi tu." data-confirm-ok="Accetta">
-                        <button>Accetta</button>
-                    </form>
+                    <a class="button button-secondary" th:href="@{${base + '/proposals/' + p.requestId + '/' + p.proposalId + '/accept'}}" th:aria-label="${'Accetta e fissa l''appuntamento: ' + p.measureName}">Accetta</a>
                     <form th:action="@{${base + '/proposals/' + p.requestId + '/' + p.proposalId + '/refuse'}}" method="post" class="inline" data-confirm="Rifiuti la proposta: il Banco la proporrà a un altro erogatore." data-confirm-ok="Rifiuta">
                         <button>Rifiuta</button>
                     </form>

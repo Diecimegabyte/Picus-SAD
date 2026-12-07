@@ -3,7 +3,7 @@ package picus.reporting.application;
 import java.time.LocalDate;
 import java.util.List;
 import java.util.Map;
-import picus.reporting.domain.SectionOneCategory;
+import picus.reporting.domain.RecipientCategory;
 
 /**
  * Vista aggregata trimestrale di Sezione 1 consultabile dal Banco (US-21, ADR-011).
@@ -33,6 +33,6 @@ public record SectionOneBancoOverview(
         int missingCount,
         int expiredCount,
         List<SectionOneMeasureRowView> aggregatedRows,
-        Map<SectionOneCategory, Long> totalsByCategory,
+        Map<RecipientCategory, Long> totalsByCategory,
         List<SectionOneOptStatusView> optStatuses) {
 }

@@ -4,12 +4,23 @@ import java.util.List;
 import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ResponseEntity;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.validation.BindingResult;
+import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.InvalidAppointmentException;
+import picus.requests.domain.InvalidTransitionException;
+import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
 import picus.providers.api.ProviderView;
+import picus.requests.application.AppointmentService;
+import picus.requests.application.BancoRequestCsv;
 import picus.requests.application.BancoRequestRow;
 import picus.requests.application.RequestNotFoundException;
 import picus.requests.application.RequestService;
@@ -21,7 +32,9 @@ import picus.requests.domain.RequestStatus;
 @RequestMapping("/banco")
 public class BancoController {
     private final RequestService requests;
+    private final AppointmentService appointments;
     private final MunicipalityDirectory directory;
+    private final OrganizationQueryService organizations;
 
     @GetMapping
     String dashboard(Model model) {
@@ -41,19 +54,37 @@ public class BancoController {
         return "requests/banco-list";
     }
 
+    /** CSV della coda (US-33): le stesse righe delle quattro sezioni della pagina, nello stesso ordine. */
+    @GetMapping("/requests/export.csv")
+    ResponseEntity<byte[]> listCsv() {
+        return CsvDownload.of("picus-richieste.csv", BancoRequestCsv.of(requests.listGroupedForBanco().rowsAsShown()));
+    }
+
     @GetMapping("/requests/closed")
     String closed(@RequestParam(required = false) String esito, @RequestParam(defaultValue = "0") int pagina, Model model) {
-        // Le chiuse sono due elenchi distinti: senza un esito riconosciuto si mostrano le rifiutate.
-        boolean accepted = HistoryFilter.ACCETTATE.equals(HistoryFilter.normalize(esito));
+        boolean accepted = closedAccepted(esito);
         model.addAttribute("closed", requests.listClosedForBanco(
             accepted ? RequestStatus.ACCETTATA : RequestStatus.RIFIUTATA, Math.max(0, pagina)));
         model.addAttribute("esito", accepted ? HistoryFilter.ACCETTATE : HistoryFilter.RIFIUTATE);
         return "requests/banco-closed";
     }
 
+    /** CSV delle chiuse con l'esito della pagina (US-33): tutte, non solo la pagina mostrata. */
+    @GetMapping("/requests/closed/export.csv")
+    ResponseEntity<byte[]> closedCsv(@RequestParam(required = false) String esito) {
+        boolean accepted = closedAccepted(esito);
+        List<BancoRequestRow> rows = requests.listAllClosedForBanco(accepted ? RequestStatus.ACCETTATA : RequestStatus.RIFIUTATA);
+        return CsvDownload.of(accepted ? "picus-richieste-accettate.csv" : "picus-richieste-rifiutate.csv", BancoRequestCsv.of(rows));
+    }
+
+    /** Le chiuse sono due elenchi distinti: senza un esito riconosciuto si mostrano le rifiutate. */
+    private static boolean closedAccepted(String esito) {
+        return HistoryFilter.ACCETTATE.equals(HistoryFilter.normalize(esito));
+    }
+
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
-                  @RequestParam(required = false) String tipo, Model model, RedirectAttributes redirect) {
+                  @RequestParam(required = false) String tipo, @RequestParam(required = false) String comune, Model model, RedirectAttributes redirect) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         if (details.actions().waitingInQueue()) {
             // Una Inviata in coda non mostra il dettaglio: si apre solo quando è la prima.
@@ -65,25 +96,42 @@ public class BancoController {
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
+        // Comune dell'OPT richiedente: riferimento della vicinanza, nel testo e sulla mappa.
+        Municipality richiesta = organizations.findById(details.requestingOrganizationId())
+            .map(OrganizationView::municipalityCode).flatMap(directory::find).orElse(null);
         model.addAttribute("providersTotal", details.candidates().size());
-        model.addAttribute("providers", filtra(details.candidates(), q, tipo));
+        var filtrati = filtra(details.candidates(), q, tipo, comune);
+        model.addAttribute("providers", CandidatoProposto.elenco(filtrati,
+            details.suggestedProviderId(), details.acceptedByCandidate(), richiesta != null));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
-        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.suggestedProviderId(), directory,
-            "/banco/requests/" + id));
+        model.addAttribute("comuneRichiesta", richiesta);
+        // I conteggi restano su tutti i candidati; il comune del suggerito è "scelto" solo se il filtro lo mostra.
+        UUID scelto = filtrati.stream().anyMatch(p -> p.id().equals(details.suggestedProviderId()))
+            ? details.suggestedProviderId() : null;
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), scelto, richiesta,
+            directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
+        model.addAttribute("comune", comune == null || comune.isBlank() ? null : comune.trim());
         model.addAttribute("actions", details.actions());
+        model.addAttribute("appointment", details.appointment());
         return "requests/detail";
     }
 
-    /** Filtra per nome o comune (senza distinzione di maiuscole) e per tipo, preservando la vicinanza. */
-    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo) {
+    /**
+     * Filtra per nome, sede o comune in cui lavora (senza distinzione di maiuscole) e per tipo, preservando la vicinanza.
+     * {@code comune} arriva dai link della mappa: tiene solo chi la mappa conta in quel comune.
+     */
+    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo, String comune) {
         String ricerca = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return candidati.stream()
             .filter(p -> ricerca.isEmpty()
                 || p.displayName().toLowerCase(Locale.ROOT).contains(ricerca)
-                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca))
+                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca)
+                || p.nearestMunicipality().toLowerCase(Locale.ROOT).contains(ricerca))
             .filter(p -> tipo == null || tipo.isBlank() || p.type().name().equals(tipo))
+            .filter(p -> comune == null || comune.isBlank()
+                || MappaCandidati.sullaMappa(p) && p.nearestMunicipality().equalsIgnoreCase(comune.trim()))
             .toList();
     }
 
@@ -116,15 +164,86 @@ public class BancoController {
         return redirect(id);
     }
 
-    @PostMapping("/requests/{id}/accept")
-    String accept(@PathVariable UUID id, @RequestParam UUID proposalId, RedirectAttributes redirect) {
+    /** Accettazione del Centro PICUS: il Banco la registra con l'appuntamento (US-36, criterio 5). */
+    @GetMapping("/requests/{id}/accept")
+    String acceptPage(@PathVariable UUID id, @RequestParam UUID proposalId, Model model, RedirectAttributes redirect) {
         try {
-            requests.recordAcceptance(id, proposalId);
-            redirect.addFlashAttribute("success", "Accettazione registrata.");
-        } catch (IllegalArgumentException e) {
+            return AppointmentPage.accept(model, requests.findProposalToAcceptForBanco(id, proposalId),
+                AppointmentForm.empty(), "/banco/requests/" + id + "/accept", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
         }
-        return redirect(id);
+    }
+
+    @PostMapping("/requests/{id}/accept")
+    String accept(@PathVariable UUID id, @RequestParam UUID proposalId, @ModelAttribute("form") AppointmentForm form,
+                  BindingResult errors, Model model, RedirectAttributes redirect) {
+        try {
+            AppointmentDetails details = form.toDetails(errors);
+            if (details != null) {
+                requests.recordAcceptance(id, proposalId, details);
+                redirect.addFlashAttribute("success", "Accettazione e appuntamento registrati.");
+                return redirect(id);
+            }
+        } catch (InvalidAppointmentException e) {
+            AppointmentForm.reject(e, errors);
+        } catch (IllegalArgumentException e) {
+            // Una proposta già chiusa resta un 409, come per il rifiuto del candidato.
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", "La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
+            return redirect(id);
+        }
+        // La pratica può essere cambiata da un'altra scheda mentre l'operatore correggeva il modulo.
+        try {
+            return AppointmentPage.accept(model, requests.findProposalToAcceptForBanco(id, proposalId), form,
+                "/banco/requests/" + id + "/accept", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
+    }
+
+    /** Richiesta accettata dal Centro PICUS senza appuntamento: il Banco lo fissa (US-36, criterio 6). */
+    @GetMapping("/requests/{id}/appointment")
+    String schedulePage(@PathVariable UUID id, Model model, RedirectAttributes redirect) {
+        try {
+            return AppointmentPage.schedule(model, appointments.findAcceptedWithoutAppointmentForBanco(id),
+                AppointmentForm.empty(), "/banco/requests/" + id + "/appointment", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
+    }
+
+    @PostMapping("/requests/{id}/appointment")
+    String schedule(@PathVariable UUID id, @ModelAttribute("form") AppointmentForm form, BindingResult errors,
+                    Model model, RedirectAttributes redirect) {
+        try {
+            AppointmentDetails details = form.toDetails(errors);
+            if (details != null) {
+                appointments.scheduleForBanco(id, details);
+                redirect.addFlashAttribute("success", "Appuntamento fissato.");
+                return redirect(id);
+            }
+        } catch (InvalidAppointmentException e) {
+            AppointmentForm.reject(e, errors);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", "L'appuntamento di questa richiesta è già fissato. Aggiornare la pagina.");
+            return redirect(id);
+        }
+        try {
+            return AppointmentPage.schedule(model, appointments.findAcceptedWithoutAppointmentForBanco(id), form,
+                "/banco/requests/" + id + "/appointment", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
     }
 
     @PostMapping("/requests/{id}/reject")
