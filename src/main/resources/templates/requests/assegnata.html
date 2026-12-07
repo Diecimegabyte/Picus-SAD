@@ -1,0 +1,27 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head(${request.reference + ' — PICUS'})}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Richiesta assegnata')}"></header>
+<main id="contenuto">
+<p><a th:href="@{${base + '/appointments'}}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna agli appuntamenti</a></p>
+<h1 th:text="${request.reference}">Richiesta 00001</h1>
+<dl>
+    <dt>Misura</dt><dd th:text="${request.measureName}"></dd>
+    <dt>Destinatario</dt><dd th:text="${request.recipientLabel}"></dd>
+    <dt>Erogatore</dt><dd th:text="${request.providerName}"></dd>
+    <dt>Nota</dt><dd th:text="${request.note}"></dd>
+    <dt>Accettata il</dt><dd><time th:text="${@dates.format(request.acceptedAt)}"></time></dd>
+</dl>
+<section aria-labelledby="appointment-title">
+    <h2 id="appointment-title">Appuntamento</h2>
+    <th:block th:if="${request.appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${request.appointment})}"></dl></th:block>
+    <th:block th:if="${request.appointment == null}">
+        <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
+        <a class="button" th:href="@{${base + '/assigned/' + request.requestId + '/appointment'}}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
+    </th:block>
+</section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

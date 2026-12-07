@@ -34,6 +34,8 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/operatore", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/admin", role == UserRole.AMMINISTRATORE_ACCOUNT),
             Arguments.of(role, "/opt/history", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/opt/appointments", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/operatore/appointments", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/banco/history", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/operators", role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/operators/new", role == UserRole.OPERATORE_BANCO),
@@ -72,6 +74,8 @@ class RoleAccessMatrixTests {
             Arguments.of(role, "/opt/proposals" + request + proposal + "/accept", role == UserRole.OPERATORE_OPT),
             Arguments.of(role, "/operatore/proposals" + request + proposal + "/accept", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/opt/assigned" + request + "/appointment", role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/opt/assigned" + request, role == UserRole.OPERATORE_OPT),
+            Arguments.of(role, "/operatore/assigned" + request, role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/operatore/assigned" + request + "/appointment", role == UserRole.OPERATORE_PAGATO_DAL_BANCO),
             Arguments.of(role, "/banco/requests" + request + "/accept?proposalId=" + proposal.substring(1), role == UserRole.OPERATORE_BANCO),
             Arguments.of(role, "/banco/requests" + request + "/appointment", role == UserRole.OPERATORE_BANCO)));

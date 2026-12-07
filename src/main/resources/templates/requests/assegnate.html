@@ -11,7 +11,7 @@
         <thead><tr><th scope="col">Misura</th><th scope="col">Destinatario</th><th scope="col">Erogatore</th><th scope="col">Nota</th><th scope="col">Accettata il</th><th scope="col">Appuntamento</th></tr></thead>
         <tbody>
             <tr th:each="r : ${assigned}">
-                <td th:text="${r.measureName}"></td>
+                <td><a th:href="@{${assignedBase + '/assigned/' + r.requestId}}" th:text="${r.measureName}"></a></td>
                 <td th:text="${r.recipientLabel}"></td>
                 <td th:text="${r.providerName}"></td>
                 <td th:text="${r.note}"></td>

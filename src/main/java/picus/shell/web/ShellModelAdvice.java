@@ -222,6 +222,7 @@ public class ShellModelAdvice {
             link("/opt/requests/new", "Nuova richiesta", "plus", "Nuova", "", true),
             link("/opt/requests", "Le mie richieste", "file", "Richieste", "", true),
             link("/opt/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+            link("/opt/appointments", "Appuntamenti", "calendar", "Agenda", "", false, "/opt/assigned"),
             link("/opt/history", "Storico", "clock", "Storico", "", false),
             link("/opt/measures", "Misure e capacità", "apple", "Misure", "La mia organizzazione", false),
             link("/opt/reporting/section-one", "Dati quantitativi", "scale", "Dati", "La mia organizzazione", false),
@@ -243,6 +244,7 @@ public class ShellModelAdvice {
         "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
             link("/operatore", "La mia area", "home", "Home", "", true),
             link("/operatore/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+            link("/operatore/appointments", "Appuntamenti", "calendar", "Agenda", "", true, "/operatore/assigned"),
             link("/operatore/history", "Storico", "clock", "Storico", "", false),
             link("/operatore/reporting/sheet", "Scheda trimestrale", "file", "Scheda", "Rendicontazione", true),
             link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),

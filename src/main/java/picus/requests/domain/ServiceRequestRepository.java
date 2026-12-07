@@ -33,6 +33,10 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
     /** Pratiche con una proposta accettata da uno degli erogatori indicati: viste «assegnate» del candidato. */
     List<ServiceRequest> findWithAcceptedProposalTo(Collection<UUID> providerIds);
+    /** Pratiche accettate dell'organizzazione richiedente, con l'appuntamento già letto: agenda dell'OPT (US-39). */
+    List<ServiceRequest> findAcceptedOfOrganizationWithAppointment(UUID organizationId);
+    /** Pratiche accettate da uno degli erogatori indicati, con l'appuntamento già letto: agenda del candidato (US-39). */
+    List<ServiceRequest> findAcceptedByProvidersWithAppointment(Collection<UUID> providerIds);
     /**
      * Conta le proposte ACCEPTED per ciascun erogatore nella lista fornita.
      * Il risultato contiene solo gli identificativi che hanno almeno un'accettazione.

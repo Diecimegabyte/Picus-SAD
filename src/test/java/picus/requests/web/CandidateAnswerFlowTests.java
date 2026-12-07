@@ -167,7 +167,9 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("Altro da definire")))
             .andExpect(content().string(containsString("<td>OPT Beta</td>")))
             .andExpect(content().string(not(containsString("Nessuna richiesta assegnata."))))
-            .andExpect(content().string(not(containsString(requestId.toString()))));
+            // L'erogatore va al suo dettaglio (US-39), mai a quello dell'OPT richiedente.
+            .andExpect(content().string(not(containsString("/opt/requests/" + requestId))))
+            .andExpect(content().string(containsString("href=\"/opt/assigned/" + requestId + "\"")));
         mvc.perform(get("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(requestId.toString())))
@@ -187,6 +189,7 @@ class CandidateAnswerFlowTests {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Richieste assegnate a me")))
             .andExpect(content().string(containsString("Altro da definire")))
-            .andExpect(content().string(not(containsString(requestId.toString()))));
+            .andExpect(content().string(not(containsString("/opt/requests/" + requestId))))
+            .andExpect(content().string(containsString("href=\"/operatore/assigned/" + requestId + "\"")));
     }
 }

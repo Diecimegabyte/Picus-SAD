@@ -189,6 +189,18 @@ Le pagine sono verificate per i quattro ruoli da `RoleAccessMatrixTests.appointm
 
 Richieste anonime: redirect a `/login`. [Guida US-36](29-us-36-appuntamento-accettazione.md).
 
+## Agenda degli appuntamenti (US-39, #218)
+
+Verificata per i quattro ruoli da `RoleAccessMatrixTests` (`eachRoleCanOpenOnlyItsOwnArea` e `appointmentPagesAreOpenOnlyToTheirRole`) e nel merito da `AgendaFlowTests`.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Agenda (`GET /opt/appointments`, `?periodo=passati`, `?vista=erogati` o `richiesti`) | Sì: appuntamenti dei suoi erogatori e delle richieste della sua OPT | No (403) | No (403) | No (403) |
+| Agenda (`GET /operatore/appointments`, `?periodo=passati`) | No (403) | No (403) | Sì: solo i propri | No (403) |
+| Dettaglio della richiesta assegnata (`GET /opt/assigned/{id}`, `/operatore/assigned/{id}`) | Solo se l'ha accettata un suo erogatore; altrimenti 404 | No (403) | Solo le proprie; altrimenti 404 | No (403) |
+
+[Guida US-39](30-us-39-agenda-appuntamenti.md).
+
 ## Dashboard delle schede e sollecito (US-18, #23)
 
 Ogni riga è verificata da `BancoSheetsReminderFlowTests` (MockMvc, Spring Security e H2 reali); i ruoli diversi dal Banco sono già coperti dalle righe di US-15 e US-12.
