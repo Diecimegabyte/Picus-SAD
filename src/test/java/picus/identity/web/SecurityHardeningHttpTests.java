@@ -8,8 +8,10 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import org.springframework.boot.web.servlet.server.Session.SessionTrackingMode;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.mock.web.MockHttpSession;
@@ -24,6 +26,9 @@ class SecurityHardeningHttpTests {
     @Autowired
     private MockMvc mockMvc;
 
+    @Autowired
+    private ServerProperties serverProperties;
+
     @Test
     void responsesIncludeHardenedSecurityHeaders() throws Exception {
         mockMvc.perform(get("/login"))
@@ -33,6 +38,13 @@ class SecurityHardeningHttpTests {
                 .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andExpect(header().string("Referrer-Policy", "strict-origin-when-cross-origin"))
                 .andExpect(header().string("Permissions-Policy", SecurityConfiguration.PERMISSIONS_POLICY));
+    }
+
+    @Test
+    void sessionCookieConfigEnforcesHttpOnlyAndCookieOnlyTracking() {
+        var session = serverProperties.getServlet().getSession();
+        assertThat(session.getCookie().getHttpOnly()).isTrue();
+        assertThat(session.getTrackingModes()).containsExactly(SessionTrackingMode.COOKIE);
     }
 
     @Test
@@ -55,6 +67,23 @@ class SecurityHardeningHttpTests {
     }
 
     @Test
+    void thirdConcurrentLoginExpiresOldestSession() throws Exception {
+        MockHttpSession session1 = loginAs("operatore-opt");
+        MockHttpSession session2 = loginAs("operatore-opt");
+        MockHttpSession session3 = loginAs("operatore-opt");
+
+        mockMvc.perform(get("/opt").session(session1))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/login?expired"));
+
+        mockMvc.perform(get("/opt").session(session2))
+                .andExpect(status().isOk());
+
+        mockMvc.perform(get("/opt").session(session3))
+                .andExpect(status().isOk());
+    }
+
+    @Test
     void unauthenticatedAccessRedirectsToLoginWithoutUrlSessionRewriting() throws Exception {
         MvcResult result = mockMvc.perform(get("/banco"))
                 .andExpect(status().is3xxRedirection())
@@ -62,5 +91,17 @@ class SecurityHardeningHttpTests {
                 .andReturn();
 
         assertThat(result.getResponse().getRedirectedUrl()).doesNotContain("jsessionid");
+    }
+
+    private MockHttpSession loginAs(String username) throws Exception {
+        MvcResult loginResult = mockMvc.perform(post("/login")
+                        .with(csrf())
+                        .param("username", username)
+                        .param("password", "picus-demo"))
+                .andExpect(status().is3xxRedirection())
+                .andReturn();
+        MockHttpSession session = (MockHttpSession) loginResult.getRequest().getSession(false);
+        assertThat(session).isNotNull();
+        return session;
     }
 }

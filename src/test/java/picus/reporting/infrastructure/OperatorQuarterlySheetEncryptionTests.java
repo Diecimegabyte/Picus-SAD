@@ -37,6 +37,7 @@ class OperatorQuarterlySheetEncryptionTests {
         ReportingQuarter quarter = ReportingQuarter.of(LocalDate.of(2026, 5, 10));
         Instant now = Instant.parse("2026-07-02T10:00:00Z");
         LocalDate today = LocalDate.of(2026, 7, 2);
+        String longSignature = "Dott.ssa Maria Giovanna Dell'Acqua-Sant'Angelo " + "È".repeat(100);
 
         OperatorSheetContent content = new OperatorSheetContent(
                 "Mario",
@@ -62,7 +63,7 @@ class OperatorQuarterlySheetEncryptionTests {
                 Set.of(ServiceNetworkNode.SERVIZI_SOCIALI_COMUNALI),
                 "Attività territoriale regolare",
                 true,
-                "Mario Rossi");
+                longSignature);
 
         OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(
                 operatorId, quarter, content, operatorId, now, today);
@@ -80,13 +81,13 @@ class OperatorQuarterlySheetEncryptionTests {
         assertThat((String) rawColumns[1]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Rossi");
         assertThat((String) rawColumns[2]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Caserta");
         assertThat((String) rawColumns[3]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("RSSMRA85M01B963Z");
-        assertThat((String) rawColumns[4]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Mario Rossi");
+        assertThat((String) rawColumns[4]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Maria Giovanna");
 
         OperatorQuarterlySheet reloaded = repository.findById(sheet.getId()).orElseThrow();
         assertThat(reloaded.getFirstName()).isEqualTo("Mario");
         assertThat(reloaded.getLastName()).isEqualTo("Rossi");
         assertThat(reloaded.getBirthPlace()).isEqualTo("Caserta");
         assertThat(reloaded.getTaxCode()).isEqualTo("RSSMRA85M01B963Z");
-        assertThat(reloaded.getSignatureName()).isEqualTo("Mario Rossi");
+        assertThat(reloaded.getSignatureName()).isEqualTo(longSignature);
     }
 }

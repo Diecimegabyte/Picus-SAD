@@ -93,7 +93,7 @@ public class SecurityConfiguration {
             .logout(Customizer.withDefaults())
             .sessionManagement(session -> session
                 .sessionFixation(SessionManagementConfigurer.SessionFixationConfigurer::changeSessionId)
-                .maximumSessions(2))
+                .maximumSessions(2).expiredUrl("/login?expired"))
             .headers(headers -> headers
                 .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
                 .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))

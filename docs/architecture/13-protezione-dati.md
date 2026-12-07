@@ -152,7 +152,7 @@ Per preparare la base tecnica a un eventuale esercizio con dati reali (mantenend
    - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`.
 
 3. **Mascheramento dati sensibili e protezione da log injection (`MaskingMessageConverter`, `logback-spring.xml`):**
-   - Tutti i messaggi emessi su console e file rotativi vengono filtrati dal converter Logback `%maskedMsg`, che oscura automaticamente Codici Fiscali (`[CF_OSCURATO]`), indirizzi email (`m***@dominio`), token/credenziali/cookie (`[OSCURATO]`) e neutralizza caratteri `CR`/`LF` per impedire *log injection*.
+   - Tutti i messaggi emessi su console e file rotativi vengono filtrati dai converter Logback `%maskedMsg` e `%maskedEx`, che oscurano automaticamente (anche negli stack trace) Codici Fiscali (`[CF_OSCURATO]`), indirizzi email (`m***@dominio`), token/credenziali/cookie (`[OSCURATO]`) e neutralizza caratteri `CR`/`LF` per impedire *log injection*.
 
 4. **Cifratura at-rest dei campi anagrafici sensibili (`SensitiveStringConverter`):**
    - I campi anagrafici e di firma delle schede trimestrali (`OperatorQuarterlySheet`: `first_name`, `last_name`, `birth_place`, `tax_code`, `signature_name`) e il recapito telefonico del profilo operatore (`OperatorProfile`: `phone`) sono cifrati a livello applicativo con algoritmo autenticato **AES-256-GCM** e IV casuale da 96 bit per ogni scrittura (prefisso `enc:v1:`).

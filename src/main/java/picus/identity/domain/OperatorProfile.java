@@ -38,7 +38,7 @@ public class OperatorProfile {
     private String fullName;
 
     @Convert(converter = SensitiveStringConverter.class)
-    @Column(nullable = false, length = 255)
+    @Column(nullable = false, length = 512)
     private String phone;
 
     /**

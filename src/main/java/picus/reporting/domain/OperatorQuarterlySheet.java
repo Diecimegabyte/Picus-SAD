@@ -70,15 +70,15 @@ public class OperatorQuarterlySheet {
     private SubmissionStatus status;
 
     @Convert(converter = SensitiveStringConverter.class)
-    @Column(name = "first_name", length = 512)
+    @Column(name = "first_name", length = 1024)
     private String firstName;
 
     @Convert(converter = SensitiveStringConverter.class)
-    @Column(name = "last_name", length = 512)
+    @Column(name = "last_name", length = 1024)
     private String lastName;
 
     @Convert(converter = SensitiveStringConverter.class)
-    @Column(name = "birth_place", length = 512)
+    @Column(name = "birth_place", length = 1024)
     private String birthPlace;
 
     @Column(name = "birth_date")
@@ -142,7 +142,7 @@ public class OperatorQuarterlySheet {
     private boolean signatureAccepted;
 
     @Convert(converter = SensitiveStringConverter.class)
-    @Column(name = "signature_name", length = 512)
+    @Column(name = "signature_name", length = 1024)
     private String signatureName;
 
     @Column(name = "signed_at")

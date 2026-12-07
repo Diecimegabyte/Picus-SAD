@@ -19,8 +19,7 @@ public class MaskingMessageConverter extends ClassicConverter {
             "(?<![A-Za-z0-9._%+-])([A-Za-z0-9._%+-]+)@([A-Za-z0-9.-]+\\.[A-Za-z]{2,})(?![A-Za-z0-9.-])");
 
     private static final Pattern SENSITIVE_KV_PATTERN = Pattern.compile(
-            "(?i)\\b(password|newPassword|confirmPassword|currentPassword|token|resetToken|secret|apiKey|jsessionid)"
-                    + "(\\s*[:=]\\s*)([^\\s,;\\]}\"'&]+)");
+            "(?i)([\"']?\\b(?:password|newPassword|confirmPassword|currentPassword|token|resetToken|secret|apiKey|api_key|cookie|set-cookie|jsessionid|csrf|_csrf)\\b[\"']?\\s*[:=]\\s*)([\"']?)([^\\s,;\\]}\"'&]+)\\2");
 
     private static final Pattern BEARER_PATTERN = Pattern.compile(
             "(?i)\\b(Bearer)\\s+([A-Za-z0-9._~+/=-]+)");
@@ -46,7 +45,7 @@ public class MaskingMessageConverter extends ClassicConverter {
         String sanitized = message.replace('\r', '_').replace('\n', '_');
         sanitized = TAX_CODE_PATTERN.matcher(sanitized).replaceAll("[CF_OSCURATO]");
         sanitized = BEARER_PATTERN.matcher(sanitized).replaceAll("$1 [OSCURATO]");
-        sanitized = SENSITIVE_KV_PATTERN.matcher(sanitized).replaceAll("$1$2[OSCURATO]");
+        sanitized = SENSITIVE_KV_PATTERN.matcher(sanitized).replaceAll("$1$2[OSCURATO]$2");
         sanitized = maskEmails(sanitized);
         return sanitized;
     }

@@ -11,9 +11,10 @@ import org.slf4j.LoggerFactory;
 class MaskingMessageConverterTests {
 
     @Test
-    void masksTaxCodesEmailsCredentialsTokensAndCrlf() {
+    void masksTaxCodesEmailsCredentialsTokensJsonAndCrlf() {
         String raw = "Utente mario.rossi@ente.it CF RSSMRA85M01F839K con password=Segreto123! "
-                + "token=abc-def-12345 Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig\r\n"
+                + "{\"newPassword\": \"NuovaPass99!\", \"api_key\":\"key-999\"} "
+                + "token=abc-def-12345 Cookie: JSESSIONID=xyz-session Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig\r\n"
                 + "2026-12-07 INFO fake-injected-line";
 
         String masked = MaskingMessageConverter.mask(raw);
@@ -24,6 +25,11 @@ class MaskingMessageConverterTests {
         assertThat(masked).contains("m***@ente.it");
         assertThat(masked).doesNotContain("Segreto123!");
         assertThat(masked).contains("password=[OSCURATO]");
+        assertThat(masked).doesNotContain("NuovaPass99!");
+        assertThat(masked).contains("\"newPassword\": \"[OSCURATO]\"");
+        assertThat(masked).doesNotContain("key-999");
+        assertThat(masked).contains("\"api_key\":\"[OSCURATO]\"");
+        assertThat(masked).doesNotContain("xyz-session");
         assertThat(masked).doesNotContain("abc-def-12345");
         assertThat(masked).contains("token=[OSCURATO]");
         assertThat(masked).doesNotContain("eyJhbGciOiJIUzI1NiJ9");
@@ -32,20 +38,37 @@ class MaskingMessageConverterTests {
     }
 
     @Test
-    void logbackConverterFormatsLoggingEventSafely() {
+    void logbackConvertersFormatEventsAndThrowablesSafely() {
         MaskingMessageConverter converter = new MaskingMessageConverter();
         Logger logger = (Logger) LoggerFactory.getLogger(MaskingMessageConverterTests.class);
+        IllegalArgumentException cause = new IllegalArgumentException(
+                "Errore su CF RSSMRA85M01F839K\r\n2026-12-07 INFO forged-stack-line");
+        RuntimeException wrapper = new RuntimeException("Utente mario.rossi@ente.it con resetToken=xyz987654321", cause);
         LoggingEvent event = new LoggingEvent(
                 MaskingMessageConverter.class.getName(),
                 logger,
                 Level.WARN,
                 "Errore per account a@example.org con resetToken=xyz987654321",
-                null,
+                wrapper,
                 null);
 
         String converted = converter.convert(event);
         assertThat(converted).isEqualTo("Errore per account ***@example.org con resetToken=[OSCURATO]");
         assertThat(converter.convert(null)).isEmpty();
         assertThat(MaskingMessageConverter.mask(null)).isEmpty();
+
+        MaskingThrowableProxyConverter throwableConverter = new MaskingThrowableProxyConverter();
+        throwableConverter.start();
+        String maskedTrace = throwableConverter.convert(event);
+        throwableConverter.stop();
+
+        assertThat(maskedTrace)
+                .doesNotContain("mario.rossi@ente.it")
+                .doesNotContain("RSSMRA85M01F839K")
+                .doesNotContain("xyz987654321")
+                .contains("m***@ente.it")
+                .contains("[CF_OSCURATO]")
+                .contains("resetToken=[OSCURATO]")
+                .contains(System.lineSeparator());
     }
 }

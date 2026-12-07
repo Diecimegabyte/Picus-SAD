@@ -26,13 +26,14 @@ public class SensitiveStringConverter implements AttributeConverter<String, Stri
     public static final String CIPHER_PREFIX = "enc:v1:";
     public static final String DEFAULT_DEMO_KEY_BASE64 = "MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=";
 
+    private static final byte[] DEFAULT_DEMO_KEY_BYTES = Base64.getDecoder().decode(DEFAULT_DEMO_KEY_BASE64);
     private static final String TRANSFORMATION = "AES/GCM/NoPadding";
     private static final int AES_KEY_BYTES = 32;
     private static final int GCM_IV_BYTES = 12;
     private static final int GCM_TAG_BITS = 128;
     private static final SecureRandom SECURE_RANDOM = new SecureRandom();
 
-    private static volatile SecretKey activeKey = decodeKey(DEFAULT_DEMO_KEY_BASE64);
+    private static volatile SecretKey activeKey = new SecretKeySpec(DEFAULT_DEMO_KEY_BYTES, "AES");
 
     /**
      * Configura la chiave simmetrica AES-256 codificata in Base64.
@@ -41,22 +42,17 @@ public class SensitiveStringConverter implements AttributeConverter<String, Stri
      * @param requireExplicitKey se {@code true}, rifiuta la chiave demo predefinita (profilo reale)
      */
     public static void configureKeyBase64(String base64Key, boolean requireExplicitKey) {
-        if (base64Key == null || base64Key.isBlank()) {
-            throw new IllegalStateException("La chiave di cifratura picus.security.encryption.key è obbligatoria.");
-        }
-        String trimmed = base64Key.trim();
-        if (requireExplicitKey && MessageDigest.isEqual(
-                trimmed.getBytes(StandardCharsets.UTF_8),
-                DEFAULT_DEMO_KEY_BASE64.getBytes(StandardCharsets.UTF_8))) {
+        byte[] keyBytes = decodeKeyBytes(base64Key);
+        if (requireExplicitKey && MessageDigest.isEqual(keyBytes, DEFAULT_DEMO_KEY_BYTES)) {
             throw new IllegalStateException(
                     "In ambiente reale picus.security.encryption.key non può usare la chiave demo predefinita.");
         }
-        activeKey = decodeKey(trimmed);
+        activeKey = new SecretKeySpec(keyBytes, "AES");
     }
 
     /** Ripristina la chiave demo predefinita (utile per l'isolamento dei test). */
     public static void resetDefaultKey() {
-        activeKey = decodeKey(DEFAULT_DEMO_KEY_BASE64);
+        activeKey = new SecretKeySpec(DEFAULT_DEMO_KEY_BYTES, "AES");
     }
 
     @Override
@@ -112,10 +108,13 @@ public class SensitiveStringConverter implements AttributeConverter<String, Stri
         }
     }
 
-    private static SecretKey decodeKey(String base64Key) {
+    private static byte[] decodeKeyBytes(String base64Key) {
+        if (base64Key == null || base64Key.isBlank()) {
+            throw new IllegalStateException("La chiave di cifratura picus.security.encryption.key è obbligatoria.");
+        }
         final byte[] keyBytes;
         try {
-            keyBytes = Base64.getDecoder().decode(base64Key);
+            keyBytes = Base64.getDecoder().decode(base64Key.trim());
         } catch (IllegalArgumentException ex) {
             throw new IllegalStateException("La chiave di cifratura non è in formato Base64 valido.", ex);
         }
@@ -123,6 +122,6 @@ public class SensitiveStringConverter implements AttributeConverter<String, Stri
             throw new IllegalStateException(
                     "La chiave AES-256 deve essere esattamente di 32 byte (trovati: " + keyBytes.length + ").");
         }
-        return new SecretKeySpec(keyBytes, "AES");
+        return keyBytes;
     }
 }
