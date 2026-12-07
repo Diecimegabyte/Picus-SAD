@@ -38,7 +38,9 @@
 </form>
 
 <p><a th:href="@{/password-reset/request}">Password dimenticata?</a></p>
-<p class="login-help">Non riesci ad accedere? Rivolgiti all'amministrazione account del Banco.</p>
+<!-- Il footer è nascosto sulla pagina di login (picus.css), quindi il link all'informativa sta qui (#172). -->
+<p class="login-help">Non riesci ad accedere? Rivolgiti all'amministrazione account del Banco.<br>
+    <a th:href="@{/privacy}" href="/privacy">Informativa privacy e cookie</a></p>
 </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

@@ -135,6 +135,16 @@ class RoleAccessMatrixTests {
     }
 
     @Test
+    void privacyPageStaysReadableWhilePasswordChangeIsRequired() throws Exception {
+        var mustChange = user("utente").authorities(
+                new SimpleGrantedAuthority("ROLE_OPERATORE_PAGATO_DAL_BANCO"),
+                new SimpleGrantedAuthority(PasswordChangeRequiredFilter.AUTHORITY));
+        mvc.perform(get("/privacy").with(mustChange)).andExpect(status().isOk());
+        // Le altre pagine continuano a portare al cambio password.
+        mvc.perform(get("/benvenuto").with(mustChange)).andExpect(redirectedUrl("/account/password"));
+    }
+
+    @Test
     void headerMarksTheMostSpecificMenuEntryAsCurrent() throws Exception {
         mvc.perform(get("/opt/requests/new").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())

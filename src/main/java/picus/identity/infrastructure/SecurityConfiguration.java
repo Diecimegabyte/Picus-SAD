@@ -58,7 +58,7 @@ public class SecurityConfiguration {
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
                 // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
-                .requestMatchers("/", "/benvenuto").permitAll()
+                .requestMatchers("/", "/benvenuto", "/privacy").permitAll()
                 // Pagina di errore pubblica: se fosse protetta, un 404 prima dell'accesso verrebbe salvato e mostrato dopo il login.
                 .requestMatchers("/error").permitAll()
                 // Stile e font servono anche alla pagina di login.
