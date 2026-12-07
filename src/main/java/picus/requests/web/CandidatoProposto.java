@@ -13,7 +13,7 @@ import picus.providers.api.ProviderView;
  *
  * @param provider candidato
  * @param vicinanza vicinanza al comune della richiesta, o {@code null} se quel comune non è noto
- * @param carico appuntamenti accettati, in parole
+ * @param carico appuntamenti accettati da sempre (non solo nel trimestre), in parole
  * @param suggerito se è il primo della lista non filtrata
  * @param motivo per il Centro PICUS, perché è primo o in fondo; per gli altri {@code null}
  */
@@ -106,8 +106,7 @@ public record CandidatoProposto(ProviderView provider, Vicinanza vicinanza, Stri
     }
 
     private static String carico(long n) {
-        return n == 0 ? "Nessun appuntamento accettato"
-            : n == 1 ? "1 appuntamento accettato" : n + " appuntamenti accettati";
+        return "Accettate totali: " + n;
     }
 
     private static String tipo(ProviderType type) {

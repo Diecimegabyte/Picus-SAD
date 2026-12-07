@@ -66,7 +66,7 @@ class BancoSuggestedProviderTests {
             .andExpect(content().string(containsString("Nel comune della richiesta")))
             .andExpect(content().string(containsString("sede: Casoria")))
             .andExpect(content().string(containsString("Comune confinante")))
-            .andExpect(content().string(containsString("Nessun appuntamento accettato")))
+            .andExpect(content().string(containsString("Accettate totali: 0")))
             .andExpect(content().string(containsString("Da remoto")))
             .andExpect(content().string(containsString("In fondo: ci sono erogatori nella zona della richiesta.")))
             .andExpect(content().string(containsString("ed è già selezionato")));
