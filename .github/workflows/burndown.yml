@@ -54,7 +54,7 @@ jobs:
 
       - name: Install requirements
         if: steps.token.outputs.present == 'true'
-        run: pip install --require-hashes --only-binary :all: -r tools/burndown/requirements.txt
+        run: "pip install --require-hashes --only-binary :all: -r tools/burndown/requirements.txt"
 
       - name: Run tests
         if: steps.token.outputs.present == 'true'
