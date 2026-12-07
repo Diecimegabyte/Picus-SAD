@@ -8,6 +8,7 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 import java.util.stream.Stream;
 import org.junit.jupiter.api.Test;
@@ -20,7 +21,6 @@ class NoExternalResourcesTests {
 
     // Risorse caricate dal browser: src, srcset (anche non come primo candidato), poster, data, <link href> e url() nei CSS.
     // Un normale <a href> verso un altro sito è un collegamento, non una risorsa caricata, e resta consentito.
-    // shortcut: controlla riga per riga, quindi un <link> spezzato su più righe sfugge; passare a un parser HTML se serve.
     private static final Pattern EXTERNAL = Pattern.compile(
             "(?:\\b(?:src|poster|data)\\s*=\\s*[\"']?(?:@\\{)?"
                     + "|\\bsrcset\\s*=\\s*[\"'][^\"']*?"
@@ -53,6 +53,12 @@ class NoExternalResourcesTests {
     }
 
     @Test
+    void tagsSplitAcrossLinesAreChecked() {
+        assertThat(EXTERNAL.matcher("<link rel=\"stylesheet\"\n      href=\"https://fonts.example/f.css\">").find()).isTrue();
+        assertThat(EXTERNAL.matcher("<img alt=\"x\"\n     src=\"https://cdn.example/x.png\">").find()).isTrue();
+    }
+
+    @Test
     void srcsetIsCheckedForEveryCandidate() {
         assertThat(EXTERNAL.matcher("<img srcset=\"https://cdn.example/x.png 2x\">").find()).isTrue();
         assertThat(EXTERNAL.matcher("<img srcset=\"/img/x.png 1x, https://cdn.example/x.png 2x\">").find()).isTrue();
@@ -63,11 +69,12 @@ class NoExternalResourcesTests {
         List<String> violations = new ArrayList<>();
         try (Stream<Path> files = Files.walk(root)) {
             for (Path file : files.filter(Files::isRegularFile).toList()) {
-                List<String> lines = Files.readAllLines(file, StandardCharsets.UTF_8);
-                for (int i = 0; i < lines.size(); i++) {
-                    if (EXTERNAL.matcher(lines.get(i)).find()) {
-                        violations.add(root.relativize(file) + ":" + (i + 1) + " " + lines.get(i).trim());
-                    }
+                // Tutto il file insieme, così anche un tag spezzato su più righe viene controllato.
+                String content = Files.readString(file, StandardCharsets.UTF_8);
+                Matcher matcher = EXTERNAL.matcher(content);
+                while (matcher.find()) {
+                    long line = content.substring(0, matcher.start()).chars().filter(c -> c == '\n').count() + 1;
+                    violations.add(root.relativize(file) + ":" + line + " " + matcher.group().trim());
                 }
             }
         }
