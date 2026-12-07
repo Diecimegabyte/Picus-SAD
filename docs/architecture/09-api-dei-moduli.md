@@ -33,7 +33,7 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | `IdentityQueryService` | `Optional<OperatorAccountView> currentOperator()` | Nome e tipologia (etichetta e valore strutturato `OperatorType`) del solo Operatore pagato dal Banco autenticato, senza email né telefono (`QS-04`); vuoto se ha un altro ruolo | US-15 |
 | `IdentityQueryService` | `List<OperatorAccountView> findActiveOperators()` | Account attivi con ruolo Operatore pagato dal Banco, ordinati per username; lista vuota se nessuno | US-24 |
 | `IdentityQueryService` | `Optional<OperatorContactView> findOperatorContact(UUID accountId)` | Nome, tipologia, email e telefono di un Operatore pagato dal Banco; vuoto se l'identificativo è nullo, l'account non esiste o ha un altro ruolo. È l'unico metodo di `identity.api` che espone contatti: li usa solo la scheda operatore che vede il Banco (QS-04) | US-06 |
-| `IdentityQueryService` | `boolean isActiveAccount(UUID accountId)` | `true` solo se l'account esiste ed è attivo (non revocato né anonimizzato). Lo usa `requests` prima di creare una notifica indirizzata all'account di un operatore, perché un account anonimizzato non torni destinatario (#175) | US-42 |
+| `IdentityQueryService` | `boolean lockIfActive(UUID accountId)` | Blocca l'account fino alla fine della transazione del chiamante (che deve esistere) e restituisce `true` solo se esiste ed è attivo (non revocato né anonimizzato). Lo usa `requests` prima di creare una notifica indirizzata all'account di un operatore: revoca e anonimizzazione dello stesso account aspettano, quindi un account anonimizzato non torna destinatario (#175) | US-42 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |

@@ -36,14 +36,16 @@ public class AppointmentNotificationService {
     /**
      * Notifica l'OPT richiedente e l'erogatore: la sua OPT, oppure il suo account di operatore se è ancora attivo. Il
      * Centro PICUS non ha account. Un operatore revocato o anonimizzato resta nella pratica ma non riceve più
-     * notifiche personali (#175): l'anonimizzazione le ha cancellate e non devono ricomparire.
+     * notifiche personali (#175): l'anonimizzazione le ha cancellate e non devono ricomparire. L'account resta
+     * bloccato fino alla fine della transazione del Banco, così una revoca in corso o aspetta questa notifica (e la
+     * pulizia successiva la trova) o è già chiusa e la notifica non si crea.
      */
     void notifyScheduled(ServiceRequest request, Instant now) {
         notifications.save(AppointmentNotification.forRequester(request, now));
         request.acceptedProviderId().flatMap(providers::findById).ifPresent(provider -> {
             if (provider.organizationId() != null) {
                 notifications.save(AppointmentNotification.forProvider(request, provider.organizationId(), null, now));
-            } else if (identity.isActiveAccount(provider.accountUserId())) {
+            } else if (identity.lockIfActive(provider.accountUserId())) {
                 notifications.save(AppointmentNotification.forProvider(request, null, provider.accountUserId(), now));
             }
         });

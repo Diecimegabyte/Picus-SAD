@@ -23,19 +23,26 @@ import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMock
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
 import org.springframework.test.web.servlet.request.MockHttpServletRequestBuilder;
+import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import org.springframework.transaction.support.TransactionTemplate;
 import picus.catalog.api.CatalogQueryService;
+import picus.identity.application.AccountAdministrationService;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.providers.domain.Provider;
+import picus.providers.domain.ProviderKind;
+import picus.providers.domain.ProviderRepository;
 import picus.requests.TestAppointments;
 import picus.requests.application.AppointmentNotificationService;
 import picus.requests.application.AppointmentService;
 import picus.requests.application.OutcomeNotificationService;
+import picus.requests.application.RequestsAppointmentPrivacyParticipant;
 import picus.requests.domain.AppointmentNotification;
 import picus.requests.domain.AppointmentNotificationRepository;
 import picus.requests.domain.OutcomeNotification;
@@ -74,6 +81,9 @@ class AppointmentConcurrencyFlowTests {
     @Autowired OutcomeNotificationRepository outcomes;
     @Autowired OutcomeNotificationService outcomeService;
     @Autowired JdbcTemplate jdbc;
+    @Autowired AccountAdministrationService accountAdministration;
+    @Autowired ProviderRepository providerRepository;
+    @Autowired RequestsAppointmentPrivacyParticipant appointmentPrivacy;
     UUID requestId;
 
     @BeforeEach void acceptedRequestWithoutAppointment() {
@@ -152,6 +162,74 @@ class AppointmentConcurrencyFlowTests {
         assertOneConsultationBefore(notificationId, Instant.now());
     }
 
+    /**
+     * Review di #250: il Banco fissa per un operatore mentre l'amministratore lo revoca. Il Banco tiene l'account
+     * bloccato, la revoca aspetta e poi riesce; l'anonimizzazione successiva trova la notifica e la cancella.
+     */
+    @Test void revocationWaitsForTheBancoAndAnonymizationThenRemovesThePersonalNotification() throws Exception {
+        UUID operator = acceptedByNewOperator();
+        MvcResult revoked = firstHoldsWhileSecondWaits("operatore-banco",
+            () -> appointments.scheduleForBanco(requestId, TestAppointments.valid()),
+            post("/admin/accounts/" + operator + "/revoke").with(admin()).with(csrf()));
+        assertThat(revoked.getFlashMap().containsKey("revoked")).isTrue();
+        anonymize(operator);
+        assertOnlyTheOptIsNotified(operator);
+    }
+
+    /**
+     * Review di #250, ordine inverso: la revoca è in corso quando il Banco fissa. Il Banco aspetta la revoca, legge
+     * l'account revocato e non crea la notifica personale; l'appuntamento e la notifica dell'OPT ci sono.
+     */
+    @Test void bancoWaitsForARevocationInProgressAndSkipsThePersonalNotification() throws Exception {
+        UUID operator = acceptedByNewOperator();
+        MvcResult scheduled = firstHoldsWhileSecondWaits("amministratore-account",
+            () -> accountAdministration.revoke(operator),
+            post(schedulePath()).with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("date", LocalDate.now(ZoneId.of("Europe/Rome")).plusDays(4).toString()).param("time", "11:00")
+                .param("mode", "A_DISTANZA").param("videoLink", "https://meet.example.org/operatore"));
+        assertThat(scheduled.getFlashMap().containsKey("success")).isTrue();
+        tx.executeWithoutResult(s -> assertThat(notifications.findByAccountId(operator)).isEmpty());
+        anonymize(operator);
+        assertOnlyTheOptIsNotified(operator);
+    }
+
+    /** Operatore nuovo, con il suo profilo erogatore, che ha accettato la richiesta. */
+    UUID acceptedByNewOperator() {
+        String username = "operatore-revocato-" + UUID.randomUUID().toString().substring(0, 8);
+        UUID measure = catalog.activeMeasures().getFirst().id();
+        return tx.execute(s -> {
+            UUID account = accounts.save(new UserAccount(username, username + "@example.org", "{noop}test",
+                Role.OPERATORE_PAGATO_DAL_BANCO, null, false)).getId();
+            UUID provider = UUID.randomUUID();
+            providerRepository.save(new Provider(provider, "Operatore da revocare", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
+                "Napoli", Set.of(measure), null, account));
+            var request = new ServiceRequest(ALPHA, measure, RecipientType.SINGOLO, "Nota della pratica");
+            request.takeCharge();
+            request.recordAcceptance(request.proposeToProvider(provider));
+            requestId = requests.save(request).getId();
+            return account;
+        });
+    }
+
+    void anonymize(UUID account) throws Exception {
+        MvcResult result = mvc.perform(post("/admin/accounts/" + account + "/anonymize").with(admin()).with(csrf()))
+            .andReturn();
+        assertThat(result.getResponse().getStatus()).isEqualTo(302);
+        assertThat(result.getFlashMap().containsKey("error")).isFalse();
+    }
+
+    void assertOnlyTheOptIsNotified(UUID account) {
+        tx.executeWithoutResult(s -> {
+            assertThat(requests.findByIdForBanco(requestId).orElseThrow().getAppointment()).isPresent();
+            assertThat(notificationsOf(requestId)).singleElement()
+                .satisfies(n -> assertThat(n.getOrganizationId()).isEqualTo(ALPHA));
+            assertThat(notifications.findByAccountId(account)).isEmpty();
+        });
+        assertThat(appointmentPrivacy.exportAccountData(account, null).entries()).isEmpty();
+    }
+
+    static RequestPostProcessor admin() { return user("amministratore-account").roles("AMMINISTRATORE_ACCOUNT"); }
+
     /** Il Banco fissa; restituisce la notifica dell'OPT richiedente (OPT Alpha). */
     UUID scheduled() {
         as("operatore-banco", () -> {
@@ -197,7 +275,11 @@ class AppointmentConcurrencyFlowTests {
             await(release);
             return null;
         })));
-        await(firstHolds);
+        // Se la prima operazione fallisce prima di fermarsi, il test mostra il suo errore invece di aspettare.
+        CompletableFuture.anyOf(first, CompletableFuture.runAsync(() -> await(firstHolds))).get(30, TimeUnit.SECONDS);
+        if (first.isCompletedExceptionally()) {
+            first.join();
+        }
         assertThat(blockedSessions()).isZero();
         CompletableFuture<MvcResult> secondDone = CompletableFuture.supplyAsync(() -> perform(second));
         awaitBlockedSession(secondDone);
@@ -264,10 +346,12 @@ class AppointmentConcurrencyFlowTests {
         }
     }
 
-    /** Il caso d'uso legge l'account dal contesto di sicurezza del thread, come fanno i dati demo. */
-    static <T> T as(String username, Supplier<T> action) {
+    /** Il caso d'uso legge l'account dal contesto di sicurezza del thread; il ruolo serve ai servizi protetti. */
+    <T> T as(String username, Supplier<T> action) {
+        var role = accounts.findByUsernameOrEmail(username).orElseThrow().getRole();
         var context = SecurityContextHolder.createEmptyContext();
-        context.setAuthentication(new UsernamePasswordAuthenticationToken(username, null, List.of()));
+        context.setAuthentication(new UsernamePasswordAuthenticationToken(username, null,
+            List.of(new SimpleGrantedAuthority("ROLE_" + role.name()))));
         SecurityContextHolder.setContext(context);
         try {
             return action.get();
