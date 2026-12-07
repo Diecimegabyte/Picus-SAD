@@ -21,6 +21,9 @@ import org.springframework.context.ApplicationEventPublisher;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.AccountMailNotice;
@@ -53,6 +56,7 @@ public class RequestService {
     private final ProviderQueryService providers;
     private final OutcomeNotificationRepository notifications;
     private final ApplicationEventPublisher events;
+    private final AuditEventRecorder auditEvents;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -188,24 +192,25 @@ public class RequestService {
                     p.getResolvedAt(), p.getStatus())).toList();
             ProposalDetails pending = proposals.stream()
                 .filter(p -> p.id().equals(request.getPendingProposalId())).findFirst().orElse(null);
-            List<ProviderView> candidates = rankCandidates(
-                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId()));
+            List<ProviderView> offering =
+                providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId());
+            Map<UUID, Long> accepted = offering.isEmpty() ? Map.of()
+                : requests.countAcceptedProposalsByProviderId(offering.stream().map(ProviderView::id).toList());
+            List<ProviderView> candidates = rankCandidates(offering, accepted);
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty()
                 && request.acceptedProviderId().map(this::isWithoutAccount).orElse(false);
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
-                candidates, suggested, actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending),
-                    bancoSchedules), request.getAppointment().map(AppointmentView::of).orElse(null));
+                candidates, suggested, accepted, request.getOrganizationId(),
+                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
+                request.getAppointment().map(AppointmentView::of).orElse(null));
         });
     }
 
     /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
-    private List<ProviderView> rankCandidates(List<ProviderView> candidates) {
+    private List<ProviderView> rankCandidates(List<ProviderView> candidates, Map<UUID, Long> accepted) {
         if (candidates.isEmpty()) { return candidates; }
-
-        List<UUID> ids = candidates.stream().map(ProviderView::id).toList();
-        Map<UUID, Long> accepted = requests.countAcceptedProposalsByProviderId(ids);
 
         // Il Centro interviene da remoto: la sua sede non conta come disponibilità in zona.
         boolean hasNearbyProvider = candidates.stream()
@@ -269,7 +274,7 @@ public class RequestService {
 
     @Transactional
     public void takeCharge(UUID id) {
-        requireRole(UserRole.OPERATORE_BANCO);
+        CurrentUser user = requireRole(UserRole.OPERATORE_BANCO);
         // La query attende la prima riga: non usa SKIP LOCKED, che permetterebbe di scavalcarla.
         var first = requests.findOldestSubmittedForBanco();
         if (first.isEmpty() || !first.get().getId().equals(id)) {
@@ -279,6 +284,7 @@ public class RequestService {
         var request = first.get();
         request.takeCharge();
         requests.save(request);
+        recordAudit(AuditEventType.RICHIESTA_PRESA_IN_CARICO, user.username(), id, request);
         audit("IN_LAVORAZIONE", id, null);
     }
 
@@ -289,7 +295,7 @@ public class RequestService {
 
     @Transactional
     UUID proposeToProvider(UUID id, UUID providerId, boolean notifyByEmail) {
-        return changeForBanco(id, "PROPOSTA", request -> {
+        return changeForBanco(id, "PROPOSTA", AuditEventType.RICHIESTA_PROPOSTA, request -> {
             // Stessa lista mostrata al Banco: l'OPT richiedente non è mai proposta per la propria richiesta.
             ProviderView candidate = providers.findProvidersOffering(request.getMeasureId(), request.getOrganizationId())
                 .stream().filter(provider -> provider.id().equals(providerId)).findFirst()
@@ -318,7 +324,7 @@ public class RequestService {
 
     @Transactional
     public void recordProviderRefusal(UUID id, UUID proposalId) {
-        changeForBanco(id, "RIFIUTO_CANDIDATO", request -> {
+        changeForBanco(id, "RIFIUTO_CANDIDATO", AuditEventType.RICHIESTA_RIFIUTATA_DA_EROGATORE, request -> {
             requireBancoRecordsAnswer(request, proposalId);
             request.recordProviderRefusal(proposalId);
             return proposalId;
@@ -329,7 +335,7 @@ public class RequestService {
     @Transactional
     public void recordAcceptance(UUID id, UUID proposalId, AppointmentDetails appointment) {
         Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
-        changeForBanco(id, "ACCETTATA", request -> {
+        changeForBanco(id, "ACCETTATA", AuditEventType.RICHIESTA_ACCETTATA, request -> {
             requireBancoRecordsAnswer(request, proposalId);
             request.recordAcceptance(proposalId, appointment, identity.currentUser().userId(), Instant.now());
             return proposalId;
@@ -433,7 +439,7 @@ public class RequestService {
             proposal.getStatus(), proposal.getResolvedAt());
     }
 
-    private String providerNameOf(UUID providerId) {
+    String providerNameOf(UUID providerId) {
         return providers.findById(providerId).map(ProviderView::displayName)
             .orElse("Erogatore non presente nell'elenco");
     }
@@ -447,7 +453,7 @@ public class RequestService {
         Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
         CurrentUser user = currentCandidate();
         ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
-        applyChange(request, requestId, "ACCETTATA_DAL_CANDIDATO", current -> {
+        applyChange(request, requestId, "ACCETTATA_DAL_CANDIDATO", AuditEventType.RICHIESTA_ACCETTATA, user.username(), current -> {
             current.recordAcceptance(proposalId, appointment, user.userId(), Instant.now());
             return proposalId;
         });
@@ -458,7 +464,7 @@ public class RequestService {
     public void refuseAsCandidate(UUID requestId, UUID proposalId) {
         CurrentUser user = currentCandidate();
         ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
-        applyChange(request, requestId, "RIFIUTO_CANDIDATO", current -> {
+        applyChange(request, requestId, "RIFIUTO_CANDIDATO", AuditEventType.RICHIESTA_RIFIUTATA_DA_EROGATORE, user.username(), current -> {
             current.recordProviderRefusal(proposalId);
             return proposalId;
         });
@@ -499,7 +505,7 @@ public class RequestService {
 
     @Transactional
     public void rejectRequest(UUID id, String reason) {
-        changeForBanco(id, "RIFIUTATA", request -> {
+        changeForBanco(id, "RIFIUTATA", AuditEventType.RICHIESTA_RIFIUTATA, request -> {
             UUID cancelledProposalId = request.getPendingProposalId();
             request.reject(reason);
             return cancelledProposalId;
@@ -540,22 +546,29 @@ public class RequestService {
         return user;
     }
 
-    private UUID changeForBanco(UUID id, String event, Function<ServiceRequest, UUID> change) {
-        requireRole(UserRole.OPERATORE_BANCO);
+    private UUID changeForBanco(UUID id, String event, AuditEventType auditType, Function<ServiceRequest, UUID> change) {
+        CurrentUser user = requireRole(UserRole.OPERATORE_BANCO);
         ServiceRequest request = requests.findByIdForBanco(id)
             .orElseThrow(() -> new RequestNotFoundException());
-        return applyChange(request, id, event, change);
+        return applyChange(request, id, event, auditType, user.username(), change);
     }
 
     /** Stessa transizione e stessa notifica per il Banco e per il candidato con account. */
-    private UUID applyChange(ServiceRequest request, UUID id, String event, Function<ServiceRequest, UUID> change) {
+    private UUID applyChange(ServiceRequest request, UUID id, String event, AuditEventType auditType,
+            String actor, Function<ServiceRequest, UUID> change) {
         UUID proposalId = change.apply(request);
         requests.save(request);
         if (request.getStatus() == RequestStatus.ACCETTATA || request.getStatus() == RequestStatus.RIFIUTATA) {
             notifications.save(OutcomeNotification.forRequest(request));
         }
+        recordAudit(auditType, actor, id, request);
         audit(event, id, proposalId);
         return proposalId;
+    }
+
+    private void recordAudit(AuditEventType type, String actor, UUID requestId, ServiceRequest request) {
+        auditEvents.record(type, actor, AuditTargetType.PRATICA,
+                requestId.toString(), RequestReference.format(request.getNumber()));
     }
 
     /** Il Banco registra solo per il Centro PICUS: gli altri candidati rispondono dal proprio account. */
@@ -586,7 +599,7 @@ public class RequestService {
             providerNameOf(pending.getProviderId()));
     }
 
-    private AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {
+    AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {
         RequestProposal accepted = request.getProposals().stream()
             .filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED
                 && providerIds.contains(proposal.getProviderId()))
@@ -619,7 +632,7 @@ public class RequestService {
             event, identity.currentUser().userId(), requestId, proposalId);
     }
 
-    private String measureNameOf(ServiceRequest request) {
+    String measureNameOf(ServiceRequest request) {
         return catalog.findById(request.getMeasureId()).map(MeasureView::name)
             .orElse("Misura non presente nel catalogo");
     }

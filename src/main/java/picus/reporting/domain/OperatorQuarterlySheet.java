@@ -86,11 +86,13 @@ public class OperatorQuarterlySheet {
     @Column(name = "operator_employment_type", length = 30)
     private OperatorEmploymentType operatorType;
 
-    @Column(name = "contract_type", length = OperatorSheetContent.MAX_CONTRACT_LENGTH)
-    private String contractType;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "contract_type", length = 30)
+    private OperatorContractType contractType;
 
-    @Column(name = "contract_level", length = OperatorSheetContent.MAX_CONTRACT_LENGTH)
-    private String contractLevel;
+    @Enumerated(EnumType.STRING)
+    @Column(name = "contract_level", length = 30)
+    private OperatorContractLevel contractLevel;
 
     @Column(name = "hourly_gross_cost", precision = 10, scale = 2)
     private BigDecimal hourlyGrossCost;

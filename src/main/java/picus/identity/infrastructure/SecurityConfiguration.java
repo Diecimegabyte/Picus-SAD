@@ -58,7 +58,7 @@ public class SecurityConfiguration {
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
                 // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
-                .requestMatchers("/", "/benvenuto").permitAll()
+                .requestMatchers("/", "/benvenuto", "/privacy").permitAll()
                 // Pagina di errore pubblica: se fosse protetta, un 404 prima dell'accesso verrebbe salvato e mostrato dopo il login.
                 .requestMatchers("/error").permitAll()
                 // Stile e font servono anche alla pagina di login.
@@ -67,7 +67,7 @@ public class SecurityConfiguration {
                         .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
-                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/history",
+                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/appointments", "/operatore/history",
                     "/operatore/reporting/sheet", "/operatore/reporting/sheet/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
                 // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.

@@ -14,7 +14,10 @@ import org.springframework.validation.BindingResult;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.InvalidAppointmentException;
 import picus.requests.domain.InvalidTransitionException;
+import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
+import picus.organizations.api.OrganizationQueryService;
+import picus.organizations.api.OrganizationView;
 import picus.providers.api.ProviderView;
 import picus.requests.application.AppointmentService;
 import picus.requests.application.BancoRequestCsv;
@@ -31,6 +34,7 @@ public class BancoController {
     private final RequestService requests;
     private final AppointmentService appointments;
     private final MunicipalityDirectory directory;
+    private final OrganizationQueryService organizations;
 
     @GetMapping
     String dashboard(Model model) {
@@ -80,7 +84,7 @@ public class BancoController {
 
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
-                  @RequestParam(required = false) String tipo, Model model, RedirectAttributes redirect) {
+                  @RequestParam(required = false) String tipo, @RequestParam(required = false) String comune, Model model, RedirectAttributes redirect) {
         var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         if (details.actions().waitingInQueue()) {
             // Una Inviata in coda non mostra il dettaglio: si apre solo quando è la prima.
@@ -92,26 +96,42 @@ public class BancoController {
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
         model.addAttribute("banco", true);
+        // Comune dell'OPT richiedente: riferimento della vicinanza, nel testo e sulla mappa.
+        Municipality richiesta = organizations.findById(details.requestingOrganizationId())
+            .map(OrganizationView::municipalityCode).flatMap(directory::find).orElse(null);
         model.addAttribute("providersTotal", details.candidates().size());
-        model.addAttribute("providers", filtra(details.candidates(), q, tipo));
+        var filtrati = filtra(details.candidates(), q, tipo, comune);
+        model.addAttribute("providers", CandidatoProposto.elenco(filtrati,
+            details.suggestedProviderId(), details.acceptedByCandidate(), richiesta != null));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
-        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.suggestedProviderId(), directory,
-            "/banco/requests/" + id));
+        model.addAttribute("comuneRichiesta", richiesta);
+        // I conteggi restano su tutti i candidati; il comune del suggerito è "scelto" solo se il filtro lo mostra.
+        UUID scelto = filtrati.stream().anyMatch(p -> p.id().equals(details.suggestedProviderId()))
+            ? details.suggestedProviderId() : null;
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), scelto, richiesta,
+            directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
+        model.addAttribute("comune", comune == null || comune.isBlank() ? null : comune.trim());
         model.addAttribute("actions", details.actions());
         model.addAttribute("appointment", details.appointment());
         return "requests/detail";
     }
 
-    /** Filtra per nome o comune (senza distinzione di maiuscole) e per tipo, preservando la vicinanza. */
-    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo) {
+    /**
+     * Filtra per nome, sede o comune in cui lavora (senza distinzione di maiuscole) e per tipo, preservando la vicinanza.
+     * {@code comune} arriva dai link della mappa: tiene solo chi la mappa conta in quel comune.
+     */
+    private static List<ProviderView> filtra(List<ProviderView> candidati, String q, String tipo, String comune) {
         String ricerca = q == null ? "" : q.trim().toLowerCase(Locale.ROOT);
         return candidati.stream()
             .filter(p -> ricerca.isEmpty()
                 || p.displayName().toLowerCase(Locale.ROOT).contains(ricerca)
-                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca))
+                || p.municipality().toLowerCase(Locale.ROOT).contains(ricerca)
+                || p.nearestMunicipality().toLowerCase(Locale.ROOT).contains(ricerca))
             .filter(p -> tipo == null || tipo.isBlank() || p.type().name().equals(tipo))
+            .filter(p -> comune == null || comune.isBlank()
+                || MappaCandidati.sullaMappa(p) && p.nearestMunicipality().equalsIgnoreCase(comune.trim()))
             .toList();
     }
 

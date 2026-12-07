@@ -10,6 +10,9 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.organizations.api.Municipality;
 import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.OrganizationAdministrationService;
@@ -31,14 +34,18 @@ public class OptRegistryService implements OrganizationAdministrationService {
 
     private final OrganizationRepository organizations;
     private final MunicipalityDirectory municipalities;
+    private final AuditEventRecorder auditEvents;
 
     @Override
     @Transactional
     public UUID registerOpt(String name, String municipalityCode, String address, String taxCode,
             String contactPerson) {
         Municipality municipality = findMunicipality(municipalityCode);
+        String actor = currentUsername();
         Organization organization = organizations.save(new Organization(name, municipality.code(), municipality.name(),
             address, taxCode, contactPerson, OrganizationKind.OPT));
+        auditEvents.record(AuditEventType.OPT_REGISTRATA, actor, AuditTargetType.OPT,
+            organization.getId().toString(), organization.getName());
         log.info("OPT {} registrata", organization.getId());
         return organization.getId();
     }
@@ -104,10 +111,13 @@ public class OptRegistryService implements OrganizationAdministrationService {
         Organization organization = findOpt(organizationId);
         Municipality municipality = findMunicipality(municipalityCode);
         String actor = currentUsername();
-        organization.update(name, municipality.code(), municipality.name(), address, taxCode, contactPerson, actor,
-            Instant.now());
-        organization.changeCategory(category);
+        if (!organization.updateDetails(name, municipality.code(), municipality.name(), address, taxCode,
+                contactPerson, category, actor, Instant.now())) {
+            return;
+        }
         organizations.save(organization);
+        auditEvents.record(AuditEventType.OPT_MODIFICATA, actor, AuditTargetType.OPT,
+            organization.getId().toString(), organization.getName());
         log.info("Anagrafica dell'OPT {} modificata", organizationId);
     }
 

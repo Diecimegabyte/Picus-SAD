@@ -149,6 +149,10 @@ dl { display: grid; grid-template-columns: minmax(8rem, max-content) 1fr; gap: .
 dt { color: var(--muted); }
 dd { margin: 0; font-weight: 600; overflow-wrap: anywhere; }
 code, .ref { overflow-wrap: anywhere; }
+/* Segnaposto ancora da definire (es. /privacy, #172): arancio di palette invece del giallo del browser. */
+mark { padding: 0 .2em; border-radius: var(--radius); background: var(--orange-soft); color: var(--orange-ink); box-decoration-break: clone; -webkit-box-decoration-break: clone; }
+.informativa ul { max-width: 72ch; }
+.informativa [id] { scroll-margin-top: 5rem; }
 
 /* ---- Tabelle ---- */
 table { width: 100%; border-collapse: separate; border-spacing: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); font-size: .975rem; }
@@ -368,6 +372,8 @@ main.login + .site-footer { display: none; }
 
 /* ---- Mappa dei comuni ---- */
 .offerta { display: grid; gap: 1.5rem; margin-top: 1.5rem; }
+/* Senza min-width: 0 una tabella larga allarga la colonna e fa scorrere la pagina sul telefono. */
+.offerta > * { min-width: 0; }
 @media (min-width: 60rem) { .offerta { grid-template-columns: minmax(0, 1.35fr) minmax(18rem, 1fr); align-items: start; } .offerta-mappa { position: sticky; top: 5rem; } }
 .offerta-mappa { margin: 0; padding: 1rem; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
 .mappa { display: block; width: 100%; height: auto; max-height: 72vh; }
@@ -383,6 +389,19 @@ main.login + .site-footer { display: none; }
 .mappa a[aria-current] path { stroke: var(--orange); stroke-width: 3; }
 .mappa .confine-provincia { fill: none; stroke: var(--olive-deep); stroke-width: 1.25; pointer-events: none; }
 .mappa .attenuata { opacity: .35; }
+/* Candidati nel dettaglio Banco (#230): comune della richiesta tratteggiato, linea verso il candidato scelto. */
+.mappa a.richiesta path { stroke: var(--olive-deep); stroke-width: 2.5; stroke-dasharray: 5 3; }
+.mappa a.richiesta[aria-current] path { stroke: var(--orange); stroke-dasharray: none; }
+.mappa .segni { pointer-events: none; }
+.mappa .collegamento-fondo { stroke: #fff; stroke-linecap: round; opacity: .85; }
+.mappa .collegamento { stroke: var(--ink); stroke-linecap: round; animation: traccia .9s var(--ease) both; }
+.mappa .punto-richiesta { fill: var(--olive-deep); stroke: #fff; }
+.mappa .punto-candidato { fill: var(--orange); stroke: var(--ink); animation: compare .45s var(--ease-spring) .5s both; }
+.mappa .etichetta-richiesta { fill: var(--olive-deep); stroke: #fff; paint-order: stroke; font-weight: 700; font-family: var(--display); text-anchor: middle; }
+@keyframes traccia { from { opacity: 0; stroke-dashoffset: 40; } to { opacity: 1; stroke-dashoffset: 0; } }
+@keyframes compare { from { opacity: 0; transform: scale(.2); } to { opacity: 1; transform: scale(1); } }
+.mappa .punto-candidato { transform-box: fill-box; transform-origin: center; }
+.campione.campione-richiesta { background: var(--surface); border: 2px dashed var(--olive-deep); }
 .legenda-titolo { margin: .75rem 0 .25rem; font-weight: 600; }
 .legenda { display: flex; flex-wrap: wrap; gap: .25rem 1.25rem; padding: 0; margin: 0; list-style: none; }
 .legenda li { display: inline-flex; align-items: center; gap: .5rem; }
@@ -403,6 +422,19 @@ main.login + .site-footer { display: none; }
 .candidates thead th { position: sticky; top: 0; z-index: 1; }
 .candidates td label { display: block; margin: 0; font-weight: 600; cursor: pointer; }
 .candidates tr:has(input:checked) td { background: var(--olive-soft); }
+.perche { display: flex; flex-wrap: wrap; align-items: center; gap: .25rem .5rem; margin-top: .25rem; }
+.perche .carico { color: var(--muted); font-size: .85rem; }
+.candidates .sede { display: block; color: var(--muted); font-size: .8rem; }
+.motivo { margin: .25rem 0 0; color: var(--muted); font-size: .85rem; }
+.suggerito-badge { border-color: var(--orange); background: var(--orange); }
+.vicinanza.v-stesso { border-color: var(--map-l4); background: var(--map-l4); color: #fff; }
+.vicinanza.v-confinante { border-color: var(--map-l3); background: var(--map-l3); color: #fff; }
+.vicinanza.v-lontano { border-color: var(--map-l2); background: var(--map-l2); color: var(--ink); }
+.vicinanza.v-remoto { border-style: dashed; background: var(--surface); }
+.ordine-candidati { margin: 0 0 1rem; }
+.ordine-candidati > p { margin: 0 0 .5rem; }
+.ordine-candidati summary { cursor: pointer; font-weight: 600; color: var(--olive); }
+.ordine-candidati ol { margin: .5rem 0; padding-left: 1.25rem; }
 .picker-tools { display: flex; flex-wrap: wrap; align-items: flex-end; gap: .75rem 1.25rem; }
 .picker-tools label { margin: 0 0 .375rem; }
 .picker-search { flex: 1 1 18rem; }
@@ -565,7 +597,6 @@ td:last-child > a:not(.button):hover { border-color: var(--olive); color: var(--
 .notices-bar form { margin: 0; }
 .notices-bar button { margin: 0; }
 article.notice { margin-bottom: .875rem; }
-article.notice.is-new { border-left: 4px solid var(--orange); }
 .notice-head { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem .75rem; margin-bottom: .375rem; }
 .notice-head h2 { margin: 0; font-size: 1.15rem; }
 .notice-head .new { margin: 0; }
@@ -586,3 +617,13 @@ article.notice.is-new { border-left: 4px solid var(--orange); }
 
 /* Corpo grezzo dei messaggi nella casella SMTP demo (#159) */
 .mail-raw { white-space: pre-wrap; overflow-wrap: anywhere; overflow-x: auto; }
+
+/* Agenda degli appuntamenti (US-39): un elenco per giorno, leggibile da telefono. */
+.agenda-day h3 { margin: 1.5rem 0 .5rem; font-size: 1.05rem; }
+.agenda-today { color: var(--olive-deep); }
+.agenda-list { list-style: none; margin: 0; padding: 0; background: var(--surface); border: 1px solid var(--line); border-radius: var(--radius-lg); box-shadow: var(--shadow-1); }
+.agenda-item { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem 1rem; padding: .875rem 1.25rem; border-bottom: 1px solid var(--line); }
+.agenda-item:last-child { border-bottom: 0; }
+.agenda-time { min-width: 3.5rem; font: 800 1.15rem var(--display); color: var(--olive-deep); }
+.agenda-what { display: flex; flex-direction: column; gap: .125rem; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
+.agenda-what span { color: var(--muted); font-size: .9rem; }

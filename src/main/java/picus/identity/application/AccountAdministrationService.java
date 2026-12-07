@@ -4,6 +4,7 @@ import java.time.Instant;
 import java.util.EnumSet;
 import java.util.List;
 import java.util.Locale;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
@@ -13,6 +14,9 @@ import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.domain.OperatorProfile;
 import picus.identity.domain.OperatorProfileRepository;
@@ -55,6 +59,7 @@ public class AccountAdministrationService {
     private final IdentityQueryService identity;
     private final OrganizationAdministrationService organizationAdministration;
     private final OrganizationQueryService organizationQueries;
+    private final AuditEventRecorder auditEvents;
 
     @Transactional(readOnly = true)
     public List<ManagedAccount> listAccounts() {
@@ -78,6 +83,8 @@ public class AccountAdministrationService {
                 command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
         UserAccount account = newAccount(username, email, command.initialPassword(), Role.OPERATORE_OPT,
                 organizationId, actor);
+        auditEvents.record(AuditEventType.ACCOUNT_OPT_CREATO, actor, AuditTargetType.ACCOUNT,
+                account.getId().toString(), account.getUsername());
         log.info("Account OPT {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
@@ -91,6 +98,8 @@ public class AccountAdministrationService {
         UserAccount account = newAccount(username, email, command.initialPassword(),
                 Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
         operatorProfiles.save(new OperatorProfile(account.getId(), command.type(), command.fullName(), command.phone()));
+        auditEvents.record(AuditEventType.ACCOUNT_OPERATORE_CREATO, actor, AuditTargetType.ACCOUNT,
+                account.getId().toString(), account.getUsername());
         log.info("Account operatore {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
@@ -99,9 +108,13 @@ public class AccountAdministrationService {
     public void updateOptAccount(UUID accountId, String email) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_OPT);
         String actor = actor();
-        changeEmailIfNeeded(account, normalizedEmail(email), actor);
+        if (!changeEmailIfNeeded(account, normalizedEmail(email), actor)) {
+            return;
+        }
         account.recordUpdate(actor, Instant.now());
         userAccounts.save(account);
+        auditEvents.record(AuditEventType.ACCOUNT_MODIFICATO, actor, AuditTargetType.ACCOUNT,
+                account.getId().toString(), account.getUsername());
         log.info("Account OPT {} modificato da {}", account.getId(), actorId());
     }
 
@@ -110,13 +123,26 @@ public class AccountAdministrationService {
                                       String phone) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_PAGATO_DAL_BANCO);
         String actor = actor();
-        OperatorProfile profile = operatorProfiles.findById(accountId)
+        Optional<OperatorProfile> existing = operatorProfiles.findById(accountId);
+        OperatorProfile profile = existing
                 .orElseGet(() -> new OperatorProfile(accountId, type, fullName, phone));
+        OperatorType previousType = profile.getType();
+        String previousFullName = profile.getFullName();
+        String previousPhone = profile.getPhone();
         profile.update(type, fullName, phone);
-        changeEmailIfNeeded(account, normalizedEmail(email), actor);
+        boolean profileChanged = existing.isEmpty()
+                || previousType != profile.getType()
+                || !Objects.equals(previousFullName, profile.getFullName())
+                || !Objects.equals(previousPhone, profile.getPhone());
+        boolean emailChanged = changeEmailIfNeeded(account, normalizedEmail(email), actor);
+        if (!profileChanged && !emailChanged) {
+            return;
+        }
         account.recordUpdate(actor, Instant.now());
         operatorProfiles.save(profile);
         userAccounts.save(account);
+        auditEvents.record(AuditEventType.ACCOUNT_MODIFICATO, actor, AuditTargetType.ACCOUNT,
+                account.getId().toString(), account.getUsername());
         log.info("Account operatore {} modificato da {}", account.getId(), actorId());
     }
 
@@ -126,6 +152,8 @@ public class AccountAdministrationService {
         String actor = actor();
         account.revoke(actor, Instant.now());
         userAccounts.save(account);
+        auditEvents.record(AuditEventType.ACCOUNT_REVOCATO, actor, AuditTargetType.ACCOUNT,
+                account.getId().toString(), account.getUsername());
         log.info("Account {} revocato da {}", account.getId(), actorId());
     }
 
@@ -156,14 +184,15 @@ public class AccountAdministrationService {
         }
     }
 
-    private void changeEmailIfNeeded(UserAccount account, String email, String actor) {
+    private boolean changeEmailIfNeeded(UserAccount account, String email, String actor) {
         if (email == null || email.equals(account.getEmail())) {
-            return;
+            return false;
         }
         if (userAccounts.existsByEmail(email)) {
             throw new IllegalArgumentException("L'email è già in uso");
         }
         account.changeEmail(email, actor, Instant.now());
+        return true;
     }
 
     private UserAccount findEditable(UUID accountId, Role role) {

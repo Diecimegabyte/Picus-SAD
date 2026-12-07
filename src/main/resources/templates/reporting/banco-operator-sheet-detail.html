@@ -74,9 +74,9 @@
         <dt>Tipologia operatore</dt>
         <dd th:text="${detail.content().operatorType() != null ? detail.content().operatorType().label : '—'}">Tipologia</dd>
         <dt>Tipologia contrattuale</dt>
-        <dd th:text="${detail.content().contractType()}">Contratto</dd>
+        <dd th:text="${detail.content().contractType() != null ? detail.content().contractType().label : '—'}">Contratto</dd>
         <dt>Area o livello</dt>
-        <dd th:text="${detail.content().contractLevel()}">Livello</dd>
+        <dd th:text="${detail.content().contractLevel() != null ? detail.content().contractLevel().label : '—'}">Livello</dd>
     </dl>
 
     <h2>3. Impegno e costo</h2>

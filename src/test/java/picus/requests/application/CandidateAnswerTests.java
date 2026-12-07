@@ -15,6 +15,9 @@ import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.Mock;
 import org.mockito.junit.jupiter.MockitoExtension;
 import org.springframework.test.util.ReflectionTestUtils;
+import picus.audit.api.AuditEventRecorder;
+import picus.audit.api.AuditEventType;
+import picus.audit.api.AuditTargetType;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
@@ -37,6 +40,7 @@ class CandidateAnswerTests {
     @Mock ProviderQueryService providers;
     @Mock CatalogQueryService catalog;
     @Mock OutcomeNotificationRepository notifications;
+    @Mock AuditEventRecorder auditEvents;
     RequestService service;
     static final UUID MEASURE_ID = UUID.randomUUID();
     UUID requestOrg = UUID.randomUUID(), optBeta = UUID.randomUUID(), optAlpha = UUID.randomUUID();
@@ -45,7 +49,7 @@ class CandidateAnswerTests {
     UUID proposalId;
 
     @BeforeEach void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {});
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents);
         request = new ServiceRequest(requestOrg, MEASURE_ID, RecipientType.NUCLEO, "Nota");
         ReflectionTestUtils.setField(request, "id", requestId);
         request.takeCharge();
@@ -78,6 +82,7 @@ class CandidateAnswerTests {
         assertThat(request.getPendingProposalId()).isEqualTo(proposalId);
         verify(repository, never()).save(any());
         verify(notifications, never()).save(any());
+        verifyNoInteractions(auditEvents);
     }
 
     @Test void bancoCannotRecordAnswerForOptLinkedCandidate() {
@@ -91,6 +96,7 @@ class CandidateAnswerTests {
         assertThat(request.getStatus()).isEqualTo(RequestStatus.IN_LAVORAZIONE);
         verify(repository, never()).save(any());
         verify(notifications, never()).save(any());
+        verifyNoInteractions(auditEvents);
     }
 
     @Test void bancoStillRecordsAnswerForCentroPicus() {

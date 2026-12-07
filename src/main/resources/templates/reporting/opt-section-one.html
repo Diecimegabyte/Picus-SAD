@@ -65,7 +65,7 @@
                 <td th:each="cat : ${categories}"
                     th:with="fieldName=${'count_' + row.measureId() + '_' + cat.name()}, currentVal=${rawValues.containsKey(fieldName) ? rawValues.get(fieldName) : row.countsByCategory().get(cat)}">
                     <input type="number" min="0" max="1000000" step="1"
-                           th:name="${fieldName}" th:value="${currentVal}"
+                           th:name="${fieldName}" th:value="${currentVal != null ? currentVal : ''}"
                            th:aria-label="${row.measureName() + ' — ' + cat.label}">
                 </td>
             </tr>

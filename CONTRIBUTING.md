@@ -40,3 +40,12 @@ materials unless their use is permitted by the applicable license.
 
 External materials must be properly attributed, and their licenses must be
 compatible with the intended use of the project.
+
+Pages must not load resources from other domains (CDNs, Google Fonts,
+analytics, tile maps, embedded videos). Such resources send visitor data to
+third parties and may require a cookie banner. If one is really needed, update
+the cookie section of `/privacy` (`templates/shell/privacy.html`) and the
+cookie analysis in #170 in the same pull request. `NoExternalResourcesTests`
+fails on any `src`, `srcset`, `poster`, `data`, `<link href>` or CSS `url()`
+pointing to another domain. Plain navigation links (`<a href>`) to other sites
+are allowed, because the browser loads nothing until the visitor clicks them.

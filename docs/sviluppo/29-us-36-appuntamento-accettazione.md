@@ -85,5 +85,5 @@ La pratica accettata principale (OPT Beta) ha un appuntamento fra tre giorni all
 
 * Notifica con data e ora, dettaglio per l'OPT richiedente: US-37 (#216).
 * Spostamento, annullamento e storico: US-38 (#217). Agenda: US-39 (#218). Elenco del Banco: US-40 (#219). Esito: US-41 (#220).
-* Le richieste assegnate leggono l'appuntamento riga per riga (caricamento pigro): va bene per le poche richieste di un erogatore. L'agenda di US-39 userà una query unica.
+* Le richieste assegnate leggono l'appuntamento riga per riga (caricamento pigro): va bene per le poche richieste di un erogatore. L'agenda di US-39 legge gli appuntamenti con la richiesta, una query per lato ([guida 30](30-us-39-agenda-appuntamenti.md)).
 * Da confermare con la docente: chi decide la data (AC, Definition of Ready).

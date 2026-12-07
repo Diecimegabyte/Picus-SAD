@@ -127,7 +127,8 @@ public class SectionOneService {
             }
         });
 
-        List<SectionOneMeasureRowView> rows = buildMeasureRows(counts);
+        boolean fillMissingWithZero = current.map(SectionOneReport::isSubmitted).orElse(false);
+        List<SectionOneMeasureRowView> rows = buildMeasureRows(counts, fillMissingWithZero);
         List<SectionOneHistoryItemView> history = reports.findByOrganizationIdOrderByQuarterDesc(organizationId).stream()
                 .map(r -> new SectionOneHistoryItemView(
                         r.getQuarter().code(),
@@ -359,10 +360,12 @@ public class SectionOneService {
                 .forEach(entry -> sumsByMeasure
                         .computeIfAbsent(entry.getMeasureId(), ignored -> new EnumMap<>(RecipientCategory.class))
                         .merge(entry.getCategory(), (long) entry.getPeopleCount(), Long::sum));
-        return buildMeasureRows(sumsByMeasure);
+        return buildMeasureRows(sumsByMeasure, true);
     }
 
-    private List<SectionOneMeasureRowView> buildMeasureRows(Map<UUID, Map<RecipientCategory, Long>> countsByMeasure) {
+    private List<SectionOneMeasureRowView> buildMeasureRows(
+            Map<UUID, Map<RecipientCategory, Long>> countsByMeasure,
+            boolean fillMissingWithZero) {
         List<MeasureView> activeMeasures = catalog.activeMeasures();
         Map<UUID, String> measureNames = new LinkedHashMap<>();
         for (MeasureView measure : activeMeasures) {
@@ -378,11 +381,18 @@ public class SectionOneService {
         List<SectionOneMeasureRowView> rows = new ArrayList<>(measureNames.size());
         for (Map.Entry<UUID, String> entry : measureNames.entrySet()) {
             Map<RecipientCategory, Long> source = countsByMeasure.getOrDefault(entry.getKey(), Map.of());
-            Map<RecipientCategory, Long> fullCounts = new EnumMap<>(RecipientCategory.class);
-            for (RecipientCategory category : RecipientCategory.values()) {
-                fullCounts.put(category, source.getOrDefault(category, 0L));
+            Map<RecipientCategory, Long> rowCounts;
+            if (fillMissingWithZero) {
+                Map<RecipientCategory, Long> fullCounts = new EnumMap<>(RecipientCategory.class);
+                for (RecipientCategory category : RecipientCategory.values()) {
+                    fullCounts.put(category, source.getOrDefault(category, 0L));
+                }
+                rowCounts = Map.copyOf(fullCounts);
+            } else {
+                // In bozza restano solo i valori salvati (compresi gli zeri espliciti); le celle mai compilate restano assenti.
+                rowCounts = Map.copyOf(source);
             }
-            rows.add(new SectionOneMeasureRowView(entry.getKey(), entry.getValue(), Map.copyOf(fullCounts)));
+            rows.add(new SectionOneMeasureRowView(entry.getKey(), entry.getValue(), rowCounts));
         }
         return List.copyOf(rows);
     }
@@ -409,15 +419,19 @@ public class SectionOneService {
             }
             for (Map.Entry<RecipientCategory, Integer> catEntry : byCategory.entrySet()) {
                 RecipientCategory category = Objects.requireNonNull(catEntry.getKey(), "Categoria obbligatoria");
-                int count = catEntry.getValue() == null ? 0 : catEntry.getValue();
+                if (catEntry.getValue() == null) {
+                    continue; // campo vuoto: il gruppo resta non compilato
+                }
+                int count = catEntry.getValue();
                 if (count < 0 || count > SectionOneEntry.MAX_COUNT) {
                     throw new IllegalArgumentException(
                             "Il conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
                 }
-                if (count > 0) {
-                    if (!activeMeasureNames.containsKey(measureId)) {
-                        throw new IllegalArgumentException("Misura non attiva o inesistente nel catalogo.");
-                    }
+                if (count > 0 && !activeMeasureNames.containsKey(measureId)) {
+                    throw new IllegalArgumentException("Misura non attiva o inesistente nel catalogo.");
+                }
+                // Lo zero esplicito resta sia in bozza (per distinguerlo dai campi vuoti al ricaricamento) sia nella quadratura all'invio.
+                if (activeMeasureNames.containsKey(measureId)) {
                     flattened.put(new SectionOneReport.MeasureCategoryKey(measureId, category), count);
                 }
             }

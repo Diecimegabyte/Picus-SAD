@@ -3,9 +3,12 @@ package picus.reporting.infrastructure;
 import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.tuple;
 import static org.hamcrest.Matchers.containsString;
+import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.csrf;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.user;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.content;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.time.LocalDate;
@@ -18,12 +21,14 @@ import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.UserRole;
 import picus.identity.domain.UserAccountRepository;
 import picus.reporting.application.OperatorQuarterlySheetService;
 import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -213,5 +218,62 @@ class DemoReportingInitializerTests {
                 .andExpect(status().isOk())
                 .andExpect(content().contentTypeCompatibleWith("text/csv"))
                 .andExpect(content().string(containsString("Accoglienza e ascolto")));
+    }
+
+    @Test
+    @Transactional
+    void seededQ1OperatorDraftSubmitsWithoutChangesAndMatchesS3CsvScript() throws Exception {
+        ReportingQuarter q1 = ReportingQuarter.current().previous();
+        UUID operatorId = userAccounts.findByUsernameOrEmail("operatore-pagato-dal-banco")
+                .orElseThrow()
+                .getId();
+        OperatorQuarterlySheet q1Draft = operatorSheets.findByOperatorAccountIdAndQuarter(operatorId, q1).orElseThrow();
+        var content = q1Draft.toContent();
+
+        var submitRequest = post("/operatore/reporting/sheet/submit")
+                .with(user("operatore-pagato-dal-banco").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name()))
+                .with(csrf())
+                .param("quarter", q1.code())
+                .param("firstName", content.firstName())
+                .param("lastName", content.lastName())
+                .param("birthPlace", content.birthPlace())
+                .param("birthDate", content.birthDate().toString())
+                .param("taxCode", content.taxCode())
+                .param("operatorType", content.operatorType().name())
+                .param("contractType", content.contractType().name())
+                .param("contractLevel", content.contractLevel().name())
+                .param("hourlyGrossCost", content.hourlyGrossCost().toPlainString())
+                .param("hoursWorked", content.hoursWorked().toPlainString())
+                .param("assistedHouseholdsCount", Integer.toString(content.assistedHouseholdsCount()))
+                .param("totalBeneficiariesCount", Integer.toString(content.totalBeneficiariesCount()))
+                .param("directAccessCount", Integer.toString(content.directAccessCount()))
+                .param("serviceNetworkNotes", content.serviceNetworkNotes())
+                .param("signatureAccepted", "true")
+                .param("signatureName", "Giulia Esposito");
+        for (RecipientCategory category : RecipientCategory.values()) {
+            Integer val = content.categoryCounts().get(category);
+            if (val != null) {
+                submitRequest.param("count_" + category.name(), Integer.toString(val));
+            }
+        }
+        content.networkNodes().forEach(node -> submitRequest.param("networkNodes", node.name()));
+
+        mvc.perform(submitRequest)
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/operatore/reporting/sheet?quarter=" + q1.code()));
+
+        assertThat(operatorSheets.findByOperatorAccountIdAndQuarter(operatorId, q1))
+                .get()
+                .satisfies(sheet -> assertThat(sheet.isSubmitted()).isTrue());
+
+        mvc.perform(get("/banco/reporting/summary/export/operatori.csv")
+                        .param("quarter", q1.code())
+                        .with(user("operatore-banco").roles(UserRole.OPERATORE_BANCO.name())))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString(
+                        "Esposito;Giulia;Operatore interno pagato dal Banco;Contratto Co.Co.Co.;Livello D1;"
+                                + "24,50;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0")))
+                .andExpect(content().string(containsString(
+                        "TOTALE;;;;;;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0")));
     }
 }

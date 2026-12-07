@@ -17,6 +17,7 @@ import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.time.LocalDate;
+import java.time.temporal.ChronoUnit;
 import java.util.Arrays;
 import java.util.EnumMap;
 import java.util.Map;
@@ -44,13 +45,14 @@ import picus.providers.domain.Provider;
 import picus.providers.domain.ProviderKind;
 import picus.providers.domain.ProviderRepository;
 import picus.reporting.application.OperatorQuarterlySheetService;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
 import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ReportingQuarter;
-import java.time.temporal.ChronoUnit;
 
 @SpringBootTest
 @AutoConfigureMockMvc
@@ -82,8 +84,8 @@ class AccountPrivacyFlowTests {
                 LocalDate.of(1985, 5, 1),
                 "VRDLCU85M41F839Z",
                 OperatorEmploymentType.INTERNO,
-                "@Tempo \"indeterminato\"",
-                "Livello 3",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 new BigDecimal("22.50"),
                 new BigDecimal("40.00"),
                 5,
@@ -93,7 +95,7 @@ class AccountPrivacyFlowTests {
                 Set.of(),
                 "Riga 1\nRiga 2",
                 true,
-                "Lucia Verdi");
+                "@Lucia \"Verdi\"");
 
         OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(
                 accountId,
@@ -141,8 +143,10 @@ class AccountPrivacyFlowTests {
                 .contains("reporting_sheets,1,firstName,'=1+1\n")
                 .contains("reporting_sheets,1,lastName,'+SUM(A1:A2)\n")
                 .contains("reporting_sheets,1,birthPlace,\"'-Napoli, Centro\"\n")
-                .contains("reporting_sheets,1,contractType,\"'@Tempo \"\"indeterminato\"\"\"\n")
+                .contains("reporting_sheets,1,contractType,FULL_TIME_INDETERMINATO\n")
+                .contains("reporting_sheets,1,contractLevel,D1\n")
                 .contains("reporting_sheets,1,serviceNetworkNotes,\"Riga 1\nRiga 2\"\n")
+                .contains("reporting_sheets,1,signatureName,\"'@Lucia \"\"Verdi\"\"\"\n")
                 .contains("reporting_sheets,1,taxCode,VRDLCU85M41F839Z")
                 .doesNotContain("PasswordSicura123!");
 
@@ -493,8 +497,8 @@ class AccountPrivacyFlowTests {
                 LocalDate.of(1985, 5, 1),
                 taxCode,
                 OperatorEmploymentType.INTERNO,
-                "Tempo indeterminato",
-                "Livello 3",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 new BigDecimal("22.50"),
                 new BigDecimal("40.00"),
                 5,
