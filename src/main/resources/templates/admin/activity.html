@@ -1,0 +1,13 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Registro attività — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Registro attività')}"></header>
+<main id="contenuto">
+    <h1>Registro attività</h1>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <div th:replace="~{fragments/activity :: content('Storico delle operazioni su account e OPT', true, false)}"></div>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

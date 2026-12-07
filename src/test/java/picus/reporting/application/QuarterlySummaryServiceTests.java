@@ -30,6 +30,8 @@ import picus.organizations.api.OrganizationQueryService;
 import picus.organizations.api.OrganizationType;
 import picus.organizations.api.OrganizationView;
 import picus.reporting.api.SectionOneCategoryCountView;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -97,8 +99,8 @@ class QuarterlySummaryServiceTests {
                 LocalDate.of(1985, 8, 1),
                 "RSSMRA85M01F839K",
                 OperatorEmploymentType.INTERNO,
-                "Tempo indeterminato",
-                "Area D / Livello 1",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 hourly,
                 hours,
                 10,

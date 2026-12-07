@@ -14,6 +14,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
+import jakarta.persistence.EntityManager;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -28,6 +29,8 @@ import picus.identity.api.UserRole;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.ReportingQuarter;
@@ -52,6 +55,9 @@ class OperatorQuarterlySheetFlowTests {
 
     @Autowired
     private PasswordEncoder passwordEncoder;
+
+    @Autowired
+    private EntityManager entityManager;
 
     private RequestPostProcessor paidOperator() {
         return user("operatore-pagato-dal-banco").roles(UserRole.OPERATORE_PAGATO_DAL_BANCO.name());
@@ -115,8 +121,8 @@ class OperatorQuarterlySheetFlowTests {
                 .param("birthDate", "1985-08-01")
                 .param("taxCode", "RSSMRA85M01F839K")
                 .param("operatorType", "ESTERNO_TERRITORIO")
-                .param("contractType", "Collaborazione coordinata e continuativa (Co.co.co.)")
-                .param("contractLevel", "Area sociale / Livello D1")
+                .param("contractType", "CO_CO_CO")
+                .param("contractLevel", "D1")
                 .param("hourlyGrossCost", "25.00")
                 .param("hoursWorked", hoursWorked)
                 .param("assistedHouseholdsCount", "8")
@@ -236,7 +242,7 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(content().string(containsString("60.00")))
                 .andExpect(content().string(containsString("1500.00")))
                 .andExpect(content().string(not(containsString("RSSMRA85M01F839K"))))
-                .andExpect(content().string(not(containsString("Co.co.co."))))
+                .andExpect(content().string(not(containsString("Co.Co.Co."))))
                 .andExpect(content().string(not(containsString("Livello D1"))))
                 .andExpect(content().string(not(containsString("25.00"))))
                 .andExpect(content().string(containsString("Apri scheda")));
@@ -370,5 +376,39 @@ class OperatorQuarterlySheetFlowTests {
                         .param("taxCode", "RSSMRA85M0LF83VK"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("success", containsString("Bozza")));
+    }
+
+    @Test
+    void contractAndLevelTravelAsCodesAndAreShownAsLabels() throws Exception {
+        String quarter = ReportingQuarter.current().code();
+        UUID operatorId = userAccounts.findByUsernameOrEmail("operatore-pagato-dal-banco").orElseThrow().getId();
+
+        // Scelte vuote in bozza: ammesse.
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).with(csrf())
+                        .param("quarter", quarter).param("contractType", "").param("contractLevel", ""))
+                .andExpect(status().is3xxRedirection());
+
+        // Il form invia il codice; la scheda salva l'enum e, riletta dal database, mostra l'etichetta.
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).with(csrf())
+                        .param("quarter", quarter).param("contractType", "CO_CO_CO").param("contractLevel", "D1"))
+                .andExpect(status().is3xxRedirection());
+        entityManager.flush();
+        entityManager.clear();
+        OperatorQuarterlySheet saved = repository
+                .findByOperatorAccountIdAndQuarter(operatorId, ReportingQuarter.parse(quarter)).orElseThrow();
+        assertThat(saved.getContractType()).isEqualTo(OperatorContractType.CO_CO_CO);
+        assertThat(saved.getContractLevel()).isEqualTo(OperatorContractLevel.D1);
+        mvc.perform(get("/operatore/reporting/sheet").param("quarter", quarter).with(paidOperator()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("value=\"CO_CO_CO\" selected=\"selected\"")))
+                .andExpect(content().string(containsString("Contratto Co.Co.Co.")))
+                .andExpect(content().string(containsString("value=\"D1\" selected=\"selected\"")));
+
+        // Un codice sconosciuto (anche la vecchia etichetta) viene rifiutato senza errore del server.
+        mvc.perform(post("/operatore/reporting/sheet/draft").with(paidOperator()).with(csrf())
+                        .param("quarter", quarter).param("contractType", "Contratto Co.Co.Co.").param("contractLevel", "C1"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Scegli una tipologia contrattuale tra quelle della scheda.")))
+                .andExpect(content().string(containsString("Scegli un&#39;area o livello tra quelli della scheda.")));
     }
 }

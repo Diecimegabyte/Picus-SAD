@@ -1,0 +1,56 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Appuntamenti — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Appuntamenti')}"></header>
+<main id="contenuto">
+<h1>Appuntamenti</h1>
+<p th:text="${agenda.bothSides ? 'Gli appuntamenti delle richieste che la tua OPT eroga e di quelle che ha chiesto, in ora italiana.' : 'Gli appuntamenti delle richieste che hai accettato, in ora italiana.'}">Gli appuntamenti, in ora italiana.</p>
+
+<nav class="request-status-nav" aria-label="Periodo">
+    <a th:href="@{${links.upcoming}}" th:attr="aria-current=${past ? null : 'page'}">Prossimi</a>
+    <a th:href="@{${links.past}}" th:attr="aria-current=${past ? 'page' : null}">Passati</a>
+</nav>
+<nav th:if="${agenda.bothSides}" class="request-status-nav" aria-label="Quali appuntamenti">
+    <a th:href="@{${links.all}}" th:attr="aria-current=${vista == null ? 'page' : null}">Tutti</a>
+    <a th:href="@{${links.provided}}" th:attr="aria-current=${vista == 'erogati' ? 'page' : null}">Li eroghi tu</a>
+    <a th:href="@{${links.requested}}" th:attr="aria-current=${vista == 'richiesti' ? 'page' : null}">Richiesti dalla tua OPT</a>
+</nav>
+
+<section th:if="${!past and !#lists.isEmpty(agenda.toSchedule)}" aria-labelledby="da-fissare-titolo">
+    <h2 id="da-fissare-titolo">Da fissare</h2>
+    <p>Richieste che hai accettato senza appuntamento: indica quando e come incontrerai la persona.</p>
+    <ul class="agenda-list">
+        <li th:each="e : ${agenda.toSchedule}" class="agenda-item">
+            <span class="status-badge status-badge--draft">Da fissare</span>
+            <div class="agenda-what">
+                <a th:href="@{${base + '/assigned/' + e.requestId}}"><strong th:text="${e.measureName}">Misura</strong></a>
+                <span th:text="${e.reference + ' · ' + e.side.counterpartLabel + ': ' + e.counterpart}">Richiesta 00001</span>
+            </div>
+            <a class="button button-secondary" th:href="@{${base + '/assigned/' + e.requestId + '/appointment'}}" th:aria-label="${'Fissa l''appuntamento della ' + e.reference}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa</a>
+        </li>
+    </ul>
+</section>
+
+<section aria-labelledby="giorni-titolo">
+    <h2 id="giorni-titolo" th:text="${past ? 'Appuntamenti passati' : 'Prossimi appuntamenti'}">Prossimi appuntamenti</h2>
+    <p class="empty" th:if="${#lists.isEmpty(days)}" th:text="${past ? 'Nessun appuntamento passato.' : 'Nessun appuntamento in programma.'}"></p>
+    <section th:each="d, i : ${days}" class="agenda-day" th:aria-labelledby="${'giorno-' + i.index}">
+        <h3 th:id="${'giorno-' + i.index}"><time th:datetime="${d.day}" th:text="${@dates.formatDay(d.day)}">Lunedì 14 dicembre 2026</time><span class="agenda-today" th:if="${d.day == today}"> · oggi</span></h3>
+        <ul class="agenda-list">
+            <li th:each="e : ${d.entries}" class="agenda-item">
+                <time class="agenda-time" th:datetime="${e.appointment.startsAt}" th:text="${@dates.formatTime(e.appointment.startsAt)}">09:30</time>
+                <div class="agenda-what">
+                    <a th:href="@{${e.side.name() == 'EROGO' ? base + '/assigned/' + e.requestId : '/opt/requests/' + e.requestId}}"><strong th:text="${e.measureName}">Misura</strong></a>
+                    <span th:text="${e.reference + ' · ' + e.appointment.mode.label}">Richiesta 00001 · In presenza</span>
+                    <span th:text="${e.side.counterpartLabel + ': ' + e.counterpart}">OPT richiedente: OPT Alfa</span>
+                </div>
+                <span th:if="${agenda.bothSides}" class="state" th:classappend="${e.side.name() == 'EROGO' ? 'state-accettata' : ''}" th:text="${e.side.label}">Lo eroghi tu</span>
+            </li>
+        </ul>
+    </section>
+</section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>
