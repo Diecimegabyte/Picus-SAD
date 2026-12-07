@@ -71,4 +71,14 @@ public class OutcomeNotification {
     public void markSeenBy(UUID userId) {
         seenAtByUser.putIfAbsent(Objects.requireNonNull(userId, "Utente obbligatorio"), Instant.now());
     }
+
+    /** Restituisce l'istante di prima visualizzazione da parte dell'utente, se presente. */
+    public java.util.Optional<Instant> seenAtBy(UUID userId) {
+        return java.util.Optional.ofNullable(seenAtByUser.get(Objects.requireNonNull(userId, "Utente obbligatorio")));
+    }
+
+    /** Rimuove lo stato personale di visualizzazione dell'utente (art. 17 GDPR, #175). */
+    public boolean clearSeenBy(UUID userId) {
+        return seenAtByUser.remove(Objects.requireNonNull(userId, "Utente obbligatorio")) != null;
+    }
 }

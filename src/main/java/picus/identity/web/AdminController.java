@@ -2,9 +2,15 @@ package picus.identity.web;
 
 import jakarta.validation.Valid;
 import java.io.IOException;
+import java.nio.charset.StandardCharsets;
+import java.util.Locale;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.http.ContentDisposition;
+import org.springframework.http.HttpHeaders;
 import org.springframework.http.HttpStatus;
+import org.springframework.http.MediaType;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -21,6 +27,7 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.identity.application.AccountAdministrationService;
 import picus.identity.application.AccountCsvImportService;
 import picus.identity.application.AccountNotFoundException;
+import picus.identity.application.AccountPrivacyService;
 import picus.identity.application.ManagedAccount;
 import picus.identity.application.NewOperatorAccount;
 import picus.identity.application.NewOptAccount;
@@ -28,9 +35,8 @@ import picus.identity.domain.OperatorType;
 import picus.organizations.api.MunicipalityDirectory;
 
 /**
- * Area dell'Amministratore Account: elenco, creazione, modifica e revoca degli account di OPT e di
- * Operatori pagati dal Banco (US-01). Le pagine sono sotto {@code /admin/**}, riservate al ruolo
- * (ADR-005); il servizio ripete il controllo.
+ * Area dell'Amministratore Account: elenco, creazione, modifica, revoca ed esercizio dei diritti GDPR
+ * (export e anonimizzazione) degli account di OPT e di Operatori pagati dal Banco (US-01, #175).
  */
 @Controller
 @RequiredArgsConstructor
@@ -44,14 +50,9 @@ public class AdminController {
 
     private final AccountAdministrationService accounts;
     private final AccountCsvImportService csvImport;
+    private final AccountPrivacyService privacyService;
     private final MunicipalityDirectory municipalities;
 
-    /**
-     * Elenco degli account gestiti, anche revocati.
-     *
-     * @param model modello della vista
-     * @return la vista con l'elenco
-     */
     @GetMapping("/admin")
     String dashboard(Model model) {
         model.addAttribute("accounts", accounts.listAccounts());
@@ -63,13 +64,6 @@ public class AdminController {
         return IMPORT_VIEW;
     }
 
-    /**
-     * Importa gli account dal CSV SAP senza inviare le credenziali.
-     *
-     * @param file file CSV selezionato dall'Amministratore
-     * @param redirect attributi per il riepilogo
-     * @return la pagina di importazione con il riepilogo o l'errore strutturale
-     */
     @PostMapping("/admin/accounts/import")
     String importCsv(@RequestParam("file") MultipartFile file, RedirectAttributes redirect) throws IOException {
         try {
@@ -80,12 +74,6 @@ public class AdminController {
         return "redirect:/admin/accounts/import";
     }
 
-    /**
-     * Form di creazione di un account OPT.
-     *
-     * @param model modello della vista
-     * @return la vista del form
-     */
     @GetMapping("/admin/accounts/new-opt")
     String newOptForm(Model model) {
         model.addAttribute("form", NewOptAccountForm.empty());
@@ -93,24 +81,16 @@ public class AdminController {
         return NEW_OPT_VIEW;
     }
 
-    /**
-     * Crea un account OPT con la sua anagrafica. Le credenziali non vengono inviate (criterio 2).
-     *
-     * @param form dati del form
-     * @param result esito della validazione
-     * @param redirect attributi per la pagina successiva
-     * @return il form in caso di errore, altrimenti l'elenco
-     */
     @PostMapping("/admin/accounts/opt")
     String createOpt(@Valid @ModelAttribute("form") NewOptAccountForm form, BindingResult result,
-            RedirectAttributes redirect, Model model) {
+                     RedirectAttributes redirect, Model model) {
         model.addAttribute("comuniPerProvincia", municipalities.byProvince());
         if (!isValidNewAccount(form.initialPassword(), form.confirmPassword(), result)) {
             return NEW_OPT_VIEW;
         }
         try {
             accounts.createOptAccount(new NewOptAccount(form.username(), form.email(), form.initialPassword(),
-                form.name(), form.municipalityCode(), form.address(), form.taxCode(), form.contactPerson()));
+                    form.name(), form.municipalityCode(), form.address(), form.taxCode(), form.contactPerson()));
         } catch (IllegalArgumentException e) {
             result.reject("invalid", e.getMessage());
             return NEW_OPT_VIEW;
@@ -119,12 +99,6 @@ public class AdminController {
         return "redirect:/admin";
     }
 
-    /**
-     * Form di creazione di un account di Operatore pagato dal Banco.
-     *
-     * @param model modello della vista
-     * @return la vista del form
-     */
     @GetMapping("/admin/accounts/new-operator")
     String newOperatorForm(Model model) {
         model.addAttribute("form", NewOperatorAccountForm.empty());
@@ -132,25 +106,16 @@ public class AdminController {
         return NEW_OPERATOR_VIEW;
     }
 
-    /**
-     * Crea un account di Operatore pagato dal Banco. Le credenziali non vengono inviate (criterio 2).
-     *
-     * @param form dati del form
-     * @param result esito della validazione
-     * @param model modello della vista
-     * @param redirect attributi per la pagina successiva
-     * @return il form in caso di errore, altrimenti l'elenco
-     */
     @PostMapping("/admin/accounts/operator")
     String createOperator(@Valid @ModelAttribute("form") NewOperatorAccountForm form, BindingResult result,
-            Model model, RedirectAttributes redirect) {
+                          Model model, RedirectAttributes redirect) {
         model.addAttribute("operatorTypes", OperatorType.values());
         if (!isValidNewAccount(form.initialPassword(), form.confirmPassword(), result)) {
             return NEW_OPERATOR_VIEW;
         }
         try {
             accounts.createOperatorAccount(new NewOperatorAccount(form.username(), form.email(),
-                form.initialPassword(), form.type(), form.fullName(), form.phone()));
+                    form.initialPassword(), form.type(), form.fullName(), form.phone()));
         } catch (IllegalArgumentException e) {
             result.reject("invalid", e.getMessage());
             return NEW_OPERATOR_VIEW;
@@ -159,34 +124,17 @@ public class AdminController {
         return "redirect:/admin";
     }
 
-    /**
-     * Form di modifica di un account.
-     *
-     * @param id identificativo dell'account
-     * @param model modello della vista
-     * @return la vista del form
-     */
     @GetMapping("/admin/accounts/{id}/edit")
     String editForm(@PathVariable UUID id, Model model) {
         ManagedAccount account = accounts.find(id);
         model.addAttribute("form", new EditAccountForm(
-            account.email(), account.operatorType(), account.fullName(), account.phone()));
+                account.email(), account.operatorType(), account.fullName(), account.phone()));
         return editView(account, model);
     }
 
-    /**
-     * Salva le modifiche a un account.
-     *
-     * @param id identificativo dell'account
-     * @param form dati del form
-     * @param result esito della validazione
-     * @param model modello della vista
-     * @param redirect attributi per la pagina successiva
-     * @return il form in caso di errore, altrimenti l'elenco
-     */
     @PostMapping("/admin/accounts/{id}")
     String update(@PathVariable UUID id, @Valid @ModelAttribute("form") EditAccountForm form, BindingResult result,
-            Model model, RedirectAttributes redirect) {
+                  Model model, RedirectAttributes redirect) {
         ManagedAccount account = accounts.find(id);
         if (result.hasErrors()) {
             return editView(account, model);
@@ -205,19 +153,58 @@ public class AdminController {
         return "redirect:/admin";
     }
 
-    /**
-     * Revoca un account (criteri 3 e 4).
-     *
-     * @param id identificativo dell'account
-     * @param redirect attributi per la pagina successiva
-     * @return l'elenco
-     */
     @PostMapping("/admin/accounts/{id}/revoke")
     String revoke(@PathVariable UUID id, RedirectAttributes redirect) {
         ManagedAccount account = accounts.find(id);
         try {
             accounts.revoke(id);
             redirect.addFlashAttribute("revoked", account.username());
+        } catch (IllegalStateException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        }
+        return "redirect:/admin";
+    }
+
+    /**
+     * Esporta i dati personali riferiti all'account in formato JSON o CSV (artt. 15 e 20 GDPR, #175).
+     */
+    @GetMapping("/admin/accounts/{id}/export")
+    ResponseEntity<byte[]> exportAccount(@PathVariable UUID id,
+                                         @RequestParam(defaultValue = "json") String format) {
+        String normalized = format == null ? "json" : format.trim().toLowerCase(Locale.ROOT);
+        byte[] content;
+        MediaType mediaType;
+        String extension;
+        if ("csv".equals(normalized)) {
+            content = privacyService.exportAsCsv(id);
+            mediaType = new MediaType("text", "csv", StandardCharsets.UTF_8);
+            extension = "csv";
+        } else if ("json".equals(normalized)) {
+            content = privacyService.exportAsJson(id);
+            mediaType = MediaType.APPLICATION_JSON;
+            extension = "json";
+        } else {
+            return ResponseEntity.badRequest().build();
+        }
+
+        HttpHeaders headers = new HttpHeaders();
+        headers.setContentType(mediaType);
+        headers.setContentDisposition(ContentDisposition.attachment()
+                .filename("picus-account-" + id + "." + extension, StandardCharsets.UTF_8)
+                .build());
+        headers.setCacheControl("no-store");
+        return new ResponseEntity<>(content, headers, HttpStatus.OK);
+    }
+
+    /**
+     * Anonimizza definitivamente un account già revocato (art. 17.3.b GDPR, #175).
+     */
+    @PostMapping("/admin/accounts/{id}/anonymize")
+    String anonymize(@PathVariable UUID id, RedirectAttributes redirect) {
+        ManagedAccount account = accounts.find(id);
+        try {
+            privacyService.anonymizeAccount(id);
+            redirect.addFlashAttribute("anonymized", account.username());
         } catch (IllegalStateException e) {
             redirect.addFlashAttribute("error", e.getMessage());
         }

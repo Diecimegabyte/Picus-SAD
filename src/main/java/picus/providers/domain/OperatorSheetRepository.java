@@ -11,4 +11,5 @@ public interface OperatorSheetRepository {
     Optional<OperatorSheet> findByAccountUserId(UUID accountUserId);
     boolean existsById(UUID id);
     OperatorSheet save(OperatorSheet sheet);
+    void delete(OperatorSheet sheet);
 }

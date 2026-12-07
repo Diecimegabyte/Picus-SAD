@@ -30,4 +30,11 @@ public interface PasswordResetTokenRepository {
      * @return il token salvato
      */
     PasswordResetToken save(PasswordResetToken token);
+
+    /**
+     * Elimina tutti i token di reset associati all'account indicato (art. 17 GDPR, #175).
+     *
+     * @param userAccountId identificativo dell'account
+     */
+    void deleteByUserAccountId(UUID userAccountId);
 }

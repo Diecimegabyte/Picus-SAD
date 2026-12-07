@@ -24,5 +24,41 @@ public record BancoOperatorSheetDetailView(
         Instant submittedAt,
         Instant signedAt,
         OperatorSheetContent content,
-        BigDecimal estimatedTotalGrossCost) {
+        BigDecimal estimatedTotalGrossCost,
+        boolean anonymized) {
+
+    public BancoOperatorSheetDetailView(
+            UUID sheetId,
+            UUID operatorAccountId,
+            String operatorUsername,
+            String operatorDisplayName,
+            String operatorEmail,
+            String operatorPhone,
+            String quarterCode,
+            String quarterLabel,
+            LocalDate submissionDeadline,
+            boolean submittedLate,
+            Instant updatedAt,
+            Instant submittedAt,
+            Instant signedAt,
+            OperatorSheetContent content,
+            BigDecimal estimatedTotalGrossCost) {
+        this(
+                sheetId,
+                operatorAccountId,
+                operatorUsername,
+                operatorDisplayName,
+                operatorEmail,
+                operatorPhone,
+                quarterCode,
+                quarterLabel,
+                submissionDeadline,
+                submittedLate,
+                updatedAt,
+                submittedAt,
+                signedAt,
+                content,
+                estimatedTotalGrossCost,
+                false);
+    }
 }
