@@ -29,17 +29,7 @@
 </section>
 <section th:if="${banco and request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
     <h2 id="appointment-title">Appuntamento</h2>
-    <dl th:if="${appointment != null}">
-        <dt>Data e ora</dt><dd><time th:text="${@dates.format(appointment.startsAt)}"></time></dd>
-        <dt>Modalità</dt><dd th:text="${appointment.mode.label}"></dd>
-        <th:block th:if="${appointment.place != null}">
-            <dt>Luogo</dt><dd th:text="${appointment.place}"></dd>
-            <dt>Referente</dt><dd th:text="${appointment.contactPerson}"></dd>
-        </th:block>
-        <th:block th:if="${appointment.videoLink != null}">
-            <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer" th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></a></dd>
-        </th:block>
-    </dl>
+    <th:block th:if="${appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl></th:block>
     <th:block th:if="${appointment == null}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
         <p th:unless="${actions.canScheduleAppointment}">Lo fissa l'erogatore dal proprio account.</p>

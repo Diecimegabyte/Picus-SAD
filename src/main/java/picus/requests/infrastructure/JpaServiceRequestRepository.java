@@ -83,6 +83,16 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     List<ServiceRequest> findWithAcceptedProposalTo(@Param("providerIds") Collection<UUID> providerIds);
 
     @Override
+    @Query("select distinct r from ServiceRequest r left join fetch r.appointments "
+        + "where r.organizationId = :organizationId and r.status = picus.requests.domain.RequestStatus.ACCETTATA")
+    List<ServiceRequest> findAcceptedOfOrganizationWithAppointment(@Param("organizationId") UUID organizationId);
+
+    @Override
+    @Query("select distinct r from ServiceRequest r join r.proposals p left join fetch r.appointments "
+        + "where p.status = picus.requests.domain.ProposalStatus.ACCEPTED and p.providerId in :providerIds")
+    List<ServiceRequest> findAcceptedByProvidersWithAppointment(@Param("providerIds") Collection<UUID> providerIds);
+
+    @Override
     @Query("select count(r) from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.INVIATA")
     long countSubmittedForBanco();
 

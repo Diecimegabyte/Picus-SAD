@@ -438,7 +438,7 @@ public class RequestService {
             proposal.getStatus(), proposal.getResolvedAt());
     }
 
-    private String providerNameOf(UUID providerId) {
+    String providerNameOf(UUID providerId) {
         return providers.findById(providerId).map(ProviderView::displayName)
             .orElse("Erogatore non presente nell'elenco");
     }
@@ -598,7 +598,7 @@ public class RequestService {
             providerNameOf(pending.getProviderId()));
     }
 
-    private AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {
+    AssignedRequestView assignedView(ServiceRequest request, Collection<UUID> providerIds) {
         RequestProposal accepted = request.getProposals().stream()
             .filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED
                 && providerIds.contains(proposal.getProviderId()))
@@ -631,7 +631,7 @@ public class RequestService {
             event, identity.currentUser().userId(), requestId, proposalId);
     }
 
-    private String measureNameOf(ServiceRequest request) {
+    String measureNameOf(ServiceRequest request) {
         return catalog.findById(request.getMeasureId()).map(MeasureView::name)
             .orElse("Misura non presente nel catalogo");
     }

@@ -30,6 +30,15 @@ public class AppointmentService {
     private final ServiceRequestRepository requests;
     private final RequestService access;
 
+    /**
+     * Dettaglio di una richiesta accettata da un erogatore dell'utente, con l'appuntamento completo (luogo,
+     * referente o collegamento): ci porta l'agenda (US-39). Per le pratiche di altri 404.
+     */
+    public AssignedRequestView findAssigned(UUID requestId) {
+        CurrentUser user = access.currentCandidate();
+        return access.assignedView(acceptedByCandidate(user, requestId), access.answerableProviderIds(user));
+    }
+
     /** Richiesta accettata dal candidato ancora senza appuntamento. */
     public AppointmentTarget findAcceptedWithoutAppointment(UUID requestId) {
         ServiceRequest request = acceptedByCandidate(access.currentCandidate(), requestId);
