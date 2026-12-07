@@ -50,6 +50,12 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 | --- | --- | --- | --- |
 | [ADR-012](ADR-012-testo-formattato-nelle-comunicazioni.md) | Testo formattato nelle comunicazioni del Banco | Accettato | [#149](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/149), US-12/US-13/US-14, US-30/#192, QS-03/QS-05/QS-09; estende ADR-007 e ADR-010, aggiunge una libreria secondo ADR-008 |
 
+## Decisione #157, #158, #176 sugli aspetti trasversali
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-013](ADR-013-aspetti-trasversali-sicurezza-e-persistenza.md) | Dove vivono gli aspetti trasversali: sicurezza HTTP, persistenza reale e dati demo | Proposto | [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158), [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176), #170; estende ADR-003, ADR-004 e ADR-005 |
+
 ## Stato delle approvazioni (verifica S3 del 02/12/2026, #184)
 
 | ADR | Nel codice | Approvazione registrata |
