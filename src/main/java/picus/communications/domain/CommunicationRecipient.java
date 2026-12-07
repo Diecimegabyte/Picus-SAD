@@ -7,8 +7,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
-import jakarta.persistence.Version;
 import jakarta.persistence.UniqueConstraint;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Objects;
 import java.util.UUID;
@@ -34,9 +34,9 @@ import lombok.NoArgsConstructor;
  */
 @Entity
 @Table(name = "communication_recipients",
-    uniqueConstraints = @UniqueConstraint(name = "uk_communication_recipient",
-        columnNames = {"communication_id", "recipient_kind", "recipient_id"}),
-    indexes = @Index(name = "ix_communication_recipient_inbox", columnList = "recipient_kind, recipient_id"))
+        uniqueConstraints = @UniqueConstraint(name = "uk_communication_recipient",
+                columnNames = {"communication_id", "recipient_kind", "recipient_id"}),
+        indexes = @Index(name = "ix_communication_recipient_inbox", columnList = "recipient_kind, recipient_id"))
 @Getter
 @NoArgsConstructor(access = AccessLevel.PROTECTED)
 public class CommunicationRecipient {
@@ -44,7 +44,7 @@ public class CommunicationRecipient {
     @Id
     private UUID id;
 
-    /** Nullo finché la riga non è salvata: Spring Data la riconosce come nuova e fa INSERT senza la SELECT di merge. */
+    /** Nullo finché la riga non è salvata: Spring Data la riconcepisce come nuova e fa INSERT senza la SELECT di merge. */
     @Version
     private Long version;
 
@@ -59,8 +59,8 @@ public class CommunicationRecipient {
     @Column(name = "recipient_id", nullable = false, updatable = false)
     private UUID recipientId;
 
-    /** Nome copiato all'invio: una modifica successiva dell'anagrafica non riscrive le comunicazioni passate. */
-    @Column(name = "display_name", nullable = false, updatable = false, length = 255)
+    /** Nome copiato all'invio; può essere sovrascritto solo in caso di anonimizzazione GDPR (art. 17.3.b). */
+    @Column(name = "display_name", nullable = false, length = 255)
     private String displayName;
 
     @Column(name = "opened_at")
@@ -109,5 +109,13 @@ public class CommunicationRecipient {
      */
     public boolean isConfirmed() {
         return confirmedAt != null;
+    }
+
+    /**
+     * Sostituisce il nominativo del destinatario con una dicitura anonima, preservando le prove
+     * temporali di apertura e conferma di lettura (art. 17.3.b GDPR, ADR-007, #175).
+     */
+    public void anonymizeDisplayName() {
+        this.displayName = "Account anonimizzato";
     }
 }

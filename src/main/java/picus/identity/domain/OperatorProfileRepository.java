@@ -21,4 +21,11 @@ public interface OperatorProfileRepository {
      * @return il profilo salvato
      */
     OperatorProfile save(OperatorProfile profile);
+
+    /**
+     * Elimina fisicamente il profilo anagrafico dell'account indicato (art. 17 GDPR, #175).
+     *
+     * @param accountId identificativo dell'account
+     */
+    void deleteById(UUID accountId);
 }

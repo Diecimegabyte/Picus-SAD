@@ -4,97 +4,136 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Dettaglio scheda operatore')}"></header>
 <main id="contenuto">
-<h1>Scheda trimestrale — <span th:text="${detail.operatorDisplayName()}">Operatore</span></h1>
+    <h1>Scheda trimestrale — <span th:text="${detail.operatorDisplayName()}">Operatore</span></h1>
 
-<section class="reporting-meta" aria-label="Intestazione scheda">
-    <p>
-        <strong>Periodo:</strong> <span th:text="${detail.quarterLabel()}">Trimestre</span> ·
-        <strong>Scadenza indicativa:</strong> <time th:text="${@dates.formatDate(detail.submissionDeadline())}">07/10/2026</time> ·
-        <strong>Stato:</strong> <span class="status-badge status-badge--submitted">Inviata</span>
-        <span class="status-badge status-badge--late" th:if="${detail.submittedLate()}">Oltre scadenza</span>
+    <p class="flash flash-ok" role="status" th:if="${rectified}">
+        <svg th:replace="~{fragments/layout :: icona-ok}"></svg>
+        <span>Dati anagrafici della scheda rettificati ai sensi dell'art. 16 GDPR.</span>
     </p>
-    <p class="optional">
-        Inviata e firmata il <time th:text="${@dates.format(detail.submittedAt())}"></time>
-        <th:block th:if="${detail.operatorEmail() != null}"> · Email account: <span th:text="${detail.operatorEmail()}">email</span></th:block>
-        <th:block th:if="${detail.operatorPhone() != null}"> · Telefono: <span th:text="${detail.operatorPhone()}">tel</span></th:block>
+    <p class="flash flash-error" role="alert" th:if="${rectifyError}" th:text="${rectifyError}"></p>
+
+    <section class="reporting-meta" aria-label="Intestazione scheda">
+        <p>
+            <strong>Periodo:</strong> <span th:text="${detail.quarterLabel()}">Trimestre</span> ·
+            <strong>Scadenza indicativa:</strong> <time th:text="${@dates.formatDate(detail.submissionDeadline())}">07/10/2026</time> ·
+            <strong>Stato:</strong> <span class="status-badge status-badge--submitted">Inviata</span>
+            <span class="status-badge status-badge--late" th:if="${detail.submittedLate()}">Oltre scadenza</span>
+        </p>
+        <p class="optional">
+            Inviata e firmata il <time th:text="${@dates.format(detail.submittedAt())}"></time>
+            <th:block th:if="${detail.operatorEmail() != null}"> · Email account: <span th:text="${detail.operatorEmail()}">email</span></th:block>
+            <th:block th:if="${detail.operatorPhone() != null}"> · Telefono: <span th:text="${detail.operatorPhone()}">tel</span></th:block>
+        </p>
+    </section>
+
+    <h2>1. Dati anagrafici dell'operatore</h2>
+    <dl>
+        <dt>Nome e cognome</dt>
+        <dd th:text="${(detail.content().firstName() ?: '—') + ' ' + (detail.content().lastName() ?: '')}">Nome Cognome</dd>
+        <dt>Luogo e data di nascita</dt>
+        <dd>
+            <span th:text="${detail.content().birthPlace() ?: '—'}">Luogo</span>
+            <th:block th:if="${detail.content().birthDate() != null}">, <time th:text="${@dates.formatDate(detail.content().birthDate())}">01/01/1980</time></th:block>
+        </dd>
+        <dt>Codice fiscale</dt>
+        <dd th:text="${detail.content().taxCode() ?: '—'}">CF</dd>
+    </dl>
+
+    <details th:if="${!detail.anonymized()}" th:open="${rectifyError != null}">
+        <summary>Rettifica dati anagrafici (art. 16 GDPR)</summary>
+        <form th:action="@{/banco/reporting/sheets/{id}/rectify(id=${detail.sheetId()})}" method="post">
+            <p>
+                <label for="rectify-firstName">Nome</label>
+                <input id="rectify-firstName" name="firstName" type="text" required th:value="${detail.content().firstName()}">
+            </p>
+            <p>
+                <label for="rectify-lastName">Cognome</label>
+                <input id="rectify-lastName" name="lastName" type="text" required th:value="${detail.content().lastName()}">
+            </p>
+            <p>
+                <label for="rectify-birthPlace">Luogo di nascita</label>
+                <input id="rectify-birthPlace" name="birthPlace" type="text" required th:value="${detail.content().birthPlace()}">
+            </p>
+            <p>
+                <label for="rectify-birthDate">Data di nascita</label>
+                <input id="rectify-birthDate" name="birthDate" type="date" required th:value="${detail.content().birthDate()}">
+            </p>
+            <p>
+                <label for="rectify-taxCode">Codice fiscale</label>
+                <input id="rectify-taxCode" name="taxCode" type="text" maxlength="16" required th:value="${detail.content().taxCode()}">
+            </p>
+            <button type="submit" class="button">Salva rettifica anagrafica</button>
+        </form>
+    </details>
+    <p class="optional" th:if="${detail.anonymized()}">
+        Scheda anonimizzata ai sensi dell'art. 17.3.b GDPR: i dati anagrafici non sono più rettificabili.
     </p>
-</section>
 
-<h2>1. Dati anagrafici dell'operatore</h2>
-<dl>
-    <dt>Nome e cognome</dt>
-    <dd th:text="${detail.content().firstName() + ' ' + detail.content().lastName()}">Nome Cognome</dd>
-    <dt>Luogo e data di nascita</dt>
-    <dd><span th:text="${detail.content().birthPlace()}">Luogo</span>, <time th:text="${@dates.formatDate(detail.content().birthDate())}">01/01/1980</time></dd>
-    <dt>Codice fiscale</dt>
-    <dd th:text="${detail.content().taxCode()}">CF</dd>
-</dl>
+    <h2>2. Tipologia e inquadramento contrattuale</h2>
+    <dl>
+        <dt>Tipologia operatore</dt>
+        <dd th:text="${detail.content().operatorType() != null ? detail.content().operatorType().label : '—'}">Tipologia</dd>
+        <dt>Tipologia contrattuale</dt>
+        <dd th:text="${detail.content().contractType() != null ? detail.content().contractType().label : '—'}">Contratto</dd>
+        <dt>Area o livello</dt>
+        <dd th:text="${detail.content().contractLevel() != null ? detail.content().contractLevel().label : '—'}">Livello</dd>
+    </dl>
 
-<h2>2. Tipologia e inquadramento contrattuale</h2>
-<dl>
-    <dt>Tipologia operatore</dt>
-    <dd th:text="${detail.content().operatorType() != null ? detail.content().operatorType().label : '—'}">Tipologia</dd>
-    <dt>Tipologia contrattuale</dt>
-    <dd th:text="${detail.content().contractType() != null ? detail.content().contractType().label : '—'}">Contratto</dd>
-    <dt>Area o livello</dt>
-    <dd th:text="${detail.content().contractLevel() != null ? detail.content().contractLevel().label : '—'}">Livello</dd>
-</dl>
+    <h2>3. Impegno e costo</h2>
+    <dl>
+        <dt>Costo orario lordo</dt>
+        <dd>€ <span th:text="${detail.content().hourlyGrossCost()}">0.00</span></dd>
+        <dt>Ore prestate nel trimestre</dt>
+        <dd th:text="${detail.content().hoursWorked()}">0.00</dd>
+        <dt>Costo lordo complessivo stimato</dt>
+        <dd>€ <span th:text="${detail.estimatedTotalGrossCost()}">0.00</span></dd>
+    </dl>
 
-<h2>3. Impegno e costo</h2>
-<dl>
-    <dt>Costo orario lordo</dt>
-    <dd>€ <span th:text="${detail.content().hourlyGrossCost()}">0.00</span></dd>
-    <dt>Ore prestate nel trimestre</dt>
-    <dd th:text="${detail.content().hoursWorked()}">0.00</dd>
-    <dt>Costo lordo complessivo stimato</dt>
-    <dd>€ <span th:text="${detail.estimatedTotalGrossCost()}">0.00</span></dd>
-</dl>
+    <h2>4. Destinatari aggregati</h2>
+    <dl>
+        <dt>Nuclei familiari raggiunti</dt>
+        <dd th:text="${detail.content().assistedHouseholdsCount()}">0</dd>
+        <dt>Totale destinatari finali</dt>
+        <dd th:text="${detail.content().totalBeneficiariesCount()}">0</dd>
+        <dt>Di cui accessi diretti senza richiesta PICUS</dt>
+        <dd th:text="${detail.content().directAccessCount()}">0</dd>
+    </dl>
+    <div class="table-scroll">
+        <table>
+            <thead>
+            <tr>
+                <th scope="col">Ambito</th>
+                <th scope="col">Categoria</th>
+                <th scope="col" class="num">Conteggio</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr th:each="cat : ${categories}">
+                <td th:text="${cat.groupLabel}">Ambito</td>
+                <th scope="row" th:text="${cat.label}">Categoria</th>
+                <td class="num" th:text="${detail.content().categoryCounts().getOrDefault(cat, 0)}">0</td>
+            </tr>
+            </tbody>
+        </table>
+    </div>
 
-<h2>4. Destinatari aggregati</h2>
-<dl>
-    <dt>Nuclei familiari raggiunti</dt>
-    <dd th:text="${detail.content().assistedHouseholdsCount()}">0</dd>
-    <dt>Totale destinatari finali</dt>
-    <dd th:text="${detail.content().totalBeneficiariesCount()}">0</dd>
-    <dt>Di cui accessi diretti senza richiesta PICUS</dt>
-    <dd th:text="${detail.content().directAccessCount()}">0</dd>
-</dl>
-<div class="table-scroll">
-    <table>
-        <thead>
-        <tr>
-            <th scope="col">Ambito</th>
-            <th scope="col">Categoria</th>
-            <th scope="col" class="num">Conteggio</th>
-        </tr>
-        </thead>
-        <tbody>
-        <tr th:each="cat : ${categories}">
-            <td th:text="${cat.groupLabel}">Ambito</td>
-            <th scope="row" th:text="${cat.label}">Categoria</th>
-            <td class="num" th:text="${detail.content().categoryCounts().getOrDefault(cat, 0)}">0</td>
-        </tr>
-        </tbody>
-    </table>
-</div>
+    <h2>5. Rete dei servizi</h2>
+    <ul class="sheet-summary-list" th:unless="${#sets.isEmpty(detail.content().networkNodes())}">
+        <li th:each="node : ${detail.content().networkNodes()}" th:text="${node.label}">Nodo</li>
+    </ul>
+    <p th:if="${detail.content().serviceNetworkNotes() != null}" th:text="${detail.content().serviceNetworkNotes()}">Note</p>
 
-<h2>5. Rete dei servizi</h2>
-<ul class="sheet-summary-list" th:unless="${#sets.isEmpty(detail.content().networkNodes())}">
-    <li th:each="node : ${detail.content().networkNodes()}" th:text="${node.label}">Nodo</li>
-</ul>
-<p th:if="${detail.content().serviceNetworkNotes() != null}" th:text="${detail.content().serviceNetworkNotes()}">Note</p>
+    <h2>6. Firma e ricevuta</h2>
+    <dl>
+        <dt>Firmato da</dt>
+        <dd th:text="${detail.content().signatureName() ?: '—'}">Firma</dd>
+        <dt>Account mittente</dt>
+        <dd th:text="${detail.operatorUsername() != null ? detail.operatorUsername() : detail.operatorAccountId()}">username</dd>
+        <dt>Data e ora firma</dt>
+        <dd><time th:text="${@dates.format(detail.signedAt())}"></time></dd>
+    </dl>
 
-<h2>6. Firma e ricevuta</h2>
-<dl>
-    <dt>Firmato da</dt>
-    <dd th:text="${detail.content().signatureName()}">Firma</dd>
-    <dt>Account mittente</dt>
-    <dd th:text="${detail.operatorUsername() != null ? detail.operatorUsername() : detail.operatorAccountId()}">username</dd>
-    <dt>Data e ora firma</dt>
-    <dd><time th:text="${@dates.format(detail.signedAt())}"></time></dd>
-</dl>
-
-<p><a class="button button-ghost" th:href="@{/banco/reporting/sheets(quarter=${detail.quarterCode()})}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna all'elenco schede del trimestre</a></p>
+    <p><a class="button button-ghost" th:href="@{/banco/reporting/sheets(quarter=${detail.quarterCode()})}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna all'elenco schede del trimestre</a></p>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
