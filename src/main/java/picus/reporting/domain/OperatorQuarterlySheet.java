@@ -2,6 +2,7 @@ package picus.reporting.domain;
 
 import jakarta.persistence.CollectionTable;
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
@@ -29,6 +30,7 @@ import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
 import picus.shared.domain.ItalianTaxCodeDetector;
+import picus.shared.domain.SensitiveStringConverter;
 
 /**
  * Scheda di monitoraggio trimestrale compilata da un Operatore pagato dal Banco (US-15, ADR-011).
@@ -38,8 +40,8 @@ import picus.shared.domain.ItalianTaxCodeDetector;
  * al più una scheda per coppia {@code (operatorAccountId, quarter)}.
  *
  * <p>I dati anagrafici e contrattuali appartengono esclusivamente all'operatore titolare e al Banco
- * (US-16, QS-04); per i destinatari vengono salvati solo conteggi aggregati senza dati identificativi
- * (QS-03).
+ * (US-16, QS-04) e sono cifrati at-rest nel database (#176); per i destinatari vengono salvati
+ * solo conteggi aggregati senza dati identificativi (QS-03).
  */
 @Entity
 @Table(
@@ -67,19 +69,23 @@ public class OperatorQuarterlySheet {
     @Column(name = "status", nullable = false, length = 20)
     private SubmissionStatus status;
 
-    @Column(name = "first_name", length = OperatorSheetContent.MAX_NAME_LENGTH)
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(name = "first_name", length = 512)
     private String firstName;
 
-    @Column(name = "last_name", length = OperatorSheetContent.MAX_NAME_LENGTH)
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(name = "last_name", length = 512)
     private String lastName;
 
-    @Column(name = "birth_place", length = OperatorSheetContent.MAX_PLACE_LENGTH)
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(name = "birth_place", length = 512)
     private String birthPlace;
 
     @Column(name = "birth_date")
     private LocalDate birthDate;
 
-    @Column(name = "tax_code", length = 16)
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(name = "tax_code", length = 255)
     private String taxCode;
 
     @Enumerated(EnumType.STRING)
@@ -135,7 +141,8 @@ public class OperatorQuarterlySheet {
     @Column(name = "signature_accepted", nullable = false)
     private boolean signatureAccepted;
 
-    @Column(name = "signature_name", length = OperatorSheetContent.MAX_SIGNATURE_LENGTH)
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(name = "signature_name", length = 512)
     private String signatureName;
 
     @Column(name = "signed_at")
@@ -175,14 +182,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Crea una nuova scheda trimestrale in stato {@link SubmissionStatus#DRAFT}.
-     *
-     * @param operatorAccountId account dell'operatore pagato dal Banco
-     * @param quarter trimestre di riferimento
-     * @param content contenuto compilato
-     * @param actorAccountId account che esegue il salvataggio
-     * @param now istante corrente
-     * @param today data corrente per la validazione della data di nascita
-     * @return nuova bozza
      */
     public static OperatorQuarterlySheet draft(
             UUID operatorAccountId,
@@ -205,12 +204,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Aggiorna i campi di una scheda ancora in stato {@link SubmissionStatus#DRAFT}.
-     *
-     * @param content nuovi dati della scheda
-     * @param actorAccountId account che esegue la modifica
-     * @param now istante corrente
-     * @param today data corrente per la validazione della data di nascita
-     * @throws IllegalStateException se la scheda è già stata inviata
      */
     public void updateDraft(OperatorSheetContent content, UUID actorAccountId, Instant now, LocalDate today) {
         if (isSubmitted()) {
@@ -227,16 +220,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Firma e invia definitivamente la scheda passando da {@link SubmissionStatus#DRAFT} a {@link SubmissionStatus#SUBMITTED}.
-     *
-     * <p>Un nuovo invio con gli stessi identici dati è idempotente (conserva data, firma e autore originali);
-     * un tentativo con dati diversi viene rifiutato esplicitamente senza sovrascrivere nulla.
-     *
-     * @param content contenuto completo da confermare
-     * @param actorAccountId account dell'operatore
-     * @param now istante di invio
-     * @param today data corrente per la validazione della data di nascita
-     * @return {@code true} se l'invio ha effettuato la transizione, {@code false} se era già inviata con gli stessi dati
-     * @throws IllegalStateException se la scheda è già stata inviata con dati diversi
      */
     public boolean submit(OperatorSheetContent content, UUID actorAccountId, Instant now, LocalDate today) {
         Objects.requireNonNull(content, "Il contenuto della scheda è obbligatorio");
@@ -264,15 +247,6 @@ public class OperatorQuarterlySheet {
     /**
      * Rettifica i soli dati anagrafici dell'operatore su una scheda già in stato {@link SubmissionStatus#SUBMITTED}
      * su istanza dell'interessato (art. 16 GDPR, #175), lasciando inalterati trimestre, stato, firma e conteggi.
-     *
-     * @param firstName nome rettificato
-     * @param lastName cognome rettificato
-     * @param birthPlace luogo di nascita rettificato
-     * @param birthDate data di nascita rettificata
-     * @param taxCode codice fiscale rettificato
-     * @param actorAccountId account dell'operatore del Banco che esegue la rettifica
-     * @param now istante corrente
-     * @param today data corrente per la validazione della data di nascita
      */
     public void rectifyPersonalData(
             String firstName,
@@ -319,9 +293,6 @@ public class OperatorQuarterlySheet {
     /**
      * Rimuove i dati anagrafici e le note personali dalla scheda già inviata (art. 17.3.b GDPR, #175),
      * mantenendo intatti trimestre, stato, monte ore e conteggi aggregati per la rendicontazione.
-     *
-     * @param actorAccountId account che esegue l'anonimizzazione
-     * @param now istante corrente
      */
     public void anonymizePersonalData(UUID actorAccountId, Instant now) {
         this.firstName = null;
@@ -338,8 +309,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Dice se i dati anagrafici della scheda sono stati anonimizzati ex art. 17.3.b GDPR.
-     *
-     * @return {@code true} se la scheda è stata anonimizzata
      */
     public boolean isAnonymized() {
         return anonymized || (isSubmitted()
@@ -351,8 +320,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Dice se la scheda è già stata inviata definitivamente.
-     *
-     * @return {@code true} se in stato {@link SubmissionStatus#SUBMITTED}
      */
     public boolean isSubmitted() {
         return status == SubmissionStatus.SUBMITTED;
@@ -360,9 +327,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Dice se la scheda inviata è arrivata dopo la scadenza di riferimento.
-     *
-     * @param graceDays giorni di tolleranza dopo la fine del trimestre
-     * @return {@code true} se inviata oltre la scadenza
      */
     public boolean isSubmittedLate(int graceDays) {
         if (!isSubmitted() || submittedAt == null) {
@@ -374,8 +338,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Restituisce una copia non modificabile delle voci per categoria.
-     *
-     * @return insieme immutabile delle voci
      */
     public Set<OperatorSheetCategoryEntry> getCategoryEntries() {
         return Set.copyOf(categoryEntries);
@@ -383,8 +345,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Restituisce una copia non modificabile dei nodi della rete dei servizi selezionati.
-     *
-     * @return insieme immutabile dei nodi
      */
     public Set<ServiceNetworkNode> getNetworkNodes() {
         return networkNodes.isEmpty() ? Set.of() : Set.copyOf(EnumSet.copyOf(networkNodes));
@@ -392,9 +352,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Restituisce il conteggio salvato per la categoria indicata, oppure {@code 0} se assente.
-     *
-     * @param category categoria dei destinatari
-     * @return conteggio salvato o {@code 0}
      */
     public int countFor(RecipientCategory category) {
         if (category == null) {
@@ -410,8 +367,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Restituisce il costo lordo complessivo stimato (costo orario lordo × ore prestate), se entrambi valorizzati.
-     *
-     * @return importo totale stimato o {@code null}
      */
     public BigDecimal estimatedTotalGrossCost() {
         if (hourlyGrossCost == null || hoursWorked == null) {
@@ -422,8 +377,6 @@ public class OperatorQuarterlySheet {
 
     /**
      * Restituisce uno snapshot immutabile dei campi compilati.
-     *
-     * @return contenuto corrente della scheda
      */
     public OperatorSheetContent toContent() {
         Map<RecipientCategory, Integer> counts = new EnumMap<>(RecipientCategory.class);
@@ -453,21 +406,13 @@ public class OperatorQuarterlySheet {
 
     /**
      * Verifica se il contenuto salvato coincide con quello proposto (per l'idempotenza dell'invio).
-     *
-     * @param candidate contenuto da confrontare
-     * @return {@code true} se tutti i campi coincidono
      */
     public boolean matchesContent(OperatorSheetContent candidate) {
         return contentMatches(toContent(), candidate);
     }
 
     /**
-     * Confronta due contenuti della scheda secondo le regole di equivalenza del dominio
-     * (indipendenti dalla scala dei campi decimali).
-     *
-     * @param left primo contenuto
-     * @param right secondo contenuto
-     * @return {@code true} se tutti i campi coincidono
+     * Confronta due contenuti della scheda secondo le regole di equivalenza del dominio.
      */
     public static boolean contentMatches(OperatorSheetContent left, OperatorSheetContent right) {
         if (left == null || right == null) {

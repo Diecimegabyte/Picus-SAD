@@ -1,5 +1,13 @@
 server:
   port: 8081
+  servlet:
+    session:
+      timeout: ${PICUS_SESSION_TIMEOUT:30m}
+      tracking-modes: cookie
+      cookie:
+        http-only: true
+        same-site: lax
+        secure: ${PICUS_SESSION_COOKIE_SECURE:false}
 spring:
   application:
     name: picus
@@ -41,6 +49,11 @@ picus:
     # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
     # Username ed email degli account: docs/sviluppo/01-ambiente-e-comandi.md, sezione "Accesso all'applicazione".
     demo-password: picus-demo
+    encryption:
+      # Chiave AES-256 (Base64) per la cifratura at-rest dei campi anagrafici (#176).
+      # In ambiente reale impostare PICUS_DATA_ENCRYPTION_KEY e PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true.
+      key: ${PICUS_DATA_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
+      require-configured-key: ${PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY:false}
   demo:
     # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
     many-opts: true
