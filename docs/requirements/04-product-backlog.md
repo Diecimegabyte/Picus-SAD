@@ -46,8 +46,7 @@ Gli ID delle storie esistenti sono rimasti invariati. Le storie nuove hanno ID d
 | US-09 | Criterio 3: dopo un rifiuto il Banco può riproporre la richiesta anche a un candidato già interpellato; ogni tentativo ha un proprio identificativo e resta nello storico. L'erogatore può tornare disponibile nei giorni interessati, anche per accordi presi fuori da PICUS (decisione del PO del 15/11, validata da Matteo e Suman il 16/11) | Issue #13, AB-12 |
 | US-25 | Eliminata nel Refinement del 4/11: gli erogatori fuori programma sono esclusi dalla baseline in attesa di conferma (OQ-09). L’ID resta libero | Refinement del 4/11 |
 | US-19, US-21…US-24 | Nuove storie (import CSV, dati Sezione 1, coda FIFO, gruppi di destinatari) | Appunti, PDF |
-| US-29…US-35 | Nuove storie dalle issue aperte il 30/11 (promemoria, email, capacità e carico, verifica in due passaggi, export CSV, anagrafica OPT, attività recenti). US-26…US-28 restano riservati alle proposte in [S3-proposte-user-story.md](../reviews/S3-proposte-user-story.md) | Issue #191…#197 |
-
+| US-29…US-35 | Nuove storie dalle issue aperte il 30/11 (promemoria, email, capacità e carico, verifica in due passaggi, export CSV, anagrafica OPT, registro attività). US-26…US-28 restano riservati alle proposte in [S3-proposte-user-story.md](../reviews/S3-proposte-user-story.md) | Issue #191…#197 |
 ---
 
 ## EPIC-01: Account, Ruoli e Catalogo delle Misure
@@ -434,22 +433,21 @@ Testo ripreso dalle issue. Priorità dalle etichette delle issue; Epic proposta,
   * Si collega ai diritti degli interessati, in particolare la rettifica ([#175](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/175)).
 * **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (chi approva)
 
-### US-35: Pagina delle attività recenti per Banco e Amministratore
-* **ID:** US-35 | **Epic:** EPIC-06 (proposta) | **Priorità:** Bassa | **Issue:** [#197](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/197)
-* **Stakeholder Principale:** Amministratore Account, Operatore Banco
-* **Descrizione:** Come **Amministratore Account o Operatore del Banco**, voglio **una pagina con le attività recenti (chi ha fatto cosa e quando)**, in modo da **ricostruire cosa è successo a una pratica o a un account senza leggere i log del server**.
-* **Criteri di Accettazione:**
+### US-35: Pagina del registro attività per Banco e Amministratore
+- **ID:** US-35 | **Epic:** EPIC-06 (proposta) | **Priorità:** Bassa | **Issue:** [#197](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/197)
+- **Stakeholder Principale:** Amministratore Account, Operatore Banco
+- **Descrizione:** Come **Amministratore Account o Operatore del Banco**, voglio **una pagina con il registro attività (chi ha fatto cosa e quando)**, in modo da **ricostruire cosa è successo a una pratica o a un account senza leggere i log del server**.
+- **Criteri di Accettazione:**
   1. Gli eventi oggi scritti solo nel log (pratiche, account, OPT) vengono salvati anche in una tabella di audit: tipo di evento, autore, data, identificativo dell'oggetto.
-  2. Banco e Amministratore hanno la pagina "Attività recenti", paginata, filtrabile per tipo di evento e per periodo. Ognuno vede solo gli eventi del proprio ambito.
+  2. Banco e Amministratore hanno la pagina "Registro attività", paginata, filtrabile per tipo di evento e per periodo. Ognuno vede solo gli eventi del proprio ambito.
   3. Gli eventi non contengono dati dell'assistito (QS-03) né password, token o link di reset.
   4. Gli eventi non si modificano né si cancellano dall'interfaccia. Per quanto tempo conservarli lo decide la regola di conservazione dei dati ([#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)).
   5. Test: un'operazione su una pratica produce l'evento, e un ruolo senza permesso non vede la pagina.
-* **Dipendenze e note:**
-  * Collegata a [#159](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/159) (log applicativo), [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) (conservazione dei dati) e [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176) (dati sensibili nei log).
-  * Da decidere se basta lo storico delle pratiche o servono anche gli eventi di account e OPT. La proposta è di partire dalle pratiche.
-* **Definition of Ready non ancora soddisfatta:** Dimensione adatta a un'iterazione. (se servono tutti e tre gli ambiti, dividerla) Informazioni sufficienti per la stima.
-
----
+- **Dipendenze e note:**
+  - Collegata a [#159](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/159) (log applicativo), [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) (conservazione dei dati) e [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176) (dati sensibili nei log).
+  - Da decidere se basta lo storico delle pratiche o servono anche gli eventi di account e OPT. La proposta è di partire dalle pratiche.
+- **Definition of Ready non ancora soddisfatta:** Dimensione adatta a un'iterazione. (se servono tutti e tre gli ambiti, dividerla) Informazioni sufficienti per la stima.
+- **Stato:** realizzata con il modulo `picus.audit` su tutti e tre gli ambiti (pratiche per il Banco, account e OPT per l'Amministratore Account) e pagina `/banco/activity` e `/admin/activity` ("Registro attività"). L'aggancio `AuditRetentionService.purgeOlderThan` è predisposto per [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) (pulizia automatica non ancora attiva).
 
 ## Sintesi del Product Backlog
 

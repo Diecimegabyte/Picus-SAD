@@ -231,6 +231,7 @@ public class ShellModelAdvice {
             link("/banco", "Scrivania", "home", "Scrivania", "", true),
             link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
             link("/banco/history", "Storico", "clock", "Storico", "", false),
+            link("/banco/activity", "Registro attività", "activity", "Attività", "", false),
             link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
             link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
             link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
@@ -249,7 +250,8 @@ public class ShellModelAdvice {
             link("/admin", "Account e accessi", "users", "Account", "", true),
             link("/admin/accounts/new-opt", "Nuovo account OPT", "heart", "OPT", "Nuovo account", true),
             link("/admin/accounts/new-operator", "Nuovo account operatore", "briefcase", "Operatore", "Nuovo account", true),
-            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true)), null));
+            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true),
+            link("/admin/activity", "Registro attività", "activity", "Attività", "Controllo", true)), null));
 
     private static final Map<String, String> ROLE_LABELS = Map.of(
         "ROLE_OPERATORE_OPT", "OPT",

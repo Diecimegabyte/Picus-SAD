@@ -89,6 +89,23 @@ class ShellUserTests {
         assertThat(area.badges(advice.shellBadges(principal), null)).containsOnly(Map.entry("/banco/requests", 1L));
     }
 
+    @Test
+    void bancoAndAdminMenusExposeTheirAuditActivityPages() {
+        var bancoPrincipal = new UsernamePasswordAuthenticationToken("operatore-banco", "x",
+            List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
+        ShellModelAdvice.Area bancoArea = advice().shellArea(bancoPrincipal,
+            new MockHttpServletRequest("GET", "/banco/activity"));
+        assertThat(bancoArea.links()).extracting(ShellModelAdvice.Link::path).contains("/banco/activity");
+        assertThat(bancoArea.currentPath()).isEqualTo("/banco/activity");
+
+        var adminPrincipal = new UsernamePasswordAuthenticationToken("amministratore-account", "x",
+            List.of(new SimpleGrantedAuthority("ROLE_AMMINISTRATORE_ACCOUNT")));
+        ShellModelAdvice.Area adminArea = advice().shellArea(adminPrincipal,
+            new MockHttpServletRequest("GET", "/admin/activity"));
+        assertThat(adminArea.links()).extracting(ShellModelAdvice.Link::path).contains("/admin/activity");
+        assertThat(adminArea.currentPath()).isEqualTo("/admin/activity");
+    }
+
     private static ShellModelAdvice advice() {
         var beans = new StaticListableBeanFactory();
         return new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),

@@ -292,4 +292,45 @@ class SectionOneServiceTests {
         SubmitSectionOneResult result = service.submitForCurrentOpt(new SaveSectionOneCommand(Q3, balanced));
         assertThat(result.newlySubmitted()).isTrue();
     }
+
+    @Test
+    void loadForCurrentOptKeepsBlanksAbsentAndPreservesExplicitZerosInDraftWhileFillingSubmitted() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        when(organizations.findById(OPT_ALPHA)).thenReturn(Optional.of(
+                new OrganizationView(OPT_ALPHA, "OPT Alpha", "Napoli", OrganizationType.OPT, "063049")));
+        when(reports.findByOrganizationIdOrderByQuarterDesc(OPT_ALPHA)).thenReturn(List.of());
+
+        Instant now = Instant.parse("2026-11-26T10:00:00Z");
+        SectionOneReport draft = SectionOneReport.draft(
+                OPT_ALPHA,
+                Q4,
+                Map.of(
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 5,
+                        new MeasureCategoryKey(MEASURE_A, RecipientCategory.UOMINI), 0),
+                OPT_USER,
+                now);
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q4)).thenReturn(Optional.of(draft));
+
+        SectionOneReportView draftView = service.loadForCurrentOpt(Q4);
+        Map<RecipientCategory, Long> draftRow = draftView.rows().stream()
+                .filter(r -> r.measureId().equals(MEASURE_A))
+                .findFirst().orElseThrow().countsByCategory();
+        assertThat(draftRow).containsEntry(RecipientCategory.DONNE, 5L)
+                .containsEntry(RecipientCategory.UOMINI, 0L)
+                .doesNotContainKey(RecipientCategory.ETA_18_29);
+
+        SectionOneReport submitted = SectionOneReport.draft(OPT_ALPHA, Q3, Map.of(), OPT_USER, now);
+        submitted.submit(Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 5), OPT_USER, now);
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.of(submitted));
+
+        SectionOneReportView submittedView = service.loadForCurrentOpt(Q3);
+        Map<RecipientCategory, Long> submittedRow = submittedView.rows().stream()
+                .filter(r -> r.measureId().equals(MEASURE_A))
+                .findFirst().orElseThrow().countsByCategory();
+        assertThat(submittedRow).hasSize(RecipientCategory.values().length)
+                .containsEntry(RecipientCategory.DONNE, 5L)
+                .containsEntry(RecipientCategory.UOMINI, 0L)
+                .containsEntry(RecipientCategory.ETA_18_29, 0L);
+    }
 }

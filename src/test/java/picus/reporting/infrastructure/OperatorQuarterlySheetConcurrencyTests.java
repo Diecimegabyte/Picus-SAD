@@ -25,6 +25,8 @@ import picus.identity.api.IdentityQueryService;
 import picus.reporting.application.OperatorQuarterlySheetService;
 import picus.reporting.application.SaveOperatorQuarterlySheetCommand;
 import picus.reporting.application.SubmitOperatorQuarterlySheetResult;
+import picus.reporting.domain.OperatorContractLevel;
+import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
@@ -119,8 +121,8 @@ class OperatorQuarterlySheetConcurrencyTests {
                 LocalDate.of(1985, 8, 1),
                 "RSSMRA85M01F839K",
                 OperatorEmploymentType.INTERNO,
-                "Tempo indeterminato",
-                "Area sociale / Livello D1",
+                OperatorContractType.FULL_TIME_INDETERMINATO,
+                OperatorContractLevel.D1,
                 new BigDecimal("25.00"),
                 new BigDecimal(hours),
                 5,
