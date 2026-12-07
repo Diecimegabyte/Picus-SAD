@@ -60,9 +60,6 @@ public class SensitiveStringConverter implements AttributeConverter<String, Stri
         if (attribute == null) {
             return null;
         }
-        if (attribute.startsWith(CIPHER_PREFIX)) {
-            return attribute;
-        }
         try {
             byte[] iv = new byte[GCM_IV_BYTES];
             SECURE_RANDOM.nextBytes(iv);

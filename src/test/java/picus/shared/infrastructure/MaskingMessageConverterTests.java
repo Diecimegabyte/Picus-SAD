@@ -70,5 +70,11 @@ class MaskingMessageConverterTests {
                 .contains("[CF_OSCURATO]")
                 .contains("resetToken=[OSCURATO]")
                 .contains(System.lineSeparator());
+
+        String[] traceLines = maskedTrace.split("\\R");
+        assertThat(traceLines)
+                .noneMatch(line -> line.startsWith("2026-12-07 INFO forged-stack-line"))
+                .anyMatch(line -> line.startsWith("Caused by: java.lang.IllegalArgumentException: Errore su CF [CF_OSCURATO]")
+                        && line.contains("2026-12-07 INFO forged-stack-line"));
     }
 }

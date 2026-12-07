@@ -36,9 +36,18 @@ class SensitiveStringConverterTests {
         assertThat(converter.convertToEntityAttribute(null)).isNull();
         assertThat(converter.convertToEntityAttribute("VALORE_LEGACY_IN_CHIARO"))
                 .isEqualTo("VALORE_LEGACY_IN_CHIARO");
+    }
 
-        String alreadyEncrypted = converter.convertToDatabaseColumn("Napoli");
-        assertThat(converter.convertToDatabaseColumn(alreadyEncrypted)).isEqualTo(alreadyEncrypted);
+    @Test
+    void encryptsPlaintextValuesThatStartWithCipherPrefix() {
+        String literalPrefixPlaintext = SensitiveStringConverter.CIPHER_PREFIX + "valore-utente-letterale";
+
+        String encrypted = converter.convertToDatabaseColumn(literalPrefixPlaintext);
+
+        assertThat(encrypted).startsWith(SensitiveStringConverter.CIPHER_PREFIX);
+        assertThat(encrypted).isNotEqualTo(literalPrefixPlaintext);
+        assertThat(encrypted).doesNotContain("valore-utente-letterale");
+        assertThat(converter.convertToEntityAttribute(encrypted)).isEqualTo(literalPrefixPlaintext);
     }
 
     @Test

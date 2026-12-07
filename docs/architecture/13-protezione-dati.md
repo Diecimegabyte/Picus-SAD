@@ -159,3 +159,4 @@ Per preparare la base tecnica a un eventuale esercizio con dati reali (mantenend
    - La chiave simmetrica è configurabile tramite `PICUS_DATA_ENCRYPTION_KEY`; impostando `PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true` l'applicazione blocca l'avvio se non viene fornita una chiave esplicita diversa da quella demo.
 
 [Issue #176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176)
+  - Il campo contabile `hourly_gross_cost` (`DECIMAL(10,2)`) resta in chiaro per preservare la precisione decimale e i calcoli aggregati, non essendo direttamente identificativo una volta cifrati i campi anagrafici.

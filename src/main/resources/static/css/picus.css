@@ -627,3 +627,11 @@ article.notice { margin-bottom: .875rem; }
 .agenda-time { min-width: 3.5rem; font: 800 1.15rem var(--display); color: var(--olive-deep); }
 .agenda-what { display: flex; flex-direction: column; gap: .125rem; flex: 1 1 14rem; min-width: 0; overflow-wrap: anywhere; }
 .agenda-what span { color: var(--muted); font-size: .9rem; }
+
+/* Colori dei pulsanti della tavolozza dell'editor senza stili inline (#176, CSP style-src 'self') */
+.rte-palette button[data-color="c-testo"] { background: #1F2A12; }
+.rte-palette button[data-color="c-oliva"] { background: #4F6A1A; }
+.rte-palette button[data-color="c-arancio"] { background: #A84E00; }
+.rte-palette button[data-color="c-rosso"] { background: #A6211A; }
+.rte-palette button[data-color="c-blu"] { background: #1F5C8A; }
+.rte-palette button[data-color="c-viola"] { background: #5B4B8A; }

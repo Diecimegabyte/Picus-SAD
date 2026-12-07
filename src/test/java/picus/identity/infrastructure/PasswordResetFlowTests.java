@@ -1,5 +1,6 @@
 package picus.identity.infrastructure;
 
+import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.hamcrest.Matchers.not;
 import static org.mockito.ArgumentMatchers.anyString;
@@ -18,10 +19,13 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.api.extension.ExtendWith;
 import org.mockito.ArgumentCaptor;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.system.CapturedOutput;
+import org.springframework.boot.test.system.OutputCaptureExtension;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,6 +34,7 @@ import picus.identity.domain.ResetLinkSender;
 @SpringBootTest
 @AutoConfigureMockMvc
 @Transactional
+@ExtendWith(OutputCaptureExtension.class)
 class PasswordResetFlowTests {
 
     private static final String EMAIL = "operatore-opt@picus.example";
@@ -75,7 +80,7 @@ class PasswordResetFlowTests {
     }
 
     @Test
-    void resetLinkChangesPasswordOnce() throws Exception {
+    void resetLinkChangesPasswordOnceWithoutLeakingEmailOrTokenToLogs(CapturedOutput output) throws Exception {
         mockMvc.perform(post("/password-reset/request").with(csrf()).param("email", EMAIL))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Se l'indirizzo")));
@@ -104,6 +109,9 @@ class PasswordResetFlowTests {
             .andExpect(status().isOk())
             .andExpect(view().name("identity/password-reset"))
             .andExpect(content().string(containsString(UNKNOWN_MESSAGE)));
+
+        assertThat(output.getOut()).doesNotContain(EMAIL).doesNotContain(token);
+        assertThat(output.getErr()).doesNotContain(EMAIL).doesNotContain(token);
     }
 
     @Test

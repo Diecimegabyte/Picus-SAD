@@ -38,11 +38,12 @@ class OperatorQuarterlySheetEncryptionTests {
         Instant now = Instant.parse("2026-07-02T10:00:00Z");
         LocalDate today = LocalDate.of(2026, 7, 2);
         String longSignature = "Dott.ssa Maria Giovanna Dell'Acqua-Sant'Angelo " + "È".repeat(100);
+        String prefixedBirthPlace = SensitiveStringConverter.CIPHER_PREFIX + "Caserta-letterale";
 
         OperatorSheetContent content = new OperatorSheetContent(
                 "Mario",
                 "Rossi",
-                "Caserta",
+                prefixedBirthPlace,
                 LocalDate.of(1985, 8, 1),
                 "RSSMRA85M01B963Z",
                 OperatorEmploymentType.INTERNO,
@@ -79,14 +80,17 @@ class OperatorQuarterlySheetEncryptionTests {
 
         assertThat((String) rawColumns[0]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Mario");
         assertThat((String) rawColumns[1]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Rossi");
-        assertThat((String) rawColumns[2]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Caserta");
+        assertThat((String) rawColumns[2])
+                .startsWith(SensitiveStringConverter.CIPHER_PREFIX)
+                .isNotEqualTo(prefixedBirthPlace)
+                .doesNotContain("Caserta-letterale");
         assertThat((String) rawColumns[3]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("RSSMRA85M01B963Z");
         assertThat((String) rawColumns[4]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Maria Giovanna");
 
         OperatorQuarterlySheet reloaded = repository.findById(sheet.getId()).orElseThrow();
         assertThat(reloaded.getFirstName()).isEqualTo("Mario");
         assertThat(reloaded.getLastName()).isEqualTo("Rossi");
-        assertThat(reloaded.getBirthPlace()).isEqualTo("Caserta");
+        assertThat(reloaded.getBirthPlace()).isEqualTo(prefixedBirthPlace);
         assertThat(reloaded.getTaxCode()).isEqualTo("RSSMRA85M01B963Z");
         assertThat(reloaded.getSignatureName()).isEqualTo(longSignature);
     }
