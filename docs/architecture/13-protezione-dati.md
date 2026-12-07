@@ -137,3 +137,26 @@ Per la decisione sul rilascio reale, il team prepara una scheda con volumi e fre
 | Chi approva la procedura per le violazioni e qual è l'esito motivato sulla DPIA? | Titolare con referenti tecnici e DPO ove nominato | Procedura approvata, esercitazione sintetica ed esito datato della valutazione. |
 
 Il team registra le risposte nel [log delle domande aperte](../requirements/06-open-questions-log.md) con data, interlocutore, fonte, decisione e responsabile del seguito. Le risposte alimentano la versione definitiva di `/privacy`, la tabella delle durate e le attività tecniche. La #171 resta da completare finché le relative decisioni e la documentazione richiesta sono in sospeso. [#171](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/171) · [#172](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/172) · [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) · [#175](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/175)
+
+## Hardening tecnico di sessione, header HTTP, log e cifratura at-rest (#176)
+
+Per preparare la base tecnica a un eventuale esercizio con dati reali (mantenendo invariata l'esecuzione locale su H2), sono state implementate e verificate le seguenti misure di sicurezza trasversali:
+
+1. **Hardening della sessione HTTP (`application.yml`, `SecurityConfiguration`):**
+   - Tracciamento esclusivamente tramite cookie (`server.servlet.session.tracking-modes: cookie`), evitando l'esposizione di `jsessionid` negli URL o nei log di accesso.
+   - Cookie di sessione configurato con `HttpOnly=true`, `SameSite=Lax`, timeout di inattività di `30m` (configurabile tramite `PICUS_SESSION_TIMEOUT`) e flag `Secure` attivabile via variabile d'ambiente `PICUS_SESSION_COOKIE_SECURE=true` in presenza di terminazione TLS/HTTPS (`#157`).
+   - Rotazione automatica dell'identificativo di sessione all'autenticazione (`changeSessionId()`) per prevenire attacchi di *Session Fixation* e limite massimo di 2 sessioni concorrenti per utente (`maximumSessions(2)` con `HttpSessionEventPublisher`).
+
+2. **Header HTTP di sicurezza (`SecurityConfiguration`):**
+   - `Content-Security-Policy`: `default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'` (nessuno script o stile inline nei template Thymeleaf).
+   - `X-Frame-Options: DENY`, `X-Content-Type-Options: nosniff`, `Referrer-Policy: strict-origin-when-cross-origin` e `Permissions-Policy: camera=(), microphone=(), geolocation=(), payment=(), usb=()`.
+
+3. **Mascheramento dati sensibili e protezione da log injection (`MaskingMessageConverter`, `logback-spring.xml`):**
+   - Tutti i messaggi emessi su console e file rotativi vengono filtrati dai converter Logback `%maskedMsg` e `%maskedEx`, che oscurano automaticamente (anche negli stack trace) Codici Fiscali (`[CF_OSCURATO]`), indirizzi email (`m***@dominio`), token/credenziali/cookie (`[OSCURATO]`) e neutralizza caratteri `CR`/`LF` per impedire *log injection*.
+
+4. **Cifratura at-rest dei campi anagrafici sensibili (`SensitiveStringConverter`):**
+   - I campi anagrafici e di firma delle schede trimestrali (`OperatorQuarterlySheet`: `first_name`, `last_name`, `birth_place`, `tax_code`, `signature_name`) e il recapito telefonico del profilo operatore (`OperatorProfile`: `phone`) sono cifrati a livello applicativo con algoritmo autenticato **AES-256-GCM** e IV casuale da 96 bit per ogni scrittura (prefisso `enc:v1:`).
+   - La chiave simmetrica è configurabile tramite `PICUS_DATA_ENCRYPTION_KEY`; impostando `PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true` l'applicazione blocca l'avvio se non viene fornita una chiave esplicita diversa da quella demo.
+
+[Issue #176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176)
+  - Il campo contabile `hourly_gross_cost` (`DECIMAL(10,2)`) resta in chiaro per preservare la precisione decimale e i calcoli aggregati, non essendo direttamente identificativo una volta cifrati i campi anagrafici.
