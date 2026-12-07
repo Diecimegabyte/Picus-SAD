@@ -32,6 +32,16 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     List<ServiceRequest> findAllForBanco();
 
     @Override
+    @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
+        + "and r.appointments is empty order by r.resolvedAt, r.id")
+    List<ServiceRequest> findAcceptedWithoutAppointmentForBanco();
+
+    @Override
+    @Query("select count(r) from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
+        + "and r.appointments is empty")
+    long countAcceptedWithoutAppointmentForBanco();
+
+    @Override
     @Query("select r from ServiceRequest r where r.status in (picus.requests.domain.RequestStatus.INVIATA, "
         + "picus.requests.domain.RequestStatus.IN_LAVORAZIONE) order by r.createdAt, r.id")
     List<ServiceRequest> findOpenForBanco();

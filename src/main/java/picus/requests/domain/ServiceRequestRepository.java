@@ -37,6 +37,10 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findAcceptedOfOrganizationWithAppointment(UUID organizationId);
     /** Pratiche accettate da uno degli erogatori indicati, con l'appuntamento già letto: agenda del candidato (US-39). */
     List<ServiceRequest> findAcceptedByProvidersWithAppointment(Collection<UUID> providerIds);
+    /** Pratiche accettate ancora senza appuntamento, dalla prima accettata: le fissa il Banco (US-42). */
+    List<ServiceRequest> findAcceptedWithoutAppointmentForBanco();
+    /** Quante pratiche accettate aspettano l'appuntamento, senza leggerle: contatore del menu Banco (US-42). */
+    long countAcceptedWithoutAppointmentForBanco();
     /**
      * Conta le proposte ACCEPTED per ciascun erogatore nella lista fornita.
      * Il risultato contiene solo gli identificativi che hanno almeno un'accettazione.

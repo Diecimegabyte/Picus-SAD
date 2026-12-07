@@ -82,7 +82,7 @@ class ProposalConcurrencyTests {
         }
     }
 
-    /** Due erogatori che fissano insieme l'appuntamento di una richiesta già accettata: vince il primo. */
+    /** Due operatori del Banco che fissano insieme l'appuntamento di una richiesta già accettata: vince il primo (US-42). */
     @Test void concurrentSchedulingKeepsOneAppointment() {
         UUID requestId = create(true);
         java.time.Instant now = java.time.Instant.now();

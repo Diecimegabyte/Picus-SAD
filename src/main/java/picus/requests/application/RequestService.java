@@ -199,8 +199,8 @@ public class RequestService {
             List<ProviderView> candidates = rankCandidates(offering, accepted);
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
-            boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty()
-                && request.acceptedProviderId().map(this::isWithoutAccount).orElse(false);
+            // L'appuntamento lo fissa il Banco per qualunque erogatore (US-42).
+            boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty();
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, accepted, request.getOrganizationId(),
                 actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
@@ -244,8 +244,8 @@ public class RequestService {
         return pending == null || isWithoutAccount(pending.providerId());
     }
 
-    /** Erogatore senza account (Centro PICUS): il Banco risponde e fissa l'appuntamento al suo posto. */
-    boolean isWithoutAccount(UUID providerId) {
+    /** Erogatore senza account (Centro PICUS): il Banco risponde al suo posto. */
+    private boolean isWithoutAccount(UUID providerId) {
         return providers.findById(providerId)
             .map(provider -> provider.organizationId() == null && provider.accountUserId() == null)
             .orElse(true);
@@ -331,7 +331,10 @@ public class RequestService {
         });
     }
 
-    /** Il Banco registra l'accettazione del Centro PICUS insieme all'appuntamento (US-36, criterio 5). */
+    /**
+     * Il Banco registra l'accettazione del Centro PICUS insieme all'appuntamento (US-42, criterio 8). La notifica
+     * dell'appuntamento la manda {@link AppointmentService#acceptForCentro}, che chiama questo metodo.
+     */
     @Transactional
     public void recordAcceptance(UUID id, UUID proposalId, AppointmentDetails appointment) {
         Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
@@ -445,16 +448,15 @@ public class RequestService {
     }
 
     /**
-     * Il candidato con account accetta la proposta aperta del suo erogatore e fissa l'appuntamento nella stessa
-     * transazione (US-36): se un dato non è valido non si salva né l'accettazione né l'appuntamento.
+     * Il candidato con account accetta la proposta aperta del suo erogatore, senza appuntamento: lo fissa poi il
+     * Banco (US-42, criterio 1).
      */
     @Transactional
-    public void acceptAsCandidate(UUID requestId, UUID proposalId, AppointmentDetails appointment) {
-        Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
+    public void acceptAsCandidate(UUID requestId, UUID proposalId) {
         CurrentUser user = currentCandidate();
         ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
         applyChange(request, requestId, "ACCETTATA_DAL_CANDIDATO", AuditEventType.RICHIESTA_ACCETTATA, user.username(), current -> {
-            current.recordAcceptance(proposalId, appointment, user.userId(), Instant.now());
+            current.recordAcceptance(proposalId);
             return proposalId;
         });
     }
@@ -468,16 +470,6 @@ public class RequestService {
             current.recordProviderRefusal(proposalId);
             return proposalId;
         });
-    }
-
-    /** La proposta aperta che il candidato sta per accettare, per la pagina dell'appuntamento (US-36). */
-    public AppointmentTarget findProposalToAccept(UUID requestId, UUID proposalId) {
-        CurrentUser user = currentCandidate();
-        ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
-        if (!proposalId.equals(request.getPendingProposalId())) {
-            throw new InvalidTransitionException("La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
-        }
-        return target(request, proposalId, providerOf(request, proposalId).orElseThrow());
     }
 
     /**

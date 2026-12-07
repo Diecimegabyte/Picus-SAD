@@ -4,7 +4,7 @@
 <section th:fragment="assegnate" aria-labelledby="assegnate-titolo">
 <h2 id="assegnate-titolo">Richieste assegnate a me</h2>
 <p th:if="${#lists.isEmpty(assigned)}">Nessuna richiesta assegnata.</p>
-<p th:unless="${#lists.isEmpty(assigned)}">Per ogni richiesta accettata indica l'appuntamento: l'OPT richiedente lo vede nella sua richiesta.</p>
+<p th:unless="${#lists.isEmpty(assigned)}">L'appuntamento di ogni richiesta accettata lo fissa il Banco: quando c'è, ricevi una notifica con data e ora.</p>
 <div th:unless="${#lists.isEmpty(assigned)}" tabindex="0" role="region" aria-label="Richieste assegnate a me">
     <table>
         <caption>Richieste accettate</caption>
@@ -22,7 +22,7 @@
                 </td>
                 <td th:if="${r.appointment == null}">
                     <span class="status-badge status-badge--draft">Da fissare</span><br>
-                    <a class="button button-secondary" th:href="@{${assignedBase + '/assigned/' + r.requestId + '/appointment'}}" th:aria-label="${'Fissa l''appuntamento della ' + r.reference}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa</a>
+                    <span>Lo fissa il Banco</span>
                 </td>
             </tr>
         </tbody>

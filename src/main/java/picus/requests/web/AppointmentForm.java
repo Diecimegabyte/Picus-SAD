@@ -35,7 +35,7 @@ public record AppointmentForm(String date, String time, String mode, String plac
             errors.rejectValue("mode", "appointment.mode", "Scegliere se l'appuntamento è in presenza o a distanza.");
         } else if (chosen == AppointmentMode.IN_PRESENZA) {
             required(place, "place", "Indicare il luogo dell'appuntamento.", errors);
-            required(contactPerson, "contactPerson", "Indicare il referente da cercare sul posto.", errors);
+            required(contactPerson, "contactPerson", "Indicare il referente e un recapito.", errors);
         } else {
             required(videoLink, "videoLink", "Indicare il collegamento alla videochiamata.", errors);
         }

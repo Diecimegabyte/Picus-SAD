@@ -65,6 +65,7 @@ class OutcomeNotificationFlowTests {
         action("propose","providerId",provider.toString());
         return requests.findByIdForBanco(requestId).orElseThrow().getPendingProposalId();
     }
+    /** Accettazione del Centro PICUS con l'appuntamento: l'OPT riceve l'esito e la notifica dell'appuntamento (US-42). */
     void accept() throws Exception {
         action("take-charge",null,null);
         UUID proposal=propose(A);
@@ -150,7 +151,7 @@ class OutcomeNotificationFlowTests {
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(model().attribute("unseenCount",0L));
         mvc.perform(get("/opt/notifications").with(user("collega-opt-tutte").roles("OPERATORE_OPT")))
-            .andExpect(model().attribute("unseenCount",1L));
+            .andExpect(model().attribute("unseenCount",2L));
         assertThat(colleague.getId()).isNotNull();
     }
 
@@ -164,7 +165,7 @@ class OutcomeNotificationFlowTests {
         var colleague=accounts.save(new UserAccount("collega-opt","collega-opt@picus.example",encoder.encode(UUID.randomUUID().toString()),Role.OPERATORE_OPT,ALPHA,false));
         reload();
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
-            .andExpect(model().attribute("unseenCount",1L));
+            .andExpect(model().attribute("unseenCount",2L));
         for(int i=0;i<2;i++) {
             mvc.perform(post("/opt/notifications/"+requestId+"/seen").with(user("operatore-opt").roles("OPERATORE_OPT")).with(csrf())
                     .param("userId",colleague.getId().toString()).param("organizationId",BETA.toString()))
@@ -172,9 +173,9 @@ class OutcomeNotificationFlowTests {
             reload();
         }
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
-            .andExpect(model().attribute("unseenCount",0L));
-        mvc.perform(get("/opt/notifications").with(user("collega-opt").roles("OPERATORE_OPT")))
             .andExpect(model().attribute("unseenCount",1L));
+        mvc.perform(get("/opt/notifications").with(user("collega-opt").roles("OPERATORE_OPT")))
+            .andExpect(model().attribute("unseenCount",2L));
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
     }
 
@@ -200,7 +201,7 @@ class OutcomeNotificationFlowTests {
         mvc.perform(post("/opt/notifications/"+requestId+"/seen").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isForbidden());
         mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
-            .andExpect(model().attribute("unseenCount",1L));
+            .andExpect(model().attribute("unseenCount",2L));
     }
 
     @Test void loginDefaultsToOptAreaAndUnseenCountIsVisible() throws Exception {
