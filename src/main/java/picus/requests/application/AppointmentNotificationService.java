@@ -63,12 +63,16 @@ public class AppointmentNotificationService {
             : notifications.countUnseenByAccount(user.userId(), user.userId());
     }
 
+    /**
+     * Idempotente anche fra transazioni: la riga della notifica resta bloccata fino alla fine, così un secondo invio
+     * contemporaneo dello stesso utente aspetta e trova la consultazione già salvata.
+     */
     @Transactional
     public void markSeen(UUID id) {
         CurrentUser user = recipient();
         Optional<AppointmentNotification> found = user.role() == UserRole.OPERATORE_OPT
-            ? notifications.findByIdAndOrganizationId(id, user.organizationId())
-            : notifications.findByIdAndAccountId(id, user.userId());
+            ? notifications.findLockedByIdAndOrganizationId(id, user.organizationId())
+            : notifications.findLockedByIdAndAccountId(id, user.userId());
         AppointmentNotification notification = found.orElseThrow(() -> {
             LOG.info("Notifica dell'appuntamento assente o accesso negato: userId={}, id={}", user.userId(), id);
             return new RequestNotFoundException();
@@ -77,13 +81,13 @@ public class AppointmentNotificationService {
         notifications.save(notification);
     }
 
-    /** @return quante notifiche erano nuove */
+    /** Blocca le notifiche dell'utente come {@link #markSeen}. @return quante notifiche erano nuove */
     @Transactional
     public int markAllSeen() {
         CurrentUser user = recipient();
         List<AppointmentNotification> found = user.role() == UserRole.OPERATORE_OPT
-            ? notifications.findByOrganizationId(user.organizationId())
-            : notifications.findByAccountId(user.userId());
+            ? notifications.findLockedByOrganizationId(user.organizationId())
+            : notifications.findLockedByAccountId(user.userId());
         int changed = 0;
         for (var notification : found) {
             if (notification.isUnseenBy(user.userId())) {

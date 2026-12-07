@@ -1,6 +1,6 @@
 # US-42 — Appuntamento fissato dal Banco dopo l'accettazione
 
-> **Versione 0.1 del 07/12/2026** · Stato: **implementata, da rivedere nella PR** · Issue: [#249](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/249) · Epic: [#214](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/214) (EPIC-07) · Branch: `feature/us-42-appuntamento-banco` · Corregge: [29-us-36-appuntamento-accettazione.md](29-us-36-appuntamento-accettazione.md) · Fonti: risposta della referente del committente del 07/12/2026 ([OQ-17](../requirements/06-open-questions-log.md)), [07-architecture-backlog.md](../architecture/07-architecture-backlog.md) (AB-11), [DESIGN.md](../../DESIGN.md).
+> **Versione 0.2 del 07/12/2026** (rilievi della review di #250) · Stato: **implementata, in revisione** · Issue: [#249](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/249) · Epic: [#214](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/214) (EPIC-07) · Branch: `feature/us-42-appuntamento-banco` · Corregge: [29-us-36-appuntamento-accettazione.md](29-us-36-appuntamento-accettazione.md) · Fonti: risposta della referente del committente del 07/12/2026 ([OQ-17](../requirements/06-open-questions-log.md)), [07-architecture-backlog.md](../architecture/07-architecture-backlog.md) (AB-11), [DESIGN.md](../../DESIGN.md).
 
 L'appuntamento lo fissa il Banco, non l'erogatore. L'erogatore accetta la proposta come prima di US-36. La richiesta resta «Appuntamento da fissare» finché il Banco non indica data, ora e modalità. A quel punto l'OPT richiedente e l'erogatore ricevono una notifica interna. Dati, modello e controlli di US-36 non cambiano: cambia solo chi fissa l'appuntamento.
 
@@ -18,7 +18,7 @@ L'appuntamento lo fissa il Banco, non l'erogatore. L'erogatore accetta la propos
 | 6. Notifica interna con data, ora e link | Nuova entità `AppointmentNotification`, una per destinatario: l'OPT richiedente e l'erogatore con account (OPT erogatrice o operatore). L'OPT la legge in «Notifiche», sopra gli esiti. L'operatore ha una pagina nuova, `/operatore/notifications` | `bancoSchedulesForAnOptProviderAndBothOptsAreNotified`, `bancoSchedulesForAnOperatorAndTheOperatorIsNotified` |
 | 7. Contatore del Banco | Voce di menu «Appuntamenti da fissare» (`/banco/appointments`), con lo stesso contatore della coda. La pagina elenca le richieste dalla prima accettata, con il pulsante «Fissa» | `bancoMenuCountsAndListsTheRequestsToSchedule`, `PendingWorkQueryServiceImplTests` |
 | 8. Centro PICUS: accettazione e appuntamento insieme | Invariato. In più l'OPT richiedente riceve la notifica dell'appuntamento | `bancoRecordsCentroAcceptanceWithTheAppointment` |
-| 9. Test | Accettazione senza appuntamento, Banco che fissa per un'OPT e per un operatore, erogatore che tenta di fissare (404), notifiche, due operatori del Banco insieme | `AppointmentAcceptanceFlowTests` (14 test), `ProposalConcurrencyTests.concurrentSchedulingKeepsOneAppointment` |
+| 9. Test | Accettazione senza appuntamento, Banco che fissa per un'OPT e per un operatore, erogatore che tenta di fissare (404), notifiche, due operatori del Banco insieme con transazioni separate: un solo appuntamento, una notifica per destinatario, messaggio a chi arriva secondo | `AppointmentAcceptanceFlowTests` (14 test), `AppointmentConcurrencyFlowTests`, `ProposalConcurrencyTests.concurrentSchedulingKeepsOneAppointment` |
 
 ## 2. Decisioni prese
 
@@ -33,6 +33,8 @@ L'appuntamento lo fissa il Banco, non l'erogatore. L'erogatore accetta la propos
 | Elenco del Banco | Pagina «Appuntamenti da fissare» (`/banco/appointments`), solo le accettate senza appuntamento. US-40 (#219) può aggiungere qui l'elenco completo della rete | Contare dentro «Coda richieste», che conta le Inviate |
 | Richieste accettate prima | Quelle con un appuntamento fissato dall'erogatore restano come sono; quelle senza appuntamento le fissa il Banco | Migrare o cancellare gli appuntamenti già fissati |
 | Due operatori del Banco insieme | La versione ottimistica della richiesta: vince il primo, l'altro torna al dettaglio con «L'appuntamento di questa richiesta è già fissato» | Blocco pessimistico |
+| «Segna come vista» da due schede | La notifica (o tutte, per «Segna tutte come viste») si legge con un blocco di scrittura: il secondo invio aspetta il primo e trova la consultazione già salvata. Una sola riga, nessun 500 | Inserimento con «ignora se esiste»: non portabile fra H2 e PostgreSQL |
+| Dati personali (GDPR, #175) | `RequestsAppointmentPrivacyParticipant`, accanto a quello degli esiti, esporta la sezione `requests_appointment_notifications`: consultazioni dell'account e notifiche indirizzate al suo account. All'anonimizzazione toglie le consultazioni e cancella le notifiche indirizzate all'operatore; pratica, appuntamento e notifiche delle OPT restano | Mettere le righe nella sezione degli esiti: ogni partecipante esporta una sola sezione |
 | Accettazione del Centro PICUS | Resta in `RequestService.recordAcceptance`; `AppointmentService.acceptForCentro` la chiama e poi manda la notifica, nella stessa transazione | Iniettare le notifiche in `RequestService`, che ha già sette dipendenze |
 
 ## 3. Percorsi
@@ -54,7 +56,8 @@ Tolti: `GET /opt|operatore/proposals/{richiesta}/{proposta}/accept` (la pagina d
 | `requests/application/AppointmentService.java` | Il Banco fissa per qualunque erogatore e manda le notifiche; elenco e contatore delle richieste da fissare; accettazione del Centro con notifica. Tolti `findAcceptedWithoutAppointment` e `scheduleAsCandidate` |
 | `requests/application/RequestService.java` | `acceptAsCandidate` senza appuntamento; tolto `findProposalToAccept` |
 | `requests/domain/AppointmentNotification.java`, `AppointmentNotificationRepository.java` | Notifica dell'appuntamento e suo stato di consultazione |
-| `requests/application/AppointmentNotificationService.java` | Creazione, elenco, contatore, «vista» e «tutte viste» per OPT e operatore |
+| `requests/application/AppointmentNotificationService.java` | Creazione, elenco, contatore, «vista» e «tutte viste» per OPT e operatore, con blocco di scrittura |
+| `requests/application/RequestsAppointmentPrivacyParticipant.java` | Export e anonimizzazione delle notifiche degli appuntamenti (#175) |
 | `requests/api/PendingWork.java` | Due contatori nuovi: `appointmentsToSchedule` (Banco) e `unseenAppointments` (OPT e operatore) |
 | `requests/web/CandidateProposalController.java` | L'accettazione è un `POST` senza modulo; tolte le pagine «Fissa» |
 | `requests/web/BancoController.java`, `OperatorNotificationController.java`, `OutcomeNotificationController.java` | Pagina «Appuntamenti da fissare», notifiche dell'operatore, appuntamenti tra le notifiche dell'OPT |
@@ -71,4 +74,5 @@ OPT Beta accetta la pratica di educativa alimentare dal proprio account; poi il 
 * Appuntamento nel dettaglio dell'OPT richiedente e testo della notifica dell'esito («lo fissa il Banco»): US-37 (#216), criteri 1, 2 e 4.
 * Spostamento e annullamento dal Banco: US-38 (#217). Elenco della rete per il Banco: US-40 (#219). Esito dell'appuntamento: US-41 (#220), che resta all'erogatore.
 * Da confermare con la referente (ipotesi del team nella issue): la notifica anche all'erogatore e l'esito all'erogatore.
-* Lo stesso utente che segna come vista una notifica da due schede in contemporanea viola il vincolo unico, come per gli esiti (shortcut già annotato in `OutcomeNotification`).
+* Le notifiche degli esiti hanno ancora il limite delle due schede (shortcut annotato in `OutcomeNotification`): quelle degli appuntamenti no. Si può applicare lo stesso blocco anche lì.
+* `Appointment.createdBy` (operatore del Banco) non è nell'export GDPR; il campo c'era già con US-36. Da valutare nel perimetro di #175.

@@ -16,6 +16,7 @@ import java.time.Instant;
 import java.util.HashMap;
 import java.util.Map;
 import java.util.Objects;
+import java.util.Optional;
 import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
@@ -93,5 +94,20 @@ public class AppointmentNotification {
 
     public void markSeenBy(UUID userId) {
         seenAtByUser.putIfAbsent(Objects.requireNonNull(userId, "Utente obbligatorio"), Instant.now());
+    }
+
+    /** Quando l'utente l'ha vista: per l'export dei suoi dati (#175). */
+    public Optional<Instant> seenAtBy(UUID userId) {
+        return Optional.ofNullable(seenAtByUser.get(Objects.requireNonNull(userId, "Utente obbligatorio")));
+    }
+
+    /** Toglie la consultazione dell'utente, per l'anonimizzazione del suo account (#175). */
+    public boolean clearSeenBy(UUID userId) {
+        return seenAtByUser.remove(Objects.requireNonNull(userId, "Utente obbligatorio")) != null;
+    }
+
+    /** {@code true} se la notifica è indirizzata all'account (operatore erogatore), non a un'OPT. */
+    public boolean isAddressedTo(UUID accountId) {
+        return this.accountId != null && this.accountId.equals(accountId);
     }
 }
