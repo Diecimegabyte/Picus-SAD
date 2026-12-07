@@ -50,9 +50,9 @@ public record OperatorSheetContent(
     private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
     // Tempo lineare (#240): quantificatori possessivi, nessuna ripartenza a metà della parte locale (primo
-    // lookbehind) e ultima etichetta del dominio di sole lettere, almeno due (secondo lookbehind).
+    // lookbehind) e ultima etichetta del dominio di sole lettere, almeno due, o Punycode xn-- (secondo lookbehind).
     static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
-            "(?<![A-Z0-9._%+-])[A-Z0-9._%+-]++@[A-Z0-9-]++(?:\\.[A-Z0-9-]++)++(?<=\\.[A-Z]{2,63})",
+            "(?<![A-Z0-9._%+-])[A-Z0-9._%+-]++@[A-Z0-9-]++(?:\\.[A-Z0-9-]++)++(?<=\\.(?:[A-Z]{2,63}|XN--[A-Z0-9-]{1,59}))",
             Pattern.CASE_INSENSITIVE);
 
     public OperatorSheetContent {

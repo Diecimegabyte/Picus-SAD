@@ -13,7 +13,7 @@ class EmbeddedEmailPatternTests {
 
     @ParameterizedTest
     @ValueSource(strings = {"contatto mario.rossi@example.org per info", "A@B.IT", "x_y+z%w@sub.dominio.it.",
-        "anna-b@posta-certa.example.com"})
+        "anna-b@posta-certa.example.com", "Contatto: utente@dominio.xn--p1ai"})
     void emailsAreFound(String notes) {
         assertThat(OperatorSheetContent.EMBEDDED_EMAIL_PATTERN.matcher(notes).find()).isTrue();
     }
