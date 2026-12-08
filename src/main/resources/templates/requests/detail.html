@@ -27,10 +27,12 @@
     </dl>
     <p th:if="${request.acceptedProvider == null}">Dati dell'erogatore non disponibili. Contatta il Banco per le indicazioni.</p>
 </section>
-<section th:if="${banco and request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
+<section th:if="${request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
     <h2 id="appointment-title">Appuntamento</h2>
     <th:block th:if="${appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl></th:block>
-    <th:block th:if="${appointment == null}">
+    <p th:if="${appointment == null and !banco}"><span class="status-badge status-badge--draft">Da fissare</span></p>
+    <p th:if="${appointment == null and !banco}">Appuntamento da fissare a cura del Banco: quando lo fissa ricevi una notifica con data e ora.</p>
+    <th:block th:if="${appointment == null and banco}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
         <p>Lo fissa il Banco: l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
         <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>

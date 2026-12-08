@@ -670,6 +670,7 @@ public class RequestService {
     private RequestDetails details(ServiceRequest request) {
         return new RequestDetails(request.getId(), request.getMeasureId(), measureNameOf(request),
             request.getRecipientType(), request.getNote().getValue(), request.getStatus(), request.getCreatedAt(),
-            request.getRejectionReason(), acceptedProvider(request), request.getNumber());
+            request.getRejectionReason(), acceptedProvider(request), request.getNumber(),
+            request.getAppointment().map(AppointmentView::of).orElse(null));
     }
 }

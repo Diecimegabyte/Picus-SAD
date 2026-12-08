@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Dati di un appuntamento fissato (US-36): dettaglio del Banco e della richiesta assegnata (US-39). -->
+<!-- Dati di un appuntamento fissato (US-36): dettaglio del Banco, dell'OPT richiedente (US-37) e della richiesta assegnata (US-39). -->
 <dl th:fragment="dati(appointment)">
     <dt>Data e ora</dt><dd><time th:text="${@dates.format(appointment.startsAt)}"></time></dd>
     <dt>Modalità</dt><dd th:text="${appointment.mode.label}"></dd>
@@ -10,7 +10,7 @@
         <dt>Referente e recapito</dt><dd th:text="${appointment.contactPerson}"></dd>
     </th:block>
     <th:block th:if="${appointment.videoLink != null}">
-        <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer" th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></a></dd>
+        <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer"><span th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></span><span class="visually-hidden"> (si apre in una nuova scheda)</span></a></dd>
     </th:block>
 </dl>
 </body>
