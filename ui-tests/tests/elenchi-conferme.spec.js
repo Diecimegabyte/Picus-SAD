@@ -168,7 +168,9 @@ test.describe('confirm.js: pagine reali', () => {
     }
     expect(posts).toHaveLength(0);
 
-    const ultimo = forms.nth(n - 1);
+    // L'ultimo form di revoca, non l'ultimo in assoluto: altri test lasciano account revocati con «Anonimizza», che qui
+    // non è intercettato e anonimizzerebbe davvero.
+    const ultimo = page.locator('main form[data-confirm][action$="/revoke"]').last();
     const action = await ultimo.getAttribute('action');
     await ultimo.getByRole('button').click();
     await dialog.getByRole('button', { name: 'Revoca account' }).click();
