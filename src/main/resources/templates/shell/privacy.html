@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <!-- Informativa privacy (art. 13 GDPR) e cookie policy di PICUS (#172, parte di #170). Pubblica e statica.
-     I punti marcati <mark> dipendono da #171 (ruoli e basi giuridiche) e #173 (conservazione): restano segnaposto
+     I punti marcati <mark> dipendono da #171 (ruoli e basi giuridiche): restano segnaposto
      finché il Banco e il suo responsabile privacy non rispondono. Chi aggiunge risorse esterne aggiorna la sezione cookie
      (CONTRIBUTING.md, NoExternalResourcesTests). -->
 <head th:replace="~{fragments/layout :: head('Privacy e cookie — PICUS')}"></head>
@@ -9,7 +9,7 @@
 <header th:replace="~{fragments/layout :: header('Privacy e cookie')}"></header>
 <main id="contenuto" class="informativa">
     <h1>Informativa privacy e cookie</h1>
-    <p class="optional">Ultimo aggiornamento: <time datetime="2026-12-05">5 dicembre 2026</time></p>
+    <p class="optional">Ultimo aggiornamento: <time datetime="2026-12-08">8 dicembre 2026</time></p>
     <p class="scheda-nota"><strong>Informativa provvisoria.</strong> Le parti evidenziate sono ancora da definire con il Banco
         e con il suo responsabile della protezione dei dati. PICUS non va usato con dati reali finché non sono completate.</p>
 
@@ -95,8 +95,24 @@
 
     <section id="conservazione" aria-labelledby="sez-conservazione">
         <h2 id="sez-conservazione">Per quanto tempo</h2>
-        <p>Durata di conservazione di schede trimestrali, comunicazioni, conferme di lettura, account revocati e log:
-            <mark>da definire con il Banco (#173)</mark>.</p>
+        <p>PICUS applica la seguente policy tecnica; il Banco può modificarla mediante configurazione dopo validazione
+            del responsabile privacy. Il job giornaliero cancella o anonimizza i dati alla scadenza.</p>
+        <div class="table-scroll">
+            <table>
+                <caption>Durate di conservazione</caption>
+                <thead>
+                <tr><th scope="col">Categoria</th><th scope="col">Durata</th><th scope="col">Alla scadenza</th></tr>
+                </thead>
+                <tbody>
+                <tr><td>Schede trimestrali inviate</td><td>2 anni dalla data di invio</td><td>Anonimizzazione dei dati anagrafici; restano trimestre, stato e conteggi</td></tr>
+                <tr><td>Bozze di scheda e Sezione 1</td><td>2 anni dall'ultimo aggiornamento o invio</td><td>Cancellazione</td></tr>
+                <tr><td>Comunicazioni, allegati e richieste/note</td><td>2 anni dalla creazione o risoluzione</td><td>Cancellazione, comprese conferme di lettura</td></tr>
+                <tr><td>Account revocati</td><td>2 anni dalla revoca</td><td>Anonimizzazione di username, email e credenziale</td></tr>
+                <tr><td>Eventi di audit applicativi e di sicurezza</td><td>1 anno</td><td>Cancellazione automatica</td></tr>
+                <tr><td>File di log applicativi</td><td>30 giorni, 500 MB complessivi</td><td>Rotazione giornaliera e per dimensione, archiviazione compressa</td></tr>
+                </tbody>
+            </table>
+        </div>
     </section>
 
     <section id="diritti" aria-labelledby="sez-diritti">

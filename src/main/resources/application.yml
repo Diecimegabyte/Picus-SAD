@@ -40,6 +40,17 @@ spring:
       "[mail.smtp.timeout]": 5000
       "[mail.smtp.writetimeout]": 5000
 picus:
+  retention:
+    # Criterio tecnico approvato in via transitoria per OQ-16 (#173), configurabile dall'esercizio.
+    quarterly-sheets: 730d
+    section-one: 730d
+    communications: 730d
+    read-receipts: 730d
+    requests: 730d
+    revoked-accounts: 730d
+    audit-events: 365d
+    cron: "0 0 3 * * *"
+    enabled: true
   # Indirizzo pubblico dell'app, usato nei link delle email (mai l'header Host della richiesta).
   base-url: http://localhost:8081
   mail:

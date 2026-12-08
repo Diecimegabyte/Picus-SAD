@@ -46,7 +46,7 @@ Per il solo flusso deciso insieme, l'accordo definirebbe chi rende l'informativa
 
 ## Bozza del registro delle attività
 
-Si usano le righe come inventario iniziale. Il titolare completa per ciascuna finalità il referente operativo, la base approvata con la fonte, le categorie dei destinatari, i fornitori e gli eventuali trasferimenti. La #173 completa i termini o criteri di cancellazione per categoria. I tempi tecnici della demo e le impostazioni di rotazione attuali sono informazioni di configurazione. La politica per l'esercizio si decide in OQ-16. [Garante, registro dei trattamenti](https://www.garanteprivacy.it/home/faq/registro-delle-attivita-di-trattamento) · [Issue #173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)
+Si usano le righe come inventario iniziale. Il titolare completa per ciascuna finalità il referente operativo, la base approvata con la fonte, le categorie dei destinatari, i fornitori e gli eventuali trasferimenti. [Garante, registro dei trattamenti](https://www.garanteprivacy.it/home/faq/registro-delle-attivita-di-trattamento) · [Issue #173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)
 
 | Finalità | Interessati e dati | Destinatari, accessi e misure da verificare | Base e durata da confermare |
 | --- | --- | --- | --- |
@@ -56,6 +56,23 @@ Si usano le righe come inventario iniziale. Il titolare completa per ciascuna fi
 | **Scheda trimestrale e Sezione 1** | Operatori e referenti OPT. Schede con anagrafica, dati contrattuali, ore, firma, note e conteggi. La Sezione 1 contiene aggregati e dati di consegna. | Operatore per la propria scheda, OPT per la propria Sezione 1 e Banco nei casi previsti. Confermare campo per campo necessità, obbligatorietà e accessi. | Art. 6 per raccolta e verifica. Distinguere bozze, invii, dati di firma e aggregati. |
 | **Rendicontazione al Ministero** | Operatori, OPT e conteggi per categoria. Distinguere schede di origine, CSV di lavoro e valori effettivamente trasmessi. | Banco per l'elaborazione e Ministero per i valori richiesti dal portale. Verificare i campi autorizzati, la granularità e il rischio di identificazione da celle piccole. | Acquisire la fonte dell'obbligo o del mandato e documentare il set minimo. Distinguere conservazione degli export di lavoro e delle consegne. |
 | **Sicurezza, log e ripristino** | Account coinvolti in eventi di sicurezza e identificativi tecnici. I backup, se attivati, possono riprodurre le categorie dei flussi di origine. | Solo persone incaricate della sicurezza o del ripristino e fornitori autorizzati. Verificare minimizzazione dei log, accesso circoscritto, cifratura e prove di ripristino nel rilascio previsto. | Art. 6 per l'uso dei dati a fini di sicurezza. Definire durata per tipo di log e backup, rotazione e modalità di cancellazione. |
+
+## Durate di conservazione e pulizia automatica
+
+La policy tecnica approvata per il rilascio è configurabile sotto `picus.retention`. È stata scelta una durata uniforme di 730 giorni come criterio prudenziale e verificabile dal team, in attesa di eventuale conferma formale del responsabile privacy del Banco.
+
+| Categoria | Durata di conservazione | Azione allo scadere |
+| --- | --- | --- |
+| Schede trimestrali inviate | 2 anni dalla data di invio | Anonimizzazione dei dati anagrafici e delle note; conservazione di trimestre, stato, monte ore e conteggi |
+| Bozze delle schede trimestrali | 2 anni dall'ultimo aggiornamento | Cancellazione |
+| Sezione 1 inviata o bozza | 2 anni dall'invio o dall'ultimo aggiornamento | Cancellazione dei conteggi associati al periodo |
+| Comunicazioni, allegati e conferme di lettura | 2 anni dalla data di creazione della comunicazione | Cancellazione completa di testo, allegati, destinatari e ricevute |
+| Richieste chiuse e note | 2 anni dalla risoluzione | Cancellazione della richiesta e delle relative note |
+| Account revocati | 2 anni dalla revoca | Anonimizzazione di username, email e credenziali; eliminazione profilo e token |
+| Eventi di audit applicativi e di sicurezza | 1 anno dall'evento | Cancellazione automatica |
+| File di log applicativi | 30 giorni di storia, massimo 500 MB totali | Rotazione giornaliera e per dimensione; archivi compressi |
+
+Il job `DataRetentionJob` parte ogni giorno alle 03:00. Può essere disabilitato o riprogrammato con `picus.retention.enabled` e `picus.retention.cron`; tutte le durate sono esposte nelle proprietà `picus.retention.*`. Il test usa un'ora fissata con `Clock` e verifica separatamente dati prima e dopo la soglia.
 
 Per l'art. 6, lett. **b**, va verificato che il trattamento sia necessario a un contratto di cui l'interessato è parte o a misure precontrattuali richieste dall'interessato. Per le lett. **c** ed **e** va indicata la disposizione applicabile. Se si propone la lett. **f** per la sicurezza, occorre documentare interesse, necessità e bilanciamento, verificando l'applicabilità al soggetto e al contesto. Per i dati degli operatori si mantiene il perimetro della #171, che esclude il consenso. [GDPR, art. 6](https://eur-lex.europa.eu/eli/reg/2016/679/oj/?locale=it) · [Issue #171](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/171)
 
