@@ -1,6 +1,6 @@
 # Burndown Sprint S4
 
-> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 7 dicembre 2026 · unità: story point
+> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 8 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S4](burndown-S4.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **114 punti** su 27 issue.
 * Issue senza stima (contate 1 punto): 1.
-* Lavoro rimasto a oggi: **77 punti**.
+* Lavoro rimasto a oggi: **73 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -17,8 +17,8 @@
 | 04/12 | 114 | 114 |
 | 05/12 | 108 | 105.23 |
 | 06/12 | 88 | 96.46 |
-| 07/12 | 77 | 87.69 |
-| 08/12 | - | 78.92 |
+| 07/12 | 73 | 87.69 |
+| 08/12 | 73 | 78.92 |
 | 09/12 | - | 70.15 |
 | 10/12 | - | 61.38 |
 | 11/12 | - | 52.62 |
@@ -44,7 +44,7 @@
 | #173 | [TECHNICAL TASK] Periodi di conservazione dei dati e pulizia automatica (OQ-16) | 5 | Todo (Ready) | - |
 | #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 5 | Todo (Ready) | - |
 | #175 | [TECHNICAL TASK] Diritti degli interessati: export e cancellazione dei dati di un account | 5 | Done | 07/12 |
-| #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 3 | In Progress | - |
+| #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 3 | In Progress | 07/12 |
 | #191 | [USER STORY] US-29 Promemoria per le proposte senza risposta | 3 | Todo (Ready) | - |
 | #192 | [USER STORY] US-30 Notifiche email per nuove proposte e comunicazioni | 5 | Done | 06/12 |
 | #193 | [USER STORY] US-31 Capacità e carico dei candidati nella scelta dell’erogatore | 2 | In Progress | - |
@@ -59,7 +59,7 @@
 | #218 | [USER STORY] US-39 Agenda degli appuntamenti per erogatori e OPT | 3 | Done | 07/12 |
 | #219 | [USER STORY] US-40 Elenco degli appuntamenti della rete per il Banco | 3 | Todo (Ready) | - |
 | #220 | [USER STORY] US-41 Esito dell'appuntamento | 5 | Todo (Ready) | - |
-| #249 | [USER STORY] US-42 Appuntamento fissato dal Banco dopo l'accettazione | 1 (senza stima) | In Progress | - |
+| #249 | [USER STORY] US-42 Appuntamento fissato dal Banco dopo l'accettazione | 1 (senza stima) | Done | 07/12 |
 
 ## Note e limiti
 
