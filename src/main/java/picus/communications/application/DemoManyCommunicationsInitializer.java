@@ -11,6 +11,7 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -35,6 +36,7 @@ import picus.identity.api.IdentityQueryService;
  */
 @Slf4j
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.many-communications", havingValue = "true", matchIfMissing = false)
 @Order(5)
 @RequiredArgsConstructor
@@ -45,43 +47,43 @@ class DemoManyCommunicationsInitializer implements ApplicationRunner {
 
     /** Un invio demo: oggetto, testo, scelta dei destinatari, lista (per nome) e quota di letture. */
     private record Invio(String title, String content, ContentFormat format, AudienceType audience, String group,
-            CommunicationCategory category, int openedPercent, int confirmedPercent) { }
+                         CommunicationCategory category, int openedPercent, int confirmedPercent) { }
 
     private static final List<Invio> INVII = List.of(
-        new Invio("Benvenuti in PICUS",
-            "<p>Da oggi le <strong>richieste di aiuto</strong> si inviano al Banco da PICUS.</p>"
-                + "<ul><li>Descrivete il bisogno, mai la persona.</li><li>Seguite lo stato dalla vostra area.</li></ul>"
-                + "<p class=\"c-oliva\">Grazie per far parte della rete.</p>",
-            ContentFormat.HTML, AudienceType.TUTTE_LE_OPT, null, CommunicationCategory.INSTITUTIONAL, 90, 75),
-        new Invio("Nuove misure nel catalogo",
-            "Nel catalogo sono state aggiunte misure di sostegno scolastico e di orientamento al lavoro.\n\n"
-                + "Se la vostra organizzazione può offrirle, dichiaratele dalla pagina delle misure offerte.",
-            ContentFormat.PLAIN, AudienceType.TUTTE_LE_OPT, null, CommunicationCategory.INSTITUTIONAL, 70, 40),
-        new Invio("Allerta meteo per il fine settimana",
-            "<p><strong class=\"c-rosso\">Allerta arancione</strong> sulla fascia costiera da sabato mattina.</p>"
-                + "<p>Verificate i contatti dei volontari e <em>segnalate subito</em> le persone fragili che seguite.</p>",
-            ContentFormat.HTML, AudienceType.GRUPPO, "Protezioni Civili", CommunicationCategory.INSTITUTIONAL, 100, 80),
-        new Invio("Raccolta alimentare di dicembre",
-            "<h3>Raccolta di dicembre</h3><p>Le parrocchie che partecipano possono ritirare i pacchi "
-                + "<span class=\"evidenziato\">dal 15 al 20 dicembre</span> presso il magazzino del Banco.</p>",
-            ContentFormat.HTML, AudienceType.GRUPPO, "Parrocchie", CommunicationCategory.INSTITUTIONAL, 60, 30),
-        new Invio("Incontro con le amministrazioni comunali",
-            "Giovedì alle 10 si terrà un incontro online sul coordinamento dei servizi sociali.\n\n"
-                + "Il link arriverà il giorno prima.",
-            ContentFormat.PLAIN, AudienceType.GRUPPO, "Comuni", CommunicationCategory.INSTITUTIONAL, 50, 20),
-        new Invio("Promemoria: scheda trimestrale",
-            "Ricordiamo di compilare e inviare la scheda del trimestre appena concluso entro la fine del mese.",
-            ContentFormat.PLAIN, AudienceType.TUTTI_GLI_OPERATORI, null, CommunicationCategory.QUARTERLY_REPORT_REMINDER, 100, 50),
-        new Invio("Formazione per gli operatori interni",
-            "<p>Corso di aggiornamento sull'<strong>ascolto attivo</strong>: tre incontri a gennaio.</p>",
-            ContentFormat.HTML, AudienceType.GRUPPO, "Operatori interni", CommunicationCategory.INSTITUTIONAL, 100, 100),
-        new Invio("Aggiornamento delle regole sulla privacy",
-            "<p>Nelle note delle richieste <strong>non vanno mai</strong> nomi, indirizzi o codici fiscali.</p>"
-                + "<ol><li>Descrivete il bisogno.</li><li>Indicate solo se è un singolo o un nucleo.</li></ol>",
-            ContentFormat.HTML, AudienceType.TUTTE_LE_OPT, null, CommunicationCategory.INSTITUTIONAL, 40, 15),
-        new Invio("Napoli e Pozzuoli: nuovo punto di ascolto",
-            "Da lunedì è attivo un nuovo punto di ascolto a Pozzuoli, aperto il martedì e il giovedì pomeriggio.",
-            ContentFormat.PLAIN, AudienceType.GRUPPO, "Napoli e Pozzuoli", CommunicationCategory.INSTITUTIONAL, 0, 0));
+            new Invio("Benvenuti in PICUS",
+                    "<p>Da oggi le <strong>richieste di aiuto</strong> si inviano al Banco da PICUS.</p>"
+                            + "<ul><li>Descrivete il bisogno, mai la persona.</li><li>Seguite lo stato dalla vostra area.</li></ul>"
+                            + "<p class=\"c-oliva\">Grazie per far parte della rete.</p>",
+                    ContentFormat.HTML, AudienceType.TUTTE_LE_OPT, null, CommunicationCategory.INSTITUTIONAL, 90, 75),
+            new Invio("Nuove misure nel catalogo",
+                    "Nel catalogo sono state aggiunte misure di sostegno scolastico e di orientamento al lavoro.\n\n"
+                            + "Se la vostra organizzazione può offrirle, dichiaratele dalla pagina delle misure offerte.",
+                    ContentFormat.PLAIN, AudienceType.TUTTE_LE_OPT, null, CommunicationCategory.INSTITUTIONAL, 70, 40),
+            new Invio("Allerta meteo per il fine settimana",
+                    "<p><strong class=\"c-rosso\">Allerta arancione</strong> sulla fascia costiera da sabato mattina.</p>"
+                            + "<p>Verificate i contatti dei volontari e <em>segnalate subito</em> le persone fragili che seguite.</p>",
+                    ContentFormat.HTML, AudienceType.GRUPPO, "Protezioni Civili", CommunicationCategory.INSTITUTIONAL, 100, 80),
+            new Invio("Raccolta alimentare di dicembre",
+                    "<h3>Raccolta di dicembre</h3><p>Le parrocchie che partecipano possono ritirare i pacchi "
+                            + "<span class=\"evidenziato\">dal 15 al 20 dicembre</span> presso il magazzino del Banco.</p>",
+                    ContentFormat.HTML, AudienceType.GRUPPO, "Parrocchie", CommunicationCategory.INSTITUTIONAL, 60, 30),
+            new Invio("Incontro con le amministrazioni comunali",
+                    "Giovedì alle 10 si terrà un incontro online sul coordinamento dei servizi sociali.\n\n"
+                            + "Il link arriverà il giorno prima.",
+                    ContentFormat.PLAIN, AudienceType.GRUPPO, "Comuni", CommunicationCategory.INSTITUTIONAL, 50, 20),
+            new Invio("Promemoria: scheda trimestrale",
+                    "Ricordiamo di compilare e inviare la scheda del trimestre appena concluso entro la fine del mese.",
+                    ContentFormat.PLAIN, AudienceType.TUTTI_GLI_OPERATORI, null, CommunicationCategory.QUARTERLY_REPORT_REMINDER, 100, 50),
+            new Invio("Formazione per gli operatori interni",
+                    "<p>Corso di aggiornamento sull'<strong>ascolto attivo</strong>: tre incontri a gennaio.</p>",
+                    ContentFormat.HTML, AudienceType.GRUPPO, "Operatori interni", CommunicationCategory.INSTITUTIONAL, 100, 100),
+            new Invio("Aggiornamento delle regole sulla privacy",
+                    "<p>Nelle note delle richieste <strong>non vanno mai</strong> nomi, indirizzi o codici fiscali.</p>"
+                            + "<ol><li>Descrivete il bisogno.</li><li>Indicate solo se è un singolo o un nucleo.</li></ol>",
+                    ContentFormat.HTML, AudienceType.TUTTE_LE_OPT, null, CommunicationCategory.INSTITUTIONAL, 40, 15),
+            new Invio("Napoli e Pozzuoli: nuovo punto di ascolto",
+                    "Da lunedì è attivo un nuovo punto di ascolto a Pozzuoli, aperto il martedì e il giovedì pomeriggio.",
+                    ContentFormat.PLAIN, AudienceType.GRUPPO, "Napoli e Pozzuoli", CommunicationCategory.INSTITUTIONAL, 0, 0));
 
     private final CommunicationService communications;
     private final CommunicationInboxService inbox;
@@ -101,10 +103,10 @@ class DemoManyCommunicationsInitializer implements ApplicationRunner {
         for (Invio invio : INVII) {
             try {
                 UUID groupId = invio.group() == null ? null : lists.stream()
-                    .filter(g -> g.getName().equals(invio.group())).findFirst().map(RecipientGroup::getId).orElseThrow();
+                        .filter(g -> g.getName().equals(invio.group())).findFirst().map(RecipientGroup::getId).orElseThrow();
                 UUID id = callAs(BANCO, () -> communications.createCommunication(new CreateCommunicationCommand(
-                    invio.title(), invio.content(), invio.audience(), groupId, Set.of(), invio.category(), author,
-                    List.of(), null, Set.of(), invio.format()), false));
+                        invio.title(), invio.content(), invio.audience(), groupId, Set.of(), invio.category(), author,
+                        List.of(), null, Set.of(), invio.format()), false));
                 read(id, invio);
             } catch (RuntimeException e) {
                 // Una comunicazione demo che non si può inviare non deve fermare l'avvio.

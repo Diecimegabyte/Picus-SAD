@@ -10,6 +10,7 @@ import org.slf4j.LoggerFactory;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -32,6 +33,7 @@ import picus.requests.domain.ServiceRequestRepository;
  * la persona (QS-03). Gira dopo {@link DemoRequestsInitializer} e solo se le richieste sono ancora quelle del seed base.
  */
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.many-requests", havingValue = "true", matchIfMissing = false)
 @Order(4)
 @RequiredArgsConstructor
@@ -49,18 +51,18 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
     private enum Esito { ACCETTATA, RIFIUTATA_DAL_BANCO, RIFIUTATA_DAL_CANDIDATO_POI_ACCETTATA, PROPOSTA_APERTA, IN_LAVORAZIONE, IN_CODA }
 
     private static final List<String> NOTE = List.of(
-        "Nucleo con tre minori, servono pasti equilibrati con il pacco alimentare",
-        "Persona anziana sola, chiede compagnia e ascolto due volte a settimana",
-        "Ragazzo delle medie in difficoltà con matematica e italiano",
-        "Adulto senza lavoro da un anno, cerca aiuto per il curriculum",
-        "Famiglia con difficoltà a gestire le spese del mese",
-        "Persona con disabilità, deve essere accompagnata agli uffici del Comune",
-        "Donna con due figli piccoli, chiede orientamento ai servizi del territorio",
-        "Studente straniero, serve aiuto con la lingua italiana per la scuola",
-        "Coppia anziana, chiede informazioni su bonus e agevolazioni",
-        "Persona senza dimora, chiede accompagnamento ai servizi sanitari",
-        "Genitore solo, chiede supporto per l'organizzazione familiare",
-        "Giovane adulto, chiede un colloquio di sostegno dopo un lutto");
+            "Nucleo con tre minori, servono pasti equilibrati con il pacco alimentare",
+            "Persona anziana sola, chiede compagnia e ascolto due volte a settimana",
+            "Ragazzo delle medie in difficoltà con matematica e italiano",
+            "Adulto senza lavoro da un anno, cerca aiuto per il curriculum",
+            "Famiglia con difficoltà a gestire le spese del mese",
+            "Persona con disabilità, deve essere accompagnata agli uffici del Comune",
+            "Donna con due figli piccoli, chiede orientamento ai servizi del territorio",
+            "Studente straniero, serve aiuto con la lingua italiana per la scuola",
+            "Coppia anziana, chiede informazioni su bonus e agevolazioni",
+            "Persona senza dimora, chiede accompagnamento ai servizi sanitari",
+            "Genitore solo, chiede supporto per l'organizzazione familiare",
+            "Giovane adulto, chiede un colloquio di sostegno dopo un lutto");
 
     private final RequestService requests;
     private final ServiceRequestRepository repository;
@@ -76,19 +78,19 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
         // Le Inviate del seed base passano in lavorazione: ogni presa in carico qui sotto deve essere la più vecchia.
         // L'elenco del Banco è già in ordine di arrivo (FIFO), lo stesso che la presa in carico pretende.
         repository.findAllForBanco().stream().filter(r -> r.getStatus() == RequestStatus.INVIATA)
-            .forEach(r -> callAs(BANCO, () -> {
-                requests.takeCharge(r.getId());
-                return null;
-            }));
+                .forEach(r -> callAs(BANCO, () -> {
+                    requests.takeCharge(r.getId());
+                    return null;
+                }));
         List<MeasureView> measures = catalog.activeMeasures();
         Esito[] plan = {
-            Esito.ACCETTATA, Esito.ACCETTATA, Esito.RIFIUTATA_DAL_BANCO, Esito.ACCETTATA, Esito.PROPOSTA_APERTA,
-            Esito.RIFIUTATA_DAL_CANDIDATO_POI_ACCETTATA, Esito.ACCETTATA, Esito.IN_LAVORAZIONE, Esito.ACCETTATA,
-            Esito.RIFIUTATA_DAL_BANCO, Esito.ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA, Esito.ACCETTATA,
-            Esito.RIFIUTATA_DAL_CANDIDATO_POI_ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA, Esito.RIFIUTATA_DAL_BANCO,
-            Esito.ACCETTATA, Esito.IN_LAVORAZIONE, Esito.ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA,
-            Esito.RIFIUTATA_DAL_BANCO, Esito.ACCETTATA, Esito.ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA,
-            Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA };
+                Esito.ACCETTATA, Esito.ACCETTATA, Esito.RIFIUTATA_DAL_BANCO, Esito.ACCETTATA, Esito.PROPOSTA_APERTA,
+                Esito.RIFIUTATA_DAL_CANDIDATO_POI_ACCETTATA, Esito.ACCETTATA, Esito.IN_LAVORAZIONE, Esito.ACCETTATA,
+                Esito.RIFIUTATA_DAL_BANCO, Esito.ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA, Esito.ACCETTATA,
+                Esito.RIFIUTATA_DAL_CANDIDATO_POI_ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA, Esito.RIFIUTATA_DAL_BANCO,
+                Esito.ACCETTATA, Esito.IN_LAVORAZIONE, Esito.ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA,
+                Esito.RIFIUTATA_DAL_BANCO, Esito.ACCETTATA, Esito.ACCETTATA, Esito.PROPOSTA_APERTA, Esito.ACCETTATA,
+                Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA, Esito.IN_CODA };
         RecipientType[] recipients = RecipientType.values();
         for (int i = 0; i < plan.length; i++) {
             try {
@@ -118,15 +120,15 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
         });
         // Solo candidati di cui la demo sa chi risponde: le altre OPT demo non hanno un utente noto qui.
         List<ProviderView> candidates = providers.findProvidersOffering(measure.id(), requesterOrg).stream()
-            .filter(provider -> accountOf(provider).isPresent() || bancoRecords(provider)).toList();
+                .filter(provider -> accountOf(provider).isPresent() || bancoRecords(provider)).toList();
         if (esito == Esito.IN_LAVORAZIONE) {
             return;
         }
         if (esito == Esito.RIFIUTATA_DAL_BANCO || candidates.isEmpty()) {
             callAs(BANCO, () -> {
                 requests.rejectRequest(id, candidates.isEmpty()
-                    ? "Al momento nessun erogatore offre questa misura nella zona: si può inviare di nuovo più avanti."
-                    : "Il bisogno è già seguito da un altro servizio del territorio.");
+                        ? "Al momento nessun erogatore offre questa misura nella zona: si può inviare di nuovo più avanti."
+                        : "Il bisogno è già seguito da un altro servizio del territorio.");
                 return null;
             });
             return;
