@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.hamcrest.Matchers.containsString;
 import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.after;
+import static org.mockito.Mockito.doAnswer;
 import static org.mockito.Mockito.doThrow;
 import static org.mockito.Mockito.timeout;
 import static org.mockito.Mockito.verify;
@@ -196,7 +197,27 @@ class NotificationMailFlowTests {
                 .andExpect(view().name("identity/password-reset-request"))
                 .andExpect(content().string(containsString("Se l'indirizzo")));
 
-        verify(sender).send(any(SimpleMailMessage.class));
+        verify(sender, timeout(5000)).send(any(SimpleMailMessage.class));
+    }
+
+    @Test
+    void passwordResetResponseDoesNotWaitForSlowSmtp() throws Exception {
+        // shortcut: confronta con una soglia fissa, non misura la varianza; basta a escludere l'attesa di SMTP.
+        var release = new java.util.concurrent.CountDownLatch(1);
+        doAnswer(invocation -> release.await(10, java.util.concurrent.TimeUnit.SECONDS))
+                .when(sender).send(any(SimpleMailMessage.class));
+        try {
+            long start = System.nanoTime();
+            mvc.perform(post("/password-reset/request").with(csrf()).param("email", "alpha@example.org"))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("identity/password-reset-request"));
+            long elapsedMillis = (System.nanoTime() - start) / 1_000_000;
+
+            assertThat(elapsedMillis).isLessThan(2000);
+            verify(sender, timeout(5000)).send(any(SimpleMailMessage.class));
+        } finally {
+            release.countDown();
+        }
     }
 
     private MockHttpServletRequestBuilder sendCommunication(UUID id, String title) {

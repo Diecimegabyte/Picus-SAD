@@ -211,6 +211,11 @@ class LoggingAndErrorHandlingTests {
                             .param("email", "operatore-opt@picus.example")
                             .with(csrf()))
                     .andExpect(status().isOk());
+            // L'email parte dopo il commit, su un altro thread (#229).
+            long deadline = System.currentTimeMillis() + 5000;
+            while (demoMailbox.recentMessages().isEmpty() && System.currentTimeMillis() < deadline) {
+                Thread.sleep(20);
+            }
 
             mockMvc.perform(get("/demo/mail").with(user("operatore-opt").roles("OPERATORE_OPT")))
                     .andExpect(status().isForbidden());

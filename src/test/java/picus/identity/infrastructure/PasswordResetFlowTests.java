@@ -35,6 +35,7 @@ import org.springframework.mail.SimpleMailMessage;
 import org.springframework.mail.javamail.JavaMailSender;
 import org.springframework.test.context.bean.override.mockito.MockitoBean;
 import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.domain.ResetLinkSender;
 
@@ -122,23 +123,25 @@ class PasswordResetFlowTests {
     }
 
     @Test
+    // Fuori dalla transazione del test: dentro, l'invio aspetterebbe un commit che non arriva.
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
     void concreteMailResetLinkSenderNeverLogsEmailLinkOrTokenWhenSmtpIsMissingOrFails(CapturedOutput output) {
         String token = "tok-segreto-mail-sender-987654321";
         String resetLink = LINK_PREFIX + token;
 
-        MailResetLinkSender withoutSmtp = new MailResetLinkSender(Optional.empty(), "noreply@picus.example");
+        MailResetLinkSender withoutSmtp = new MailResetLinkSender(Optional.empty(), Runnable::run, "noreply@picus.example");
         withoutSmtp.send(EMAIL, resetLink);
 
         JavaMailSender failingTransport = mock(JavaMailSender.class);
         doThrow(new MailSendException("Connessione SMTP rifiutata per " + EMAIL + " con link " + resetLink))
                 .when(failingTransport).send(any(SimpleMailMessage.class));
         MailResetLinkSender withFailingSmtp = new MailResetLinkSender(
-                Optional.of(failingTransport), "noreply@picus.example");
+                Optional.of(failingTransport), Runnable::run, "noreply@picus.example");
         withFailingSmtp.send(EMAIL, resetLink);
 
         JavaMailSender workingTransport = mock(JavaMailSender.class);
         MailResetLinkSender withWorkingSmtp = new MailResetLinkSender(
-                Optional.of(workingTransport), "noreply@picus.example");
+                Optional.of(workingTransport), Runnable::run, "noreply@picus.example");
         withWorkingSmtp.send(EMAIL, resetLink);
         verify(workingTransport).send(any(SimpleMailMessage.class));
 
