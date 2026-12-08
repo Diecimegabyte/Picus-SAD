@@ -28,8 +28,17 @@ class OperatorBirthDataTests {
     }
 
     @Test
-    void missingOrInvalidTaxCodeGivesNothing() {
+    void missingTaxCodeGivesNothing() {
         assertThat(OperatorBirthData.of(null, TODAY, PLACES)).isEqualTo(OperatorBirthData.NONE);
-        assertThat(OperatorBirthData.of("CF_NON_VALIDO", TODAY, PLACES)).isEqualTo(OperatorBirthData.NONE);
+        assertThat(OperatorBirthData.of("  ", TODAY, PLACES)).isEqualTo(OperatorBirthData.NONE);
+    }
+
+    @Test
+    void invalidTaxCodeIsMarkedToCheckInsteadOfGivingBirthData() {
+        // RSSMRA85M01F839K: formato giusto, carattere di controllo sbagliato (quello giusto è S).
+        assertThat(OperatorBirthData.of("RSSMRA85M01F839K", TODAY, PLACES))
+                .isEqualTo(OperatorBirthData.TAX_CODE_TO_CHECK);
+        assertThat(OperatorBirthData.of("CF_NON_VALIDO", TODAY, PLACES))
+                .isEqualTo(OperatorBirthData.TAX_CODE_TO_CHECK);
     }
 }

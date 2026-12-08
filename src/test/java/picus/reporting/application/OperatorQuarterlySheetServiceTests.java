@@ -25,6 +25,7 @@ import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.test.util.ReflectionTestUtils;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.OperatorAccountView;
@@ -353,6 +354,25 @@ class OperatorQuarterlySheetServiceTests {
                 .map(BancoOperatorSheetDetailView::birthData).contains(expected);
         assertThat(afterBirthday.detailForBanco(sheet.getId()))
                 .map(BancoOperatorSheetDetailView::birthData).contains(expected);
+    }
+
+    @Test
+    void aSheetSubmittedWithAWrongCheckCharacterShowsTheTaxCodeToCheckInsteadOfBirthData() {
+        // Prima della #174 l'invio non controllava il carattere di controllo: una scheda di allora può avere
+        // RSSMRA85M01F839K (quello giusto è S). Dal codice non si ricavano dati forse non veri.
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        Instant tDraft = Instant.parse("2026-11-20T10:00:00Z");
+        LocalDate today = LocalDate.of(2026, 11, 20);
+        OperatorSheetContent content = completeContent("Mario", BigDecimal.TEN, 1);
+        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OP_1, Q4, content, OP_1, tDraft, today);
+        sheet.submit(content, OP_1, tDraft, today);
+        ReflectionTestUtils.setField(sheet, "taxCode", "RSSMRA85M01F839K");
+        when(sheets.findById(sheet.getId())).thenReturn(Optional.of(sheet));
+
+        assertThat(service.detailForBanco(sheet.getId()))
+                .map(BancoOperatorSheetDetailView::birthData)
+                .contains(OperatorBirthData.TAX_CODE_TO_CHECK);
     }
 
     @Test

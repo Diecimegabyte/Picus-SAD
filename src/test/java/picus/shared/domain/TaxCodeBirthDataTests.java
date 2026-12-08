@@ -74,6 +74,13 @@ class TaxCodeBirthDataTests {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"RSSMRA85M01F839K", "RSSMRA85M0MF83VA"})
+    void aWrongCheckCharacterGivesNothing(String taxCode) {
+        // Formato giusto ma carattere di controllo sbagliato: anche la data o il luogo potrebbero esserlo.
+        assertThat(TaxCodeBirthData.from(taxCode, TODAY)).isEmpty();
+    }
+
+    @ParameterizedTest
     @NullAndEmptySource
     @ValueSource(strings = {"123", "RSSMRA85B31F839D", "RSSMRA85M00F839S", "RSSMRA85M32F839S", "RSSMRA85M0OF839K"})
     void invalidFormatsOrImpossibleDatesGiveNothing(String taxCode) {

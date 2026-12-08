@@ -30,6 +30,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.http.MediaType;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.MvcResult;
+import org.springframework.test.util.ReflectionTestUtils;
 import org.springframework.transaction.support.TransactionTemplate;
 import picus.communications.domain.CommunicationRecipient;
 import picus.communications.domain.CommunicationRecipientRepository;
@@ -397,7 +398,17 @@ class AccountPrivacyFlowTests {
                 accountId,
                 Instant.now(),
                 LocalDate.now());
+        // Scheda inviata prima della #174, quando l'invio non controllava il carattere di controllo (quello giusto è J).
+        ReflectionTestUtils.setField(sheet, "taxCode", "GLLLNE90A41F839K");
         sheets.save(sheet);
+
+        // #174: da un codice con il carattere di controllo sbagliato non si ricavano luogo e data; la pagina chiede
+        // di verificarlo o rettificarlo.
+        String legacyPage = mvc.perform(get("/banco/reporting/sheets/" + sheet.getId())
+                        .with(user(bancoUsername).roles("OPERATORE_BANCO")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(legacyPage).contains("id=\"codice-fiscale-da-verificare\"").doesNotContain("Napoli (NA)");
 
         // Codice fiscale non valido -> rifiutato con rectifyError senza alterare la scheda.
         mvc.perform(post("/banco/reporting/sheets/" + sheet.getId() + "/rectify")
@@ -435,7 +446,7 @@ class AccountPrivacyFlowTests {
                         .with(user(bancoUsername).roles("OPERATORE_BANCO")))
                 .andExpect(status().isOk())
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
-        assertThat(detailPage).contains("Salerno (SA)", "01/01/1990");
+        assertThat(detailPage).contains("Salerno (SA)", "01/01/1990").doesNotContain("codice-fiscale-da-verificare");
     }
 
     private String ensureAdminUsername() {

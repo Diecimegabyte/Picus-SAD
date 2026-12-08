@@ -22,7 +22,8 @@ public class OperatorBirthDataResolver {
     /**
      * @param taxCode codice fiscale della scheda (può essere {@code null})
      * @param referenceDate data stabile della scheda, la fine del suo trimestre
-     * @return luogo e data di nascita, oppure {@link OperatorBirthData#NONE}
+     * @return luogo e data di nascita, {@link OperatorBirthData#NONE} senza codice fiscale o
+     *         {@link OperatorBirthData#TAX_CODE_TO_CHECK} se dal codice non si ricavano
      */
     public OperatorBirthData of(String taxCode, LocalDate referenceDate) {
         return OperatorBirthData.of(taxCode, referenceDate, places);

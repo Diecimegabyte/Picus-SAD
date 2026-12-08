@@ -19,7 +19,15 @@ class EmailAddressDetectorTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Recapito: info@caffè.example", "info@xn--caff-8oa.example", "scrivere a niccolò@città.it",
+    @ValueSource(strings = {"contatto!@example.org", "contatto=@example.org", "a#b$c%d&e'f*g@example.org",
+        "x/y?z^w`v@example.org", "{pratica}|ufficio~@example.org", "Scrivere a contatto!@example.org per info"})
+    void allUnquotedLocalPartCharactersOfRfc5322AreFound(String notes) {
+        // RFC 5322, 3.2.3: atext = ALPHA / DIGIT / ! # $ % & ' * + - / = ? ^ _ ` { | } ~
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Recapito: info@caffè.example","info@xn--caff-8oa.example", "scrivere a niccolò@città.it",
         "posta: utente@пример.рф", "contatto@münchen.de."})
     void internationalizedDomainsAreFoundInUnicodeAndPunycodeForm(String notes) {
         assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();

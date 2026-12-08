@@ -165,6 +165,8 @@ Decisioni del 08/12/2026 sulla [#174](https://github.com/SAD-2026-UNINA-Projects
 - vale il secolo che dà un'età tra 16 (età minima per lavorare) e 100 anni a quel riferimento. La finestra è più corta di un secolo, quindi al più un secolo va bene e non ci sono casi ambigui;
 - se nessun secolo va bene, la scheda non si può inviare e l'operatore deve controllare il codice fiscale. Così nessun caso dubbio arriva alle pagine del Banco.
 
+**Schede inviate prima della #174.** Allora l’invio controllava solo il formato del codice fiscale, non il carattere di controllo. Da un codice con il carattere di controllo sbagliato non si ricava niente, perché anche la data o il luogo potrebbero essere sbagliati. Le pagine di dettaglio mostrano invece che il codice va verificato: il Banco può rettificarlo dal dettaglio della scheda, l’operatore lo segnala al Banco.
+
 I dati di nascita si calcolano nel livello `application` e arrivano già pronti nei DTO di dettaglio (`OperatorQuarterlySheetView`, `BancoOperatorSheetDetailView`): i template li formattano soltanto.
 
 **Conteggi piccoli negli aggregati: comportamento provvisorio.** Per la demo riepilogo e CSV mostrano i valori esatti anche sotto 3, senza soglia. Non è una decisione chiusa: dipende da quali valori chiede il portale, che la #166 e OQ-15 lasciano da confermare. Il modulo della #221 documenta i campi della scheda, non la granularità del portale.
@@ -186,7 +188,7 @@ Per ridurlo, la pagina del riepilogo mostra accanto ai download un avviso (`cont
 **Testi liberi.**
 - `/opt/requests/new` avvisa di non inserire dati degli assistiti, come prima.
 - Le note sulla rete dei servizi della scheda e la composizione delle comunicazioni hanno ora lo stesso avviso. Per le comunicazioni l'avviso copre anche gli allegati, che PICUS non legge.
-- Le note delle richieste bloccano anche gli indirizzi email (`EmailAddressDetector`), come già le note della scheda. Un dominio internazionalizzato è riconosciuto in tutte le forme equivalenti: Unicode (`caffè`, `col·legi`), Punycode (`xn--…`), caratteri a larghezza piena e punti ideografici, grazie alla normalizzazione NFKC e ai caratteri contestuali IDNA 2008 (RFC 5892). Il dominio finisce alla prima etichetta di sole lettere dopo la prima, quindi un indirizzo resta riconosciuto anche se lo segue un punto di fine frase e del testo senza spazio.
+- Le note delle richieste bloccano anche gli indirizzi email (`EmailAddressDetector`), come già le note della scheda. Un dominio internazionalizzato è riconosciuto in tutte le forme equivalenti: Unicode (`caffè`, `col·legi`), Punycode (`xn--…`), caratteri a larghezza piena e punti ideografici, grazie alla normalizzazione NFKC e ai caratteri contestuali IDNA 2008 (RFC 5892). La parte locale ammette tutti i simboli `atext` senza virgolette di RFC 5322 (3.2.3), per esempio `contatto!@example.org` e `contatto=@example.org`. Il dominio finisce alla prima etichetta di sole lettere dopo la prima, quindi un indirizzo resta riconosciuto anche se lo segue un punto di fine frase e del testo senza spazio.
 - Nomi, indirizzi postali e dati sanitari non si riconoscono in automatico: restano affidati all'avviso.
 
 **Conferme di lettura e log.** Servono solo come prova di consegna delle comunicazioni (US-14) e per la sicurezza dell'applicazione. Non si usano per valutare gli operatori né per controllarne a distanza l'attività (art. 4 della L. 300/1970). L'informativa `/privacy` lo dice nella sezione sulle finalità. Un eventuale uso diverso richiederebbe le procedure dell'art. 4 e una nuova valutazione.

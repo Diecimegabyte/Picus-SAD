@@ -32,7 +32,11 @@ public final class EmailAddressDetector {
      *  gershayim, punto mediano katakana. */
     private static final String IDNA_CONTEXTUAL = "‌‍·͵׳״・";
 
-    private static final String LOCAL_CHAR = "[\\p{L}\\p{M}\\p{N}" + IDNA_CONTEXTUAL + "._%+-]";
+    /**
+     * Parte locale: lettere, segni e cifre Unicode (RFC 6531), i caratteri contestuali IDNA, il punto e i simboli
+     * {@code atext} ammessi senza virgolette (RFC 5322, 3.2.3): {@code ! # $ % & ' * + / = ? ^ _ ` { | } ~ -}.
+     */
+    private static final String LOCAL_CHAR = "[\\p{L}\\p{M}\\p{N}" + IDNA_CONTEXTUAL + ".!#$%&'*+/=?^_`{|}~-]";
     private static final Pattern LOCAL_PART_AND_AT = Pattern.compile("(?<!" + LOCAL_CHAR + ")" + LOCAL_CHAR + "++@");
     private static final Pattern TOP_LEVEL_LABEL =
             Pattern.compile("[\\p{L}\\p{M}]{2,63}|xn--[a-z0-9-]{1,59}", Pattern.CASE_INSENSITIVE);
@@ -90,7 +94,7 @@ public final class EmailAddressDetector {
         }
     }
 
-    /** Lettera, segno, cifra Unicode, trattino o carattere contestuale IDNA: lo stesso insieme della parte locale. */
+    /** Lettera, segno, cifra Unicode, trattino o carattere contestuale IDNA. */
     private static boolean isLabelCodePoint(int codePoint) {
         if (codePoint == '-' || IDNA_CONTEXTUAL.indexOf(codePoint) >= 0 || Character.isLetter(codePoint)) {
             return true;

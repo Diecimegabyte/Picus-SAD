@@ -41,16 +41,19 @@ public record TaxCodeBirthData(LocalDate birthDate, String cadastralCode) {
     }
 
     /**
-     * Ricava data e luogo di nascita da un codice fiscale con formato valido.
+     * Ricava data e luogo di nascita da un codice fiscale valido, carattere di controllo compreso. Se il carattere di
+     * controllo è sbagliato, anche uno degli altri caratteri può esserlo: i dati ricavati potrebbero non essere veri,
+     * quindi non si ricava niente.
      *
      * @param taxCode codice fiscale (anche minuscolo o con spazi attorno; può essere {@code null})
      * @param referenceDate data di riferimento stabile per scegliere il secolo (fine del trimestre della scheda)
-     * @return i dati di nascita, oppure vuoto se il formato non è valido, la data non esiste (es. 31 febbraio) o
-     *         nessun secolo dà un'età tra {@value #MIN_AGE_YEARS} e {@value #MAX_AGE_YEARS} anni
+     * @return i dati di nascita, oppure vuoto se il formato o il carattere di controllo non sono validi, la data non
+     *         esiste (es. 31 febbraio) o nessun secolo dà un'età tra {@value #MIN_AGE_YEARS} e
+     *         {@value #MAX_AGE_YEARS} anni
      */
     public static Optional<TaxCodeBirthData> from(String taxCode, LocalDate referenceDate) {
         Objects.requireNonNull(referenceDate, "La data di riferimento è obbligatoria");
-        if (!ItalianTaxCodeDetector.matchesSyntax(taxCode)) {
+        if (!ItalianTaxCodeDetector.isValidFiscalCode(taxCode)) {
             return Optional.empty();
         }
         String code = taxCode.trim().toUpperCase(Locale.ROOT);

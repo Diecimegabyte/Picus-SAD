@@ -33,6 +33,7 @@
         <dt>Luogo e data di nascita <span class="optional">(dal codice fiscale)</span></dt>
         <dd th:with="birth=${detail.birthData()}">
             <span th:text="${birth.birthPlace() ?: '—'}">Luogo</span><th:block th:if="${birth.birthDate() != null}">, <time th:text="${@dates.formatDate(birth.birthDate())}">01/01/1980</time></th:block>
+            <span class="error" id="codice-fiscale-da-verificare" th:if="${birth.taxCodeToCheck()}">Non si ricavano dal codice fiscale: verifica il codice e, se è sbagliato, rettificalo qui sotto.</span>
         </dd>
         <dt>Codice fiscale</dt>
         <dd th:text="${detail.content().taxCode() ?: '—'}">CF</dd>
