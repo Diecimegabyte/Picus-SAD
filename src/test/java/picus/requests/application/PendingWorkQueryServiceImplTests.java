@@ -21,14 +21,17 @@ class PendingWorkQueryServiceImplTests {
     @Mock IdentityQueryService identity;
     @Mock RequestService requests;
     @Mock OutcomeNotificationService notifications;
+    @Mock AppointmentService appointments;
+    @Mock AppointmentNotificationService appointmentNotifications;
     @InjectMocks PendingWorkQueryServiceImpl service;
 
     @Test
-    void bancoCountsTheSubmittedRequestsInQueue() {
+    void bancoCountsTheSubmittedRequestsInQueueAndTheAppointmentsToSchedule() {
         as(UserRole.OPERATORE_BANCO);
         when(requests.countSubmittedForBanco()).thenReturn(2L);
+        when(appointments.countToScheduleForBanco()).thenReturn(5L);
 
-        assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(2, 0, 0));
+        assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(2, 0, 0, 5, 0));
     }
 
     @Test
@@ -36,16 +39,18 @@ class PendingWorkQueryServiceImplTests {
         as(UserRole.OPERATORE_OPT);
         when(requests.countPendingProposalsForCandidate()).thenReturn(3L);
         when(notifications.unseenCountForOpt()).thenReturn(4L);
+        when(appointmentNotifications.unseenCountForCurrentUser()).thenReturn(6L);
 
-        assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(0, 3, 4));
+        assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(0, 3, 4, 0, 6));
     }
 
     @Test
-    void operatorePagatoDalBancoCountsOnlyOpenProposals() {
+    void operatorePagatoDalBancoCountsOpenProposalsAndUnseenAppointments() {
         as(UserRole.OPERATORE_PAGATO_DAL_BANCO);
         when(requests.countPendingProposalsForCandidate()).thenReturn(1L);
+        when(appointmentNotifications.unseenCountForCurrentUser()).thenReturn(2L);
 
-        assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(0, 1, 0));
+        assertThat(service.forCurrentUser()).isEqualTo(new PendingWork(0, 1, 0, 0, 2));
     }
 
     @Test

@@ -10,6 +10,7 @@ import org.springframework.security.authentication.AuthenticationCredentialsNotF
 import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
@@ -109,6 +110,12 @@ class CurrentUserService implements IdentityQueryService {
                 operatorTypeLabel,
                 account.isActive(),
                 structuredType);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public boolean lockIfActive(UUID accountId) {
+        return accountId != null && userAccounts.findLockedById(accountId).filter(UserAccount::isActive).isPresent();
     }
 
     private UserAccount authenticatedAccount() {

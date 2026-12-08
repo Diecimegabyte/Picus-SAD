@@ -73,6 +73,11 @@ public class UserAccount {
 
     private Instant revokedAt;
 
+    @Column(length = 100)
+    private String anonymizedBy;
+
+    private Instant anonymizedAt;
+
     /**
      * Crea un account.
      *
@@ -84,7 +89,7 @@ public class UserAccount {
      * @param passwordChangeRequired {@code true} se al primo accesso l'utente deve cambiare la password
      */
     public UserAccount(String username, String email, String passwordHash, Role role, UUID organizationId,
-            boolean passwordChangeRequired) {
+                       boolean passwordChangeRequired) {
         if (username == null || username.isBlank() || username.contains("@")) {
             throw new IllegalArgumentException("Lo username è obbligatorio e non può contenere '@'");
         }
@@ -183,6 +188,44 @@ public class UserAccount {
         this.active = false;
         this.revokedBy = author;
         this.revokedAt = when;
+    }
+
+    /**
+     * Dice se l'account è già stato sottoposto ad anonimizzazione GDPR (art. 17 GDPR, #175).
+     *
+     * @return {@code true} se anonimizzato
+     */
+    public boolean isAnonymized() {
+        return anonymizedAt != null;
+    }
+
+    /**
+     * Anonimizza definitivamente i dati identificativi dell'account (username, email e credenziali).
+     * Richiede che l'account sia già stato revocato.
+     *
+     * @param actor username dell'amministratore che esegue l'operazione
+     * @param at istante dell'anonimizzazione
+     * @throws IllegalStateException se l'account è ancora attivo o è già stato anonimizzato
+     */
+    public void anonymize(String actor, Instant at) {
+        if (active) {
+            throw new IllegalStateException("L'account deve essere revocato prima di poter essere anonimizzato.");
+        }
+        if (isAnonymized()) {
+            throw new IllegalStateException("L'account è già stato anonimizzato.");
+        }
+        if (this.id == null) {
+            throw new IllegalStateException("Impossibile anonimizzare un account non ancora persistito.");
+        }
+        String author = requiredActor(actor);
+        Instant when = Objects.requireNonNull(at, "La data è obbligatoria");
+        String anonymousId = "anonimo-" + this.id;
+        this.username = anonymousId;
+        this.email = anonymousId + "@anonimizzato.local";
+        this.passwordHash = "{noop}ANONIMIZZATO-" + UUID.randomUUID();
+        this.passwordChangeRequired = false;
+        this.anonymizedBy = author;
+        this.anonymizedAt = when;
     }
 
     private static String requiredActor(String actor) {

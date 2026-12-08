@@ -1,10 +1,12 @@
 package picus.identity.infrastructure;
 
+import jakarta.persistence.LockModeType;
 import java.util.Collection;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
 import org.springframework.data.jpa.repository.JpaRepository;
+import org.springframework.data.jpa.repository.Lock;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 import picus.identity.domain.Role;
@@ -13,6 +15,11 @@ import picus.identity.domain.UserAccountRepository;
 
 /** Implementazione JPA del repository degli account, generata da Spring Data. */
 public interface JpaUserAccountRepository extends JpaRepository<UserAccount, UUID>, UserAccountRepository {
+
+    @Override
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserAccount u where u.id = :id")
+    Optional<UserAccount> findLockedById(@Param("id") UUID id);
 
     /**
      * Cerca per username o per email, senza distinguere maiuscole e minuscole.
