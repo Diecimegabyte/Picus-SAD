@@ -2,7 +2,7 @@
 
 **Stato:** Proposto il 07/12/2026, da validare con il gruppo prima di iniziare [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158) e [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176).
 
-**Data:** 07/12/2026.
+**Data:** 07/12/2026. Rivista l'08/12/2026 dopo la prima review: mappa allineata a `main` dopo la PR #251, listener dei login, avvio senza SMTP, ordine delle migrazioni e delle fasi di #158.
 
 **Chi decide:** il gruppo G04 nella review della PR che introduce questo documento. Il PO conferma i due punti che toccano il committente (proxy esterno e rimozione dei dati demo).
 
@@ -21,6 +21,7 @@ Vincoli da rispettare:
 * **MVC e strati ([ADR-002](ADR-002-spring-mvc-thymeleaf.md), ADR-003).** I controller in `web` non contengono regole e non accedono ai repository. Le regole stanno in `application` e `domain`, la tecnologia in `infrastructure`.
 * **Dependency rules verificate da ArchUnit** (`ProductionArchitectureTests`). L'ordine è `organizations` < `identity` < `catalog` < `providers` < `requests` < `reporting`. `shell` e `shared.domain` hanno recinti chiusi. Nessun modulo può dipendere da `requests` tranne `reporting`.
 * **Spring Security sta già in `identity`.** `SecurityConfiguration`, `ActiveAccountFilter`, `PasswordChangeRequiredFilter`, `MailResetLinkSender` e `DemoSmtpServer` sono in `identity.infrastructure` (ADR-005).
+* **Parte di #176 è già in `main`** (PR #251): cookie e timeout di sessione, rotazione della sessione al login, header di sicurezza, mascheramento dei dati personali nei log e cifratura AES-GCM di alcune colonne. Le misure che richiedono l'esercizio vero si accendono con variabili d'ambiente (`PICUS_SESSION_COOKIE_SECURE`, `PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY`), non con il profilo.
 * **Filtri HTTP tecnici in `shell.web`.** `CorrelationIdFilter` ed `ErrorCorrelationAdvice` (#159) stanno lì, anche se `package-info` descrive `shell` come guscio dell'interfaccia.
 * **I seed demo sono sparsi in sette moduli.** Diciassette classi `Demo*`: alcune sempre attive, altre accese da una proprietà `picus.demo.*` diversa per ciascuna. Il profilo `demo` esiste già (`application-demo.yml`), mentre ADR-004 scrive ancora «senza profili Spring».
 * **Monolite a istanza singola (ADR-001).** Uno stato in memoria, come un contatore di tentativi, vale per un solo processo.
@@ -36,42 +37,51 @@ Per decidere dove va una classe trasversale, si risponde a queste domande nell'o
 
 1. **Basta la configurazione?** Allora si scrive in `application.yml` o nel profilo, senza codice. Valgono come esempi TLS, cookie di sessione e timeout.
 2. **Riguarda chi è l'utente o come entra?** Allora va in `identity`. Esempi: header di sicurezza, blocco dopo i login falliti, primo Amministratore.
-3. **Riguarda i dati di un solo modulo?** Allora va in quel modulo. Esempi: migrazioni delle sue tabelle, i suoi seed demo, cifratura delle sue colonne.
+3. **Riguarda i dati di un solo modulo?** Allora va in quel modulo. Esempi: migrazioni delle sue tabelle, i suoi seed demo, la scelta di quali sue colonne cifrare. Un meccanismo tecnico riusato da più moduli senza regole di dominio, come il converter di cifratura o il mascheramento dei log, sta in `shared`. Il modulo decide dove applicarlo.
 4. **Riguarda il protocollo HTTP e nessun dominio?** Allora va in `picus.platform`. Esempi: limite generale per IP, connettore che reindirizza da HTTP a HTTPS.
 
 ### 2. Mappa delle tre issue
 
-| Aspetto | Issue | Dove | Strato (ADR-003) |
-| --- | --- | --- | --- |
-| TLS, keystore PKCS12, porta HTTPS | #157 | `application.yml` con variabili d'ambiente (`SERVER_SSL_KEY_STORE`, `SERVER_SSL_KEY_STORE_PASSWORD`) | Configurazione, nessun codice |
-| Connettore HTTP aggiuntivo che rimanda a HTTPS | #157 | `picus.platform.web` (`WebServerFactoryCustomizer` di Tomcat) | Infrastruttura tecnica |
-| `redirectToHttps`, HSTS, CSP, `X-Content-Type-Options`, `Referrer-Policy`, `X-Frame-Options` | #157, #176 | `identity.infrastructure.SecurityConfiguration`, nella catena esistente | Infrastruttura di `identity` |
-| Blocco dopo N login falliti per username e IP | #157 | Regola in `identity.application` (`LoginAttemptService`), alimentata da un listener degli eventi di autenticazione in `identity.infrastructure` | Application e infrastruttura di `identity` |
-| Limite generale di richieste per IP, risposta 429 | #157 | `picus.platform.web.RateLimitFilter` | Infrastruttura tecnica |
-| Cookie `Secure`, `HttpOnly`, `SameSite=Lax`, timeout di sessione | #176 | `server.servlet.session.*` in `application.yml` | Configurazione |
-| Flyway, baseline, `ddl-auto: validate`, datasource esterno | #158 | `src/main/resources/db/migration`, con una convenzione di nomi per modulo (§4) | Configurazione e SQL |
-| Primo Amministratore Account senza seed | #158 | `identity.application` (`FirstAdminBootstrap`) | Application di `identity` |
-| Seed demo | #158 | Restano nel proprio modulo, attivi solo con il profilo `demo` (§3) | Infrastruttura del modulo |
-| Link di reset nel log solo in demo | #176 | Già risolto in `main` (`b56d11b`): `MailResetLinkSender` non scrive più il link. Si aggiunge solo il test che lo impedisce | Infrastruttura di `identity` |
-| Log senza dati personali | #176 | Test con `OutputCaptureExtension` sui flussi sensibili (reset, scheda, note) | Test |
-| Cifratura di colonne della scheda | #176 | Se il gruppo la decide: `AttributeConverter` JPA nell'infrastruttura del modulo proprietario, chiave da variabile d'ambiente | Infrastruttura del modulo |
+Lo stato si riferisce a `main` dell'08/12/2026 (`3de5772`).
+
+| Aspetto | Issue | Dove | Strato (ADR-003) | Stato in `main` |
+| --- | --- | --- | --- | --- |
+| TLS, keystore PKCS12, porta HTTPS | #157 | `application.yml` con variabili d'ambiente (`SERVER_SSL_KEY_STORE`, `SERVER_SSL_KEY_STORE_PASSWORD`) | Configurazione, nessun codice | Da fare |
+| URL pubblico HTTPS per i link nelle email | #157, #169 | `picus.base-url` in `application.yml`, impostato nell'esercizio con `PICUS_BASE_URL` sull'indirizzo HTTPS pubblico. Mai ricavato dall'header `Host` (password reset poisoning, #169) | Configurazione | Da fare: oggi vale `http://localhost:8081`. Verifica: il link di reset nell'email generata nella configurazione d'esercizio inizia con l'URL HTTPS pubblico |
+| Connettore HTTP aggiuntivo che rimanda a HTTPS, `redirectToHttps` | #157 | `picus.platform.web` (`WebServerFactoryCustomizer` di Tomcat) e `identity.infrastructure.SecurityConfiguration` | Infrastruttura tecnica e di `identity` | Da fare |
+| CSP, `X-Frame-Options`, `X-Content-Type-Options`, `Referrer-Policy`, `Permissions-Policy` | #176 | `identity.infrastructure.SecurityConfiguration`, nella catena esistente | Infrastruttura di `identity` | Attuato (#251), con `SecurityHardeningHttpTests` |
+| HSTS | #157, #176 | Spring Security lo scrive da sé solo sulle richieste HTTPS | Infrastruttura di `identity` | Verifica residua sul deployment HTTPS |
+| Blocco dopo N login falliti per username e IP | #157 | Porta `LoginAttempts` in `identity.domain`, implementata da `LoginAttemptService` in `identity.application`. Il listener degli eventi di autenticazione e il controllo al login stanno in `identity.infrastructure` e dipendono solo dalla porta. Così la regola ArchUnit `infrastructureDoesNotDependOnWebOrApplication` resta in CI senza eccezioni | Domain, application e infrastruttura di `identity` | Da fare |
+| Limite generale di richieste per IP, risposta 429 | #157 | `picus.platform.web.RateLimitFilter` | Infrastruttura tecnica | Da fare |
+| Cookie `HttpOnly`, `SameSite=Lax`, timeout, solo cookie, rotazione al login | #176 | `server.servlet.session.*` in `application.yml` (`PICUS_SESSION_TIMEOUT`), rotazione e sessioni massime in `SecurityConfiguration` | Configurazione e infrastruttura di `identity` | Attuato (#251) |
+| Cookie `Secure` | #157, #176 | `PICUS_SESSION_COOKIE_SECURE=true` nella configurazione d'esercizio | Configurazione | Interruttore attuato (#251). Verifica residua sul deployment HTTPS |
+| Flyway, baseline, `ddl-auto: validate`, datasource esterno | #158 | `src/main/resources/db/migration`, con una convenzione di nomi per modulo (§4) | Configurazione e SQL | Da fare |
+| Primo Amministratore Account senza seed | #158 | `identity.application` (`FirstAdminBootstrap`) | Application di `identity` | Da fare |
+| Seed demo | #158 | Restano nel proprio modulo, attivi solo con il profilo `demo` (§3) | Infrastruttura del modulo | Da fare, come ultimo passo di #158 |
+| Link e token di reset mai nel log | #176 | `MailResetLinkSender` | Infrastruttura di `identity` | Attuato (`b56d11b`), con il test `PasswordResetFlowTests` anche per SMTP assente o in errore |
+| Log senza dati personali | #176 | `shared.infrastructure.MaskingMessageConverter` in `logback-spring.xml` (codice fiscale, email, password, token, CR/LF) | Infrastruttura comune | Attuato (#251). Verifica residua: log di schede e richieste, anche nei percorsi di errore |
+| Cifratura di colonne | #176 | Meccanismo in `shared.domain.SensitiveStringConverter` (AES-256-GCM, chiave da `PICUS_DATA_ENCRYPTION_KEY`). Le colonne si scelgono nel modulo proprietario con `@Convert` (`reporting`, `providers`) | Comune, applicato dal modulo | Attuato (#251). Nuova collocazione rispetto alla prima versione di questa ADR, recepita in §1 |
+| Avvio senza SMTP | #169, #176 | §3 | Configurazione e infrastruttura di `identity` | Deciso in §3, test da aggiungere |
 
 ### 3. Profilo `demo` come unico interruttore
 
 Sostituisce la frase di ADR-004 «senza profili aggiuntivi».
 
-* **Senza profilo**, l'applicazione si comporta come in produzione. Cookie `Secure`, HSTS, nessun seed, nessuna casella SMTP locale. Se manca SMTP, l'avvio si ferma (in coordinamento con #169).
+* **Senza profilo** non esistono seed, account con password nota né casella SMTP locale. Senza variabili SMTP l'app parte e l'invio delle email è disattivato, come chiede #169: il reset salta l'invio e il log riporta solo l'avviso.
+* **Configurazione d'esercizio.** Le misure che hanno bisogno dell'infrastruttura vera si accendono con variabili d'ambiente, sullo schema già usato in `main` da `PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY`: keystore TLS, `PICUS_SESSION_COOKIE_SECURE=true`, `PICUS_BASE_URL` pubblico. L'obbligo di SMTP segue lo stesso schema: con `PICUS_REQUIRE_SMTP=true` (`picus.mail.required`) l'avvio si ferma se manca `spring.mail.host`. Vale quindi solo per una configurazione esplicita di produzione, mai per il profilo predefinito. Un test di contesto copre i due casi: senza obbligo l'app parte con l'invio disattivato, con l'obbligo e senza SMTP il contesto non parte.
 * **Con `--spring.profiles.active=demo`** si accendono tutti i seed, `DemoSmtpServer`, `/demo/mail` e HTTP senza TLS per il lavoro in locale.
 * Ogni bean `Demo*` (inizializzatori, `DemoSmtpServer`, `DemoMailController`) riceve `@Profile("demo")`, anche quelli oggi sempre attivi. Le classi di supporto come `DemoMailbox` o `DemoAppointments` non cambiano. Le proprietà `picus.demo.*` restano solo dove servono a escludere un pezzo dentro la demo (per esempio `many-opts` per la mappa).
 * **Proposta per l'ultima fase di #158:** chiusi i seed dietro il profilo, non serve più cancellarli per avere un avvio pulito. Restano utili alla demo d'esame e ai test end-to-end. Un test di contesto senza profilo verifica che non esista nessun bean `Demo*`. Se il gruppo preferisce cancellarli, la regola §1 non cambia.
 
-Il principio è **sicuro per impostazione predefinita, demo su richiesta**. Così un rilascio dimenticato senza profilo resta sicuro. Oggi vale il contrario: senza configurazione l'app crea account con una password nota.
+Il principio è **nessun dato demo per impostazione predefinita, demo su richiesta, esercizio dichiarato**. Così un rilascio dimenticato senza profilo non crea account con password nota, mentre oggi li crea. Le misure che richiedono HTTPS, SMTP o una chiave non diventano predefinite: in locale e in CI quell'infrastruttura non c'è, e #169 vuole che l'app parta comunque.
 
 ### 4. Migrazioni Flyway nel monolite modulare
 
 * **Una sola cartella** `db/migration`. Flyway numera le versioni in modo globale, quindi cartelle separate per modulo non evitano le collisioni e complicano `spring.flyway.locations`.
-* **Il nome dice il modulo proprietario:** `V<versione>__<modulo>_<descrizione>.sql`, per esempio `V2026120801__requests_appointment_location.sql`. La proprietà delle tabelle resta quella di ADR-004 §2: una migrazione modifica solo tabelle del proprio modulo.
-* **La versione è un timestamp** (`AAAAMMGGhhmm`), non un contatore. Con tre o quattro PR aperte in parallelo, due `V7__` sono una collisione certa. I timestamp la rendono improbabile e la CI su PostgreSQL di #158 la scopre comunque.
+* **Il nome dice il modulo proprietario:** `V<versione>__<modulo>_<descrizione>.sql`, per esempio `V202612080930__requests_appointment_location.sql`. La proprietà delle tabelle resta quella di ADR-004 §2: una migrazione modifica solo tabelle del proprio modulo.
+* **La versione è un timestamp** di 12 cifre (`AAAAMMGGhhmm`), non un contatore. Con tre o quattro PR aperte in parallelo, due `V7__` sono una collisione certa, mentre due timestamp uguali sono improbabili.
+* **Il timestamp non decide l'ordine dei rilasci.** Se una PR con una versione più recente viene integrata prima, su un database esistente la migrazione più vecchia arriva dopo l'ultima già applicata. Con `outOfOrder` disattivato, come resta, Flyway non la esegue: a seconda della configurazione l'aggiornamento fallisce la validazione oppure la modifica viene saltata. L'installazione da zero intanto passa. Regola al merge: **ogni migrazione nuova ha una versione maggiore di tutte quelle già in `main`**. Se nel frattempo `main` è avanzato, prima del merge la migrazione si rinomina con un timestamp nuovo. Si può fare senza rischi perché non è mai stata applicata fuori dal branch.
+* **La CI prova l'aggiornamento, non solo l'installazione vuota.** Il job PostgreSQL di #158 applica prima le migrazioni di `main` e poi quelle della PR sullo stesso database. Una versione fuori ordine fa fallire il job prima del merge.
 * **La baseline** `V1__baseline.sql` si genera dal modello JPA dopo l'integrazione delle PR che toccano lo schema. Da quel momento `ddl-auto: validate` segnala ogni divergenza tra entità e SQL.
 * **Un test JUnit sui nomi dei file** rifiuta un prefisso che non sia un modulo noto. ArchUnit non legge l'SQL: questo test colma il buco con poche righe.
 
@@ -166,13 +176,14 @@ Tutto ciò che queste issue aggiungono sta **prima** del `DispatcherServlet` (fi
 **Diventa più facile**
 
 * Sapere dove va il prossimo aspetto trasversale: si applica la regola §1, senza aprire una discussione.
-* Avviare in produzione senza dimenticare nulla: sicuro per impostazione predefinita.
+* Avviare senza dati demo per errore: senza profilo non nasce nessun account con password nota. L'esercizio si dichiara con poche variabili d'ambiente, elencate in §3.
 * Lavorare in parallelo sullo schema: nomi di migrazione con timestamp e modulo.
 * Aggiungere un proxy più avanti senza riscrivere nulla.
 
 **Diventa più difficile**
 
-* Lavorare in locale senza profilo: senza `demo` l'app non crea account e chiede HTTPS. Va aggiornato `01-ambiente-e-comandi.md`, e l'IDE e la CI devono passare il profilo.
+* Lavorare in locale senza profilo: senza `demo` l'app parte su un database vuoto e serve la procedura del primo Amministratore. Va aggiornato `01-ambiente-e-comandi.md`, e l'IDE e la CI devono passare il profilo.
+* Integrare una PR con una migrazione: se `main` è avanzato, prima del merge la versione va rinominata (§4).
 * Ogni modifica a un'entità richiede una migrazione, altrimenti `validate` blocca l'avvio.
 
 **Da rivedere**
@@ -180,15 +191,20 @@ Tutto ciò che queste issue aggiungono sta **prima** del `DispatcherServlet` (fi
 * Il limite in memoria, se si passa a più istanze (ADR-001, AB-04).
 * La scelta del proxy, quando il titolare decide l'hosting (§6).
 * Lo spostamento di `CorrelationIdFilter` in `platform` (§7).
-* Il criterio di #176 sul link di reset nel log, già superato in `main`: va aggiornato nella issue.
 
 ## Azioni
 
 1. [ ] Validare questa ADR nella review della PR e aggiornare lo stato nell'[indice](README.md).
 2. [ ] Aggiornare ADR-004 (profilo `demo`, convenzione delle migrazioni) e ADR-005 (header, blocco dei login).
 3. [ ] Aggiungere `picus.platform` alla [module view](../architecture/03-module-view.md) con la tabella §2 e le due regole in `ProductionArchitectureTests`.
-4. [ ] #158 per primo: profilo `demo` su tutti i bean `Demo*`, test di contesto senza profilo, poi Flyway e `FirstAdminBootstrap`. Va prima perché #157 e #176 cambiano il comportamento senza profilo.
-5. [ ] #176: configurazione della sessione e header in `SecurityConfiguration`, con un test MVC per ogni header. Verificare la CSP su tutti i template con script inline.
-6. [ ] #157: TLS da configurazione, connettore e `RateLimitFilter` in `platform`, `LoginAttemptService` in `identity`, con test di blocco, 429 e sblocco.
+4. [ ] #158, nell'ordine della issue, che fa del passaggio dei seed l'ultimo passo:
+   1. Flyway con baseline, `ddl-auto: validate`, datasource da variabili d'ambiente e test sui nomi delle migrazioni (§4).
+   2. CI su PostgreSQL: installazione da zero e aggiornamento da `main` (§4).
+   3. `FirstAdminBootstrap` e procedura documentata per creare il primo Amministratore Account senza seed.
+   4. Prova di backup e ripristino, con l'evidenza registrata per QS-07.
+   5. Ultimo: profilo `demo` su tutti i bean `Demo*` e test di contesto senza profilo, possibile solo quando esistono il bootstrap e la prova di ripristino.
+5. [ ] #176, per le parti non coperte dalla PR #251: obbligo SMTP solo con `PICUS_REQUIRE_SMTP` e test dei due avvii (§3, con #169); verifica dei log di schede e richieste anche nei percorsi di errore; `Secure` e HSTS verificati sul deployment HTTPS di #157.
+6. [ ] #157: TLS da configurazione, `PICUS_BASE_URL` pubblico verificato nel link di reset, connettore e `RateLimitFilter` in `platform`, porta `LoginAttempts` e `LoginAttemptService` in `identity`, con test di blocco, 429 e sblocco.
 7. [ ] Chiedere al PO di inoltrare al Banco la domanda su proxy e hosting (§6), insieme alle domande di #170.
-8. [ ] Aggiornare i criteri di #158 (seed dietro il profilo invece che cancellati, se il gruppo approva §3) e di #176 (link di reset).
+8. [x] Aggiornati i criteri di #158 (seed dietro il profilo) e di #176 (link di reset) il 07/12/2026.
+9. [x] Allineato a §3 il criterio di #176 sull'avvio senza SMTP l'08/12/2026.
