@@ -29,6 +29,7 @@ import picus.identity.application.AccountCsvImportService;
 import picus.identity.application.AccountNotFoundException;
 import picus.identity.application.AccountPrivacyService;
 import picus.identity.application.ManagedAccount;
+import picus.identity.application.MfaService;
 import picus.identity.application.NewOperatorAccount;
 import picus.identity.application.NewOptAccount;
 import picus.identity.domain.OperatorType;
@@ -51,12 +52,22 @@ public class AdminController {
     private final AccountAdministrationService accounts;
     private final AccountCsvImportService csvImport;
     private final AccountPrivacyService privacyService;
+    private final MfaService mfa;
     private final MunicipalityDirectory municipalities;
 
     @GetMapping("/admin")
     String dashboard(Model model) {
         model.addAttribute("accounts", accounts.listAccounts());
+        model.addAttribute("mfaAccounts", mfa.listAccounts());
         return LIST_VIEW;
+    }
+
+    @PostMapping("/admin/accounts/{id}/mfa/reset")
+    String resetMfa(@PathVariable UUID id, org.springframework.security.core.Authentication authentication,
+                    RedirectAttributes redirect) {
+        mfa.reset(id, authentication.getName());
+        redirect.addFlashAttribute("mfaReset", true);
+        return "redirect:/admin";
     }
 
     @GetMapping("/admin/accounts/import")

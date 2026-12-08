@@ -33,6 +33,9 @@ public interface UserAccountRepository {
      */
     Optional<UserAccount> findLockedById(UUID id);
 
+    /** Cerca e blocca un account durante l'aggiornamento dei tentativi MFA. */
+    Optional<UserAccount> findLockedByUsernameOrEmail(String usernameOrEmail);
+
     /**
      * Dice se esiste già un account con questo username.
      *
@@ -56,6 +59,9 @@ public interface UserAccountRepository {
      * @return gli account trovati, anche revocati
      */
     List<UserAccount> findByRoleInOrderByUsernameAsc(Collection<Role> roles);
+
+    /** Elenca tutti gli account per le operazioni amministrative di sicurezza. */
+    List<UserAccount> findAll();
 
     /**
      * Restituisce le email degli account attivi con il ruolo indicato appartenenti alle organizzazioni date; può includere email vuote.

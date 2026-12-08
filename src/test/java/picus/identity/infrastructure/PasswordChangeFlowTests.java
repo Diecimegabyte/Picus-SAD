@@ -42,13 +42,15 @@ class PasswordChangeFlowTests {
 
     @BeforeEach
     void createUserWithPasswordChangeRequired() {
-        userAccounts.save(new UserAccount(
+        UserAccount account = new UserAccount(
             "nuovo-utente",
             "nuovo-utente@picus.example",
             passwordEncoder.encode("password-iniziale"),
             Role.OPERATORE_BANCO,
             null,
-            true));
+            true);
+        account.markAsDemoAccount();
+        userAccounts.save(account);
     }
 
     @Test

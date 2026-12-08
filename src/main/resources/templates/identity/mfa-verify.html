@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verifica l'accesso — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Verifica l’accesso')}"></header>
+<main id="contenuto" class="login-form">
+    <h1>Verifica l’accesso</h1>
+    <p>Inserisci il codice a sei cifre dell'app di autenticazione oppure un codice di recupero monouso.</p>
+    <p class="error" role="alert" th:if="${error}" th:text="${error}"></p>
+    <form th:action="@{/mfa/verify}" method="post">
+        <p>
+            <label for="code">Codice</label><br>
+            <input id="code" name="code" type="text" autocomplete="one-time-code" required autofocus>
+        </p>
+        <button type="submit">Verifica</button>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

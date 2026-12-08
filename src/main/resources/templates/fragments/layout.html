@@ -34,6 +34,7 @@
             <div class="account-panel">
                 <p class="account-id">Accesso effettuato come <strong th:text="${shellUser.name}"></strong><span class="account-role-line" th:text="${shellUser.roleLabel}"></span></p>
                 <a class="account-item" th:href="@{/account/password}"><svg th:replace="~{fragments/icone :: icona('key')}"></svg><span>Cambia password</span></a>
+                <a class="account-item" th:href="@{/account/mfa}"><span>Verifica in due passaggi</span></a>
                 <form th:action="@{/logout}" method="post" data-logout><button class="account-item" type="submit"><svg th:replace="~{fragments/icone :: icona('logout')}"></svg><span>Esci</span></button></form>
             </div>
         </details>

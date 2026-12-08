@@ -1,0 +1,23 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Attiva la verifica in due passaggi — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Verifica in due passaggi')}"></header>
+<main id="contenuto">
+    <h1>Attiva la verifica in due passaggi</h1>
+    <p>Scansiona il QR con un'app di autenticazione, poi inserisci il codice a sei cifre generato dall'app.</p>
+    <p class="error" role="alert" th:if="${setupError}" th:text="${setupError}"></p>
+    <p><img th:src="'data:image/png;base64,' + ${qrImage}" alt="QR per registrare PICUS nell'app di autenticazione" width="240" height="240"></p>
+    <p>Se non puoi scansionare il QR, inserisci questo segreto nell'app: <code th:text="${secret}"></code></p>
+    <form th:action="@{/mfa/enroll}" method="post">
+        <p>
+            <label for="code">Codice di conferma</label><br>
+            <input id="code" name="code" type="text" inputmode="numeric" autocomplete="one-time-code"
+                   pattern="[0-9]{6}" maxlength="6" required>
+        </p>
+        <button type="submit">Conferma e attiva</button>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

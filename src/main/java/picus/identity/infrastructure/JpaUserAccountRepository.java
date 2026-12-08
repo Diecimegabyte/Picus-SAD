@@ -21,6 +21,11 @@ public interface JpaUserAccountRepository extends JpaRepository<UserAccount, UUI
     @Query("select u from UserAccount u where u.id = :id")
     Optional<UserAccount> findLockedById(@Param("id") UUID id);
 
+    @Override
+    @Lock(LockModeType.PESSIMISTIC_WRITE)
+    @Query("select u from UserAccount u where lower(u.username) = lower(:value) or lower(u.email) = lower(:value)")
+    Optional<UserAccount> findLockedByUsernameOrEmail(@Param("value") String value);
+
     /**
      * Cerca per username o per email, senza distinguere maiuscole e minuscole.
      *

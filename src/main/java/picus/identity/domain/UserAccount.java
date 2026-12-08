@@ -7,6 +7,8 @@ import jakarta.persistence.Enumerated;
 import jakarta.persistence.GeneratedValue;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Convert;
+import java.time.Duration;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
@@ -14,6 +16,7 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import picus.shared.domain.SensitiveStringConverter;
 
 /**
  * Account con cui una persona accede a PICUS (US-02).
@@ -57,6 +60,28 @@ public class UserAccount {
 
     @Column(nullable = false)
     private boolean active = true;
+
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(length = 128)
+    @Getter(AccessLevel.NONE)
+    private String mfaSecret;
+
+    @Column(nullable = false)
+    private boolean mfaEnabled;
+
+    @Column(length = 1000)
+    private String mfaRecoveryCodeHashes;
+
+    @Column(nullable = false)
+    private int mfaFailedAttempts;
+
+    private Instant mfaLockedUntil;
+
+    @Column(nullable = false)
+    private long mfaLastUsedStep = -1;
+
+    @Column(nullable = false)
+    private boolean demoAccount;
 
     @Column(length = 100)
     private String createdBy;
@@ -199,6 +224,84 @@ public class UserAccount {
         return anonymizedAt != null;
     }
 
+    public String mfaSecretForVerification() {
+        return mfaSecret;
+    }
+
+    public boolean isMfaRequired() {
+        return !demoAccount && (role == Role.OPERATORE_BANCO || role == Role.AMMINISTRATORE_ACCOUNT);
+    }
+
+    public void markAsDemoAccount() {
+        demoAccount = true;
+    }
+
+    public void enableMfa(String secret, String recoveryCodeHashes) {
+        requireActive();
+        if (secret == null || secret.isBlank() || recoveryCodeHashes == null || recoveryCodeHashes.isBlank()) {
+            throw new IllegalArgumentException("Il segreto e i codici di recupero sono obbligatori");
+        }
+        mfaSecret = secret;
+        mfaRecoveryCodeHashes = recoveryCodeHashes;
+        mfaEnabled = true;
+        mfaFailedAttempts = 0;
+        mfaLockedUntil = null;
+        mfaLastUsedStep = -1;
+    }
+
+    public boolean consumeRecoveryCode(String hashedCode) {
+        if (!mfaEnabled || hashedCode == null || mfaRecoveryCodeHashes == null) {
+            return false;
+        }
+        String[] hashes = mfaRecoveryCodeHashes.split(",");
+        for (int index = 0; index < hashes.length; index++) {
+            if (java.security.MessageDigest.isEqual(
+                    hashes[index].getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                    hashedCode.getBytes(java.nio.charset.StandardCharsets.US_ASCII))) {
+                hashes[index] = "";
+                mfaRecoveryCodeHashes = String.join(",", hashes);
+                return true;
+            }
+        }
+        return false;
+    }
+
+    public void recordMfaFailure(Instant at, Duration lockDuration) {
+        Objects.requireNonNull(at, "La data è obbligatoria");
+        Objects.requireNonNull(lockDuration, "La durata del blocco è obbligatoria");
+        if (mfaLockedUntil != null && at.isBefore(mfaLockedUntil)) {
+            return;
+        }
+        mfaLockedUntil = null;
+        mfaFailedAttempts++;
+        if (mfaFailedAttempts >= 5) {
+            mfaLockedUntil = at.plus(lockDuration);
+        }
+    }
+
+    public boolean isMfaLockedAt(Instant at) {
+        return mfaLockedUntil != null && at.isBefore(mfaLockedUntil);
+    }
+
+    public void recordMfaSuccess(long timeStep) {
+        mfaFailedAttempts = 0;
+        mfaLockedUntil = null;
+        mfaLastUsedStep = Math.max(mfaLastUsedStep, timeStep);
+    }
+
+    public long getMfaLastUsedStep() {
+        return mfaLastUsedStep;
+    }
+
+    public void resetMfa() {
+        mfaSecret = null;
+        mfaEnabled = false;
+        mfaRecoveryCodeHashes = null;
+        mfaFailedAttempts = 0;
+        mfaLockedUntil = null;
+        mfaLastUsedStep = -1;
+    }
+
     /**
      * Anonimizza definitivamente i dati identificativi dell'account (username, email e credenziali).
      * Richiede che l'account sia già stato revocato.
@@ -224,6 +327,7 @@ public class UserAccount {
         this.email = anonymousId + "@anonimizzato.local";
         this.passwordHash = "{noop}ANONIMIZZATO-" + UUID.randomUUID();
         this.passwordChangeRequired = false;
+        resetMfa();
         this.anonymizedBy = author;
         this.anonymizedAt = when;
     }

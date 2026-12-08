@@ -20,6 +20,7 @@ public enum AuditEventType {
     ACCOUNT_OPERATORE_CREATO("Creazione account operatore", AuditScope.AMMINISTRATORE),
     ACCOUNT_MODIFICATO("Modifica account", AuditScope.AMMINISTRATORE),
     ACCOUNT_REVOCATO("Revoca account", AuditScope.AMMINISTRATORE),
+    ACCOUNT_MFA_AZZERATO("Azzeramento secondo fattore", AuditScope.AMMINISTRATORE),
     OPT_REGISTRATA("Registrazione OPT", AuditScope.AMMINISTRATORE),
     OPT_MODIFICATA("Modifica anagrafica OPT", AuditScope.AMMINISTRATORE);
 

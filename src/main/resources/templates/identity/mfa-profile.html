@@ -1,0 +1,21 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Verifica in due passaggi — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Verifica in due passaggi')}"></header>
+<main id="contenuto">
+    <h1>Verifica in due passaggi</h1>
+    <p class="flash flash-ok" role="status" th:if="${param.enabled}">La verifica in due passaggi è attiva.</p>
+    <p>La verifica in due passaggi è attiva sul tuo account.</p>
+    <section th:if="${recoveryCodes}" aria-labelledby="recovery-title">
+        <h2 id="recovery-title">Codici di recupero</h2>
+        <p>Salvali in un luogo sicuro. Ogni codice può essere usato una sola volta e non verrà mostrato di nuovo.</p>
+        <ul><li th:each="recoveryCode : ${recoveryCodes}" th:text="${recoveryCode}"></li></ul>
+        <form th:action="@{/account/mfa/recovery/continue}" method="post">
+            <button type="submit">Continua nella tua area</button>
+        </form>
+    </section>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

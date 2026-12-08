@@ -64,12 +64,14 @@ class DemoUsersInitializer implements ApplicationRunner {
         }
         String email = username.equals("operatore-opt") && !demoOptEmail.isBlank()
                 ? demoOptEmail : username + "@picus.example";
-        userAccounts.save(new UserAccount(
+        UserAccount account = new UserAccount(
             username,
             email,
             passwordEncoder.encode(demoPassword),
             role,
             organizationId,
-            false));
+            false);
+        account.markAsDemoAccount();
+        userAccounts.save(account);
     }
 }

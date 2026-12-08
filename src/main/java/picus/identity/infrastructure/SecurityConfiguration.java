@@ -16,9 +16,12 @@ import org.springframework.security.config.annotation.web.configurers.SessionMan
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
+import org.springframework.security.web.authentication.AuthenticationSuccessHandler;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.context.HttpSessionSecurityContextRepository;
+import org.springframework.security.web.context.SecurityContextRepository;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
@@ -67,10 +70,15 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            ObjectProvider<UserAccountRepository> userAccounts) throws Exception {
+            ObjectProvider<UserAccountRepository> userAccounts,
+            ObjectProvider<MfaAuthenticationFlow> mfaAuthenticationFlow,
+            SecurityContextRepository securityContextRepository) throws Exception {
+        MfaAuthenticationFlow mfaFlow = mfaAuthenticationFlow.getIfAvailable();
+        AuthenticationSuccessHandler loginSuccessHandler = mfaFlow != null
+                ? mfaFlow : new RoleHomeAuthenticationSuccessHandler();
         http
             .authorizeHttpRequests(authorize -> authorize
-                .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
+                .requestMatchers("/login", "/password-reset", "/password-reset/**", "/mfa", "/mfa/**").permitAll()
                 // Pagina di benvenuto pubblica: statica, senza dati (DESIGN.md). "/" porta gli utenti autenticati alla loro area.
                 .requestMatchers("/", "/benvenuto", "/privacy").permitAll()
                 // Pagina di errore pubblica: se fosse protetta, un 404 prima dell'accesso verrebbe salvato e mostrato dopo il login.
@@ -88,7 +96,8 @@ public class SecurityConfiguration {
                 .requestMatchers("/communications", "/communications/**").hasAnyRole("OPERATORE_OPT", "OPERATORE_PAGATO_DAL_BANCO")
                 .anyRequest().authenticated())
             .formLogin(form -> form.loginPage("/login")
-                .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
+                .successHandler(loginSuccessHandler).permitAll())
+            .securityContext(context -> context.securityContextRepository(securityContextRepository))
             .requestCache(cache -> cache.requestCache(areaPagesOnly()))
             .logout(Customizer.withDefaults())
             .sessionManagement(session -> session
@@ -103,8 +112,10 @@ public class SecurityConfiguration {
             .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
 
-        userAccounts.ifAvailable(repository ->
-            http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
+        userAccounts.ifAvailable(repository -> {
+            http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class);
+            http.addFilterBefore(new MfaEnforcementFilter(repository), AuthorizationFilter.class);
+        });
 
         return http.build();
     }
@@ -113,6 +124,11 @@ public class SecurityConfiguration {
     @Bean
     HttpSessionEventPublisher httpSessionEventPublisher() {
         return new HttpSessionEventPublisher();
+    }
+
+    @Bean
+    SecurityContextRepository securityContextRepository() {
+        return new HttpSessionSecurityContextRepository();
     }
 
     /**

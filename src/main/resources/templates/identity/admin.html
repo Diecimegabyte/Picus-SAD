@@ -13,6 +13,7 @@
     <p class="flash flash-ok" role="status" th:if="${revoked}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</span></p>
     <p class="flash flash-ok" role="status" th:if="${anonymized}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${anonymized}"></strong> anonimizzato ai sensi dell'art. 17 GDPR.</span></p>
     <p class="flash flash-ok" role="status" th:if="${param.optUpdated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Anagrafica dell'OPT modificata.</span></p>
+    <p class="flash flash-ok" role="status" th:if="${mfaReset}">Secondo fattore azzerato. L'account interessato dovrà registrarlo di nuovo al prossimo accesso.</p>
 
     <p class="actions-row"><a class="button" th:href="@{/admin/accounts/new-opt}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account OPT</a> <a class="button" th:href="@{/admin/accounts/new-operator}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account operatore</a> <a class="button button-secondary" th:href="@{/admin/accounts/import}"><svg th:replace="~{fragments/icone :: icona('arrowUp')}"></svg> Importa account da CSV</a></p>
 
@@ -59,6 +60,27 @@
                 </td>
             </tr>
             <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="7">Nessun account. Crea il primo account OPT o operatore con i link sopra.</td></tr>
+            </tbody>
+        </table>
+    </div>
+
+    <h2>Secondo fattore</h2>
+    <p>Lo stato di autenticazione a due fattori e l'azione di azzeramento per gli account.</p>
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Username</th><th>Ruolo</th><th>Secondo fattore</th><th>Azioni</th></tr></thead>
+            <tbody>
+            <tr th:each="account : ${mfaAccounts}">
+                <td th:text="${account.username}"></td>
+                <td th:text="${account.role}"></td>
+                <td th:text="${account.enabled} ? 'Attivo' : 'Non attivo'"></td>
+                <td>
+                    <form th:if="${account.enabled and account.active}" th:action="@{/admin/accounts/{id}/mfa/reset(id=${account.id})}"
+                          method="post" data-confirm="L'utente dovrà registrare di nuovo il secondo fattore.">
+                        <button type="submit">Azzerare il secondo fattore</button>
+                    </form>
+                </td>
+            </tr>
             </tbody>
         </table>
     </div>
