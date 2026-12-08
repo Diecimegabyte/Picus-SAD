@@ -19,6 +19,7 @@ class PasswordChangeRequiredFilter extends OncePerRequestFilter {
 
     static final String AUTHORITY = "PASSWORD_CHANGE_REQUIRED";
     static final String CHANGE_PASSWORD_PATH = "/account/password";
+    private static final String MFA_RECOVERY_PATH = "/account/mfa/recovery";
 
     /**
      * Reindirizza alla pagina di cambio password, salvo che la richiesta riguardi già quella pagina, il logout,
@@ -37,8 +38,8 @@ class PasswordChangeRequiredFilter extends OncePerRequestFilter {
         // Con MockMvc getServletPath() è vuoto: il percorso si ricava dall'URI, senza il context path.
         String path = pathOf(request);
         // L'informativa resta leggibile anche al primo accesso, prima del cambio password (#172).
-        if (changeRequired && !CHANGE_PASSWORD_PATH.equals(path) && !"/logout".equals(path) && !"/privacy".equals(path)
-                && !isStaticAsset(path)) {
+        if (changeRequired && !CHANGE_PASSWORD_PATH.equals(path) && !MFA_RECOVERY_PATH.equals(path)
+                && !"/logout".equals(path) && !"/privacy".equals(path) && !isStaticAsset(path)) {
             response.sendRedirect(request.getContextPath() + CHANGE_PASSWORD_PATH);
             return;
         }

@@ -1,0 +1,18 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Riattiva il secondo fattore — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Riattiva il secondo fattore')}"></header>
+<main id="contenuto">
+    <h1>Riattiva il secondo fattore</h1>
+    <p>L'Amministratore ha azzerato il secondo fattore. Inserisci il codice monouso che ti ha consegnato tramite un canale separato.</p>
+    <p class="error" role="alert" th:if="${reactivationError}">Il codice non è valido o è già stato utilizzato.</p>
+    <form th:action="@{/mfa/reactivate}" method="post">
+        <label for="authorizationCode">Codice monouso</label>
+        <input id="authorizationCode" name="authorizationCode" type="password" autocomplete="one-time-code" required>
+        <button type="submit">Verifica e continua</button>
+    </form>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

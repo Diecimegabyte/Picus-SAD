@@ -17,21 +17,22 @@ import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import picus.identity.application.MfaEnrollmentResult;
 import picus.identity.application.MfaService;
-import picus.identity.application.MfaTotp;
+import picus.identity.application.MfaSetupView;
 import picus.identity.application.MfaVerificationResult;
 import picus.identity.api.MfaLoginCompletion;
-import picus.identity.domain.UserAccount;
 
 @Controller
 @RequiredArgsConstructor
 class MfaController {
 
     private static final String SETUP_VIEW = "identity/mfa-setup";
+    private static final String REACTIVATE_VIEW = "identity/mfa-reactivate";
     private static final String VERIFY_VIEW = "identity/mfa-verify";
     private static final String SETUP_SECRET = MfaLoginCompletion.PENDING_SETUP_SECRET;
     private static final String PENDING_USERNAME = MfaLoginCompletion.PENDING_USERNAME;
     private static final String RECOVERY_CODES = MfaLoginCompletion.RECOVERY_CODES;
     private static final String RECOVERY_DISPLAY_REQUIRED = MfaLoginCompletion.RECOVERY_DISPLAY_REQUIRED;
+    private static final String REACTIVATION_AUTHORIZED = MfaLoginCompletion.REACTIVATION_AUTHORIZED;
 
     private final MfaService mfa;
     private final MfaLoginCompletion authenticationFlow;
@@ -49,9 +50,17 @@ class MfaController {
                     && !(authentication instanceof AnonymousAuthenticationToken)
                     ? "redirect:/account/mfa" : "redirect:/login";
         }
-        UserAccount account = mfa.findAccount(pendingUsername);
-        if (account.isMfaEnabled()) {
+        var status = mfa.status(pendingUsername);
+        if (status.enabled()) {
             return "redirect:/mfa/verify";
+        }
+        var session = request.getSession(false);
+        if (status.reactivationRequired()
+                && (session == null || !Boolean.TRUE.equals(session.getAttribute(REACTIVATION_AUTHORIZED)))) {
+            if (request.getParameter("reactivationError") != null) {
+                model.addAttribute("reactivationError", true);
+            }
+            return REACTIVATE_VIEW;
         }
         return showSetup(pendingUsername, request, model, false);
     }
@@ -62,13 +71,31 @@ class MfaController {
         if (username == null) {
             return "redirect:/login";
         }
-        if (!mfa.findAccount(username).isMfaEnabled()) {
+        if (!mfa.status(username).enabled()) {
             return "redirect:/mfa";
         }
         if (request.getParameter("error") != null) {
             model.addAttribute("error", "Codice non valido o accesso temporaneamente bloccato. Riprova più tardi.");
         }
         return VERIFY_VIEW;
+    }
+
+    @PostMapping("/mfa/reactivate")
+    void authorizeReactivation(
+            @RequestParam String authorizationCode,
+            HttpServletRequest request,
+            HttpServletResponse response) throws IOException {
+        String username = pendingUsername(request);
+        if (username == null) {
+            response.sendRedirect(request.getContextPath() + "/login");
+            return;
+        }
+        if (!mfa.authorizeReactivation(username, authorizationCode)) {
+            response.sendRedirect(request.getContextPath() + "/mfa?reactivationError");
+            return;
+        }
+        request.getSession(true).setAttribute(REACTIVATION_AUTHORIZED, true);
+        response.sendRedirect(request.getContextPath() + "/mfa");
     }
 
     @PostMapping("/mfa/verify")
@@ -91,11 +118,11 @@ class MfaController {
 
     @GetMapping("/account/mfa")
     String profile(Principal principal, HttpServletRequest request, Model model) {
-        UserAccount account = mfa.findAccount(principal.getName());
-        model.addAttribute("enabled", account.isMfaEnabled());
-        model.addAttribute("required", mfa.requiresMfa(account));
-        if (!account.isMfaEnabled()) {
-            return showSetup(account.getUsername(), request, model, true);
+        var status = mfa.status(principal.getName());
+        model.addAttribute("enabled", status.enabled());
+        model.addAttribute("required", status.required());
+        if (!status.enabled()) {
+            return showSetup(status.username(), request, model, true);
         }
         return "identity/mfa-profile";
     }
@@ -139,7 +166,9 @@ class MfaController {
             response.sendRedirect(request.getContextPath() + "/login");
             return;
         }
-        MfaEnrollmentResult result = mfa.confirmEnrollment(username, secret, code);
+        boolean reactivationAuthorized = session != null
+                && Boolean.TRUE.equals(session.getAttribute(REACTIVATION_AUTHORIZED));
+        MfaEnrollmentResult result = mfa.confirmEnrollment(username, secret, code, reactivationAuthorized);
         if (!result.enrolled()) {
             response.sendRedirect(request.getContextPath() + (pending != null ? "/mfa?error" : "/account/mfa?error"));
             return;
@@ -158,12 +187,12 @@ class MfaController {
         var session = request.getSession(true);
         String secret = (String) session.getAttribute(SETUP_SECRET);
         if (secret == null) {
-            secret = MfaTotp.newSecret();
+            secret = mfa.newSetupSecret();
             session.setAttribute(SETUP_SECRET, secret);
         }
-        String uri = MfaTotp.provisioningUri(username, secret);
-        model.addAttribute("qrImage", MfaTotp.qrPngBase64(uri));
-        model.addAttribute("secret", secret);
+        MfaSetupView setup = mfa.setupView(username, secret);
+        model.addAttribute("qrImage", setup.qrImage());
+        model.addAttribute("secret", setup.secret());
         model.addAttribute("profile", profile);
         if (request.getParameter("error") != null) {
             model.addAttribute("setupError", "Codice non valido o accesso temporaneamente bloccato. Riprova tra poco.");

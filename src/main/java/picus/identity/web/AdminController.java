@@ -1,5 +1,6 @@
 package picus.identity.web;
 
+import jakarta.servlet.http.HttpServletResponse;
 import jakarta.validation.Valid;
 import java.io.IOException;
 import java.nio.charset.StandardCharsets;
@@ -56,17 +57,27 @@ public class AdminController {
     private final MunicipalityDirectory municipalities;
 
     @GetMapping("/admin")
-    String dashboard(Model model) {
+    String dashboard(
+            Model model,
+            org.springframework.security.core.Authentication authentication,
+            HttpServletResponse response) {
+        response.setHeader("Cache-Control", "no-store");
         model.addAttribute("accounts", accounts.listAccounts());
         model.addAttribute("mfaAccounts", mfa.listAccounts());
+        model.addAttribute("currentUsername", authentication.getName());
         return LIST_VIEW;
     }
 
     @PostMapping("/admin/accounts/{id}/mfa/reset")
     String resetMfa(@PathVariable UUID id, org.springframework.security.core.Authentication authentication,
                     RedirectAttributes redirect) {
-        mfa.reset(id, authentication.getName());
-        redirect.addFlashAttribute("mfaReset", true);
+        try {
+            var result = mfa.reset(id, authentication.getName());
+            redirect.addFlashAttribute("mfaReset", true);
+            redirect.addFlashAttribute("mfaResetAuthorization", result.authorizationCode());
+        } catch (IllegalArgumentException | IllegalStateException exception) {
+            redirect.addFlashAttribute("error", exception.getMessage());
+        }
         return "redirect:/admin";
     }
 

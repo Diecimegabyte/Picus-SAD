@@ -69,6 +69,12 @@ public class UserAccount {
     @Column(nullable = false)
     private boolean mfaEnabled;
 
+    @Column(nullable = false)
+    private boolean mfaReactivationRequired;
+
+    @Column(length = 100)
+    private String mfaReactivationTokenHash;
+
     @Column(length = 1000)
     private String mfaRecoveryCodeHashes;
 
@@ -244,6 +250,8 @@ public class UserAccount {
         mfaSecret = secret;
         mfaRecoveryCodeHashes = recoveryCodeHashes;
         mfaEnabled = true;
+        mfaReactivationRequired = false;
+        mfaReactivationTokenHash = null;
         mfaFailedAttempts = 0;
         mfaLockedUntil = null;
         mfaLastUsedStep = -1;
@@ -296,10 +304,35 @@ public class UserAccount {
     public void resetMfa() {
         mfaSecret = null;
         mfaEnabled = false;
+        mfaReactivationRequired = false;
+        mfaReactivationTokenHash = null;
         mfaRecoveryCodeHashes = null;
         mfaFailedAttempts = 0;
         mfaLockedUntil = null;
         mfaLastUsedStep = -1;
+    }
+
+    public void requireMfaReactivation(String tokenHash) {
+        requireActive();
+        if (!mfaEnabled || tokenHash == null || tokenHash.isBlank()) {
+            throw new IllegalStateException("È possibile riattivare solo un secondo fattore attivo.");
+        }
+        resetMfa();
+        mfaReactivationRequired = true;
+        mfaReactivationTokenHash = tokenHash;
+    }
+
+    public boolean consumeMfaReactivationToken(String tokenHash) {
+        if (!mfaReactivationRequired || tokenHash == null || mfaReactivationTokenHash == null) {
+            return false;
+        }
+        boolean matches = java.security.MessageDigest.isEqual(
+                mfaReactivationTokenHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII),
+                tokenHash.getBytes(java.nio.charset.StandardCharsets.US_ASCII));
+        if (matches) {
+            mfaReactivationTokenHash = null;
+        }
+        return matches;
     }
 
     /**

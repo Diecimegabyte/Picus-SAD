@@ -1,12 +1,5 @@
 package picus.identity.application;
 
-import com.google.zxing.BarcodeFormat;
-import com.google.zxing.WriterException;
-import com.google.zxing.common.BitMatrix;
-import com.google.zxing.qrcode.QRCodeWriter;
-import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
-import java.io.IOException;
 import java.net.URLEncoder;
 import java.nio.charset.StandardCharsets;
 import java.security.GeneralSecurityException;
@@ -16,7 +9,6 @@ import java.time.Instant;
 import java.util.Base64;
 import javax.crypto.Mac;
 import javax.crypto.spec.SecretKeySpec;
-import javax.imageio.ImageIO;
 
 /** RFC 6238 TOTP and provisioning QR helpers. */
 public final class MfaTotp {
@@ -51,23 +43,6 @@ public final class MfaTotp {
     public static String provisioningUri(String username, String secret) {
         String label = URLEncoder.encode("PICUS:" + username, StandardCharsets.UTF_8);
         return "otpauth://totp/" + label + "?secret=" + secret + "&issuer=PICUS&algorithm=SHA1&digits=6&period=30";
-    }
-
-    public static String qrPngBase64(String value) {
-        try {
-            BitMatrix matrix = new QRCodeWriter().encode(value, BarcodeFormat.QR_CODE, 240, 240);
-            BufferedImage image = new BufferedImage(240, 240, BufferedImage.TYPE_INT_RGB);
-            for (int y = 0; y < 240; y++) {
-                for (int x = 0; x < 240; x++) {
-                    image.setRGB(x, y, matrix.get(x, y) ? 0x000000 : 0xffffff);
-                }
-            }
-            ByteArrayOutputStream output = new ByteArrayOutputStream();
-            ImageIO.write(image, "PNG", output);
-            return Base64.getEncoder().encodeToString(output.toByteArray());
-        } catch (WriterException | IOException exception) {
-            throw new IllegalStateException("Impossibile generare il QR per l'autenticazione.", exception);
-        }
     }
 
     public static String newRecoveryCode() {
@@ -111,7 +86,7 @@ public final class MfaTotp {
                     | ((hash[offset + 1] & 0xff) << 16)
                     | ((hash[offset + 2] & 0xff) << 8)
                     | (hash[offset + 3] & 0xff);
-            return String.format("%06d", binary % 1_000_000);
+            return String.format(java.util.Locale.ROOT, "%06d", binary % 1_000_000);
         } catch (GeneralSecurityException exception) {
             throw new IllegalStateException("Impossibile verificare il codice TOTP.", exception);
         }

@@ -9,7 +9,6 @@ import org.springframework.security.core.Authentication;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.web.filter.OncePerRequestFilter;
 import picus.identity.api.MfaLoginCompletion;
-import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
@@ -27,13 +26,27 @@ class MfaEnforcementFilter extends OncePerRequestFilter {
             HttpServletRequest request, HttpServletResponse response, FilterChain chain)
             throws ServletException, IOException {
         Authentication authentication = SecurityContextHolder.getContext().getAuthentication();
-        if (authentication == null || !authentication.isAuthenticated()
-                || !(authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
+        if (authentication == null || !authentication.isAuthenticated()) {
             chain.doFilter(request, response);
             return;
         }
 
         String path = PasswordChangeRequiredFilter.pathOf(request);
+        if (authentication.getAuthorities().stream()
+                .anyMatch(authority -> MfaAuthenticationFlow.MFA_PENDING_AUTHORITY.equals(authority.getAuthority()))) {
+            if (!path.equals("/mfa") && !path.startsWith("/mfa/") && !path.equals("/logout")
+                    && !"/privacy".equals(path) && !PasswordChangeRequiredFilter.isStaticAsset(path)) {
+                response.sendRedirect(request.getContextPath() + "/mfa");
+                return;
+            }
+            chain.doFilter(request, response);
+            return;
+        }
+        if (!(authentication.getPrincipal() instanceof DatabaseUserPrincipal principal)) {
+            chain.doFilter(request, response);
+            return;
+        }
+
         if (request.getSession(false) != null
                 && Boolean.TRUE.equals(request.getSession(false).getAttribute(MfaLoginCompletion.RECOVERY_DISPLAY_REQUIRED))
                 && !"/account/mfa/recovery".equals(path)
@@ -44,9 +57,8 @@ class MfaEnforcementFilter extends OncePerRequestFilter {
         }
 
         UserAccount account = userAccounts.findByUsernameOrEmail(principal.getUsername()).orElse(null);
-        boolean required = account != null && !account.isDemoAccount()
-                && (account.getRole() == Role.OPERATORE_BANCO || account.getRole() == Role.AMMINISTRATORE_ACCOUNT);
-        if (required && !account.isMfaEnabled()) {
+        boolean requiredButMissing = account != null && account.isMfaRequired() && !account.isMfaEnabled();
+        if (account != null && (requiredButMissing || account.isMfaReactivationRequired())) {
             SecurityContextHolder.clearContext();
             if (request.getSession(false) != null) {
                 request.getSession(false).invalidate();
