@@ -186,7 +186,7 @@ Per ridurlo, la pagina del riepilogo mostra accanto ai download un avviso (`cont
 **Testi liberi.**
 - `/opt/requests/new` avvisa di non inserire dati degli assistiti, come prima.
 - Le note sulla rete dei servizi della scheda e la composizione delle comunicazioni hanno ora lo stesso avviso. Per le comunicazioni l'avviso copre anche gli allegati, che PICUS non legge.
-- Le note delle richieste bloccano anche gli indirizzi email (`EmailAddressDetector`), come già le note della scheda.
+- Le note delle richieste bloccano anche gli indirizzi email (`EmailAddressDetector`), come già le note della scheda. Un dominio internazionalizzato è riconosciuto in tutte le forme equivalenti: Unicode (`caffè`, `col·legi`), Punycode (`xn--…`), caratteri a larghezza piena e punti ideografici, grazie alla normalizzazione NFKC e ai caratteri contestuali IDNA 2008 (RFC 5892).
 - Nomi, indirizzi postali e dati sanitari non si riconoscono in automatico: restano affidati all'avviso.
 
 **Conferme di lettura e log.** Servono solo come prova di consegna delle comunicazioni (US-14) e per la sicurezza dell'applicazione. Non si usano per valutare gli operatori né per controllarne a distanza l'attività (art. 4 della L. 300/1970). L'informativa `/privacy` lo dice nella sezione sulle finalità. Un eventuale uso diverso richiederebbe le procedure dell'art. 4 e una nuova valutazione.

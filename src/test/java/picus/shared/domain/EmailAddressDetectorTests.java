@@ -25,6 +25,25 @@ class EmailAddressDetectorTests {
         assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "Recapito: info@col·legi.example",           // punto mediano catalano (RFC 5892, CONTEXTO)
+        "Recapito: info@xn--collegi-xma.example",    // stesso dominio in Punycode
+        "Recapito: info@caffè。example",             // punto ideografico come separatore (RFC 3490)
+        "Recapito: info＠caffè．example",            // chiocciola e punto a larghezza piena (NFKC)
+        "Recapito: info@caffè.example",        // è scomposta in e + accento combinante
+        "Recapito: info@ab‍c.example"           // zero width joiner (RFC 5892, CONTEXTJ)
+    })
+    void equivalentRepresentationsOfInternationalizedDomainsAreFound(String notes) {
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"orario 9·12 e 15·18", "punto. ideografico。 nel testo", "ore 10＠sede"})
+    void equivalentCharactersWithoutAnEmailAreAccepted(String notes) {
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isFalse();
+    }
+
     @Test
     void aLongUnicodeDomainWithoutTopLevelPartIsRejectedQuickly() {
         String input = "à@" + "è.".repeat(25_000) + "1";
