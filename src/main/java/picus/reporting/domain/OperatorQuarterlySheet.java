@@ -318,9 +318,16 @@ public class OperatorQuarterlySheet {
         if (!isSubmitted()) {
             throw new IllegalStateException("Solo una scheda inviata dall'operatore può essere consegnata al Ministero.");
         }
-        this.ministerSubmittedAt = Objects.requireNonNull(now, "L'istante di consegna al Ministero è obbligatorio");
+        if (ministerSubmittedAt != null) {
+            throw new IllegalStateException("La consegna al Ministero è già stata registrata.");
+        }
+        Instant submissionInstant = Objects.requireNonNull(now, "L'istante di consegna al Ministero è obbligatorio");
+        if (submittedAt != null && submissionInstant.isBefore(submittedAt)) {
+            throw new IllegalArgumentException("La consegna al Ministero non può precedere l'invio della scheda.");
+        }
+        this.ministerSubmittedAt = submissionInstant;
         this.updatedByAccountId = Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
-        this.updatedAt = now;
+        this.updatedAt = submissionInstant;
     }
 
     public Instant getMinisterSubmittedAt() {

@@ -13,6 +13,6 @@
 * **Ambiente:** normale operatività.
 * **Artefatto:** gestione delle schede trimestrali.
 * **Risposta:** il sistema nega l'accesso e registra il tentativo.
-* **Misura:** **0** consultazioni non autorizzate in una suite di test dei permessi che copre tutti i ruoli. Periodo di conservazione dei dati: 2 anni dalla data di invio della scheda, poi anonimizzazione dei dati anagrafici e conservazione dei soli conteggi e totali (OQ-16).
+* **Misura:** **0** consultazioni non autorizzate in una suite di test dei permessi che copre tutti i ruoli. La proposta tecnica prevede 2 anni dalla registrazione della consegna al Ministero, poi anonimizzazione dei dati anagrafici e conservazione dei soli conteggi e totali; OQ-16 resta aperta e la pulizia automatica resta disattivata finché il Banco e il responsabile privacy non approvano le durate.
 * **Stato delle soglie:** La visibilità limitata è un vincolo dalle fonti. I campi della scheda vengono dall'Appendice B del PDF 01 e vanno validati (OQ-06).
 * **Metodo di verifica previsto:** Matrice dei permessi per ruolo su schede di prova: operatore proprietario, altro operatore, OPT, Banco.

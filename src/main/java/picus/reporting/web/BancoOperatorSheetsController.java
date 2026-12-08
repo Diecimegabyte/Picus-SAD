@@ -155,6 +155,20 @@ public class BancoOperatorSheetsController {
         return "redirect:/banco/reporting/sheets/" + sheetId;
     }
 
+    @PostMapping("/{sheetId}/minister-submission")
+    public String recordMinisterSubmission(
+            @PathVariable UUID sheetId,
+            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate submittedOn,
+            RedirectAttributes redirect) {
+        try {
+            sheetService.recordMinisterSubmission(sheetId, submittedOn);
+            redirect.addFlashAttribute("ministerSubmissionRecorded", true);
+        } catch (IllegalArgumentException | IllegalStateException e) {
+            redirect.addFlashAttribute("ministerSubmissionError", e.getMessage());
+        }
+        return "redirect:/banco/reporting/sheets/" + sheetId;
+    }
+
     /** Da sollecitare: account attivo e scheda non ancora inviata (bozza, mancante o scaduta). */
     private static boolean toRemind(OperatorQuarterlySheetStatusRowView row) {
         return row.activeAccount() && row.status() != SectionOneDisplayStatus.SUBMITTED;

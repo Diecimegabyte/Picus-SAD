@@ -118,4 +118,21 @@ public class CommunicationRecipient {
     public void anonymizeDisplayName() {
         this.displayName = "Account anonimizzato";
     }
+
+    /**
+     * Rimuove i riferimenti all'account che ha aperto o confermato la ricevuta, conservando
+     * gli istanti istituzionali di apertura e conferma.
+     */
+    public void anonymizeAccount(UUID accountId) {
+        Objects.requireNonNull(accountId, "Account obbligatorio");
+        if (accountId.equals(openedByAccountId)) {
+            openedByAccountId = null;
+        }
+        if (accountId.equals(confirmedByAccountId)) {
+            confirmedByAccountId = null;
+        }
+        if (accountId.equals(recipientId) && recipientKind != RecipientKind.OPT) {
+            anonymizeDisplayName();
+        }
+    }
 }

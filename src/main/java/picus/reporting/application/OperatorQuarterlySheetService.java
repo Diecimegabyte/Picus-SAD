@@ -391,8 +391,37 @@ public class OperatorQuarterlySheetService {
                             sheet.getSignedAt(),
                             sheet.toContent(),
                             sheet.estimatedTotalGrossCost(),
-                            sheet.isAnonymized());
+                            sheet.isAnonymized(),
+                            sheet.getMinisterSubmittedAt());
                 });
+    }
+
+    /**
+     * Registra la data effettiva in cui il Banco ha consegnato la scheda al portale ministeriale.
+     *
+     * @param sheetId identificativo della scheda
+     * @param submittedOn data della consegna esterna
+     */
+    @Transactional
+    public void recordMinisterSubmission(UUID sheetId, LocalDate submittedOn) {
+        Objects.requireNonNull(sheetId, "Identificativo scheda obbligatorio");
+        Objects.requireNonNull(submittedOn, "La data della consegna al Ministero è obbligatoria");
+        requireBanco();
+        if (submittedOn.isAfter(today())) {
+            throw new IllegalArgumentException("La data della consegna al Ministero non può essere futura.");
+        }
+
+        OperatorQuarterlySheet sheet = sheets.findById(sheetId)
+                .filter(OperatorQuarterlySheet::isSubmitted)
+                .orElseThrow(() -> new IllegalArgumentException("Scheda trimestrale non trovata o non ancora inviata."));
+        if (sheet.isAnonymized()) {
+            throw new IllegalStateException("Una scheda anonimizzata non può essere registrata come consegnata.");
+        }
+        Instant submittedAt = submittedOn.atStartOfDay(ROME_ZONE).toInstant();
+        sheet.recordMinisterSubmission(identity.currentUser().userId(), submittedAt);
+        sheets.save(sheet);
+        log.info("AUDIT_MINISTER_SHEET_SUBMISSION sheetId={} quarter={} actorId={} timestamp={}",
+                sheet.getId(), sheet.getQuarter().code(), identity.currentUser().userId(), submittedAt);
     }
 
     /**

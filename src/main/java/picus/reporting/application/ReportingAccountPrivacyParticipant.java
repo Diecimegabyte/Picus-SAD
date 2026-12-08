@@ -69,6 +69,13 @@ public class ReportingAccountPrivacyParticipant implements AccountPrivacyPartici
                 sheets.delete(sheet);
             }
         }
+
+    }
+
+    @Override
+    @Transactional
+    public void anonymizeAccountDataForRetention(UUID accountId) {
+        // Schede trimestrali hanno una scadenza autonoma, applicata da ReportingRetentionService.
     }
 
     private static void addIfPresent(List<Field> fields, String key, Object value) {

@@ -24,4 +24,13 @@ public interface AccountPrivacyParticipant {
      * @param accountId identificativo dell'account da anonimizzare
      */
     void anonymizeAccountData(UUID accountId);
+
+    /**
+     * Anonimizza i dati personali dell'account nell'ambito della retention automatica.
+     * I moduli con scadenze autonome possono sovrascrivere questo comportamento e applicare
+     * la propria soglia in un servizio di retention dedicato.
+     */
+    default void anonymizeAccountDataForRetention(UUID accountId) {
+        anonymizeAccountData(accountId);
+    }
 }

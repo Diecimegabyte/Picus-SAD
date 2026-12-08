@@ -71,7 +71,12 @@ public class CommunicationsAccountPrivacyParticipant implements AccountPrivacyPa
     @Transactional
     public void anonymizeAccountData(UUID accountId) {
         for (CommunicationRecipient receipt : findDirectAccountReceipts(accountId)) {
-            receipt.anonymizeDisplayName();
+            receipt.anonymizeAccount(accountId);
+            recipients.save(receipt);
+        }
+        for (CommunicationRecipient receipt :
+                recipients.findByOpenedByAccountIdOrConfirmedByAccountId(accountId, accountId)) {
+            receipt.anonymizeAccount(accountId);
             recipients.save(receipt);
         }
     }

@@ -65,7 +65,7 @@ public class DataRetentionJob {
         ReportingRetentionService.ReportingRetentionSummary reporting =
                 reportingRetention.purgeOlderThan(sheetCutoff, sectionCutoff, now);
         int communicationsDeleted = communicationRetention.purgeOlderThan(communicationCutoff);
-        int requestsDeleted = requestRetention.purgeResolvedOlderThan(requestCutoff);
+        int requestsDeleted = requestRetention.purgeResolvedOlderThan(requestCutoff, now);
         var identityResult = identityRetention.anonymizeRevokedAccountsOlderThan(accountCutoff, now);
         reportingRetention.purgeAccountDataOlderThan(identityResult.accountIds(), sheetCutoff, now);
         int accountsAnonymized = identityResult.anonymized();

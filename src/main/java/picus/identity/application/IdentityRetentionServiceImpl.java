@@ -19,16 +19,19 @@ public class IdentityRetentionServiceImpl implements IdentityRetentionService {
     private final UserAccountRepository userAccounts;
     private final OperatorProfileRepository operatorProfiles;
     private final PasswordResetTokenRepository passwordResetTokens;
+    private final List<AccountPrivacyParticipant> privacyParticipants;
 
     public IdentityRetentionServiceImpl(
             EntityManager entityManager,
             UserAccountRepository userAccounts,
             OperatorProfileRepository operatorProfiles,
-            PasswordResetTokenRepository passwordResetTokens) {
+            PasswordResetTokenRepository passwordResetTokens,
+            List<AccountPrivacyParticipant> privacyParticipants) {
         this.entityManager = entityManager;
         this.userAccounts = userAccounts;
         this.operatorProfiles = operatorProfiles;
         this.passwordResetTokens = passwordResetTokens;
+        this.privacyParticipants = privacyParticipants;
     }
 
     @Override
@@ -46,6 +49,9 @@ public class IdentityRetentionServiceImpl implements IdentityRetentionService {
             userAccounts.save(account);
             operatorProfiles.deleteById(account.getId());
             passwordResetTokens.deleteByUserAccountId(account.getId());
+            for (AccountPrivacyParticipant participant : privacyParticipants) {
+                participant.anonymizeAccountDataForRetention(account.getId());
+            }
             accountIds.add(account.getId());
         }
         return new IdentityRetentionResult(accounts.size(), List.copyOf(accountIds));

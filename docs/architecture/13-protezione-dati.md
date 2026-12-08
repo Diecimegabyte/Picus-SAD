@@ -67,12 +67,12 @@ La seguente policy è una proposta tecnica configurabile sotto `picus.retention`
 | Bozze delle schede trimestrali | 2 anni dall'ultimo aggiornamento | Cancellazione |
 | Sezione 1 inviata o bozza | 2 anni dall'invio o dall'ultimo aggiornamento | Cancellazione dei conteggi associati al periodo |
 | Comunicazioni, allegati e conferme di lettura | 2 anni dalla data di creazione della comunicazione | Cancellazione completa di testo, allegati, destinatari e ricevute |
-| Richieste chiuse e note | 2 anni dalla risoluzione | Cancellazione della richiesta e delle relative note |
+| Richieste chiuse e note | 2 anni dalla risoluzione, ma non prima della data di un eventuale appuntamento futuro | Cancellazione della richiesta, delle notifiche di esito e appuntamento e dei relativi stati di lettura |
 | Account revocati | 2 anni dalla revoca | Anonimizzazione di username, email e credenziali; eliminazione profilo e token |
 | Eventi di audit applicativi e di sicurezza | 1 anno dall'evento | Cancellazione automatica |
 | File di log applicativi | 30 giorni di storia, massimo 500 MB totali | Rotazione giornaliera e per dimensione; archivi compressi |
 
-Il job `DataRetentionJob` parte ogni giorno alle 03:00. Può essere disabilitato o riprogrammato con `picus.retention.enabled` e `picus.retention.cron`; tutte le durate sono esposte nelle proprietà `picus.retention.*`. Il test usa un'ora fissata con `Clock` e verifica separatamente dati prima e dopo la soglia.
+Il job `DataRetentionJob` parte ogni giorno alle 03:00. Può essere disabilitato o riprogrammato con `picus.retention.enabled` e `picus.retention.cron`; tutte le durate sono esposte nelle proprietà `picus.retention.*`. La pulizia delle richieste conserva quelle con un appuntamento futuro. I test d'integrazione preparano dati su entrambi i lati della soglia, invocano `scheduledRun()` senza una transazione del test e verificano gli effetti dopo il commit, compresi i totali trimestrali dopo l'anonimizzazione.
 
 Per l'art. 6, lett. **b**, va verificato che il trattamento sia necessario a un contratto di cui l'interessato è parte o a misure precontrattuali richieste dall'interessato. Per le lett. **c** ed **e** va indicata la disposizione applicabile. Se si propone la lett. **f** per la sicurezza, occorre documentare interesse, necessità e bilanciamento, verificando l'applicabilità al soggetto e al contesto. Per i dati degli operatori si mantiene il perimetro della #171, che esclude il consenso. [GDPR, art. 6](https://eur-lex.europa.eu/eli/reg/2016/679/oj/?locale=it) · [Issue #171](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/171)
 

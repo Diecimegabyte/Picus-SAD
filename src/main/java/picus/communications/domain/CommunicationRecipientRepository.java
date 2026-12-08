@@ -88,4 +88,7 @@ public interface CommunicationRecipientRepository {
      * @return righe dei destinatari, in nessun ordine
      */
     List<CommunicationRecipient> findByCommunicationIdIn(Collection<UUID> communicationIds);
+
+    /** Ricevute istituzionali aperte o confermate dall'account, da anonimizzare mantenendo gli istanti. */
+    List<CommunicationRecipient> findByOpenedByAccountIdOrConfirmedByAccountId(UUID openedByAccountId, UUID confirmedByAccountId);
 }

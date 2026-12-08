@@ -11,6 +11,10 @@
         <span>Dati anagrafici della scheda rettificati ai sensi dell'art. 16 GDPR.</span>
     </p>
     <p class="flash flash-error" role="alert" th:if="${rectifyError}" th:text="${rectifyError}"></p>
+    <p class="flash flash-ok" role="status" th:if="${ministerSubmissionRecorded}">
+        Consegna al Ministero registrata.
+    </p>
+    <p class="flash flash-error" role="alert" th:if="${ministerSubmissionError}" th:text="${ministerSubmissionError}"></p>
 
     <section class="reporting-meta" aria-label="Intestazione scheda">
         <p>
@@ -24,6 +28,19 @@
             <th:block th:if="${detail.operatorEmail() != null}"> · Email account: <span th:text="${detail.operatorEmail()}">email</span></th:block>
             <th:block th:if="${detail.operatorPhone() != null}"> · Telefono: <span th:text="${detail.operatorPhone()}">tel</span></th:block>
         </p>
+    </section>
+    <section aria-labelledby="minister-submission-heading">
+        <h2 id="minister-submission-heading">Consegna al Ministero</h2>
+        <p th:if="${detail.ministerSubmittedAt() != null}">
+            Registrata il <time th:text="${@dates.formatDate(detail.ministerSubmittedAt().atZone(T(java.time.ZoneId).of('Europe/Rome')).toLocalDate())}">08/12/2026</time>.
+        </p>
+        <form th:if="${detail.ministerSubmittedAt() == null and !detail.anonymized()}"
+              th:action="@{/banco/reporting/sheets/{id}/minister-submission(id=${detail.sheetId()})}" method="post">
+            <p>Indica la data effettiva in cui il Banco ha inserito questa scheda nel portale del Ministero.</p>
+            <label for="minister-submitted-on">Data di consegna</label>
+            <input id="minister-submitted-on" name="submittedOn" type="date" required>
+            <button type="submit" class="button">Registra consegna al Ministero</button>
+        </form>
     </section>
 
     <h2>1. Dati anagrafici dell'operatore</h2>

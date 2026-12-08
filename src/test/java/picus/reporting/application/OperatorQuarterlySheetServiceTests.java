@@ -238,6 +238,42 @@ class OperatorQuarterlySheetServiceTests {
     }
 
     @Test
+    void bancoRecordsTheEffectiveMinisterSubmissionDate() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        Instant internalSubmission = Instant.parse("2026-11-20T12:00:00Z");
+        OperatorSheetContent content = completeContent("Mario", new BigDecimal("40.00"), 5);
+        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(
+                OP_1, Q4, content, OP_1, internalSubmission, LocalDate.of(2026, 11, 26));
+        sheet.submit(content, OP_1, internalSubmission, LocalDate.of(2026, 11, 26));
+        when(sheets.findById(sheet.getId())).thenReturn(Optional.of(sheet));
+        when(sheets.save(sheet)).thenReturn(sheet);
+
+        service.recordMinisterSubmission(sheet.getId(), LocalDate.of(2026, 11, 25));
+
+        assertThat(sheet.getMinisterSubmittedAt())
+                .isEqualTo(LocalDate.of(2026, 11, 25).atStartOfDay(ZoneId.of("Europe/Rome")).toInstant());
+        verify(sheets).save(sheet);
+    }
+
+    @Test
+    void refusesToRecordMinisterSubmissionForNonBancoOrFutureDate() {
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+
+        assertThatThrownBy(() -> service.recordMinisterSubmission(UUID.randomUUID(), LocalDate.of(2026, 11, 25)))
+                .isInstanceOf(AccessDeniedException.class);
+        verify(sheets, never()).save(any());
+
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        assertThatThrownBy(() -> service.recordMinisterSubmission(UUID.randomUUID(), LocalDate.of(2026, 11, 27)))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("futura");
+        verify(sheets, never()).save(any());
+    }
+
+    @Test
     void enforcesPostSubmissionImmutabilityAndOperatorIsolation() {
         Instant tDraft = Instant.parse("2026-10-03T10:00:00Z");
         Instant tSubmitted = Instant.parse("2026-10-06T12:00:00Z");
