@@ -15,7 +15,10 @@ import org.springframework.test.web.servlet.MockMvc;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "picus.demo.admin-email=team-mailbox@example.org",
+    "picus.demo.opt-email="
+})
 @AutoConfigureMockMvc
 class DatabaseLoginTests {
 
@@ -68,6 +71,17 @@ class DatabaseLoginTests {
         assertThat(account.getPasswordHash()).isNotEqualTo("picus-demo");
         assertThat(account.getPasswordHash()).startsWith("{bcrypt}");
         assertThat(passwordEncoder.matches("picus-demo", account.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void administratorDemoEmailUsesConfiguredAddress() {
+        UserAccount account = userAccounts.findByUsernameOrEmail("amministratore-account").orElseThrow();
+        UserAccount operator = userAccounts.findByUsernameOrEmail("operatore-banco").orElseThrow();
+        UserAccount opt = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+
+        assertThat(account.getEmail()).isEqualTo("team-mailbox@example.org");
+        assertThat(operator.getEmail()).isEqualTo("operatore-banco@picus.example");
+        assertThat(opt.getEmail()).isEqualTo("operatore-opt@picus.example");
     }
 
     @Test

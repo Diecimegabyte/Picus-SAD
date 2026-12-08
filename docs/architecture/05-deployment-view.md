@@ -15,7 +15,7 @@ La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, 
 | Database | **H2 in memoria**, dentro la stessa JVM | **PostgreSQL** su un nodo separato ([ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) |
 | Schema | Ricreato a ogni avvio (`ddl-auto: create-drop`) | Migrazioni Flyway (K5, AB-08) |
 | Dati | Solo fittizi, dai seed. **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04) |
-| Email di reset e avvisi | Il profilo `demo` usa il server SMTP locale in memoria (`127.0.0.1:3025`) e la casella `/demo/mail`. Senza SMTP gli invii vengono saltati | Server SMTP ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
+| Email di reset e avvisi | Il profilo `demo` usa il server SMTP locale in memoria (`127.0.0.1:3025`) e la casella `/demo/mail`. Senza SMTP esterno gli invii non vengono effettuati e i link non finiscono nei log | Server SMTP, configurato con variabili d'ambiente ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
 | Stato | **In uso e verificato** | **Non realizzato**: decisione rimandata al primo rilascio reale |
 
 ## 2. Ambiente reale: la demo
@@ -32,7 +32,7 @@ flowchart LR
   end
   BR -->|"HTTP, porta 8081"| JAR
   JAR -->|"JDBC, stesso processo"| DB
-  JAR -->|"SMTP locale"| SMTP
+  JAR -->|"SMTP locale, profilo demo"| SMTP
 ```
 
 | Nodo o elemento | Contenuto | Dove si vede |
@@ -67,7 +67,7 @@ flowchart LR
   JAR -->|"SMTP per reset e avvisi US-30"| SMTP
 ```
 
-**Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `SPRING_MAIL_*`), senza profili Spring (ADR-004).
+**Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico, mittente, email demo e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `PICUS_MAIL_FROM`, `PICUS_DEMO_ADMIN_EMAIL`, `SPRING_MAIL_*`), senza profili Spring (ADR-004).
 
 **Che cosa manca nel codice.** Non tutto è solo configurazione: cinque seed demo partono sempre e creano account con una password nota, e non ci sono migrazioni. Vanno tolti prima di usare dati reali ([#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)).
 
@@ -77,7 +77,7 @@ flowchart LR
 
 | Servizio | Nella demo | In produzione |
 | --- | --- | --- |
-| Server SMTP | Il profilo `demo` attiva il server SMTP locale in memoria su `127.0.0.1:3025`. L'Amministratore Account consulta i messaggi su `/demo/mail`. Senza SMTP, il reset mostra la stessa risposta generica a tutti (QS-02) | Relay SMTP per il reset (ADR-005) e per gli avvisi US-30 (ADR-007). Testo, allegati e stati di lettura restano nella Web App |
+| Server SMTP | Il profilo `demo` attiva il server SMTP locale in memoria su `127.0.0.1:3025`; l'Amministratore Account consulta i messaggi su `/demo/mail`. Senza SMTP gli invii sono saltati e i link non finiscono nei log. Con SMTP esterno configurato, `MailResetLinkSender` invia email reali all'indirizzo impostato in `PICUS_DEMO_ADMIN_EMAIL`; il reset mostra la stessa risposta a tutti (QS-02) | Relay SMTP, configurato con variabili d'ambiente, per reset e avvisi (ADR-005, ADR-007). Testo, allegati e stati di lettura restano nella Web App |
 | Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
 | SAP del Banco | **Assente.** Si carica a mano un file CSV (US-19), su un tracciato ipotizzato (OQ-05) | Uguale |
 | Confini dei comuni (ISTAT) | Dati statici dentro il jar, nessuna chiamata | Uguale |
