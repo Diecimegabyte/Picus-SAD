@@ -54,7 +54,6 @@ import picus.shared.domain.SensitiveStringConverter;
 public class OperatorQuarterlySheet {
 
     private static final ZoneId ROME_ZONE = ZoneId.of("Europe/Rome");
-    private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
 
     @Id
     private UUID id;
@@ -76,13 +75,6 @@ public class OperatorQuarterlySheet {
     @Convert(converter = SensitiveStringConverter.class)
     @Column(name = "last_name", length = 1024)
     private String lastName;
-
-    @Convert(converter = SensitiveStringConverter.class)
-    @Column(name = "birth_place", length = 1024)
-    private String birthPlace;
-
-    @Column(name = "birth_date")
-    private LocalDate birthDate;
 
     @Convert(converter = SensitiveStringConverter.class)
     @Column(name = "tax_code", length = 255)
@@ -247,12 +239,11 @@ public class OperatorQuarterlySheet {
     /**
      * Rettifica i soli dati anagrafici dell'operatore su una scheda già in stato {@link SubmissionStatus#SUBMITTED}
      * su istanza dell'interessato (art. 16 GDPR, #175), lasciando inalterati trimestre, stato, firma e conteggi.
+     * Luogo e data di nascita seguono il codice fiscale (#174).
      */
     public void rectifyPersonalData(
             String firstName,
             String lastName,
-            String birthPlace,
-            LocalDate birthDate,
             String taxCode,
             UUID actorAccountId,
             Instant now,
@@ -270,21 +261,15 @@ public class OperatorQuarterlySheet {
 
         String cleanFirstName = requireTrimmed(firstName, OperatorSheetContent.MAX_NAME_LENGTH, "Il nome");
         String cleanLastName = requireTrimmed(lastName, OperatorSheetContent.MAX_NAME_LENGTH, "Il cognome");
-        String cleanBirthPlace = requireTrimmed(birthPlace, OperatorSheetContent.MAX_PLACE_LENGTH, "Il luogo di nascita");
-        if (birthDate == null || birthDate.isBefore(MIN_BIRTH_DATE) || !birthDate.isBefore(today)) {
-            throw new IllegalArgumentException(
-                    "La data di nascita deve essere compresa tra il 01/01/1900 e una data precedente a oggi.");
-        }
         String cleanTaxCode = taxCode == null ? null : taxCode.trim().toUpperCase(Locale.ROOT);
         if (cleanTaxCode == null || !ItalianTaxCodeDetector.matchesSyntax(cleanTaxCode)) {
             throw new IllegalArgumentException(
-                    "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
+                    "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839S).");
         }
+        OperatorSheetContent.requireTaxCodeWithBirthData(cleanTaxCode, today);
 
         this.firstName = cleanFirstName;
         this.lastName = cleanLastName;
-        this.birthPlace = cleanBirthPlace;
-        this.birthDate = birthDate;
         this.taxCode = cleanTaxCode;
         this.updatedByAccountId = actorAccountId;
         this.updatedAt = now;
@@ -297,8 +282,6 @@ public class OperatorQuarterlySheet {
     public void anonymizePersonalData(UUID actorAccountId, Instant now) {
         this.firstName = null;
         this.lastName = null;
-        this.birthPlace = null;
-        this.birthDate = null;
         this.taxCode = null;
         this.serviceNetworkNotes = null;
         this.signatureName = null;
@@ -386,8 +369,6 @@ public class OperatorQuarterlySheet {
         return new OperatorSheetContent(
                 firstName,
                 lastName,
-                birthPlace,
-                birthDate,
                 taxCode,
                 operatorType,
                 contractType,
@@ -420,8 +401,6 @@ public class OperatorQuarterlySheet {
         }
         return Objects.equals(left.firstName(), right.firstName())
                 && Objects.equals(left.lastName(), right.lastName())
-                && Objects.equals(left.birthPlace(), right.birthPlace())
-                && Objects.equals(left.birthDate(), right.birthDate())
                 && Objects.equals(left.taxCode(), right.taxCode())
                 && left.operatorType() == right.operatorType()
                 && Objects.equals(left.contractType(), right.contractType())
@@ -441,8 +420,6 @@ public class OperatorQuarterlySheet {
     private void applyContent(OperatorSheetContent content) {
         this.firstName = content.firstName();
         this.lastName = content.lastName();
-        this.birthPlace = content.birthPlace();
-        this.birthDate = content.birthDate();
         this.taxCode = content.taxCode();
         this.operatorType = content.operatorType();
         this.contractType = content.contractType();

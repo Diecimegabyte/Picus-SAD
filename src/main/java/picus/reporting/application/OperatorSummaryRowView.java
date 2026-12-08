@@ -1,14 +1,19 @@
 package picus.reporting.application;
 
 import java.math.BigDecimal;
+import java.time.LocalDate;
 import java.util.Map;
 
 /**
- * Riga di una scheda operatore inviata nel riepilogo trimestrale (US-17). Solo nome e cognome dell'operatore:
- * nessun codice fiscale, data o luogo di nascita (US-16, QS-04).
+ * Riga di una scheda operatore inviata nel riepilogo trimestrale (US-17). Codice fiscale, data e luogo di nascita
+ * servono al Banco per il portale ministeriale e restano nel solo CSV degli operatori; data e luogo si ricavano dal
+ * codice fiscale (#174).
  *
  * @param lastName cognome dell'operatore
  * @param firstName nome dell'operatore
+ * @param taxCode codice fiscale, {@code null} se la scheda è anonimizzata
+ * @param birthDate data di nascita ricavata dal codice fiscale, {@code null} se non disponibile
+ * @param birthPlace luogo di nascita ricavato dal codice fiscale, {@code null} se non disponibile
  * @param operatorTypeLabel etichetta della tipologia di operatore
  * @param contractType tipologia contrattuale
  * @param contractLevel area o livello contrattuale
@@ -23,6 +28,9 @@ import java.util.Map;
 public record OperatorSummaryRowView(
         String lastName,
         String firstName,
+        String taxCode,
+        LocalDate birthDate,
+        String birthPlace,
         String operatorTypeLabel,
         String contractType,
         String contractLevel,

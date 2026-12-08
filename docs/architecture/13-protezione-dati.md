@@ -11,7 +11,7 @@ Per la demo d'esame si propone di mantenere il perimetro con dati sintetici e ca
 Situazione verificata sul commit `c11dd93` di `main`. [Commit di riferimento](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/commit/c11dd9397fcdbf65aa2cf4df42613ad3b9034319)
 
 - Il Banco amministra gli account, coordina richieste e proposte, pubblica comunicazioni e prepara la rendicontazione. Le OPT operano con permessi per organizzazione. Nella demo l'app usa H2 in memoria e il profilo `demo` offre una casella SMTP locale per il reset della password e gli avvisi di nuove proposte e comunicazioni (US-30). La persistenza e l'HTTPS per il rilascio sono tracciati nelle #158 e #157. [Vista di deployment](05-deployment-view.md) · [Matrice ruolo-funzione](../sviluppo/05-matrice-ruolo-funzione.md) · [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158) · [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)
-- Il Banco compila il portale ministeriale a partire dal riepilogo di PICUS. Il CSV degli operatori esclude codice fiscale, data e luogo di nascita. Il formato e i campi effettivamente richiesti sono da confermare in OQ-15. Vale la pena valutare anche il rischio di identificazione da conteggi piccoli prima di decidere la granularità degli export. [Guida US-17](../sviluppo/24-us-17-export-portale.md) · [OQ-15](../requirements/06-open-questions-log.md) · [Issue #174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174)
+- Il Banco compila il portale ministeriale a partire dal riepilogo di PICUS. Dalla #174 la scheda chiede solo il codice fiscale: data e luogo di nascita si ricavano da lì e compaiono, con il codice fiscale, nel solo CSV degli operatori, perché li chiede il modulo ministeriale della scheda. Il formato e i campi effettivamente richiesti dal portale restano da confermare in OQ-15. Conteggi piccoli e granularità degli export: decisione nella sezione «Minimizzazione dei dati». [Guida US-17](../sviluppo/24-us-17-export-portale.md) · [OQ-15](../requirements/06-open-questions-log.md) · [Issue #174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174)
 - La #225 prepara `/privacy` con segnaposto per le decisioni della #171 e per le durate della #173. La #228 propone avvisi email su nuove proposte e comunicazioni. Per il registro vanno verificati destinatari, oggetto, testo dell'avviso, link e metadati che il relay riceve. Il testo completo delle comunicazioni e gli allegati restano nella piattaforma secondo il perimetro della #228. [PR #225](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/225) · [PR #228](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/228) · [Issue #173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)
 
 ## Modello proposto e alternative considerate
@@ -96,7 +96,7 @@ Per conciliare il diritto alla cancellazione dell'interessato con l'obbligo lega
 
 1. **Prerequisito di revoca.** L'anonimizzazione è consentita **esclusivamente su account già revocati** (`active = false`) e non ancora anonimizzati; il dominio impedisce l'operazione su utenze attive.
 2. **Modulo `identity` (utenza e profilo).** Lo `username` viene sostituito con l'identificativo tecnico non riconducibile alla persona `anonimo-{accountId}` (preservando il vincolo di unicità), l'indirizzo `email` viene rimosso/anonimizzato e l'hash della password viene invalidato. Il record associato in `operator_profiles` (nome completo, telefono, qualifica) e gli eventuali token di reset password vengono eliminati fisicamente.
-3. **Modulo `reporting` (schede trimestrali).** Le schede rimaste in stato **`BOZZA`** (mai trasmesse al Banco) vengono eliminate fisicamente. Le schede in stato **`INVIATA`** vengono ripulite dai campi anagrafici e personali (nome, cognome, codice fiscale, data/luogo di nascita ed eventuali note anagrafiche), **conservando** trimestre, stato `INVIATA`, monte ore e conteggi aggregati per categoria, così da mantenere intatti i riepiloghi trimestrali consolidati.
+3. **Modulo `reporting` (schede trimestrali).** Le schede rimaste in stato **`BOZZA`** (mai trasmesse al Banco) vengono eliminate fisicamente. Le schede in stato **`INVIATA`** vengono ripulite dai campi anagrafici e personali (nome, cognome, codice fiscale ed eventuali note anagrafiche; data e luogo di nascita non sono salvati, #174), **conservando** trimestre, stato `INVIATA`, monte ore e conteggi aggregati per categoria, così da mantenere intatti i riepiloghi trimestrali consolidati.
 4. **Modulo `communications` (ricevute di lettura).** Nelle ricevute di apertura e conferma (`communication_recipients`) il campo nominativo `display_name` viene sovrascritto con `"Account anonimizzato"`, mantenendo i marcatori temporali (`opened_at`, `confirmed_at`) ai soli fini di prova dell'avvenuta comunicazione istituzionale.
 5. **Moduli `requests` e `providers`.** I record personali di stato interfaccia (`request_outcome_seen`) vengono eliminati fisicamente, mentre le richieste restano riferite all'OPT di appartenenza; l'eventuale scheda operatore censita in `providers` (`operator_sheets`) associata all'account viene anonimizzata/rimossa.
 
@@ -138,6 +138,41 @@ Per la decisione sul rilascio reale, il team prepara una scheda con volumi e fre
 
 Il team registra le risposte nel [log delle domande aperte](../requirements/06-open-questions-log.md) con data, interlocutore, fonte, decisione e responsabile del seguito. Le risposte alimentano la versione definitiva di `/privacy`, la tabella delle durate e le attività tecniche. La #171 resta da completare finché le relative decisioni e la documentazione richiesta sono in sospeso. [#171](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/171) · [#172](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/172) · [#173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173) · [#175](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/175)
 
+## Minimizzazione dei dati (#174)
+
+Decisioni del 08/12/2026 sulla [#174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174). Restano da confermare con il committente in OQ-06, come indicato sotto.
+
+**Scopo di ogni campo della scheda trimestrale.** I campi seguono il modulo ufficiale «Scheda operatore 1.xlsx» (#221). Se il committente toglie un campo dal modulo, il campo si toglie anche da PICUS.
+
+| Campo | Scopo | Dove finisce |
+| --- | --- | --- |
+| Nome, cognome | Identificare l'operatore nella rendicontazione al Ministero | Scheda, riepilogo e CSV del Banco |
+| Codice fiscale | Identificare l'operatore sul portale. Da qui si ricavano data e luogo di nascita | Scheda e CSV degli operatori |
+| Data e luogo di nascita | Chiesti dal modulo ministeriale. Non si chiedono e non si salvano: PICUS li ricava dal codice fiscale quando mostra la scheda e quando genera il CSV | Pagine della scheda e CSV degli operatori |
+| Tipologia di operatore, contratto, livello, costo orario, ore | Rendicontare il costo del personale finanziato | Scheda, riepilogo e CSV |
+| Nuclei, destinatari, accessi diretti, conteggi per categoria | Rendicontare le attività con soli numeri aggregati (QS-03) | Scheda, riepilogo e CSV |
+| Nodi e note sulla rete dei servizi | Descrivere i raccordi attivati | Solo scheda |
+| Dichiarazione e firma | Attestare l'invio da parte dell'operatore | Solo scheda |
+
+Per ricavare il luogo PICUS usa l'elenco ufficiale ISTAT dei comuni (`geo/codici-catastali.csv`, 7.896 comuni attuali). I nati all'estero compaiono come «Stato estero (Z…)», i comuni soppressi con il solo codice catastale. All'invio il codice fiscale deve avere il carattere di controllo corretto e una data esistente. L'anno ha due cifre: PICUS sceglie il secolo più recente che dà almeno 16 anni, l'età minima per lavorare.
+
+**Conteggi piccoli negli aggregati.** Nessuna soglia: riepilogo e CSV mostrano i valori esatti anche sotto 3. Motivi:
+- il Banco li copia sul portale ministeriale, che vuole i valori della scheda;
+- un valore mascherato costringerebbe ad aprire ogni scheda e a ricopiarlo a mano;
+- riepilogo e CSV li vede solo l'Operatore del Banco, che ha già accesso alle singole schede, e i conteggi non contengono dati identificativi (QS-03).
+
+Il rischio residuo è nella diffusione del CSV fuori da PICUS: il file va custodito come le schede e non va inoltrato. Se il portale accetta valori arrotondati o il CSV deve uscire dal Banco, la decisione va rivista.
+
+**Testi liberi.**
+- `/opt/requests/new` avvisa di non inserire dati degli assistiti, come prima.
+- Le note sulla rete dei servizi della scheda e la composizione delle comunicazioni hanno ora lo stesso avviso. Per le comunicazioni l'avviso copre anche gli allegati, che PICUS non legge.
+- Le note delle richieste bloccano anche gli indirizzi email (`EmailAddressDetector`), come già le note della scheda.
+- Nomi, indirizzi postali e dati sanitari non si riconoscono in automatico: restano affidati all'avviso.
+
+**Conferme di lettura e log.** Servono solo come prova di consegna delle comunicazioni (US-14) e per la sicurezza dell'applicazione. Non si usano per valutare gli operatori né per controllarne a distanza l'attività (art. 4 della L. 300/1970). L'informativa `/privacy` lo dice nella sezione sulle finalità. Un eventuale uso diverso richiederebbe le procedure dell'art. 4 e una nuova valutazione.
+
+**Da confermare con il committente (OQ-06).** I campi del modulo e la conferma che il portale vuole i valori esatti per categoria. Fino ad allora la #174 resta aperta solo per queste conferme.
+
 ## Hardening tecnico di sessione, header HTTP, log e cifratura at-rest (#176)
 
 Per preparare la base tecnica a un eventuale esercizio con dati reali (mantenendo invariata l'esecuzione locale su H2), sono state implementate e verificate le seguenti misure di sicurezza trasversali:
@@ -155,7 +190,7 @@ Per preparare la base tecnica a un eventuale esercizio con dati reali (mantenend
    - Tutti i messaggi emessi su console e file rotativi vengono filtrati dai converter Logback `%maskedMsg` e `%maskedEx`, che oscurano automaticamente (anche negli stack trace) Codici Fiscali (`[CF_OSCURATO]`), indirizzi email (`m***@dominio`), token/credenziali/cookie (`[OSCURATO]`) e neutralizza caratteri `CR`/`LF` per impedire *log injection*.
 
 4. **Cifratura at-rest dei campi anagrafici sensibili (`SensitiveStringConverter`):**
-   - I campi anagrafici e di firma delle schede trimestrali (`OperatorQuarterlySheet`: `first_name`, `last_name`, `birth_place`, `tax_code`, `signature_name`) e il recapito telefonico del profilo operatore (`OperatorProfile`: `phone`) sono cifrati a livello applicativo con algoritmo autenticato **AES-256-GCM** e IV casuale da 96 bit per ogni scrittura (prefisso `enc:v1:`).
+   - I campi anagrafici e di firma delle schede trimestrali (`OperatorQuarterlySheet`: `first_name`, `last_name`, `tax_code`, `signature_name`) e il recapito telefonico del profilo operatore (`OperatorProfile`: `phone`) sono cifrati a livello applicativo con algoritmo autenticato **AES-256-GCM** e IV casuale da 96 bit per ogni scrittura (prefisso `enc:v1:`).
    - La chiave simmetrica è configurabile tramite `PICUS_DATA_ENCRYPTION_KEY`; impostando `PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true` l'applicazione blocca l'avvio se non viene fornita una chiave esplicita diversa da quella demo.
 
 [Issue #176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176)

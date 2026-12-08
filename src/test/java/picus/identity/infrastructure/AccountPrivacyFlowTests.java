@@ -80,9 +80,7 @@ class AccountPrivacyFlowTests {
         OperatorSheetContent contentWithSpecialChars = new OperatorSheetContent(
                 "=1+1",
                 "+SUM(A1:A2)",
-                "-Napoli, Centro",
-                LocalDate.of(1985, 5, 1),
-                "VRDLCU85M41F839Z",
+                "VRDLCU85M41F839I",
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,
                 OperatorContractLevel.D1,
@@ -121,7 +119,7 @@ class AccountPrivacyFlowTests {
                 .contains(username)
                 .contains(email)
                 .contains("Lucia Verdi")
-                .contains("VRDLCU85M41F839Z")
+                .contains("VRDLCU85M41F839I")
                 .contains("reporting_sheets")
                 .doesNotContain("passwordHash")
                 .doesNotContain("PasswordSicura123!")
@@ -142,12 +140,11 @@ class AccountPrivacyFlowTests {
                 .contains("account,0,username," + username)
                 .contains("reporting_sheets,1,firstName,'=1+1\n")
                 .contains("reporting_sheets,1,lastName,'+SUM(A1:A2)\n")
-                .contains("reporting_sheets,1,birthPlace,\"'-Napoli, Centro\"\n")
                 .contains("reporting_sheets,1,contractType,FULL_TIME_INDETERMINATO\n")
                 .contains("reporting_sheets,1,contractLevel,D1\n")
                 .contains("reporting_sheets,1,serviceNetworkNotes,\"Riga 1\nRiga 2\"\n")
                 .contains("reporting_sheets,1,signatureName,\"'@Lucia \"\"Verdi\"\"\"\n")
-                .contains("reporting_sheets,1,taxCode,VRDLCU85M41F839Z")
+                .contains("reporting_sheets,1,taxCode,VRDLCU85M41F839I")
                 .doesNotContain("PasswordSicura123!");
 
         mvc.perform(get("/admin/accounts/" + accountId + "/export")
@@ -185,12 +182,12 @@ class AccountPrivacyFlowTests {
         OperatorQuarterlySheet submittedSheet = OperatorQuarterlySheet.draft(
                 accountId,
                 closedQuarter,
-                sampleSheetContent("Marco", "Neri", "NREMRC82C15F839W"),
+                sampleSheetContent("Marco", "Neri", "NREMRC82C15F839A"),
                 accountId,
                 Instant.now(),
                 LocalDate.now());
         submittedSheet.submit(
-                sampleSheetContent("Marco", "Neri", "NREMRC82C15F839W"),
+                sampleSheetContent("Marco", "Neri", "NREMRC82C15F839A"),
                 accountId,
                 Instant.now(),
                 LocalDate.now());
@@ -200,7 +197,7 @@ class AccountPrivacyFlowTests {
         OperatorQuarterlySheet draftSheet = OperatorQuarterlySheet.draft(
                 accountId,
                 currentQuarter,
-                sampleSheetContent("Marco", "Neri", "NREMRC82C15F839W"),
+                sampleSheetContent("Marco", "Neri", "NREMRC82C15F839A"),
                 accountId,
                 Instant.now(),
                 LocalDate.now());
@@ -259,8 +256,6 @@ class AccountPrivacyFlowTests {
         assertThat(persistedSubmitted.getFirstName()).isNull();
         assertThat(persistedSubmitted.getLastName()).isNull();
         assertThat(persistedSubmitted.getTaxCode()).isNull();
-        assertThat(persistedSubmitted.getBirthPlace()).isNull();
-        assertThat(persistedSubmitted.getBirthDate()).isNull();
         assertThat(persistedSubmitted.getServiceNetworkNotes()).isNull();
         assertThat(persistedSubmitted.getSignatureName()).isNull();
         assertThat(persistedSubmitted.getHoursWorked()).isEqualByComparingTo("40.00");
@@ -278,9 +273,7 @@ class AccountPrivacyFlowTests {
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("firstName", "Marco")
                         .param("lastName", "Neri")
-                        .param("birthPlace", "Napoli")
-                        .param("birthDate", "1982-03-15")
-                        .param("taxCode", "NREMRC82C15F839W")
+                        .param("taxCode", "NREMRC82C15F839A")
                         .with(user(bancoUsername).roles("OPERATORE_BANCO")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/banco/reporting/sheets/" + submittedSheet.getId()))
@@ -395,12 +388,12 @@ class AccountPrivacyFlowTests {
         OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(
                 accountId,
                 closedQuarter,
-                sampleSheetContent("Elena", "Gialli", "GLLLNE90A41F839P"),
+                sampleSheetContent("Elena", "Gialli", "GLLLNE90A41F839J"),
                 accountId,
                 Instant.now(),
                 LocalDate.now());
         sheet.submit(
-                sampleSheetContent("Elena", "Gialli", "GLLLNE90A41F839P"),
+                sampleSheetContent("Elena", "Gialli", "GLLLNE90A41F839J"),
                 accountId,
                 Instant.now(),
                 LocalDate.now());
@@ -412,8 +405,6 @@ class AccountPrivacyFlowTests {
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("firstName", "Elena Maria")
                         .param("lastName", "Gialli")
-                        .param("birthPlace", "Salerno")
-                        .param("birthDate", "1990-01-01")
                         .param("taxCode", "CF_NON_VALIDO")
                         .with(user(bancoUsername).roles("OPERATORE_BANCO")))
                 .andExpect(status().is3xxRedirection())
@@ -426,9 +417,7 @@ class AccountPrivacyFlowTests {
                         .contentType(MediaType.APPLICATION_FORM_URLENCODED)
                         .param("firstName", "Elena Maria")
                         .param("lastName", "Gialli-Rossi")
-                        .param("birthPlace", "Salerno")
-                        .param("birthDate", "1990-01-01")
-                        .param("taxCode", "GLLLMR90A41H703X")
+                        .param("taxCode", "GLLLMR90A41H703D")
                         .with(user(bancoUsername).roles("OPERATORE_BANCO")))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/banco/reporting/sheets/" + sheet.getId()))
@@ -437,10 +426,16 @@ class AccountPrivacyFlowTests {
         OperatorQuarterlySheet rectified = sheets.findById(sheet.getId()).orElseThrow();
         assertThat(rectified.getFirstName()).isEqualTo("Elena Maria");
         assertThat(rectified.getLastName()).isEqualTo("Gialli-Rossi");
-        assertThat(rectified.getBirthPlace()).isEqualTo("Salerno");
-        assertThat(rectified.getTaxCode()).isEqualTo("GLLLMR90A41H703X");
+        assertThat(rectified.getTaxCode()).isEqualTo("GLLLMR90A41H703D");
         assertThat(rectified.getHoursWorked()).isEqualByComparingTo("40.00");
         assertThat(rectified.getTotalBeneficiariesCount()).isEqualTo(12);
+
+        // #174: luogo e data di nascita non si salvano, la pagina li ricava dal codice fiscale rettificato.
+        String detailPage = mvc.perform(get("/banco/reporting/sheets/" + sheet.getId())
+                        .with(user(bancoUsername).roles("OPERATORE_BANCO")))
+                .andExpect(status().isOk())
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(detailPage).contains("Salerno (SA)", "01/01/1990");
     }
 
     private String ensureAdminUsername() {
@@ -493,8 +488,6 @@ class AccountPrivacyFlowTests {
         return new OperatorSheetContent(
                 firstName,
                 lastName,
-                "Napoli",
-                LocalDate.of(1985, 5, 1),
                 taxCode,
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,

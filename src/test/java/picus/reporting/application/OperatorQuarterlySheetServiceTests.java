@@ -70,9 +70,7 @@ class OperatorQuarterlySheetServiceTests {
         return new OperatorSheetContent(
                 firstName,
                 "Rossi",
-                "Napoli",
-                LocalDate.of(1985, 8, 1),
-                "RSSMRA85M01F839K",
+                "RSSMRA85M01F839S",
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,
                 OperatorContractLevel.D1,
@@ -225,7 +223,7 @@ class OperatorQuarterlySheetServiceTests {
                 .satisfies(detail -> {
                     assertThat(detail.operatorUsername()).isEqualTo("op1");
                     assertThat(detail.operatorEmail()).isEqualTo("op1@picus.example");
-                    assertThat(detail.content().taxCode()).isEqualTo("RSSMRA85M01F839K");
+                    assertThat(detail.content().taxCode()).isEqualTo("RSSMRA85M01F839S");
                 });
         assertThat(service.detailForBanco(revokedSubmitted.getId())).isPresent()
                 .get()

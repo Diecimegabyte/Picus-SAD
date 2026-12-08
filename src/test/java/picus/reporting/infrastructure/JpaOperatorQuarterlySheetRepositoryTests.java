@@ -43,9 +43,7 @@ class JpaOperatorQuarterlySheetRepositoryTests {
         OperatorSheetContent content = new OperatorSheetContent(
                 "Giulia",
                 "Verdi",
-                "Salerno",
-                LocalDate.of(1990, 3, 12),
-                "VRDGLI90C52H703W",
+                "VRDGLI90C52H703P",
                 OperatorEmploymentType.ESTERNO_TERRITORIO,
                 OperatorContractType.PRESTAZIONE_OPERA,
                 OperatorContractLevel.D2,

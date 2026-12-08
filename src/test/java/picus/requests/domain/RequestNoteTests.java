@@ -22,6 +22,24 @@ class RequestNoteTests {
         assertThatThrownBy(() -> new RequestNote(text)).isInstanceOf(IllegalArgumentException.class);
     }
 
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "mario.rossi@example.org",
+            "Contattare la famiglia: Mario.Rossi+casa@posta.example.it.",
+            "email (anna_bianchi@sub.dominio.it)"
+    })
+    void emailAddressIsBlocked(String text) {
+        assertThatThrownBy(() -> new RequestNote(text))
+                .isInstanceOf(InvalidNoteException.class)
+                .hasMessageContaining("indirizzi email");
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Incontro @ sportello alle 10", "Riferimento interno a@b", "chiedere al banco@sede"})
+    void textWithAtSignButNoEmailIsAccepted(String text) {
+        assertThat(new RequestNote(text).getValue()).isEqualTo(text);
+    }
+
     @ParameterizedTest @NullAndEmptySource @ValueSource(strings = {"  ", "\t"})
     void blankIsRejected(String text) {
         assertThatThrownBy(() -> new RequestNote(text)).isInstanceOf(IllegalArgumentException.class);

@@ -24,15 +24,16 @@
         <ul>
             <li><strong>Account:</strong> username, email, ruolo, organizzazione di appartenenza; la password è salvata solo come hash.</li>
             <li><strong>Organizzazioni del territorio (OPT):</strong> denominazione, indirizzo, codice fiscale e nome del referente.</li>
-            <li id="operatori"><strong>Operatori pagati dal Banco:</strong> nella scheda trimestrale nome, cognome, luogo e data di nascita,
-                codice fiscale, tipologia e livello del contratto, costo orario lordo, ore prestate e firma.</li>
+            <li id="operatori"><strong>Operatori pagati dal Banco:</strong> nella scheda trimestrale nome, cognome, codice fiscale,
+                tipologia e livello del contratto, costo orario lordo, ore prestate e firma. Luogo e data di nascita non si
+                chiedono e non si salvano: quando servono si ricavano dal codice fiscale.</li>
             <li><strong>Attività nell'applicazione:</strong> conferme di lettura delle comunicazioni (data e account) e registro
                 degli accessi negati, a fini di sicurezza.</li>
             <li><strong>Persone assistite:</strong> PICUS non ha campi per i loro dati anagrafici: richieste e rendicontazione
                 usano solo conteggi aggregati. I loro dati identificativi (nome, cognome, codice fiscale, indirizzo) non vanno
                 scritti nelle note, nelle comunicazioni o negli allegati. Questi testi sono liberi e i controlli automatici
-                dipendono dal campo: dove ci sono riconoscono il codice fiscale e, nelle note della scheda trimestrale,
-                anche gli indirizzi email. Chi scrive resta responsabile di non inserire gli altri dati.</li>
+                dipendono dal campo: dove ci sono riconoscono il codice fiscale e, nelle note delle richieste e della scheda
+                trimestrale, anche gli indirizzi email. Chi scrive resta responsabile di non inserire gli altri dati.</li>
         </ul>
         <p>Gli account e le anagrafiche delle OPT non sono raccolti dalla persona interessata: li inserisce
             l'amministrazione account del Banco, a mano o importando un file CSV. I dati della scheda trimestrale
@@ -50,7 +51,7 @@
         <p>Basi giuridiche (art. 6 GDPR) per ciascuna finalità: <mark>da confermare con il Banco (#171)</mark>.
             Il consenso non è usato come base per i dati degli operatori.</p>
         <p>Conferme di lettura e registri di accesso servono solo come prova di consegna e per la sicurezza, mai per valutare
-            il lavoro degli operatori.</p>
+            o controllare a distanza il lavoro degli operatori (art. 4 della L. 300/1970).</p>
     </section>
 
     <section id="obbligo" aria-labelledby="sez-obbligo">
@@ -58,7 +59,7 @@
         <p>Username ed email servono per creare l'account: senza, non si può accedere a PICUS.</p>
         <p>Nella scheda trimestrale, in bozza si può salvare anche solo una parte dei dati. Per l'invio al Banco:</p>
         <ul>
-            <li><strong>Obbligatori:</strong> dati anagrafici, tipologia di operatore, tipologia e livello del contratto,
+            <li><strong>Obbligatori:</strong> nome, cognome e codice fiscale, tipologia di operatore, tipologia e livello del contratto,
                 costo orario lordo, ore prestate, nuclei familiari, totale dei destinatari, accessi diretti (anche 0),
                 dichiarazione e firma; inoltre almeno un nodo della rete dei servizi oppure la descrizione dei raccordi.</li>
             <li><strong>Facoltativi:</strong> la descrizione dei raccordi quando è indicato almeno un nodo, e i conteggi
@@ -86,8 +87,9 @@
         <ul>
             <li>Al personale del Banco autorizzato, secondo il ruolo.</li>
             <li>Alle OPT, solo per le richieste che le riguardano.</li>
-            <li>Al Ministero, tramite il portale di rendicontazione compilato dal Banco. Codice fiscale, luogo e data di nascita
-                degli operatori non entrano nel riepilogo per il portale.</li>
+            <li>Al Ministero, tramite il portale di rendicontazione compilato dal Banco: per ogni operatore anche codice fiscale,
+                luogo e data di nascita, che chiede il modulo ministeriale della scheda. Luogo e data li ricava PICUS dal codice
+                fiscale solo nel file degli operatori scaricato dal Banco.</li>
             <li>Ai fornitori che ospitano l'applicazione o inviano le email: <mark>da definire (#171)</mark>.</li>
         </ul>
         <p>Eventuali trasferimenti fuori dall'Unione europea: <mark>da verificare con il fornitore di hosting (#171)</mark>.</p>

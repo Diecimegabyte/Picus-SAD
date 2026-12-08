@@ -22,9 +22,7 @@ class OperatorQuarterlySheetTests {
         return new OperatorSheetContent(
                 "Mario",
                 "Rossi",
-                "Napoli",
-                LocalDate.of(1985, 8, 1),
-                "rssmra85m01f839k",
+                "rssmra85m01f839s",
                 OperatorEmploymentType.ESTERNO_TERRITORIO,
                 OperatorContractType.CO_CO_CO,
                 OperatorContractLevel.D1,
@@ -51,13 +49,22 @@ class OperatorQuarterlySheetTests {
                 "Mario Rossi");
     }
 
+    private static OperatorSheetContent withTaxCode(OperatorSheetContent base, String taxCode) {
+        return new OperatorSheetContent(
+                base.firstName(), base.lastName(), taxCode,
+                base.operatorType(), base.contractType(), base.contractLevel(),
+                base.hourlyGrossCost(), base.hoursWorked(),
+                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
+                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
+    }
+
     @Test
     void partialDraftSavesAndUpdatesWithoutRequiringAllSections() {
         Instant t1 = Instant.parse("2026-10-02T09:00:00Z");
         Instant t2 = Instant.parse("2026-10-03T11:30:00Z");
 
         OperatorSheetContent partial = new OperatorSheetContent(
-                "Mario", "Rossi", null, null, null,
+                "Mario", "Rossi", null,
                 OperatorEmploymentType.INTERNO, null, null,
                 new BigDecimal("22.5"), null,
                 null, null, null,
@@ -74,7 +81,7 @@ class OperatorQuarterlySheetTests {
 
         OperatorSheetContent complete = validCompleteContent();
         sheet.updateDraft(complete, OTHER, t2, TODAY);
-        assertThat(sheet.getTaxCode()).isEqualTo("RSSMRA85M01F839K");
+        assertThat(sheet.getTaxCode()).isEqualTo("RSSMRA85M01F839S");
         assertThat(sheet.estimatedTotalGrossCost()).isEqualByComparingTo("3060.00");
         assertThat(sheet.getUpdatedAt()).isEqualTo(t2);
         assertThat(sheet.getUpdatedByAccountId()).isEqualTo(OTHER);
@@ -97,7 +104,7 @@ class OperatorQuarterlySheetTests {
 
         // Stessi valori con scala diversa su BigDecimal (25.5 vs 25.50): idempotente
         OperatorSheetContent sameValuesDifferentScale = new OperatorSheetContent(
-                content.firstName(), content.lastName(), content.birthPlace(), content.birthDate(),
+                content.firstName(), content.lastName(),
                 content.taxCode(), content.operatorType(), content.contractType(), content.contractLevel(),
                 new BigDecimal("25.5"), new BigDecimal("120"),
                 content.assistedHouseholdsCount(), content.totalBeneficiariesCount(), content.directAccessCount(),
@@ -108,7 +115,7 @@ class OperatorQuarterlySheetTests {
 
         // Modifica dopo l'invio -> rifiuto esplicito
         OperatorSheetContent modified = new OperatorSheetContent(
-                content.firstName(), content.lastName(), content.birthPlace(), content.birthDate(),
+                content.firstName(), content.lastName(),
                 content.taxCode(), content.operatorType(), content.contractType(), content.contractLevel(),
                 content.hourlyGrossCost(), new BigDecimal("130.00"),
                 content.assistedHouseholdsCount(), content.totalBeneficiariesCount(), content.directAccessCount(),
@@ -135,7 +142,7 @@ class OperatorQuarterlySheetTests {
 
         // Codice fiscale non valido
         OperatorSheetContent badTaxCode = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "123",
+                base.firstName(), base.lastName(), "123",
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -144,20 +151,24 @@ class OperatorQuarterlySheetTests {
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("codice fiscale");
 
-        // Data di nascita futura
-        OperatorSheetContent futureBirth = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), TODAY.plusDays(1), base.taxCode(),
-                base.operatorType(), base.contractType(), base.contractLevel(),
-                base.hourlyGrossCost(), base.hoursWorked(),
-                base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
-                base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
-        assertThatThrownBy(() -> OperatorQuarterlySheet.draft(OPERATOR, Q3, futureBirth, OPERATOR, now, TODAY))
+        // #174: luogo e data di nascita si ricavano dal codice fiscale. La bozza accetta il formato,
+        // l'invio vuole il carattere di controllo giusto e una data esistente.
+        OperatorSheetContent wrongCheckCharacter = withTaxCode(base, "RSSMRA85M01F839K");
+        OperatorQuarterlySheet wrongCheckDraft =
+                OperatorQuarterlySheet.draft(OPERATOR, Q3, wrongCheckCharacter, OPERATOR, now, TODAY);
+        assertThatThrownBy(() -> wrongCheckDraft.submit(wrongCheckCharacter, OPERATOR, now, TODAY))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("carattere di controllo");
+        OperatorSheetContent impossibleBirthDate = withTaxCode(base, "RSSMRA85B31F839D"); // 31 febbraio
+        OperatorQuarterlySheet impossibleDraft =
+                OperatorQuarterlySheet.draft(OPERATOR, Q3, impossibleBirthDate, OPERATOR, now, TODAY);
+        assertThatThrownBy(() -> impossibleDraft.submit(impossibleBirthDate, OPERATOR, now, TODAY))
                 .isInstanceOf(IllegalArgumentException.class)
                 .hasMessageContaining("data di nascita");
 
         // Accessi diretti > totale destinatari
         OperatorSheetContent badDirectAccess = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 10, 5, 6,
@@ -168,7 +179,7 @@ class OperatorQuarterlySheetTests {
 
         // Esponente estremo su BigDecimal -> rifiutato prima di allocare cifre in setScale
         assertThatThrownBy(() -> new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 new BigDecimal("1E999999999"), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -178,7 +189,7 @@ class OperatorQuarterlySheetTests {
 
         // Nuclei familiari > totale destinatari
         OperatorSheetContent badHouseholds = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 50, 10, 2,
@@ -189,7 +200,7 @@ class OperatorQuarterlySheetTests {
 
         // NESSUN_RACCORDO combinato con altri nodi
         OperatorSheetContent contradictoryNodes = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -202,7 +213,7 @@ class OperatorQuarterlySheetTests {
 
         // Categoria > totale destinatari finali su submit
         OperatorSheetContent badCategory = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 3, 5, 2,
@@ -214,7 +225,7 @@ class OperatorQuarterlySheetTests {
 
         // Firma mancante su submit
         OperatorSheetContent unsigned = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -225,18 +236,18 @@ class OperatorQuarterlySheetTests {
 
         // Codice fiscale con omocodia valido (es. sostituzione cifre con lettere L-V)
         OperatorSheetContent omocodiaContent = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "RSSMRA85M0LF83VK",
+                base.firstName(), base.lastName(), "RSSMRA85M0MF83VZ",
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
                 base.categoryCounts(), base.networkNodes(), base.serviceNetworkNotes(), true, "Mario Rossi");
         OperatorQuarterlySheet omocodiaSheet = OperatorQuarterlySheet.draft(OPERATOR, Q3, omocodiaContent, OPERATOR, now, TODAY);
-        assertThat(omocodiaSheet.getTaxCode()).isEqualTo("RSSMRA85M0LF83VK");
+        assertThat(omocodiaSheet.getTaxCode()).isEqualTo("RSSMRA85M0MF83VZ");
         assertThat(omocodiaSheet.submit(omocodiaContent, OPERATOR, now, TODAY)).isTrue();
 
         // Codice fiscale con lettera non ammessa in omocodia ('O') -> rifiutato
         OperatorSheetContent invalidOmocodia = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), "RSSMRA85M0OF839K",
+                base.firstName(), base.lastName(), "RSSMRA85M0OF839K",
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -251,7 +262,7 @@ class OperatorQuarterlySheetTests {
                 "Raccordo per assistito RSSMRA80A01H501R presso i servizi comunali.",
                 "Raccordo per assistito rssmra85t10a56nh presso i servizi comunali.")) {
             OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
-                    base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                    base.firstName(), base.lastName(), base.taxCode(),
                     base.operatorType(), base.contractType(), base.contractLevel(),
                     base.hourlyGrossCost(), base.hoursWorked(),
                     base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -267,7 +278,7 @@ class OperatorQuarterlySheetTests {
 
         // Normale testo operativo senza codici fiscali né email -> accettato
         OperatorSheetContent validOperationalNotes = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 base.assistedHouseholdsCount(), base.totalBeneficiariesCount(), base.directAccessCount(),
@@ -280,7 +291,7 @@ class OperatorQuarterlySheetTests {
 
         // Quadratura Genere (Donne + Uomini != totale destinatari): ammessa in bozza, rifiutata all'invio
         OperatorSheetContent wrongGenderSum = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 14, 22, 6,
@@ -299,7 +310,7 @@ class OperatorQuarterlySheetTests {
 
         // Quadratura Età (somma 4 fasce != totale destinatari): ammessa in bozza, rifiutata all'invio
         OperatorSheetContent wrongAgeSum = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 14, 22, 6,
@@ -318,7 +329,7 @@ class OperatorQuarterlySheetTests {
 
         // Nuclei accompagnati > nuclei familiari incontrati (anche se <= destinatari finali) -> rifiutato all'invio
         OperatorSheetContent tooManyAccompaniedHouseholds = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 5, 22, 6,
@@ -337,7 +348,7 @@ class OperatorQuarterlySheetTests {
 
         // Totale destinatari = 0 con categorie vuote -> ammesso all'invio
         OperatorSheetContent zeroBeneficiaries = new OperatorSheetContent(
-                base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
+                base.firstName(), base.lastName(), base.taxCode(),
                 base.operatorType(), base.contractType(), base.contractLevel(),
                 base.hourlyGrossCost(), base.hoursWorked(),
                 0, 0, 0,

@@ -421,8 +421,6 @@ public class OperatorQuarterlySheetService {
         sheet.rectifyPersonalData(
                 command.firstName(),
                 command.lastName(),
-                command.birthPlace(),
-                command.birthDate(),
                 command.taxCode(),
                 actorId,
                 now,
@@ -473,8 +471,6 @@ public class OperatorQuarterlySheetService {
 
     private static OperatorSheetContent emptyContent(OperatorEmploymentType defaultType) {
         return new OperatorSheetContent(
-                null,
-                null,
                 null,
                 null,
                 null,

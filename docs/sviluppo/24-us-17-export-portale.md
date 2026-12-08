@@ -12,7 +12,7 @@ Il Banco sceglie un trimestre e ottiene un riepilogo consolidato con tre sezioni
 | --- | --- | --- |
 | Riproducibilità (OQ-15) | Vista **sempre ricalcolata** dalle consegne `Inviata`; nessuno snapshot né nuova tabella | Snapshot del consolidato alla consegna (aggiungibile dopo senza rompere questa scelta) |
 | Sezione schede | **Una riga per operatore più i totali** | Solo aggregati; entrambe in sezioni separate |
-| Codice fiscale | **Escluso**, in sospeso finché non si sa se il portale lo chiede (sotto-punto di OQ-15). Esclusi anche data e luogo di nascita | Incluso |
+| Codice fiscale | **Incluso nel solo CSV `operatori`** dalla #174 (08/12/2026), con data e luogo di nascita ricavati dal codice fiscale: li chiede il modulo ministeriale della scheda. Non compaiono nella pagina del riepilogo | Escluso, come fino alla #174 |
 | Sezione per OPT | Assistiti (da Sezione 1 inviata), richieste fatte, richieste **accettate dall'erogatore** | Colonna rifiutate (scartata dal PO); "prestazioni erogate" (PICUS non registra l'erogazione, OQ-17) |
 | Lettura delle richieste | Nuovo contratto `requests.api.RequestStatisticsQueryService` e nuovo arco `reporting → requests.api` | Metodo Banco nell'attuale `RequestQueryService` (contratto solo OPT); composizione nel web di `shell` |
 | Formato | CSV scritto a mano, un file per sezione, separatore `;`, UTF-8 con BOM | Excel nativo (il CSV si apre già in Excel); libreria CSV |

@@ -236,8 +236,6 @@ class DemoReportingInitializerTests {
                 .param("quarter", q1.code())
                 .param("firstName", content.firstName())
                 .param("lastName", content.lastName())
-                .param("birthPlace", content.birthPlace())
-                .param("birthDate", content.birthDate().toString())
                 .param("taxCode", content.taxCode())
                 .param("operatorType", content.operatorType().name())
                 .param("contractType", content.contractType().name())
@@ -271,9 +269,9 @@ class DemoReportingInitializerTests {
                         .with(user("operatore-banco").roles(UserRole.OPERATORE_BANCO.name())))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString(
-                        "Esposito;Giulia;Operatore interno pagato dal Banco;Contratto Co.Co.Co.;Livello D1;"
+                        "Esposito;Giulia;SPSGLI88E54F839Z;14/05/1988;Napoli (NA);Operatore interno pagato dal Banco;Contratto Co.Co.Co.;Livello D1;"
                                 + "24,50;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0")))
                 .andExpect(content().string(containsString(
-                        "TOTALE;;;;;;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0")));
+                        "TOTALE;;;;;;;;;96,00;2352,00;11;19;4;10;9;5;4;8;2;0;0;0;0;6;0")));
     }
 }

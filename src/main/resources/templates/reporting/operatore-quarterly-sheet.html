@@ -12,7 +12,7 @@
     <strong>Non inserire alcun dato identificativo delle persone assistite.</strong></p>
 <!-- Informativa breve prima dei campi anagrafici (#172). -->
 <p class="optional"><strong>Privacy:</strong> il Banco usa i dati di questa scheda per la rendicontazione al Ministero.
-    Codice fiscale, luogo e data di nascita non entrano nel riepilogo per il portale ministeriale.
+    Luogo e data di nascita non si chiedono: il Banco li ricava dal codice fiscale quando prepara i dati per il portale ministeriale.
     Dettagli su titolare, conservazione e diritti nell'<a th:href="@{/privacy#operatori}" href="/privacy#operatori">informativa privacy</a>.</p>
 
 <form th:replace="~{fragments/trimestre :: selettore(@{/operatore/reporting/sheet})}"></form>
@@ -63,19 +63,10 @@
                        th:value="${form.lastName()}" autocomplete="family-name">
             </div>
             <div>
-                <label for="birthPlace">Luogo di nascita</label>
-                <input id="birthPlace" name="birthPlace" type="text" maxlength="120"
-                       th:value="${form.birthPlace()}">
-            </div>
-            <div>
-                <label for="birthDate">Data di nascita</label>
-                <input id="birthDate" name="birthDate" type="date"
-                       th:value="${form.birthDate()}">
-            </div>
-            <div>
-                <label for="taxCode">Codice fiscale <span class="optional">(16 caratteri, es. RSSMRA85M01F839K)</span></label>
-                <input id="taxCode" name="taxCode" type="text" maxlength="16"
-                       th:value="${form.taxCode()}" placeholder="RSSMRA85M01F839K">
+                <label for="taxCode">Codice fiscale <span class="optional">(16 caratteri, es. RSSMRA85M01F839S)</span></label>
+                <input id="taxCode" name="taxCode" type="text" maxlength="16" aria-describedby="taxCode-hint"
+                       th:value="${form.taxCode()}" placeholder="RSSMRA85M01F839S">
+                <p class="field-hint" id="taxCode-hint">Luogo e data di nascita si ricavano dal codice fiscale.</p>
             </div>
         </div>
     </fieldset>
@@ -194,8 +185,9 @@
                 </label>
             </li>
         </ul>
+        <div class="privacy-alert" role="note" id="serviceNetworkNotes-privacy"><strong>Privacy:</strong> nelle note non inserire nomi, cognomi, codici fiscali, indirizzi, email o dati sulla salute delle persone assistite. Il controllo automatico riconosce solo codici fiscali e indirizzi email.</div>
         <label for="serviceNetworkNotes">Dettagli sui raccordi e sulla rete dei servizi <span class="optional">(facoltativo se hai selezionato almeno un nodo)</span></label>
-        <textarea id="serviceNetworkNotes" name="serviceNetworkNotes" maxlength="2000"
+        <textarea id="serviceNetworkNotes" name="serviceNetworkNotes" maxlength="2000" aria-describedby="serviceNetworkNotes-privacy"
                   placeholder="Es. Raccordo con Servizi Sociali comunali e Distretto sanitario ASL per attivazione sostegni."
                   th:text="${form.serviceNetworkNotes()}"></textarea>
     </fieldset>
@@ -235,8 +227,10 @@
     <dl>
         <dt>Nome e cognome</dt>
         <dd th:text="${sheet.content().firstName() + ' ' + sheet.content().lastName()}">Nome Cognome</dd>
-        <dt>Luogo e data di nascita</dt>
-        <dd><span th:text="${sheet.content().birthPlace()}">Luogo</span>, <time th:text="${@dates.formatDate(sheet.content().birthDate())}">01/01/1980</time></dd>
+        <dt>Luogo e data di nascita <span class="optional">(dal codice fiscale)</span></dt>
+        <dd th:with="birth=${@operatorBirthData.of(sheet.content().taxCode())}">
+            <span th:text="${birth.birthPlace() ?: '—'}">Luogo</span><th:block th:if="${birth.birthDate() != null}">, <time th:text="${@dates.formatDate(birth.birthDate())}">01/01/1980</time></th:block>
+        </dd>
         <dt>Codice fiscale</dt>
         <dd th:text="${sheet.content().taxCode()}">CF</dd>
     </dl>

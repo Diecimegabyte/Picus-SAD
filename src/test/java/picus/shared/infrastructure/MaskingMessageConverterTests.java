@@ -12,14 +12,14 @@ class MaskingMessageConverterTests {
 
     @Test
     void masksTaxCodesEmailsCredentialsTokensJsonAndCrlf() {
-        String raw = "Utente mario.rossi@ente.it CF RSSMRA85M01F839K con password=Segreto123! "
+        String raw = "Utente mario.rossi@ente.it CF RSSMRA85M01F839S con password=Segreto123! "
                 + "{\"newPassword\": \"NuovaPass99!\", \"api_key\":\"key-999\"} "
                 + "token=abc-def-12345 Cookie: JSESSIONID=xyz-session Authorization: Bearer eyJhbGciOiJIUzI1NiJ9.payload.sig\r\n"
                 + "2026-12-07 INFO fake-injected-line";
 
         String masked = MaskingMessageConverter.mask(raw);
 
-        assertThat(masked).doesNotContain("RSSMRA85M01F839K");
+        assertThat(masked).doesNotContain("RSSMRA85M01F839S");
         assertThat(masked).contains("[CF_OSCURATO]");
         assertThat(masked).doesNotContain("mario.rossi@ente.it");
         assertThat(masked).contains("m***@ente.it");
@@ -59,7 +59,7 @@ class MaskingMessageConverterTests {
         MaskingMessageConverter converter = new MaskingMessageConverter();
         Logger logger = (Logger) LoggerFactory.getLogger(MaskingMessageConverterTests.class);
         IllegalArgumentException cause = new IllegalArgumentException(
-                "Errore su CF RSSMRA85M01F839K e {\"password\": \"passphrase segreta con spazi e \\\"quote\\\"\"}\r\n"
+                "Errore su CF RSSMRA85M01F839S e {\"password\": \"passphrase segreta con spazi e \\\"quote\\\"\"}\r\n"
                         + "2026-12-07 INFO forged-stack-line");
         RuntimeException wrapper = new RuntimeException("Utente mario.rossi@ente.it con resetToken=xyz987654321", cause);
         LoggingEvent event = new LoggingEvent(
@@ -82,7 +82,7 @@ class MaskingMessageConverterTests {
 
         assertThat(maskedTrace)
                 .doesNotContain("mario.rossi@ente.it")
-                .doesNotContain("RSSMRA85M01F839K")
+                .doesNotContain("RSSMRA85M01F839S")
                 .doesNotContain("xyz987654321")
                 .doesNotContain("passphrase segreta")
                 .contains("m***@ente.it")

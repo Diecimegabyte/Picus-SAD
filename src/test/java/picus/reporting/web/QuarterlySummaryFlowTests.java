@@ -190,7 +190,7 @@ class QuarterlySummaryFlowTests {
     }
 
     @Test
-    void operatorPersonalDataNeverAppearInPageOrCsv() throws Exception {
+    void operatorPersonalDataAppearOnlyInTheOperatorsCsvWithBirthDataFromTheTaxCode() throws Exception {
         UUID actor = UUID.randomUUID();
         OperatorSheetContent content = operatorContent("Rossi");
         OperatorQuarterlySheet submitted = OperatorQuarterlySheet.draft(
@@ -203,13 +203,15 @@ class QuarterlySummaryFlowTests {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         // Controllo positivo: il cognome compare, altrimenti i negativi sarebbero vuoti.
         assertThat(page).contains("Rossi");
-        for (String personal : List.of("RSSMRA85M01F839K", "Napoli", "1985-08-01", "01/08/1985")) {
+        for (String personal : List.of("RSSMRA85M01F839S", "Napoli", "1985-08-01", "01/08/1985")) {
             assertThat(page).doesNotContain(personal);
-            for (String slug : List.of("operatori", "opt", "sezione-1")) {
+            for (String slug : List.of("opt", "sezione-1")) {
                 assertThat(csv(slug)).doesNotContain(personal);
             }
         }
-        assertThat(csv("operatori")).contains("Rossi");
+        // #174: il Banco copia sul portale anche codice fiscale, data e luogo di nascita; gli ultimi due si
+        // ricavano dal codice fiscale al momento dell'export.
+        assertThat(csv("operatori")).contains("Rossi;Mario;RSSMRA85M01F839S;01/08/1985;Napoli (NA);");
     }
 
     private String csv(String slug) throws Exception {
@@ -224,9 +226,7 @@ class QuarterlySummaryFlowTests {
         return new OperatorSheetContent(
                 "Mario",
                 lastName,
-                "Napoli",
-                LocalDate.of(1985, 8, 1),
-                "RSSMRA85M01F839K",
+                "RSSMRA85M01F839S",
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,
                 OperatorContractLevel.D1,

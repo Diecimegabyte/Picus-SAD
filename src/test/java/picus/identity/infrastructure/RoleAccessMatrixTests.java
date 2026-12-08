@@ -116,8 +116,6 @@ class RoleAccessMatrixTests {
                         .with(csrf())
                         .param("firstName", "Mario")
                         .param("lastName", "Rossi")
-                        .param("birthPlace", "Napoli")
-                        .param("birthDate", "1985-05-01")
                         .param("taxCode", "RSSMRA85E01F839K")
                         .with(user(demoAccountOf(role)).roles(role.name())))
                 .andExpect(isBanco ? status().is3xxRedirection() : status().isForbidden());

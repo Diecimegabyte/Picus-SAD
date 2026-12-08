@@ -54,6 +54,7 @@ public class QuarterlySummaryService {
     private final RequestStatisticsQueryService requestStatistics;
     private final OrganizationQueryService organizations;
     private final IdentityQueryService identity;
+    private final OperatorBirthDataResolver birthData;
     private final Clock clock;
 
     public QuarterlySummaryService(
@@ -63,6 +64,7 @@ public class QuarterlySummaryService {
             RequestStatisticsQueryService requestStatistics,
             OrganizationQueryService organizations,
             IdentityQueryService identity,
+            OperatorBirthDataResolver birthData,
             Clock clock) {
         this.sheets = Objects.requireNonNull(sheets, "Repository obbligatorio");
         this.sectionOneReports = Objects.requireNonNull(sectionOneReports, "Repository obbligatorio");
@@ -70,6 +72,7 @@ public class QuarterlySummaryService {
         this.requestStatistics = Objects.requireNonNull(requestStatistics, "RequestStatisticsQueryService obbligatorio");
         this.organizations = Objects.requireNonNull(organizations, "OrganizationQueryService obbligatorio");
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
+        this.birthData = Objects.requireNonNull(birthData, "OperatorBirthDataResolver obbligatorio");
         this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
     }
 
@@ -89,7 +92,7 @@ public class QuarterlySummaryService {
                 .filter(OperatorQuarterlySheet::isSubmitted)
                 .sorted(Comparator.comparing(OperatorQuarterlySheet::getLastName, String.CASE_INSENSITIVE_ORDER)
                         .thenComparing(OperatorQuarterlySheet::getFirstName, String.CASE_INSENSITIVE_ORDER))
-                .map(QuarterlySummaryService::toOperatorRow)
+                .map(this::toOperatorRow)
                 .toList();
         OperatorSummaryTotalsView operatorTotals = new OperatorSummaryTotalsView(
                 operators.size(),
@@ -145,14 +148,18 @@ public class QuarterlySummaryService {
         return ReportingQuarter.of(LocalDate.ofInstant(clock.instant(), ROME_ZONE));
     }
 
-    private static OperatorSummaryRowView toOperatorRow(OperatorQuarterlySheet sheet) {
+    private OperatorSummaryRowView toOperatorRow(OperatorQuarterlySheet sheet) {
         Map<String, Integer> countsByCategory = new LinkedHashMap<>();
         for (RecipientCategory category : RecipientCategory.values()) {
             countsByCategory.put(category.name(), sheet.countFor(category));
         }
+        OperatorBirthData birth = birthData.of(sheet.getTaxCode());
         return new OperatorSummaryRowView(
                 sheet.getLastName(),
                 sheet.getFirstName(),
+                sheet.getTaxCode(),
+                birth.birthDate(),
+                birth.birthPlace(),
                 sheet.getOperatorType().getLabel(),
                 sheet.getContractType() == null ? null : sheet.getContractType().getLabel(),
                 sheet.getContractLevel() == null ? null : sheet.getContractLevel().getLabel(),
