@@ -11,8 +11,13 @@ public final class EmailAddressDetector {
 
     // Tempo lineare (#240): quantificatori possessivi, nessuna ripartenza a metà della parte locale (primo
     // lookbehind) e ultima etichetta del dominio di sole lettere, almeno due, o Punycode xn-- (secondo lookbehind).
+    // Lettere, segni diacritici e cifre Unicode (\p{L}, \p{M}, \p{N}) coprono anche i domini internazionalizzati
+    // scritti in chiaro, come info@caffè.example, e le parti locali non ASCII (#174).
+    private static final String LOCAL_CHAR = "[\\p{L}\\p{M}\\p{N}._%+-]";
+    private static final String LABEL_CHAR = "[\\p{L}\\p{M}\\p{N}-]";
     static final Pattern EMBEDDED_EMAIL = Pattern.compile(
-            "(?<![A-Z0-9._%+-])[A-Z0-9._%+-]++@[A-Z0-9-]++(?:\\.[A-Z0-9-]++)++(?<=\\.(?:[A-Z]{2,63}|XN--[A-Z0-9-]{1,59}))",
+            "(?<!" + LOCAL_CHAR + ")" + LOCAL_CHAR + "++@" + LABEL_CHAR + "++(?:\\." + LABEL_CHAR + "++)++"
+                    + "(?<=\\.(?:[\\p{L}\\p{M}]{2,63}|XN--[A-Z0-9-]{1,59}))",
             Pattern.CASE_INSENSITIVE);
 
     private EmailAddressDetector() {

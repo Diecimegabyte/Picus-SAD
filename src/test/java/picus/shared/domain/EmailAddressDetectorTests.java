@@ -19,6 +19,23 @@ class EmailAddressDetectorTests {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {"Recapito: info@caffè.example", "info@xn--caff-8oa.example", "scrivere a niccolò@città.it",
+        "posta: utente@пример.рф", "contatto@münchen.de."})
+    void internationalizedDomainsAreFoundInUnicodeAndPunycodeForm(String notes) {
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
+    }
+
+    @Test
+    void aLongUnicodeDomainWithoutTopLevelPartIsRejectedQuickly() {
+        String input = "à@" + "è.".repeat(25_000) + "1";
+
+        boolean found = assertTimeoutPreemptively(Duration.ofSeconds(2),
+            () -> EmailAddressDetector.containsEmailAddress(input));
+
+        assertThat(found).isFalse();
+    }
+
+    @ParameterizedTest
     @ValueSource(strings = {"rete dei servizi del comune", "ore 10@sede", "mario@localhost", "a@b.c",
         "punto.e.virgola. tra parole"})
     void textWithoutEmailsIsAccepted(String notes) {

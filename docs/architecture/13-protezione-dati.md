@@ -167,12 +167,21 @@ Decisioni del 08/12/2026 sulla [#174](https://github.com/SAD-2026-UNINA-Projects
 
 I dati di nascita si calcolano nel livello `application` e arrivano già pronti nei DTO di dettaglio (`OperatorQuarterlySheetView`, `BancoOperatorSheetDetailView`): i template li formattano soltanto.
 
-**Conteggi piccoli negli aggregati.** Nessuna soglia: riepilogo e CSV mostrano i valori esatti anche sotto 3. Motivi:
-- il Banco li copia sul portale ministeriale, che vuole i valori della scheda;
-- un valore mascherato costringerebbe ad aprire ogni scheda e a ricopiarlo a mano;
+**Conteggi piccoli negli aggregati: comportamento provvisorio.** Per la demo riepilogo e CSV mostrano i valori esatti anche sotto 3, senza soglia. Non è una decisione chiusa: dipende da quali valori chiede il portale, che la #166 e OQ-15 lasciano da confermare. Il modulo della #221 documenta i campi della scheda, non la granularità del portale.
+
+Perché per ora i valori esatti:
+- se il portale vuole i valori della scheda, un valore mascherato costringerebbe il Banco ad aprire ogni scheda e a ricopiarlo a mano;
 - riepilogo e CSV li vede solo l'Operatore del Banco, che ha già accesso alle singole schede, e i conteggi non contengono dati identificativi (QS-03).
 
-Il rischio residuo è nella diffusione del CSV fuori da PICUS: il file va custodito come le schede e non va inoltrato. Se il portale accetta valori arrotondati o il CSV deve uscire dal Banco, la decisione va rivista.
+**Rischio di reidentificazione.** Un conteggio piccolo, per esempio 1 in «Senza dimora» o «Persone con disabilità» per una sola OPT in un trimestre, insieme a ciò che si sa del territorio può far risalire alla persona. Il rischio c'è:
+- **nella consultazione:** la pagina del riepilogo mostra il conteggio a chi la apre;
+- **nell'export:** il CSV può uscire da PICUS ed essere letto da chi non ha accesso alle schede.
+
+Per ridurlo, la pagina del riepilogo mostra accanto ai download un avviso (`conteggi-piccoli-privacy`, verificato da `QuarterlySummaryFlowTests`). L'avviso dice che i valori esatti sono provvisori, che i conteggi piccoli possono identificare e che i file vanno custoditi come le schede e non inoltrati. Il CSV non ha righe di avviso, perché il Banco lo usa per copiare i valori sul portale e una riga in più ne romperebbe le colonne.
+
+**Per chiudere il criterio della #174** serve una di queste due cose:
+- la conferma scritta del committente che il portale vuole i valori esatti, da riportare in OQ-06;
+- oppure una soglia concordata (per esempio «< 3» al posto del numero) applicata a riepilogo ed export, con i suoi test.
 
 **Testi liberi.**
 - `/opt/requests/new` avvisa di non inserire dati degli assistiti, come prima.

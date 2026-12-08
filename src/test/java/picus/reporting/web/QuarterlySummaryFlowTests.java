@@ -87,7 +87,10 @@ class QuarterlySummaryFlowTests {
         mvc.perform(get("/banco/reporting/summary").param("quarter", QUARTER).with(banco()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/banco-quarterly-summary"))
-                .andExpect(model().attributeExists("summary"));
+                .andExpect(model().attributeExists("summary"))
+                // #174: i conteggi esatti sotto soglia sono provvisori e il rischio va detto accanto ai download.
+                .andExpect(content().string(containsString("id=\"conteggi-piccoli-privacy\"")))
+                .andExpect(content().string(containsString("scelta provvisoria per la demo")));
     }
 
     @Test

@@ -262,7 +262,8 @@ class OperatorQuarterlySheetTests {
                 "Raccordo per assistito RSSMRA80A01H501R presso i servizi comunali.",
                 "Raccordo per assistito rssmra85t10a56nh presso i servizi comunali.",
                 "Raccordo per assistito, contatto mario.rossi@example.org.",
-                "Raccordo per assistito, contatto utente@dominio.xn--p1ai.")) {
+                "Raccordo per assistito, contatto utente@dominio.xn--p1ai.",
+                "Raccordo per assistito, contatto info@caffè.example.")) {
             OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
                     base.firstName(), base.lastName(), base.taxCode(),
                     base.operatorType(), base.contractType(), base.contractLevel(),

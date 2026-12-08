@@ -12,7 +12,9 @@
     <strong>Non inserire alcun dato identificativo delle persone assistite.</strong></p>
 <!-- Informativa breve prima dei campi anagrafici (#172). -->
 <p class="optional"><strong>Privacy:</strong> il Banco usa i dati di questa scheda per la rendicontazione al Ministero.
-    Luogo e data di nascita non si chiedono: il Banco li ricava dal codice fiscale quando prepara i dati per il portale ministeriale.
+    Luogo e data di nascita non si chiedono e non si salvano: PICUS li ricava dal codice fiscale solo per mostrarli nel
+    dettaglio della scheda, a te e al Banco. Codice fiscale, luogo e data di nascita non entrano nel riepilogo per il portale
+    finché non si conferma che il portale li chiede.
     Dettagli su titolare, conservazione e diritti nell'<a th:href="@{/privacy#operatori}" href="/privacy#operatori">informativa privacy</a>.</p>
 
 <form th:replace="~{fragments/trimestre :: selettore(@{/operatore/reporting/sheet})}"></form>

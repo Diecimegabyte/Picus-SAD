@@ -26,7 +26,9 @@ class RequestNoteTests {
     @ValueSource(strings = {
             "mario.rossi@example.org",
             "Contattare la famiglia: Mario.Rossi+casa@posta.example.it.",
-            "email (anna_bianchi@sub.dominio.it)"
+            "email (anna_bianchi@sub.dominio.it)",
+            "Recapito: info@caffè.example",
+            "Recapito: info@xn--caff-8oa.example"
     })
     void emailAddressIsBlocked(String text) {
         assertThatThrownBy(() -> new RequestNote(text))
