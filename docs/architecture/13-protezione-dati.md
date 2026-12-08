@@ -59,11 +59,11 @@ Si usano le righe come inventario iniziale. Il titolare completa per ciascuna fi
 
 ## Durate di conservazione e pulizia automatica
 
-La policy tecnica approvata per il rilascio è configurabile sotto `picus.retention`. È stata scelta una durata uniforme di 730 giorni come criterio prudenziale e verificabile dal team, in attesa di eventuale conferma formale del responsabile privacy del Banco.
+La seguente policy è una proposta tecnica configurabile sotto `picus.retention`, non una decisione già approvata dal Banco. OQ-16 resta aperta e il job è disattivato di default finché il responsabile privacy conferma le durate.
 
 | Categoria | Durata di conservazione | Azione allo scadere |
 | --- | --- | --- |
-| Schede trimestrali inviate | 2 anni dalla data di invio | Anonimizzazione dei dati anagrafici e delle note; conservazione di trimestre, stato, monte ore e conteggi |
+| Schede trimestrali inviate al Ministero | 2 anni dalla registrazione della consegna al Ministero | Anonimizzazione dei dati anagrafici e delle note; conservazione di trimestre, stato, monte ore e conteggi |
 | Bozze delle schede trimestrali | 2 anni dall'ultimo aggiornamento | Cancellazione |
 | Sezione 1 inviata o bozza | 2 anni dall'invio o dall'ultimo aggiornamento | Cancellazione dei conteggi associati al periodo |
 | Comunicazioni, allegati e conferme di lettura | 2 anni dalla data di creazione della comunicazione | Cancellazione completa di testo, allegati, destinatari e ricevute |

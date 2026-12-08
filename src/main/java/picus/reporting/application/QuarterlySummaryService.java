@@ -87,8 +87,12 @@ public class QuarterlySummaryService {
 
         List<OperatorSummaryRowView> operators = sheets.findByQuarter(quarter).stream()
                 .filter(OperatorQuarterlySheet::isSubmitted)
-                .sorted(Comparator.comparing(OperatorQuarterlySheet::getLastName, String.CASE_INSENSITIVE_ORDER)
-                        .thenComparing(OperatorQuarterlySheet::getFirstName, String.CASE_INSENSITIVE_ORDER))
+                .sorted(Comparator.comparing(
+                                OperatorQuarterlySheet::getLastName,
+                                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER))
+                        .thenComparing(
+                                OperatorQuarterlySheet::getFirstName,
+                                Comparator.nullsLast(String.CASE_INSENSITIVE_ORDER)))
                 .map(QuarterlySummaryService::toOperatorRow)
                 .toList();
         OperatorSummaryTotalsView operatorTotals = new OperatorSummaryTotalsView(

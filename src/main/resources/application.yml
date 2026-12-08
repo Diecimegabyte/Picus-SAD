@@ -41,16 +41,15 @@ spring:
       "[mail.smtp.writetimeout]": 5000
 picus:
   retention:
-    # Criterio tecnico approvato in via transitoria per OQ-16 (#173), configurabile dall'esercizio.
+    # Proposta tecnica in attesa di conferma OQ-16/C10; la retention resta disattivata finché il Banco non approva.
     quarterly-sheets: 730d
     section-one: 730d
     communications: 730d
-    read-receipts: 730d
     requests: 730d
     revoked-accounts: 730d
     audit-events: 365d
     cron: "0 0 3 * * *"
-    enabled: true
+    enabled: false
   # Indirizzo pubblico dell'app, usato nei link delle email (mai l'header Host della richiesta).
   base-url: http://localhost:8081
   mail:

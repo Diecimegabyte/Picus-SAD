@@ -11,7 +11,7 @@
 * **Ambiente:** normale operatività.
 * **Artefatto:** modulo comunicazioni.
 * **Risposta:** il sistema registra data, ora e destinatario. Il Banco vede l'elenco di chi non ha letto.
-* **Misura:** **100%** delle letture confermate registrate con data e ora. Il registro non è modificabile dagli utenti e resta consultabile per tutta la durata del programma (da definire, OQ-16). Elenco dei non lettori aggiornato entro **1 minuto**.
+* **Misura:** **100%** delle letture confermate registrate con data e ora. Il registro non è modificabile dagli utenti e resta consultabile per tutta la durata della comunicazione (da definire insieme a OQ-16); alla scadenza comunicazione e ricevute vengono cancellate nella stessa operazione. Elenco dei non lettori aggiornato entro **1 minuto**.
 * **Limite:** se la notifica è solo in-app, chi non apre la Web App non la riceve. La prova di lettura dipende dal canale scelto (OQ-04).
 * **Stato delle soglie:** Scenario proposto dal team. L'importanza della prova di lettura è dalle fonti. Le soglie sono ipotesi.
 * **Metodo di verifica previsto:** Lettura di una comunicazione di prova con più destinatari. Controllo del registro (data, ora, destinatario) e dell'elenco dei non lettori.

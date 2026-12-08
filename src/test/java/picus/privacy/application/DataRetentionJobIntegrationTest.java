@@ -10,6 +10,7 @@ import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.annotation.Transactional;
 import picus.communications.domain.Communication;
 import picus.communications.domain.CommunicationCategory;
 import picus.communications.domain.CommunicationRecipient;
@@ -29,7 +30,7 @@ import picus.identity.domain.UserAccountRepository;
         "picus.retention.requests=730d",
         "picus.retention.revoked-accounts=730d",
         "picus.retention.audit-events=365d",
-        "picus.retention.enabled=false"
+        "picus.retention.enabled=true"
 })
 @Transactional
 class DataRetentionJobIntegrationTest {

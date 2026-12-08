@@ -157,6 +157,9 @@ public class OperatorQuarterlySheet {
     @Column(name = "submitted_at")
     private Instant submittedAt;
 
+    @Column(name = "minister_submitted_at")
+    private Instant ministerSubmittedAt;
+
     @Column(name = "submitted_by_account_id")
     private UUID submittedByAccountId;
 
@@ -305,6 +308,23 @@ public class OperatorQuarterlySheet {
         this.anonymized = true;
         this.updatedByAccountId = Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         this.updatedAt = Objects.requireNonNull(now, "L'istante è obbligatorio");
+    }
+
+    /**
+     * Registra la consegna effettiva della scheda al portale del Ministero.
+     * Il dato interno SUBMITTED resta distinto da questa consegna esterna.
+     */
+    public void recordMinisterSubmission(UUID actorAccountId, Instant now) {
+        if (!isSubmitted()) {
+            throw new IllegalStateException("Solo una scheda inviata dall'operatore può essere consegnata al Ministero.");
+        }
+        this.ministerSubmittedAt = Objects.requireNonNull(now, "L'istante di consegna al Ministero è obbligatorio");
+        this.updatedByAccountId = Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
+        this.updatedAt = now;
+    }
+
+    public Instant getMinisterSubmittedAt() {
+        return ministerSubmittedAt;
     }
 
     /**
