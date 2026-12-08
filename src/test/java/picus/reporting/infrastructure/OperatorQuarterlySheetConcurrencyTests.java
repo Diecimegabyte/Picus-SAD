@@ -117,9 +117,7 @@ class OperatorQuarterlySheetConcurrencyTests {
         return new OperatorSheetContent(
                 "Mario",
                 "Rossi",
-                "Napoli",
-                LocalDate.of(1985, 8, 1),
-                "RSSMRA85M01F839K",
+                "RSSMRA85M01F839S",
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,
                 OperatorContractLevel.D1,

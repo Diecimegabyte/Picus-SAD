@@ -351,8 +351,6 @@ class DemoReportingInitializer implements ApplicationRunner {
         return new OperatorSheetContent(
                 "Giulia",
                 "Esposito",
-                "Napoli",
-                LocalDate.of(1988, 5, 14),
                 DEMO_OPERATOR_CF,
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.CO_CO_CO,

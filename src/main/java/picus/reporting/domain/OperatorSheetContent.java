@@ -10,8 +10,9 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Objects;
 import java.util.Set;
-import java.util.regex.Pattern;
+import picus.shared.domain.EmailAddressDetector;
 import picus.shared.domain.ItalianTaxCodeDetector;
+import picus.shared.domain.TaxCodeBirthData;
 
 /**
  * Contenuto normalizzato della scheda trimestrale dell'operatore pagato dal Banco (US-15, OQ-06).
@@ -19,12 +20,12 @@ import picus.shared.domain.ItalianTaxCodeDetector;
  * <p>Valida formati, limiti numerici e assenza di incongruenze in bozza e verifica la completezza
  * di tutte le sezioni al momento dell'invio definitivo, impedendo l'inserimento di dati identificativi
  * degli assistiti nelle note (QS-03).
+ *
+ * <p>Luogo e data di nascita non si chiedono: si ricavano dal codice fiscale quando servono (#174).
  */
 public record OperatorSheetContent(
         String firstName,
         String lastName,
-        String birthPlace,
-        LocalDate birthDate,
         String taxCode,
         OperatorEmploymentType operatorType,
         OperatorContractType contractType,
@@ -41,23 +42,14 @@ public record OperatorSheetContent(
         String signatureName) {
 
     public static final int MAX_NAME_LENGTH = 100;
-    public static final int MAX_PLACE_LENGTH = 120;
     public static final int MAX_NOTES_LENGTH = 2000;
     public static final int MAX_SIGNATURE_LENGTH = 150;
     public static final BigDecimal MAX_HOURLY_COST = new BigDecimal("10000.00");
     public static final BigDecimal MAX_HOURS_WORKED = new BigDecimal("2500.00");
-    private static final LocalDate MIN_BIRTH_DATE = LocalDate.of(1900, 1, 1);
-
-    // Tempo lineare (#240): quantificatori possessivi, nessuna ripartenza a metà della parte locale (primo
-    // lookbehind) e ultima etichetta del dominio di sole lettere, almeno due, o Punycode xn-- (secondo lookbehind).
-    static final Pattern EMBEDDED_EMAIL_PATTERN = Pattern.compile(
-            "(?<![A-Z0-9._%+-])[A-Z0-9._%+-]++@[A-Z0-9-]++(?:\\.[A-Z0-9-]++)++(?<=\\.(?:[A-Z]{2,63}|XN--[A-Z0-9-]{1,59}))",
-            Pattern.CASE_INSENSITIVE);
 
     public OperatorSheetContent {
         firstName = trimToNull(firstName);
         lastName = trimToNull(lastName);
-        birthPlace = trimToNull(birthPlace);
         taxCode = normalizeTaxCode(taxCode);
         hourlyGrossCost = normalizeDecimal(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
         hoursWorked = normalizeDecimal(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
@@ -72,20 +64,15 @@ public record OperatorSheetContent(
     /**
      * Valida i formati e i limiti dei campi eventualmente presenti per il salvataggio in bozza.
      *
-     * @param today data corrente per il controllo della data di nascita
+     * @param today data corrente (i controlli della bozza non la usano: resta per simmetria con l'invio)
      */
     public void validateForDraft(LocalDate today) {
         Objects.requireNonNull(today, "La data corrente è obbligatoria");
         checkLength(firstName, MAX_NAME_LENGTH, "Il nome");
         checkLength(lastName, MAX_NAME_LENGTH, "Il cognome");
-        checkLength(birthPlace, MAX_PLACE_LENGTH, "Il luogo di nascita");
-        if (birthDate != null && (birthDate.isBefore(MIN_BIRTH_DATE) || !birthDate.isBefore(today))) {
-            throw new IllegalArgumentException(
-                    "La data di nascita deve essere compresa tra il 01/01/1900 e una data precedente a oggi.");
-        }
         if (taxCode != null && !ItalianTaxCodeDetector.matchesSyntax(taxCode)) {
             throw new IllegalArgumentException(
-                    "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839K).");
+                    "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839S).");
         }
         checkRange(hourlyGrossCost, MAX_HOURLY_COST, "Il costo orario lordo");
         checkRange(hoursWorked, MAX_HOURS_WORKED, "Le ore prestate");
@@ -117,17 +104,16 @@ public record OperatorSheetContent(
     /**
      * Valida tutte le sezioni obbligatorie e la firma per l'invio definitivo al Banco (US-15 AC 1, AC 4).
      *
-     * @param today data corrente per il controllo della data di nascita
+     * @param today data corrente
+     * @param birthDataReferenceDate data stabile della scheda (fine del trimestre) con cui si ricava dal codice
+     *                               fiscale il secolo dell'anno di nascita
      */
-    public void validateForSubmit(LocalDate today) {
+    public void validateForSubmit(LocalDate today, LocalDate birthDataReferenceDate) {
         validateForDraft(today);
         requireNonBlank(firstName, "Il nome è obbligatorio per inviare la scheda.");
         requireNonBlank(lastName, "Il cognome è obbligatorio per inviare la scheda.");
-        requireNonBlank(birthPlace, "Il luogo di nascita è obbligatorio per inviare la scheda.");
-        if (birthDate == null) {
-            throw new IllegalArgumentException("La data di nascita è obbligatoria per inviare la scheda.");
-        }
         requireNonBlank(taxCode, "Il codice fiscale è obbligatorio per inviare la scheda.");
+        requireTaxCodeWithBirthData(taxCode, birthDataReferenceDate);
         if (operatorType == null) {
             throw new IllegalArgumentException("La tipologia di operatore è obbligatoria per inviare la scheda.");
         }
@@ -197,11 +183,31 @@ public record OperatorSheetContent(
         }
     }
 
+    /**
+     * Controlla che il codice fiscale abbia il carattere di controllo corretto e contenga una data di nascita
+     * esistente e plausibile, perché luogo e data di nascita si ricavano da lì (#174). Così i codici da cui il
+     * secolo non si stabilisce sono fermati all'invio e non arrivano alle pagine del Banco.
+     *
+     * @param taxCode codice fiscale con formato già verificato
+     * @param referenceDate data stabile della scheda (fine del trimestre)
+     */
+    public static void requireTaxCodeWithBirthData(String taxCode, LocalDate referenceDate) {
+        if (!ItalianTaxCodeDetector.isValidFiscalCode(taxCode)) {
+            throw new IllegalArgumentException(
+                    "Il codice fiscale non è corretto: controlla i caratteri, l'ultimo è un carattere di controllo.");
+        }
+        if (TaxCodeBirthData.from(taxCode, referenceDate).isEmpty()) {
+            throw new IllegalArgumentException("Dal codice fiscale non si ricava una data di nascita valida, con età "
+                    + "tra " + TaxCodeBirthData.MIN_AGE_YEARS + " e " + TaxCodeBirthData.MAX_AGE_YEARS
+                    + " anni alla fine del trimestre: controlla i caratteri.");
+        }
+    }
+
     private static void checkNoPersonalDataInNotes(String notes) {
         if (notes == null) {
             return;
         }
-        if (ItalianTaxCodeDetector.containsPossibleFiscalCode(notes) || EMBEDDED_EMAIL_PATTERN.matcher(notes).find()) {
+        if (ItalianTaxCodeDetector.containsPossibleFiscalCode(notes) || EmailAddressDetector.containsEmailAddress(notes)) {
             throw new IllegalArgumentException(
                     "Le note sulla rete dei servizi non possono contenere codici fiscali, email o altri dati identificativi degli assistiti (QS-03).");
         }

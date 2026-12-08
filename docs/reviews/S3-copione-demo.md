@@ -24,7 +24,7 @@ Dati della bozza creata dal seed (tutti fittizi):
 | Campo | Valore |
 |---|---|
 | Nome, cognome | Giulia, Esposito |
-| Luogo e data di nascita | Napoli, 14/05/1988 |
+| Luogo e data di nascita | Napoli (NA), 14/05/1988, ricavati dal codice fiscale (#174) |
 | Codice fiscale | `SPSGLI88E54F839Z` (fittizio) |
 | Tipologia | Operatore interno pagato dal Banco |
 | Tipologia contrattuale, livello | Contratto Co.Co.Co., Livello D1 |

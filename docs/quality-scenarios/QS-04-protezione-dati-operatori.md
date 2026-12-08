@@ -7,7 +7,7 @@
 **Area di qualità:** Privacy
 
 * **Storie collegate:** US-15, US-16.
-* **Esigenza PICUS:** i dati anagrafici e contrattuali degli operatori sono visibili solo all'operatore stesso e al Banco. I campi, dall'Appendice B del PDF 01 (nome, cognome, luogo e data di nascita, codice fiscale, tipologia contrattuale, area o livello, costo orario, ore prestate), sono da validare (OQ-06).
+* **Esigenza PICUS:** i dati anagrafici e contrattuali degli operatori sono visibili solo all'operatore stesso e al Banco. I campi, dall'Appendice B del PDF 01 (nome, cognome, luogo e data di nascita ricavati dal codice fiscale dalla #174, codice fiscale, tipologia contrattuale, area o livello, costo orario, ore prestate), sono da validare (OQ-06).
 * **Sorgente:** utente di un'OPT o altro operatore.
 * **Stimolo:** tenta di consultare la scheda di un operatore.
 * **Ambiente:** normale operatività.

@@ -10,7 +10,7 @@ US-15 estende il modulo `reporting` per consentire agli **Operatori pagati dal B
 
 | Criterio | Come è realizzato |
 | --- | --- |
-| Form diviso in sezioni (Appendice B, OQ-06) | Form `/operatore/reporting/sheet` in 6 sezioni: (1) dati anagrafici (nome, cognome, luogo e data di nascita, codice fiscale), (2) tipologia di operatore, tipologia contrattuale, area o livello, (3) impegno e costo (costo orario lordo, ore prestate, trimestre), (4) destinatari aggregati (nuclei, destinatari finali, accessi diretti, categorie), (5) rete dei servizi, (6) dichiarazione e firma dell'operatore |
+| Form diviso in sezioni (Appendice B, OQ-06) | Form `/operatore/reporting/sheet` in 6 sezioni: (1) dati anagrafici (nome, cognome, codice fiscale; luogo e data di nascita si ricavano dal codice fiscale, #174), (2) tipologia di operatore, tipologia contrattuale, area o livello, (3) impegno e costo (costo orario lordo, ore prestate, trimestre), (4) destinatari aggregati (nuclei, destinatari finali, accessi diretti, categorie), (5) rete dei servizi, (6) dichiarazione e firma dell'operatore |
 | Categorie dei destinatari (`RecipientCategory`) | Riutilizza `RecipientCategory` (opzione A #166 / #221) con le 12 voci di `Scheda operatore 1.xlsx`: **Genere** (`Donne`, `Uomini`), **Età** (`< 18`, `18-29`, `30-64`, `> 65`), **Condizione** (`Persone con disabilità`, `Cittadini paesi terzi`, `Stranieri e minoranze`, `Senza dimora`) e **Nuclei accompagnati** (`ai servizi pubblici`, `ai servizi privati`). All'invio: `Donne + Uomini` e la somma delle 4 fasce d'età devono uguagliare il totale destinatari finali; i nuclei accompagnati non possono superare i nuclei familiari incontrati |
 | Accessi diretti senza richiesta PICUS | Campo esplicito `directAccessCount` («Di cui accessi diretti senza richiesta PICUS») e inclusione di tutte le prese in carico e degli accessi diretti nei totali e nelle categorie |
 | Invio al Banco entro la scadenza trimestrale | Ciclo `Mancante → Bozza → Inviata` per trimestre (`ReportingQuarter`). L'invio definitivo salva stato, firma, autore e timestamp ed evidenzia il rispetto della scadenza indicativa (7 giorni dalla chiusura del trimestre, configurabile) |
@@ -51,8 +51,6 @@ erDiagram
         string status "DRAFT | SUBMITTED"
         string first_name
         string last_name
-        string birth_place
-        date birth_date
         string tax_code
         string operator_employment_type "INTERNO | ESTERNO_TERRITORIO"
         string contract_type "codice OperatorContractType, es. CO_CO_CO"

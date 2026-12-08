@@ -236,8 +236,6 @@ class DemoReportingInitializerTests {
                 .param("quarter", q1.code())
                 .param("firstName", content.firstName())
                 .param("lastName", content.lastName())
-                .param("birthPlace", content.birthPlace())
-                .param("birthDate", content.birthDate().toString())
                 .param("taxCode", content.taxCode())
                 .param("operatorType", content.operatorType().name())
                 .param("contractType", content.contractType().name())

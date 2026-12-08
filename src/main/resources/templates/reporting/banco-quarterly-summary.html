@@ -20,6 +20,10 @@
            th:href="@{/banco/reporting/summary/export/{section}.csv(section=${s.slug()},quarter=${selectedQuarter})}"
            th:text="${'Scarica ' + s.label() + ' (CSV)'}">Scarica CSV</a><th:block th:unless="${stat.last}"> · </th:block></span>
     </p>
+    <div class="privacy-alert" role="note" id="conteggi-piccoli-privacy"><strong>Privacy:</strong> riepilogo e CSV mostrano
+        i conteggi esatti anche sotto 3. È una scelta provvisoria per la demo, in attesa che il committente confermi i
+        valori richiesti dal portale (OQ-06, OQ-15). Un conteggio piccolo per una categoria e una sola OPT può far risalire
+        alla persona: usa questi numeri solo per il portale, custodisci i file scaricati come le schede e non inoltrarli.</div>
 </section>
 
 <section aria-labelledby="riepilogo-operatori">
