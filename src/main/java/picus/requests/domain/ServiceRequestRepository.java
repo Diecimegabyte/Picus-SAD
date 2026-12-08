@@ -33,12 +33,25 @@ public interface ServiceRequestRepository {
     List<ServiceRequest> findWithOpenProposalTo(Collection<UUID> providerIds);
     /** Pratiche con una proposta accettata da uno degli erogatori indicati: viste «assegnate» del candidato. */
     List<ServiceRequest> findWithAcceptedProposalTo(Collection<UUID> providerIds);
+    /** Pratiche accettate dell'organizzazione richiedente, con l'appuntamento già letto: agenda dell'OPT (US-39). */
+    List<ServiceRequest> findAcceptedOfOrganizationWithAppointment(UUID organizationId);
+    /** Pratiche accettate da uno degli erogatori indicati, con l'appuntamento già letto: agenda del candidato (US-39). */
+    List<ServiceRequest> findAcceptedByProvidersWithAppointment(Collection<UUID> providerIds);
+    /** Pratiche accettate ancora senza appuntamento, dalla prima accettata: le fissa il Banco (US-42). */
+    List<ServiceRequest> findAcceptedWithoutAppointmentForBanco();
+    /** Quante pratiche accettate aspettano l'appuntamento, senza leggerle: contatore del menu Banco (US-42). */
+    long countAcceptedWithoutAppointmentForBanco();
     /**
      * Conta le proposte ACCEPTED per ciascun erogatore nella lista fornita.
      * Il risultato contiene solo gli identificativi che hanno almeno un'accettazione.
      * Usato per il sub-ordinamento per carico (US-08b, #12).
      */
     Map<UUID, Long> countAcceptedProposalsByProviderId(Collection<UUID> providerIds);
+    /**
+     * Carico di ciascun erogatore con una sola query (US-31): proposte accettate con esito in {@code [from, to)}
+     * e proposte in attesa. Assenti gli erogatori senza nessuna delle due.
+     */
+    Map<UUID, ProviderLoad> loadByProviderId(Collection<UUID> providerIds, Instant from, Instant to);
     /** Richieste create nel periodo {@code [from, to)} per organizzazione; assenti le organizzazioni senza richieste. */
     Map<UUID, Long> countCreatedByOrganization(Instant from, Instant to);
     /** Richieste accettate con esito nel periodo {@code [from, to)} per organizzazione. */

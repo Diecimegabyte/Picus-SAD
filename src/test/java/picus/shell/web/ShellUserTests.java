@@ -58,7 +58,7 @@ class ShellUserTests {
     void badgesKeepOnlyTheNonZeroCountsOfTheUsersArea() {
         var principal = new UsernamePasswordAuthenticationToken("mrossi", "x",
             List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT")));
-        PendingWorkQueryService service = () -> new PendingWork(0, 0, 2);
+        PendingWorkQueryService service = () -> new PendingWork(0, 0, 2, 0, 0);
         CommunicationInboxQueryService inbox = () -> 3;
         var beans = new StaticListableBeanFactory();
         beans.addBean("pendingWork", service);
@@ -76,7 +76,7 @@ class ShellUserTests {
         var principal = new UsernamePasswordAuthenticationToken("operatore-banco", "x",
             List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_BANCO")));
         var beans = new StaticListableBeanFactory();
-        beans.addBean("pendingWork", (PendingWorkQueryService) () -> new PendingWork(1, 0, 0));
+        beans.addBean("pendingWork", (PendingWorkQueryService) () -> new PendingWork(1, 0, 0, 0, 0));
 
         ShellModelAdvice advice = new ShellModelAdvice(beans.getBeanProvider(PendingWorkQueryService.class),
             beans.getBeanProvider(CommunicationInboxQueryService.class));

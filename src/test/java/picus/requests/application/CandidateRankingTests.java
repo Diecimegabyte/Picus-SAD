@@ -5,6 +5,9 @@ import static org.mockito.ArgumentMatchers.any;
 import static org.mockito.Mockito.lenient;
 import static org.mockito.Mockito.when;
 
+import java.time.DayOfWeek;
+import java.time.LocalDate;
+import java.time.LocalTime;
 import java.util.List;
 import java.util.Map;
 import java.util.Optional;
@@ -24,7 +27,9 @@ import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.providers.api.WeeklySlotView;
 import picus.requests.domain.OutcomeNotificationRepository;
+import picus.requests.domain.ProviderLoad;
 import picus.requests.domain.RecipientType;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequest;
@@ -226,5 +231,35 @@ class CandidateRankingTests {
 
         // Dopo il ranking US-08b l'operatore è primo → è il suggerito.
         assertThat(details.suggestedProviderId()).isEqualTo(operatoreId);
+    }
+
+    // ── US-31: capacità dichiarata e carico mostrati per ogni candidato ──
+
+    @Test
+    void us31_eachCandidateCarriesDeclaredSlotsAndLoad() {
+        UUID optProvider = UUID.randomUUID();
+        UUID optOrg = UUID.randomUUID();
+        UUID centro = UUID.randomUUID();
+        ServiceRequest request = inProgressRequest();
+        when(repository.findByIdForBanco(request.getId())).thenReturn(Optional.of(request));
+        when(providers.findProvidersOffering(MEASURE_ID, ORG_ID)).thenReturn(List.of(
+            new ProviderView(optProvider, "OPT Beta", ProviderType.OPT_EROGATRICE, "Napoli", optOrg, null, 0),
+            pv(centro, ProviderType.CENTRO_PICUS, 2)));
+        when(providers.findDeclaredSlotsByOrganization(MEASURE_ID)).thenReturn(Map.of(optOrg,
+            List.of(new WeeklySlotView(DayOfWeek.MONDAY, LocalTime.of(8, 0), LocalTime.of(12, 0)))));
+        when(repository.loadByProviderId(any(), any(), any())).thenReturn(Map.of(optProvider, new ProviderLoad(3, 1)));
+
+        Map<UUID, CandidateLoad> loads = service.findForBanco(request.getId()).orElseThrow().candidateLoads();
+
+        assertThat(loads.get(optProvider)).isEqualTo(new CandidateLoad(List.of("lun 08:00–12:00"), 3, 1));
+        // Il Centro non dichiara fasce e non ha pratiche: la voce c'è comunque, a zero.
+        assertThat(loads.get(centro)).isEqualTo(CandidateLoad.NONE);
+    }
+
+    @Test
+    void us31_quarterStartsOnFirstDayOfCalendarQuarter() {
+        assertThat(RequestService.quarterStart(LocalDate.of(2026, 12, 6))).isEqualTo(LocalDate.of(2026, 10, 1));
+        assertThat(RequestService.quarterStart(LocalDate.of(2026, 3, 31))).isEqualTo(LocalDate.of(2026, 1, 1));
+        assertThat(RequestService.quarterStart(LocalDate.of(2026, 4, 1))).isEqualTo(LocalDate.of(2026, 4, 1));
     }
 }

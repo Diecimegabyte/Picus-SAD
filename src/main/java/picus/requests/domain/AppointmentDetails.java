@@ -6,7 +6,7 @@ import java.util.Locale;
 import picus.shared.domain.ItalianTaxCodeDetector;
 
 /**
- * Dati di un appuntamento già controllati (US-36): in presenza luogo e referente, a distanza il collegamento
+ * Dati di un appuntamento già controllati (US-36): in presenza luogo, referente e recapito, a distanza il collegamento
  * {@code https://}. I campi dell'altra modalità si scartano. Nessun dato della persona assistita (QS-03): il
  * controllo automatico riconosce i codici fiscali, la pagina ricorda il resto.
  *
@@ -27,7 +27,7 @@ public record AppointmentDetails(Instant startsAt, AppointmentMode mode, String 
         }
         if (mode == AppointmentMode.IN_PRESENZA) {
             place = text(place, "place", PLACE_MAX, "Indicare il luogo dell'appuntamento.");
-            contactPerson = text(contactPerson, "contactPerson", CONTACT_MAX, "Indicare il referente da cercare sul posto.");
+            contactPerson = text(contactPerson, "contactPerson", CONTACT_MAX, "Indicare il referente e un recapito.");
             videoLink = null;
         } else {
             videoLink = link(videoLink);

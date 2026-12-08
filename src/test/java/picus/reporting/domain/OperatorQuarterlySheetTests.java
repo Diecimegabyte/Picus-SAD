@@ -249,7 +249,9 @@ class OperatorQuarterlySheetTests {
         for (String candidateNote : java.util.List.of(
                 "Raccordo per assistito RSSMRA80A01H501U presso i servizi comunali.",
                 "Raccordo per assistito RSSMRA80A01H501R presso i servizi comunali.",
-                "Raccordo per assistito rssmra85t10a56nh presso i servizi comunali.")) {
+                "Raccordo per assistito rssmra85t10a56nh presso i servizi comunali.",
+                "Raccordo per assistito, contatto mario.rossi@example.org.",
+                "Raccordo per assistito, contatto utente@dominio.xn--p1ai.")) {
             OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
                     base.firstName(), base.lastName(), base.birthPlace(), base.birthDate(), base.taxCode(),
                     base.operatorType(), base.contractType(), base.contractLevel(),

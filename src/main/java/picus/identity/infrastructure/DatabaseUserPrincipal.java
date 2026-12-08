@@ -1,7 +1,7 @@
 package picus.identity.infrastructure;
 
 import java.util.Collection;
-
+import java.util.Objects;
 import org.springframework.security.core.GrantedAuthority;
 import org.springframework.security.core.userdetails.UserDetails;
 
@@ -15,7 +15,7 @@ final class DatabaseUserPrincipal implements UserDetails {
     private final UserDetails delegate;
 
     DatabaseUserPrincipal(UserDetails delegate) {
-        this.delegate = delegate;
+        this.delegate = Objects.requireNonNull(delegate, "delegate is required");
     }
 
     @Override
@@ -51,5 +51,21 @@ final class DatabaseUserPrincipal implements UserDetails {
     @Override
     public boolean isEnabled() {
         return delegate.isEnabled();
+    }
+
+    @Override
+    public boolean equals(Object obj) {
+        if (this == obj) {
+            return true;
+        }
+        if (!(obj instanceof DatabaseUserPrincipal other)) {
+            return false;
+        }
+        return Objects.equals(getUsername(), other.getUsername());
+    }
+
+    @Override
+    public int hashCode() {
+        return Objects.hashCode(getUsername());
     }
 }

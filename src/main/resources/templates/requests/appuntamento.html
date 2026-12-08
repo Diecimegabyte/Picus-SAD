@@ -5,8 +5,8 @@
 <header th:replace="~{fragments/layout :: header(${title})}"></header>
 <main id="contenuto">
 <h1 th:text="${title}">Accetta e fissa l'appuntamento</h1>
-<p th:if="${accepting}">Indica quando e come incontrerai la persona: l'accettazione e l'appuntamento si salvano insieme e l'OPT richiedente li vedrà nella sua richiesta.</p>
-<p th:unless="${accepting}">La richiesta è già accettata: indica quando e come incontrerai la persona, così l'OPT richiedente lo vede nella sua richiesta.</p>
+<p th:if="${accepting}">Indica quando e come il Centro PICUS incontrerà la persona: l'accettazione e l'appuntamento si salvano insieme e l'OPT richiedente riceve una notifica con data e ora.</p>
+<p th:unless="${accepting}">La richiesta è già accettata: indica quando e come l'erogatore incontrerà la persona. L'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
 <div th:replace="~{fragments/layout :: flash}"></div>
 
 <section aria-labelledby="richiesta-titolo">
@@ -50,10 +50,10 @@
                th:aria-invalid="${#fields.hasErrors('place')}" th:aria-describedby="${#fields.hasErrors('place') ? 'place-hint place-error' : 'place-hint'}">
         <p id="place-hint" class="field-hint">Indirizzo della sede, piano o stanza.</p>
         <p class="error" id="place-error" th:if="${#fields.hasErrors('place')}" th:errors="*{place}"></p>
-        <label for="contactPerson">Referente</label>
+        <label for="contactPerson">Referente e recapito</label>
         <input id="contactPerson" type="text" th:field="*{contactPerson}" maxlength="120" autocomplete="off"
                th:aria-invalid="${#fields.hasErrors('contactPerson')}" th:aria-describedby="${#fields.hasErrors('contactPerson') ? 'contactPerson-hint contactPerson-error' : 'contactPerson-hint'}">
-        <p id="contactPerson-hint" class="field-hint">Chi cercare all'arrivo: nome dell'operatore o ufficio.</p>
+        <p id="contactPerson-hint" class="field-hint">Chi cercare all'arrivo e come contattarlo: per esempio il nome e un numero o un'email di servizio.</p>
         <p class="error" id="contactPerson-error" th:if="${#fields.hasErrors('contactPerson')}" th:errors="*{contactPerson}"></p>
     </fieldset>
 

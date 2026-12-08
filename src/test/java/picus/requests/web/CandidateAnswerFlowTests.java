@@ -69,6 +69,15 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("/js/mappa-candidati.js")));
     }
 
+    @Test void mapDoesNotMarkTheSuggestedWhenTheFilterHidesIt() throws Exception {
+        // Il suggerito non è il Centro: filtrando per Centro PICUS esce dalla tabella e la mappa non lo indica.
+        mvc.perform(get("/banco/requests/" + requestId).param("tipo", "CENTRO_PICUS")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(not(containsString("aria-current=\"true\""))))
+            .andExpect(content().string(not(containsString("Comune del candidato scelto: "))));
+    }
+
     @Test void optBetaAnswersFromItsAreaAndTheBancoSeesAcceptance() throws Exception {
         UUID proposal = propose(OPT_BETA_PROVIDER);
         mvc.perform(get("/opt/proposals").with(user("operatore-opt-2").roles("OPERATORE_OPT")))
@@ -81,7 +90,7 @@ class CandidateAnswerFlowTests {
         mvc.perform(post("/opt/proposals/" + requestId + "/" + proposal + "/accept").with(picus.requests.TestAppointments.params())
                 .with(user("operatore-opt-2").roles("OPERATORE_OPT")).with(csrf()))
             .andExpect(status().isFound())
-            .andExpect(flash().attribute("success", "Proposta accettata e appuntamento fissato."));
+            .andExpect(flash().attribute("success", "Proposta accettata. Il Banco fisserà l'appuntamento: riceverai una notifica con data e ora."));
         flushAndClear();
 
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);
@@ -158,7 +167,9 @@ class CandidateAnswerFlowTests {
             .andExpect(content().string(containsString("Altro da definire")))
             .andExpect(content().string(containsString("<td>OPT Beta</td>")))
             .andExpect(content().string(not(containsString("Nessuna richiesta assegnata."))))
-            .andExpect(content().string(not(containsString(requestId.toString()))));
+            // L'erogatore va al suo dettaglio (US-39), mai a quello dell'OPT richiedente.
+            .andExpect(content().string(not(containsString("/opt/requests/" + requestId))))
+            .andExpect(content().string(containsString("href=\"/opt/assigned/" + requestId + "\"")));
         mvc.perform(get("/opt/requests").with(user("operatore-opt").roles("OPERATORE_OPT")))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString(requestId.toString())))
@@ -178,6 +189,7 @@ class CandidateAnswerFlowTests {
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Richieste assegnate a me")))
             .andExpect(content().string(containsString("Altro da definire")))
-            .andExpect(content().string(not(containsString(requestId.toString()))));
+            .andExpect(content().string(not(containsString("/opt/requests/" + requestId))))
+            .andExpect(content().string(containsString("href=\"/operatore/assigned/" + requestId + "\"")));
     }
 }

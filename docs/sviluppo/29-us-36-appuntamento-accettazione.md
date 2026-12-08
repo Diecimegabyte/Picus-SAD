@@ -1,6 +1,8 @@
 # US-36 — Appuntamento fissato all'accettazione della proposta
 
-> **Versione 0.2 del 06/12/2026** · Stato: **implementata, decisioni confermate nella review di Gaggu** · Issue: [#215](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/215) · Epic: [#214](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/214) (EPIC-07) · Branch: `feature/us-36-appuntamento-accettazione` · Fonti: PDF 01 §5.3 (dati dell'appuntamento), [07-us-09-proposte-e-storico.md](07-us-09-proposte-e-storico.md) (proposte e risposte), [ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md) (notifiche in `requests`), [07-architecture-backlog.md](../architecture/07-architecture-backlog.md) (AB-11), [DESIGN.md](../../DESIGN.md) (grafica).
+> **Versione 0.3 del 07/12/2026** · Stato: **implementata, corretta da US-42 ([guida 31](31-us-42-appuntamento-dal-banco.md)): l'appuntamento lo fissa il Banco** · Issue: [#215](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/215) · Epic: [#214](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/214) (EPIC-07) · Branch: `feature/us-36-appuntamento-accettazione` · Fonti: PDF 01 §5.3 (dati dell'appuntamento), [07-us-09-proposte-e-storico.md](07-us-09-proposte-e-storico.md) (proposte e risposte), [ADR-006](../adr/ADR-006-notifiche-esito-in-requests.md) (notifiche in `requests`), [07-architecture-backlog.md](../architecture/07-architecture-backlog.md) (AB-11), [DESIGN.md](../../DESIGN.md) (grafica).
+
+> **Corretta da US-42 (#249) il 07/12/2026.** La referente del committente ha risposto che l'appuntamento lo fissa il Banco, non l'erogatore. L'erogatore accetta senza appuntamento e il Banco lo fissa dopo, per qualunque erogatore. Restano validi modello, campi e controlli descritti qui; le parti superate sono segnate nelle tabelle.
 
 Chi accetta una proposta indica subito giorno, ora e modalità dell'appuntamento. Accettazione e appuntamento si salvano insieme. È la storia di base di EPIC-07: agenda (US-39), dettagli per l'OPT (US-37), spostamento (US-38) ed esito (US-41) leggono l'appuntamento creato qui.
 
@@ -30,12 +32,12 @@ Le tre domande di Gaggu sulla issue (AB-11, chi decide la data, 404 o 403) sono 
 | Modulo (AB-11) | `requests`: l'appuntamento nasce con l'accettazione e ne condivide la transazione. Nessun arco nuovo tra moduli | Modulo `appointments`: ciclo con `requests` (regola 6) e contratti nuovi per US-37 e US-40 |
 | Modello | Entità `Appointment` nell'aggregato `ServiceRequest` (tabella `request_appointments`), come `RequestProposal`. La versione ottimistica della richiesta protegge anche l'appuntamento | Colonne piatte su `ServiceRequest`: US-38 e US-41 dovrebbero cambiarle di nuovo |
 | Stati | I quattro `RequestStatus` non cambiano (OQ-19 / C8). L'appuntamento non ha ancora uno stato suo: lo aggiungono US-38 (annullato) e US-41 (svolto) | Stato *Appuntamento fissato* sulla richiesta |
-| Chi decide la data | L'erogatore, accettando. Per il Centro PICUS il Banco | Data proposta dal Banco e confermata dall'erogatore: un passaggio in più per ogni pratica |
-| Accettare senza appuntamento | Non si può: AC 1 dice «deve indicare». «Da fissare» vale solo per le pratiche accettate prima di questa storia (e nei dati demo) | «Vuoi fissare un appuntamento? Sì / No» proposto in chat: va scritto nella issue se il gruppo lo preferisce |
+| Chi decide la data | **Superata da US-42:** il Banco, per qualunque erogatore (risposta della referente del 07/12/2026). Prima: l'erogatore, accettando; per il Centro PICUS il Banco | Data proposta dal Banco e confermata dall'erogatore: un passaggio in più per ogni pratica |
+| Accettare senza appuntamento | **Superata da US-42:** l'erogatore accetta sempre senza appuntamento. Prima: non si può: AC 1 dice «deve indicare». «Da fissare» vale solo per le pratiche accettate prima di questa storia (e nei dati demo) | «Vuoi fissare un appuntamento? Sì / No» proposto in chat: va scritto nella issue se il gruppo lo preferisce |
 | Disponibilità a fasce | No: un appuntamento preciso. Le fasce sono la prenotazione su posti liberi, fuori ambito per l'Epic | Pagina tipo «misure offerte» con fasce tra cui scegliere |
 | Estraneo: 404 o 403 | 404 anche per l'accettazione, che prima rispondeva 403: AC 7 lo chiede e il 404 non dice se la pratica esiste | Lasciare 403 sulle risposte del candidato |
 | Pagina | Pagina intera, non una finestra: il modulo ha sei campi e va bene da telefono. Scelta la modalità, compare solo il gruppo che serve, «Se in presenza» o «Se a distanza» (`static/js/appuntamento-form.js`, come il form delle comunicazioni); il gruppo nascosto è disabilitato e non si invia. Senza JavaScript si vedono entrambi e il server tiene solo quelli della modalità scelta | Due gruppi sempre visibili: chi sceglie «A distanza» vede campi che non deve compilare |
-| Notifica all'OPT | Resta quella dell'esito di US-11; data e ora nella notifica sono di US-37 (#216) | Anticipare US-37 |
+| Notifica all'OPT | Resta quella dell'esito di US-11. **Con US-42** il Banco che fissa l'appuntamento manda una notifica con data e ora all'OPT richiedente e all'erogatore | Anticipare US-37 |
 | Dettaglio dell'OPT richiedente | Non cambia: è US-37. L'appuntamento si vede nelle richieste assegnate dell'erogatore e nel dettaglio del Banco | — |
 
 ## 3. Classi
@@ -85,5 +87,5 @@ La pratica accettata principale (OPT Beta) ha un appuntamento fra tre giorni all
 
 * Notifica con data e ora, dettaglio per l'OPT richiedente: US-37 (#216).
 * Spostamento, annullamento e storico: US-38 (#217). Agenda: US-39 (#218). Elenco del Banco: US-40 (#219). Esito: US-41 (#220).
-* Le richieste assegnate leggono l'appuntamento riga per riga (caricamento pigro): va bene per le poche richieste di un erogatore. L'agenda di US-39 userà una query unica.
-* Da confermare con la docente: chi decide la data (AC, Definition of Ready).
+* Le richieste assegnate leggono l'appuntamento riga per riga (caricamento pigro): va bene per le poche richieste di un erogatore. L'agenda di US-39 legge gli appuntamenti con la richiesta, una query per lato ([guida 30](30-us-39-agenda-appuntamenti.md)).
+* Chi decide la data: risolto il 07/12/2026, lo fissa il Banco ([guida 31](31-us-42-appuntamento-dal-banco.md)).

@@ -61,37 +61,18 @@ public class AccountAdministrationService {
     private final OrganizationQueryService organizationQueries;
     private final AuditEventRecorder auditEvents;
 
-    /**
-     * Elenca gli account gestiti, anche revocati, in ordine di username.
-     *
-     * @return gli account di OPT e di Operatori pagati dal Banco
-     */
     @Transactional(readOnly = true)
     public List<ManagedAccount> listAccounts() {
         return userAccounts.findByRoleInOrderByUsernameAsc(MANAGED_ROLES).stream()
-            .map(this::view)
-            .toList();
+                .map(this::view)
+                .toList();
     }
 
-    /**
-     * Restituisce un account gestito.
-     *
-     * @param accountId identificativo dell'account
-     * @return l'account
-     * @throws AccountNotFoundException se l'account non esiste o non è gestito
-     */
     @Transactional(readOnly = true)
     public ManagedAccount find(UUID accountId) {
         return view(findManaged(accountId));
     }
 
-    /**
-     * Crea l'anagrafica di una OPT e il suo unico account (US-01, criterio 1).
-     *
-     * @param command dati dell'account e dell'OPT
-     * @return identificativo del nuovo account
-     * @throws IllegalArgumentException se un dato manca o non è valido, o username o email sono già in uso
-     */
     @Transactional
     public UUID createOptAccount(NewOptAccount command) {
         String actor = actor();
@@ -99,22 +80,15 @@ public class AccountAdministrationService {
         String email = normalizedEmail(command.email());
         checkNewCredentials(username, email, command.initialPassword());
         UUID organizationId = organizationAdministration.registerOpt(
-            command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
+                command.name(), command.municipalityCode(), command.address(), command.taxCode(), command.contactPerson());
         UserAccount account = newAccount(username, email, command.initialPassword(), Role.OPERATORE_OPT,
-            organizationId, actor);
+                organizationId, actor);
         auditEvents.record(AuditEventType.ACCOUNT_OPT_CREATO, actor, AuditTargetType.ACCOUNT,
-            account.getId().toString(), account.getUsername());
+                account.getId().toString(), account.getUsername());
         log.info("Account OPT {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
 
-    /**
-     * Crea l'account di un Operatore pagato dal Banco con il suo profilo (US-01, criterio 1).
-     *
-     * @param command dati dell'account e dell'operatore
-     * @return identificativo del nuovo account
-     * @throws IllegalArgumentException se un dato manca o non è valido, o username o email sono già in uso
-     */
     @Transactional
     public UUID createOperatorAccount(NewOperatorAccount command) {
         String actor = actor();
@@ -122,25 +96,14 @@ public class AccountAdministrationService {
         String email = normalizedEmail(command.email());
         checkNewCredentials(username, email, command.initialPassword());
         UserAccount account = newAccount(username, email, command.initialPassword(),
-            Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
-        // Se il profilo non è valido, l'eccezione annulla anche la creazione dell'account.
+                Role.OPERATORE_PAGATO_DAL_BANCO, null, actor);
         operatorProfiles.save(new OperatorProfile(account.getId(), command.type(), command.fullName(), command.phone()));
         auditEvents.record(AuditEventType.ACCOUNT_OPERATORE_CREATO, actor, AuditTargetType.ACCOUNT,
-            account.getId().toString(), account.getUsername());
+                account.getId().toString(), account.getUsername());
         log.info("Account operatore {} creato da {}", account.getId(), actorId());
         return account.getId();
     }
 
-    /**
-     * Modifica l'email di accesso di un account OPT. L'anagrafica dell'OPT si modifica nel modulo
-     * {@code organizations}.
-     *
-     * @param accountId identificativo dell'account
-     * @param email nuova email
-     * @throws AccountNotFoundException se l'account non esiste o non è di una OPT
-     * @throws IllegalArgumentException se l'email non è valida o è già in uso
-     * @throws IllegalStateException se l'account è revocato
-     */
     @Transactional
     public void updateOptAccount(UUID accountId, String email) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_OPT);
@@ -151,39 +114,26 @@ public class AccountAdministrationService {
         account.recordUpdate(actor, Instant.now());
         userAccounts.save(account);
         auditEvents.record(AuditEventType.ACCOUNT_MODIFICATO, actor, AuditTargetType.ACCOUNT,
-            account.getId().toString(), account.getUsername());
+                account.getId().toString(), account.getUsername());
         log.info("Account OPT {} modificato da {}", account.getId(), actorId());
     }
 
-    /**
-     * Modifica email e profilo di un Operatore pagato dal Banco. Se l'operatore non ha ancora un
-     * profilo (account demo), lo crea.
-     *
-     * @param accountId identificativo dell'account
-     * @param email nuova email
-     * @param type tipologia
-     * @param fullName nome e cognome
-     * @param phone telefono
-     * @throws AccountNotFoundException se l'account non esiste o non è di un operatore
-     * @throws IllegalArgumentException se un dato manca o non è valido, o l'email è già in uso
-     * @throws IllegalStateException se l'account è revocato
-     */
     @Transactional
     public void updateOperatorAccount(UUID accountId, String email, OperatorType type, String fullName,
-            String phone) {
+                                      String phone) {
         UserAccount account = findEditable(accountId, Role.OPERATORE_PAGATO_DAL_BANCO);
         String actor = actor();
         Optional<OperatorProfile> existing = operatorProfiles.findById(accountId);
         OperatorProfile profile = existing
-            .orElseGet(() -> new OperatorProfile(accountId, type, fullName, phone));
+                .orElseGet(() -> new OperatorProfile(accountId, type, fullName, phone));
         OperatorType previousType = profile.getType();
         String previousFullName = profile.getFullName();
         String previousPhone = profile.getPhone();
         profile.update(type, fullName, phone);
         boolean profileChanged = existing.isEmpty()
-            || previousType != profile.getType()
-            || !Objects.equals(previousFullName, profile.getFullName())
-            || !Objects.equals(previousPhone, profile.getPhone());
+                || previousType != profile.getType()
+                || !Objects.equals(previousFullName, profile.getFullName())
+                || !Objects.equals(previousPhone, profile.getPhone());
         boolean emailChanged = changeEmailIfNeeded(account, normalizedEmail(email), actor);
         if (!profileChanged && !emailChanged) {
             return;
@@ -192,18 +142,10 @@ public class AccountAdministrationService {
         operatorProfiles.save(profile);
         userAccounts.save(account);
         auditEvents.record(AuditEventType.ACCOUNT_MODIFICATO, actor, AuditTargetType.ACCOUNT,
-            account.getId().toString(), account.getUsername());
+                account.getId().toString(), account.getUsername());
         log.info("Account operatore {} modificato da {}", account.getId(), actorId());
     }
 
-    /**
-     * Revoca un account: l'utente non può più accedere né vedere i propri dati (US-01, criteri 3 e 4).
-     * Le sessioni già aperte vengono chiuse alla richiesta successiva.
-     *
-     * @param accountId identificativo dell'account
-     * @throws AccountNotFoundException se l'account non esiste o non è gestito
-     * @throws IllegalStateException se l'account è già revocato
-     */
     @Transactional
     public void revoke(UUID accountId) {
         UserAccount account = findManaged(accountId);
@@ -211,14 +153,14 @@ public class AccountAdministrationService {
         account.revoke(actor, Instant.now());
         userAccounts.save(account);
         auditEvents.record(AuditEventType.ACCOUNT_REVOCATO, actor, AuditTargetType.ACCOUNT,
-            account.getId().toString(), account.getUsername());
+                account.getId().toString(), account.getUsername());
         log.info("Account {} revocato da {}", account.getId(), actorId());
     }
 
     private UserAccount newAccount(String username, String email, String initialPassword, Role role,
-            UUID organizationId, String actor) {
+                                   UUID organizationId, String actor) {
         UserAccount account = new UserAccount(
-            username, email, passwordEncoder.encode(initialPassword), role, organizationId, true);
+                username, email, passwordEncoder.encode(initialPassword), role, organizationId, true);
         account.recordCreation(actor, Instant.now());
         return userAccounts.save(account);
     }
@@ -269,33 +211,35 @@ public class AccountAdministrationService {
             throw new AccountNotFoundException();
         }
         return userAccounts.findById(accountId)
-            .filter(account -> MANAGED_ROLES.contains(account.getRole()))
-            .orElseThrow(AccountNotFoundException::new);
+                .filter(account -> MANAGED_ROLES.contains(account.getRole()))
+                .orElseThrow(AccountNotFoundException::new);
     }
 
     private ManagedAccount view(UserAccount account) {
         Optional<OrganizationView> organization = organizationQueries.findById(account.getOrganizationId());
         Optional<OperatorProfile> profile = account.getRole() == Role.OPERATORE_PAGATO_DAL_BANCO
-            ? operatorProfiles.findById(account.getId())
-            : Optional.empty();
+                ? operatorProfiles.findById(account.getId())
+                : Optional.empty();
         return new ManagedAccount(
-            account.getId(),
-            account.getUsername(),
-            account.getEmail(),
-            account.getRole(),
-            account.isActive(),
-            account.getOrganizationId(),
-            organization.map(OrganizationView::name).orElse(null),
-            organization.map(OrganizationView::municipality).orElse(null),
-            profile.map(OperatorProfile::getType).orElse(null),
-            profile.map(OperatorProfile::getFullName).orElse(null),
-            profile.map(OperatorProfile::getPhone).orElse(null),
-            account.getCreatedBy(),
-            account.getCreatedAt(),
-            account.getUpdatedBy(),
-            account.getUpdatedAt(),
-            account.getRevokedBy(),
-            account.getRevokedAt());
+                account.getId(),
+                account.getUsername(),
+                account.getEmail(),
+                account.getRole(),
+                account.isActive(),
+                account.getOrganizationId(),
+                organization.map(OrganizationView::name).orElse(null),
+                organization.map(OrganizationView::municipality).orElse(null),
+                profile.map(OperatorProfile::getType).orElse(null),
+                profile.map(OperatorProfile::getFullName).orElse(null),
+                profile.map(OperatorProfile::getPhone).orElse(null),
+                account.getCreatedBy(),
+                account.getCreatedAt(),
+                account.getUpdatedBy(),
+                account.getUpdatedAt(),
+                account.getRevokedBy(),
+                account.getRevokedAt(),
+                account.getAnonymizedBy(),
+                account.getAnonymizedAt());
     }
 
     private String actor() {

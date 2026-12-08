@@ -55,13 +55,55 @@ class BancoSuggestedProviderTests {
     }
 
     @Test
+    void explainsTheOrderWithProximityLoadAndTheRequestMunicipality() throws Exception {
+        mvc.perform(get("/banco/requests/" + requestIdInProgress()).with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            // L'OPT Alpha richiedente ha sede a Napoli: è il riferimento della vicinanza, nel testo e sulla mappa.
+            .andExpect(content().string(containsString("Ordinati per vicinanza a <strong>Napoli</strong>")))
+            // L'Operatore demo del Banco ha sede a Casoria ma copre Napoli: è il suggerito, conta a Napoli e non è
+            // «confinante». L'OPT Beta (Pozzuoli) confina.
+            .andExpect(content().string(containsString("class=\"l4 richiesta\"")))
+            .andExpect(content().string(containsString("Nel comune della richiesta")))
+            .andExpect(content().string(containsString("sede: Casoria")))
+            .andExpect(content().string(containsString("Comune confinante")))
+            .andExpect(content().string(containsString("Accettate totali: 0")))
+            .andExpect(content().string(containsString("Da remoto")))
+            .andExpect(content().string(containsString("In fondo: ci sono erogatori nella zona della richiesta.")))
+            .andExpect(content().string(containsString("ed è già selezionato")));
+    }
+
+    @Test
     void filterDoesNotMoveTheSuggestion() throws Exception {
         mvc.perform(get("/banco/requests/" + requestIdInProgress()).param("tipo", "CENTRO_PICUS")
                 .with(user("operatore-banco").roles("OPERATORE_BANCO")))
             .andExpect(status().isOk())
             // Id fisso del Centro PICUS demo (DemoProvidersInitializer): la riga filtrata è davvero presente.
             .andExpect(content().string(containsString("value=\"44444444-4444-4444-4444-444444444444\"")))
-            .andExpect(content().string(not(containsString("Suggerito"))));
+            // Nessuna riga porta l'etichetta: «Suggerito» resta solo nella spiegazione dell'ordine.
+            .andExpect(content().string(not(containsString("suggerito-badge"))))
+            // Il suggerito non è tra i risultati: la pagina non dice che è già selezionato.
+            .andExpect(content().string(not(containsString("ed è già selezionato"))));
+    }
+
+    @Test
+    void mapLinkShowsOnlyTheCandidatesTheMapCountsThere() throws Exception {
+        UUID id = requestIdInProgress();
+        // L'Operatore demo ha sede a Casoria ma copre Napoli: la mappa lo conta a Napoli, quindi Casoria è vuota.
+        mvc.perform(get("/banco/requests/" + id).param("comune", "Casoria")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("0 erogatori su")))
+            .andExpect(content().string(containsString("Dalla mappa: erogatori che lavorano a <strong>Casoria</strong>")));
+        mvc.perform(get("/banco/requests/" + id).param("comune", "Napoli")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("1 erogatori su")))
+            .andExpect(content().string(containsString("sede: Casoria")));
+        // La ricerca libera trova ancora l'operatore anche per la sede.
+        mvc.perform(get("/banco/requests/" + id).param("q", "Casoria")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("sede: Casoria")));
     }
 
     @Test
