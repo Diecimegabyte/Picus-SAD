@@ -16,6 +16,7 @@ import org.springframework.data.domain.PageRequest;
 import org.springframework.data.domain.Slice;
 import org.springframework.data.repository.query.Param;
 import picus.requests.domain.ProposalStatus;
+import picus.requests.domain.ProviderLoad;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ResolvedProposalPage;
 import picus.requests.domain.ServiceRequest;
@@ -30,6 +31,16 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
     @Override
     @Query("select r from ServiceRequest r order by r.createdAt, r.id")
     List<ServiceRequest> findAllForBanco();
+
+    @Override
+    @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
+        + "and r.appointments is empty order by r.resolvedAt, r.id")
+    List<ServiceRequest> findAcceptedWithoutAppointmentForBanco();
+
+    @Override
+    @Query("select count(r) from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
+        + "and r.appointments is empty")
+    long countAcceptedWithoutAppointmentForBanco();
 
     @Override
     @Query("select r from ServiceRequest r where r.status in (picus.requests.domain.RequestStatus.INVIATA, "
@@ -136,6 +147,24 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
         if (providerIds == null || providerIds.isEmpty()) { return Map.of(); }
         return countAcceptedByProviderIdRaw(providerIds).stream()
             .collect(Collectors.toMap(row -> (UUID) row[0], row -> (Long) row[1]));
+    }
+
+    /** Raw JPQL projection: returns List of Object[] {providerId, accepted, pending}. */
+    @Query("select p.providerId, "
+        + "sum(case when p.status = picus.requests.domain.ProposalStatus.ACCEPTED then 1 else 0 end), "
+        + "sum(case when p.status = picus.requests.domain.ProposalStatus.PENDING then 1 else 0 end) "
+        + "from ServiceRequest r join r.proposals p where p.providerId in :providerIds "
+        + "and (p.status = picus.requests.domain.ProposalStatus.PENDING "
+        + "or (p.status = picus.requests.domain.ProposalStatus.ACCEPTED and p.resolvedAt >= :from and p.resolvedAt < :to)) "
+        + "group by p.providerId")
+    List<Object[]> loadByProviderIdRaw(@Param("providerIds") Collection<UUID> providerIds,
+                                       @Param("from") Instant from, @Param("to") Instant to);
+
+    @Override
+    default Map<UUID, ProviderLoad> loadByProviderId(Collection<UUID> providerIds, Instant from, Instant to) {
+        if (providerIds == null || providerIds.isEmpty()) { return Map.of(); }
+        return loadByProviderIdRaw(providerIds, from, to).stream().collect(Collectors.toMap(row -> (UUID) row[0],
+            row -> new ProviderLoad(((Number) row[1]).longValue(), ((Number) row[2]).longValue())));
     }
 
     /** Raw JPQL projection: returns List of Object[] {organizationId, count}. */

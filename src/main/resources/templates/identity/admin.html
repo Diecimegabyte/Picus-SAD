@@ -4,54 +4,64 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Account e accessi')}"></header>
 <main id="contenuto">
-<h1>Account e accessi</h1>
-<p>Le credenziali non vengono inviate dal sistema: comunica username e password iniziale all'utente fuori dall'applicazione. Al primo accesso l'utente deve cambiare la password.</p>
+    <h1>Account e accessi</h1>
+    <p>Le credenziali non vengono inviate dal sistema: comunica username e password iniziale all'utente fuori dall'applicazione. Al primo accesso l'utente deve cambiare la password.</p>
 
-<div th:replace="~{fragments/layout :: flash}"></div>
-<p class="flash flash-ok" role="status" th:if="${created}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${created}"></strong> creato.</span></p>
-<p class="flash flash-ok" role="status" th:if="${updated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${updated}"></strong> modificato.</span></p>
-<p class="flash flash-ok" role="status" th:if="${revoked}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</span></p>
-<p class="flash flash-ok" role="status" th:if="${param.optUpdated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Anagrafica dell'OPT modificata.</span></p>
+    <div th:replace="~{fragments/layout :: flash}"></div>
+    <p class="flash flash-ok" role="status" th:if="${created}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${created}"></strong> creato.</span></p>
+    <p class="flash flash-ok" role="status" th:if="${updated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${updated}"></strong> modificato.</span></p>
+    <p class="flash flash-ok" role="status" th:if="${revoked}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${revoked}"></strong> revocato: l'utente non può più accedere.</span></p>
+    <p class="flash flash-ok" role="status" th:if="${anonymized}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Account <strong th:text="${anonymized}"></strong> anonimizzato ai sensi dell'art. 17 GDPR.</span></p>
+    <p class="flash flash-ok" role="status" th:if="${param.optUpdated}"><svg th:replace="~{fragments/layout :: icona-ok}"></svg><span>Anagrafica dell'OPT modificata.</span></p>
 
-<p class="actions-row"><a class="button" th:href="@{/admin/accounts/new-opt}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account OPT</a> <a class="button" th:href="@{/admin/accounts/new-operator}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account operatore</a> <a class="button button-secondary" th:href="@{/admin/accounts/import}"><svg th:replace="~{fragments/icone :: icona('arrowUp')}"></svg> Importa account da CSV</a></p>
+    <p class="actions-row"><a class="button" th:href="@{/admin/accounts/new-opt}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account OPT</a> <a class="button" th:href="@{/admin/accounts/new-operator}"><svg th:replace="~{fragments/icone :: icona('plus')}"></svg> Nuovo account operatore</a> <a class="button button-secondary" th:href="@{/admin/accounts/import}"><svg th:replace="~{fragments/icone :: icona('arrowUp')}"></svg> Importa account da CSV</a></p>
 
-<div class="table-scroll">
-<table>
-    <thead><tr><th>Username</th><th>Tipo</th><th>Nome</th><th>Dettagli</th><th>Email</th><th>Stato</th><th>Azioni</th></tr></thead>
-    <tbody>
-    <tr th:each="account : ${accounts}" th:classappend="${account.active} ? '' : 'revoked'">
-        <td th:text="${account.username}"></td>
-        <td th:text="${account.opt} ? 'OPT' : 'Operatore pagato dal Banco'"></td>
-        <td th:text="${account.opt} ? (${account.organizationName} ?: '—') : (${account.fullName} ?: '—')"></td>
-        <td>
-            <span th:if="${account.opt}" th:text="${account.municipality} ?: '—'"></span>
-            <span th:unless="${account.opt}">
+    <div class="table-scroll">
+        <table>
+            <thead><tr><th>Username</th><th>Tipo</th><th>Nome</th><th>Dettagli</th><th>Email</th><th>Stato</th><th>Azioni</th></tr></thead>
+            <tbody>
+            <tr th:each="account : ${accounts}" th:classappend="${account.active} ? '' : 'revoked'">
+                <td th:text="${account.username}"></td>
+                <td th:text="${account.opt} ? 'OPT' : 'Operatore pagato dal Banco'"></td>
+                <td th:text="${account.opt} ? (${account.organizationName} ?: '—') : (${account.fullName} ?: '—')"></td>
+                <td>
+                    <span th:if="${account.opt}" th:text="${account.municipality} ?: '—'"></span>
+                    <span th:unless="${account.opt}">
                 <span th:text="${account.operatorType == null} ? '—' : ${account.operatorType.label}"></span>
                 <span th:if="${account.phone}" th:text="'· ' + ${account.phone}"></span>
             </span>
-        </td>
-        <td th:text="${account.email}"></td>
-        <td>
-            <span th:if="${account.active}">Attivo</span>
-            <span th:unless="${account.active}" th:text="'Revocato da ' + ${account.revokedBy} + ' il ' + ${@dates.format(account.revokedAt)}"></span>
-            <small th:if="${account.createdBy}" th:text="'Creato da ' + ${account.createdBy} + ' il ' + ${@dates.format(account.createdAt)}"></small>
-            <small th:if="${account.updatedBy}" th:text="'Modificato da ' + ${account.updatedBy} + ' il ' + ${@dates.format(account.updatedAt)}"></small>
-        </td>
-        <td>
-            <th:block th:if="${account.active}">
-                <a th:href="@{/admin/accounts/{id}/edit(id=${account.id})}">Modifica</a>
-                <a th:if="${account.opt and account.organizationName != null}" th:href="@{/admin/organizations/{id}/edit(id=${account.organizationId})}">Anagrafica OPT</a>
-                <form th:action="@{/admin/accounts/{id}/revoke(id=${account.id})}" method="post"
-                      data-confirm="L'account non potrà più accedere a PICUS." data-confirm-ok="Revoca account">
-                    <button type="submit">Revoca</button>
-                </form>
-            </th:block>
-        </td>
-    </tr>
-    <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="7">Nessun account. Crea il primo account OPT o operatore con i link sopra.</td></tr>
-    </tbody>
-</table>
-</div>
+                </td>
+                <td th:text="${account.email}"></td>
+                <td>
+                    <span th:if="${account.active}">Attivo</span>
+                    <span th:unless="${account.active}" th:text="'Revocato da ' + ${account.revokedBy} + ' il ' + ${@dates.format(account.revokedAt)}"></span>
+                    <small th:if="${account.anonymized}" th:text="'Anonimizzato da ' + ${account.anonymizedBy} + ' il ' + ${@dates.format(account.anonymizedAt)}"></small>
+                    <small th:if="${account.createdBy}" th:text="'Creato da ' + ${account.createdBy} + ' il ' + ${@dates.format(account.createdAt)}"></small>
+                    <small th:if="${account.updatedBy}" th:text="'Modificato da ' + ${account.updatedBy} + ' il ' + ${@dates.format(account.updatedAt)}"></small>
+                </td>
+                <td>
+                    <th:block th:if="${account.active}">
+                        <a th:href="@{/admin/accounts/{id}/edit(id=${account.id})}">Modifica</a>
+                        <a th:if="${account.opt and account.organizationName != null}" th:href="@{/admin/organizations/{id}/edit(id=${account.organizationId})}">Anagrafica OPT</a>
+                        <form th:action="@{/admin/accounts/{id}/revoke(id=${account.id})}" method="post"
+                              data-confirm="L'account non potrà più accedere a PICUS." data-confirm-ok="Revoca account">
+                            <button type="submit">Revoca</button>
+                        </form>
+                    </th:block>
+                    <a th:href="@{/admin/accounts/{id}/export(id=${account.id}, format='json')}">Export JSON</a>
+                    <a th:href="@{/admin/accounts/{id}/export(id=${account.id}, format='csv')}">Export CSV</a>
+                    <form th:if="${!account.active and !account.anonymized}"
+                          th:action="@{/admin/accounts/{id}/anonymize(id=${account.id})}" method="post"
+                          data-confirm="I dati personali dell'account e delle bozze saranno cancellati o anonimizzati in modo irreversibile (art. 17 GDPR)."
+                          data-confirm-ok="Anonimizza account">
+                        <button type="submit">Anonimizza</button>
+                    </form>
+                </td>
+            </tr>
+            <tr th:if="${#lists.isEmpty(accounts)}"><td colspan="7">Nessun account. Crea il primo account OPT o operatore con i link sopra.</td></tr>
+            </tbody>
+        </table>
+    </div>
 
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>

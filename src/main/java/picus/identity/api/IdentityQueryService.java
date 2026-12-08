@@ -61,4 +61,19 @@ public interface IdentityQueryService {
      * @throws org.springframework.security.access.AccessDeniedException se l'utente corrente non è del Banco
      */
     Optional<OperatorContactView> findOperatorContact(UUID accountId);
+
+    /**
+     * Blocca l'account fino alla fine della transazione del chiamante e dice se è ancora attivo, cioè non revocato
+     * né anonimizzato (#175). Serve a chi sta per scrivere un dato personale indirizzato all'account, per esempio
+     * una notifica di {@code requests} (US-42): finché la transazione è aperta revoca e anonimizzazione dello stesso
+     * account aspettano, quindi o trovano il dato già salvato e lo puliscono, oppure il chiamante legge l'account già
+     * revocato e non scrive niente.
+     *
+     * <p>Richiede una transazione già aperta: senza, il blocco finirebbe subito e non proteggerebbe niente.
+     *
+     * @param accountId identificativo dell'account; {@code null} vale come assente
+     * @return {@code true} solo per un account esistente e attivo
+     * @throws org.springframework.transaction.IllegalTransactionStateException senza transazione in corso
+     */
+    boolean lockIfActive(UUID accountId);
 }

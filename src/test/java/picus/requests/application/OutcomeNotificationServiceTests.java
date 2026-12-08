@@ -69,7 +69,7 @@ class OutcomeNotificationServiceTests {
     @Test void markingUsesCurrentUserAndScopedLookup() {
         as(UserRole.OPERATORE_OPT,organization);
         var notification = notification(UUID.randomUUID(), Instant.now());
-        when(repository.findByRequestIdAndOrganizationId(notification.getRequestId(),organization)).thenReturn(Optional.of(notification));
+        when(repository.findLockedByRequestIdAndOrganizationId(notification.getRequestId(),organization)).thenReturn(Optional.of(notification));
         service.markSeen(notification.getRequestId());
         assertThat(notification.isUnseenBy(userId)).isFalse();
         assertThat(notification.isUnseenBy(UUID.randomUUID())).isTrue();
@@ -79,7 +79,7 @@ class OutcomeNotificationServiceTests {
     @Test void absentOrForeignNotificationIsNotFoundAndNotSaved() {
         as(UserRole.OPERATORE_OPT,organization);
         UUID id=UUID.randomUUID();
-        when(repository.findByRequestIdAndOrganizationId(id,organization)).thenReturn(Optional.empty());
+        when(repository.findLockedByRequestIdAndOrganizationId(id,organization)).thenReturn(Optional.empty());
         assertThatThrownBy(() -> service.markSeen(id)).isInstanceOf(RequestNotFoundException.class);
         verify(repository,never()).save(any());
     }

@@ -17,10 +17,10 @@ import picus.requests.domain.ServiceRequest;
 import picus.requests.domain.ServiceRequestRepository;
 
 /**
- * Appuntamenti delle richieste già accettate (EPIC-07). Per ora fissa quelli mancanti (US-36, criterio 6); qui
- * andranno spostamento e annullamento (US-38) ed esito (US-41). L'appuntamento fissato insieme all'accettazione resta
- * in {@link RequestService}, perché è la stessa transizione della proposta. Le regole di accesso (ruolo, erogatori
- * dell'utente, Centro PICUS) sono quelle di {@link RequestService}, così le due parti non divergono.
+ * Appuntamenti delle richieste già accettate (EPIC-07). Li fissa il Banco, per qualunque erogatore (US-42): l'erogatore
+ * accetta e poi vede l'appuntamento in sola lettura. Qui andranno spostamento e annullamento (US-38) ed esito (US-41).
+ * Le regole di accesso (ruolo, erogatori dell'utente) sono quelle di {@link RequestService}, così le due parti non
+ * divergono.
  */
 @Service
 @RequiredArgsConstructor
@@ -29,6 +29,7 @@ public class AppointmentService {
     private static final Logger LOG = LoggerFactory.getLogger(AppointmentService.class);
     private final ServiceRequestRepository requests;
     private final RequestService access;
+    private final AppointmentNotificationService notifications;
 
     /**
      * Dettaglio di una richiesta accettata da un erogatore dell'utente, con l'appuntamento completo (luogo,
@@ -39,30 +40,53 @@ public class AppointmentService {
         return access.assignedView(acceptedByCandidate(user, requestId), access.answerableProviderIds(user));
     }
 
-    /** Richiesta accettata dal candidato ancora senza appuntamento. */
-    public AppointmentTarget findAcceptedWithoutAppointment(UUID requestId) {
-        ServiceRequest request = acceptedByCandidate(access.currentCandidate(), requestId);
+    /** Richieste accettate che aspettano l'appuntamento, dalla prima accettata (US-42, criterio 7). */
+    public List<AppointmentToSchedule> listToScheduleForBanco() {
+        access.requireRole(UserRole.OPERATORE_BANCO);
+        return requests.findAcceptedWithoutAppointmentForBanco().stream()
+            .map(request -> new AppointmentToSchedule(request.getId(), RequestReference.format(request.getNumber()),
+                access.measureNameOf(request), access.providerNameOf(request.acceptedProviderId().orElseThrow()),
+                request.getResolvedAt()))
+            .toList();
+    }
+
+    /** Contatore del menu Banco: richieste accettate senza appuntamento. */
+    public long countToScheduleForBanco() {
+        access.requireRole(UserRole.OPERATORE_BANCO);
+        return requests.countAcceptedWithoutAppointmentForBanco();
+    }
+
+    /** Richiesta accettata ancora senza appuntamento: lo fissa il Banco. */
+    public AppointmentTarget findAcceptedWithoutAppointmentForBanco(UUID id) {
+        ServiceRequest request = acceptedForBanco(id);
         return access.target(request, null, requireMissingAppointment(request));
     }
 
-    /** Il candidato fissa l'appuntamento di una richiesta che ha già accettato. */
-    @Transactional
-    public void scheduleAsCandidate(UUID requestId, AppointmentDetails appointment) {
-        CurrentUser user = access.currentCandidate();
-        schedule(acceptedByCandidate(user, requestId), appointment, user);
-    }
-
-    /** Richiesta accettata dal Centro PICUS ancora senza appuntamento: lo fissa il Banco. */
-    public AppointmentTarget findAcceptedWithoutAppointmentForBanco(UUID id) {
-        ServiceRequest request = acceptedByCentro(id);
-        return access.target(request, null, request.acceptedProviderId().orElseThrow());
-    }
-
-    /** Il Banco fissa l'appuntamento di una richiesta già accettata dal Centro PICUS. */
+    /**
+     * Il Banco fissa l'appuntamento di una richiesta accettata e lo notifica all'OPT richiedente e all'erogatore.
+     * Due operatori che fissano insieme: vince il primo, l'altro trova la versione cambiata.
+     */
     @Transactional
     public void scheduleForBanco(UUID id, AppointmentDetails appointment) {
         CurrentUser user = access.requireRole(UserRole.OPERATORE_BANCO);
-        schedule(acceptedByCentro(id), appointment, user);
+        ServiceRequest request = acceptedForBanco(id);
+        requireMissingAppointment(request);
+        Instant now = Instant.now();
+        request.scheduleAppointment(appointment, user.userId(), now);
+        requests.save(request);
+        notifications.notifyScheduled(request, now);
+        access.audit("APPUNTAMENTO_FISSATO", request.getId(), null);
+    }
+
+    /**
+     * Il Banco registra insieme l'accettazione del Centro PICUS e l'appuntamento (US-42, criterio 8), poi lo notifica
+     * all'OPT richiedente. Se un dato non è valido non si salva nulla.
+     */
+    @Transactional
+    public void acceptForCentro(UUID id, UUID proposalId, AppointmentDetails appointment) {
+        access.recordAcceptance(id, proposalId, appointment);
+        ServiceRequest request = requests.findByIdForBanco(id).orElseThrow(RequestNotFoundException::new);
+        notifications.notifyScheduled(request, request.getAppointment().orElseThrow().getCreatedAt());
     }
 
     /** Pratica accettata da un erogatore dell'utente; per tutte le altre 404, come le proposte altrui. */
@@ -71,20 +95,15 @@ public class AppointmentService {
         ServiceRequest request = providerIds.isEmpty() ? null
             : requests.findByIdWithProposalsOf(requestId, providerIds).orElse(null);
         if (request == null || request.acceptedProviderId().filter(providerIds::contains).isEmpty()) {
-            LOG.warn("Appuntamento negato: userId={}, requestId={}", user.userId(), requestId);
+            LOG.warn("Richiesta assegnata negata: userId={}, requestId={}", user.userId(), requestId);
             throw new RequestNotFoundException();
         }
         return request;
     }
 
-    /** Pratica accettata dal Centro PICUS senza appuntamento; per un erogatore con account lo fissa lui. */
-    private ServiceRequest acceptedByCentro(UUID id) {
+    private ServiceRequest acceptedForBanco(UUID id) {
         access.requireRole(UserRole.OPERATORE_BANCO);
-        ServiceRequest request = requests.findByIdForBanco(id).orElseThrow(RequestNotFoundException::new);
-        if (!access.isWithoutAccount(requireMissingAppointment(request))) {
-            throw new IllegalArgumentException("L'appuntamento lo fissa l'erogatore dal proprio account.");
-        }
-        return request;
+        return requests.findByIdForBanco(id).orElseThrow(RequestNotFoundException::new);
     }
 
     /** Erogatore della richiesta accettata che non ha ancora un appuntamento. */
@@ -97,12 +116,5 @@ public class AppointmentService {
         }
         return request.acceptedProviderId()
             .orElseThrow(() -> new InvalidTransitionException("La richiesta non ha un erogatore che ha accettato."));
-    }
-
-    // Nessuna nuova notifica dell'esito: esiste già. Quella con data e ora è di US-37 (#216).
-    private void schedule(ServiceRequest request, AppointmentDetails appointment, CurrentUser user) {
-        request.scheduleAppointment(appointment, user.userId(), Instant.now());
-        requests.save(request);
-        access.audit("APPUNTAMENTO_FISSATO", request.getId(), null);
     }
 }

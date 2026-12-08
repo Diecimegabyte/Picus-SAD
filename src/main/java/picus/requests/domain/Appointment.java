@@ -35,7 +35,7 @@ public class Appointment {
     @Column(length = AppointmentDetails.CONTACT_MAX) private String contactPerson;
     @Column(length = AppointmentDetails.LINK_MAX) private String videoLink;
     @Column(nullable = false, updatable = false) private Instant createdAt;
-    /** Utente che l'ha fissato: l'account dell'erogatore, oppure il Banco per il Centro PICUS. */
+    /** Utente che l'ha fissato: l'operatore del Banco (US-42); per le richieste accettate prima, l'erogatore. */
     @Column(nullable = false, updatable = false) private UUID createdBy;
 
     Appointment(UUID providerId, AppointmentDetails details, UUID createdBy, Instant createdAt) {

@@ -33,6 +33,7 @@ Implementazione: livello `application` di `identity` (**Proposta**). Usato nell'
 | `IdentityQueryService` | `Optional<OperatorAccountView> currentOperator()` | Nome e tipologia (etichetta e valore strutturato `OperatorType`) del solo Operatore pagato dal Banco autenticato, senza email né telefono (`QS-04`); vuoto se ha un altro ruolo | US-15 |
 | `IdentityQueryService` | `List<OperatorAccountView> findActiveOperators()` | Account attivi con ruolo Operatore pagato dal Banco, ordinati per username; lista vuota se nessuno | US-24 |
 | `IdentityQueryService` | `Optional<OperatorContactView> findOperatorContact(UUID accountId)` | Nome, tipologia, email e telefono di un Operatore pagato dal Banco; vuoto se l'identificativo è nullo, l'account non esiste o ha un altro ruolo. È l'unico metodo di `identity.api` che espone contatti: li usa solo la scheda operatore che vede il Banco (QS-04) | US-06 |
+| `IdentityQueryService` | `boolean lockIfActive(UUID accountId)` | Blocca l'account fino alla fine della transazione del chiamante (che deve esistere) e restituisce `true` solo se esiste ed è attivo (non revocato né anonimizzato). Lo usa `requests` prima di creare una notifica indirizzata all'account di un operatore: revoca e anonimizzazione dello stesso account aspettano, quindi un account anonimizzato non torna destinatario (#175) | US-42 |
 
 | Tipo | Forma | Contenuto |
 | --- | --- | --- |
@@ -91,6 +92,7 @@ Il livello `application` di `providers` aggiunge con US-05 la consultazione dell
 | `ProviderQueryService` | `List<ProviderView> findProvidersOffering(UUID measureId, UUID requestingOrganizationId)` | Come sopra, esclusa l'OPT richiedente, ordinati per prossimità all'OPT richiedente: stesso comune, comuni confinanti (adiacenze ISTAT 2026 da `geo/comuni-confinanti.csv` (generato da `tools/mappa/genera-mappa.mjs`), confrontate per codice ISTAT), altri comuni; lista vuota se nessuno la offre | US-08a |
 | `ProviderQueryService` | `Optional<ProviderView> findById(UUID providerId)` | L'erogatore, o `Optional` vuoto se non esiste | US-09 |
 | `ProviderQueryService` | `List<OfferedMeasureView> findOfferedMeasuresByOrganization(UUID organizationId)` | Misure erogate dall'organizzazione con capacità, lista vuota se nessuna | US-05 |
+| `ProviderQueryService` | `Map<UUID, List<WeeklySlotView>> findDeclaredSlotsByOrganization(UUID measureId)` | Fasce settimanali dichiarate per la misura, per OPT, con una sola lettura; mappa vuota se nessuna OPT la dichiara | US-31 |
 | `ProviderQueryService` | `List<UUID> findProviderIdsAnsweredBy(UUID userId, UUID organizationId)` | Gli identificativi degli erogatori collegati all'utente (Operatore pagato dal Banco) o all'organizzazione (OPT erogatrice) che risponde alle proposte; lista vuota se nessuno | US-09 |
 
 | Tipo | Forma | Contenuto |

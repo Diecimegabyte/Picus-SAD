@@ -2,6 +2,8 @@ package picus.requests.application;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -33,8 +35,10 @@ import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.providers.api.WeeklySlotView;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.ProviderLoad;
 import picus.requests.domain.ProposalStatus;
 import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.InvalidTransitionException;
@@ -50,6 +54,7 @@ import picus.requests.domain.ServiceRequestRepository;
 @Transactional(readOnly = true)
 public class RequestService {
     private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
+    private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private final ServiceRequestRepository requests;
     private final IdentityQueryService identity;
     private final CatalogQueryService catalog;
@@ -199,13 +204,37 @@ public class RequestService {
             List<ProviderView> candidates = rankCandidates(offering, accepted);
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
-            boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty()
-                && request.acceptedProviderId().map(this::isWithoutAccount).orElse(false);
+            // L'appuntamento lo fissa il Banco per qualunque erogatore (US-42).
+            boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty();
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, accepted, request.getOrganizationId(),
                 actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
-                request.getAppointment().map(AppointmentView::of).orElse(null));
+                request.getAppointment().map(AppointmentView::of).orElse(null),
+                loadsOf(candidates, request.getMeasureId()));
         });
+    }
+
+    /** Capacità per la misura e carico del trimestre in corso di ogni candidato: due query per tutti (US-31). */
+    private Map<UUID, CandidateLoad> loadsOf(List<ProviderView> candidates, UUID measureId) {
+        if (candidates.isEmpty()) { return Map.of(); }
+        LocalDate start = quarterStart(LocalDate.now(ROME));
+        Map<UUID, ProviderLoad> loads = requests.loadByProviderId(candidates.stream().map(ProviderView::id).toList(),
+            start.atStartOfDay(ROME).toInstant(), start.plusMonths(3).atStartOfDay(ROME).toInstant());
+        Map<UUID, List<WeeklySlotView>> slots = providers.findDeclaredSlotsByOrganization(measureId);
+        Map<UUID, CandidateLoad> result = new HashMap<>();
+        candidates.forEach(provider -> {
+            ProviderLoad load = loads.getOrDefault(provider.id(), ProviderLoad.NONE);
+            List<WeeklySlotView> declared = provider.organizationId() == null
+                ? List.of() : slots.getOrDefault(provider.organizationId(), List.of());
+            result.put(provider.id(), new CandidateLoad(declared.stream().map(WeeklySlotView::label).toList(),
+                load.accepted(), load.pending()));
+        });
+        return result;
+    }
+
+    /** Primo giorno del trimestre solare che contiene {@code day}. */
+    static LocalDate quarterStart(LocalDate day) {
+        return day.withDayOfMonth(1).withMonth((day.getMonthValue() - 1) / 3 * 3 + 1);
     }
 
     /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
@@ -244,8 +273,8 @@ public class RequestService {
         return pending == null || isWithoutAccount(pending.providerId());
     }
 
-    /** Erogatore senza account (Centro PICUS): il Banco risponde e fissa l'appuntamento al suo posto. */
-    boolean isWithoutAccount(UUID providerId) {
+    /** Erogatore senza account (Centro PICUS): il Banco risponde al suo posto. */
+    private boolean isWithoutAccount(UUID providerId) {
         return providers.findById(providerId)
             .map(provider -> provider.organizationId() == null && provider.accountUserId() == null)
             .orElse(true);
@@ -331,7 +360,10 @@ public class RequestService {
         });
     }
 
-    /** Il Banco registra l'accettazione del Centro PICUS insieme all'appuntamento (US-36, criterio 5). */
+    /**
+     * Il Banco registra l'accettazione del Centro PICUS insieme all'appuntamento (US-42, criterio 8). La notifica
+     * dell'appuntamento la manda {@link AppointmentService#acceptForCentro}, che chiama questo metodo.
+     */
     @Transactional
     public void recordAcceptance(UUID id, UUID proposalId, AppointmentDetails appointment) {
         Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
@@ -445,16 +477,15 @@ public class RequestService {
     }
 
     /**
-     * Il candidato con account accetta la proposta aperta del suo erogatore e fissa l'appuntamento nella stessa
-     * transazione (US-36): se un dato non è valido non si salva né l'accettazione né l'appuntamento.
+     * Il candidato con account accetta la proposta aperta del suo erogatore, senza appuntamento: lo fissa poi il
+     * Banco (US-42, criterio 1).
      */
     @Transactional
-    public void acceptAsCandidate(UUID requestId, UUID proposalId, AppointmentDetails appointment) {
-        Objects.requireNonNull(appointment, "Appuntamento obbligatorio");
+    public void acceptAsCandidate(UUID requestId, UUID proposalId) {
         CurrentUser user = currentCandidate();
         ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
         applyChange(request, requestId, "ACCETTATA_DAL_CANDIDATO", AuditEventType.RICHIESTA_ACCETTATA, user.username(), current -> {
-            current.recordAcceptance(proposalId, appointment, user.userId(), Instant.now());
+            current.recordAcceptance(proposalId);
             return proposalId;
         });
     }
@@ -468,16 +499,6 @@ public class RequestService {
             current.recordProviderRefusal(proposalId);
             return proposalId;
         });
-    }
-
-    /** La proposta aperta che il candidato sta per accettare, per la pagina dell'appuntamento (US-36). */
-    public AppointmentTarget findProposalToAccept(UUID requestId, UUID proposalId) {
-        CurrentUser user = currentCandidate();
-        ServiceRequest request = requestOfCandidate(user, requestId, proposalId);
-        if (!proposalId.equals(request.getPendingProposalId())) {
-            throw new InvalidTransitionException("La proposta ha già ricevuto una risposta. Aggiornare la pagina.");
-        }
-        return target(request, proposalId, providerOf(request, proposalId).orElseThrow());
     }
 
     /**

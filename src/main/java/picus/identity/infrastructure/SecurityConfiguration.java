@@ -1,7 +1,6 @@
 package picus.identity.infrastructure;
 
 import java.security.Principal;
-
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
@@ -12,15 +11,19 @@ import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.method.configuration.EnableMethodSecurity;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
+import org.springframework.security.config.annotation.web.configurers.HeadersConfigurer;
+import org.springframework.security.config.annotation.web.configurers.SessionManagementConfigurer;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
 import org.springframework.security.web.servlet.util.matcher.PathPatternRequestMatcher;
+import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
 import picus.identity.domain.UserAccountRepository;
@@ -36,6 +39,10 @@ import picus.identity.domain.UserAccountRepository;
  * {@code picus.security.demo-password}. Le aree operative sono protette per ruolo (US-03).
  * Chi deve ancora cambiare la password al primo accesso viene reindirizzato a {@code /account/password}.
  *
+ * <p>Include hardening di sessione (migrazione ID al login, limite sessioni concorrenti, cookie HttpOnly/SameSite)
+ * e header HTTP di sicurezza ({@code Content-Security-Policy}, {@code X-Frame-Options: DENY},
+ * {@code Referrer-Policy}, {@code Permissions-Policy}) (#176).
+ *
  * <p>I servizi della gestione account ripetono il controllo del ruolo con {@code @PreAuthorize} (US-01,
  * QS-02). Ogni accesso negato viene registrato nel log con il riferimento tecnico dell'account e
  * l'indirizzo richiesto, senza esporre username (QS-02, QS-03).
@@ -45,6 +52,13 @@ import picus.identity.domain.UserAccountRepository;
 @EnableWebSecurity
 @EnableMethodSecurity
 public class SecurityConfiguration {
+
+    public static final String CONTENT_SECURITY_POLICY =
+            "default-src 'self'; script-src 'self'; style-src 'self'; img-src 'self' data:; "
+                    + "font-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'";
+
+    public static final String PERMISSIONS_POLICY =
+            "camera=(), microphone=(), geolocation=(), payment=(), usb=()";
 
     /**
      * Login obbligatorio su ogni richiesta, con la pagina di accesso di PICUS. Le pagine di login e di
@@ -64,10 +78,10 @@ public class SecurityConfiguration {
                 // Stile e font servono anche alla pagina di login.
                 .requestMatchers("/css/**", "/js/**", "/fonts/**", "/img/**").permitAll()
                 .requestMatchers("/admin", "/admin/**").hasRole("AMMINISTRATORE_ACCOUNT")
-                        .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
+                .requestMatchers("/demo/mail", "/demo/mail/**").hasRole("AMMINISTRATORE_ACCOUNT")
                 .requestMatchers("/banco", "/banco/**").hasRole("OPERATORE_BANCO")
                 .requestMatchers("/opt", "/opt/**").hasRole("OPERATORE_OPT")
-                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/appointments", "/operatore/history",
+                .requestMatchers("/operatore", "/operatore/proposals", "/operatore/proposals/**", "/operatore/assigned/**", "/operatore/appointments", "/operatore/notifications", "/operatore/notifications/**", "/operatore/history",
                     "/operatore/reporting/sheet", "/operatore/reporting/sheet/**").hasRole("OPERATORE_PAGATO_DAL_BANCO")
                 .requestMatchers("/operatore/**").denyAll()
                 // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.
@@ -77,6 +91,15 @@ public class SecurityConfiguration {
                 .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
             .requestCache(cache -> cache.requestCache(areaPagesOnly()))
             .logout(Customizer.withDefaults())
+            .sessionManagement(session -> session
+                .sessionFixation(SessionManagementConfigurer.SessionFixationConfigurer::changeSessionId)
+                .maximumSessions(2).expiredUrl("/login?expired"))
+            .headers(headers -> headers
+                .frameOptions(HeadersConfigurer.FrameOptionsConfig::deny)
+                .contentSecurityPolicy(csp -> csp.policyDirectives(CONTENT_SECURITY_POLICY))
+                .referrerPolicy(referrer -> referrer.policy(
+                        ReferrerPolicyHeaderWriter.ReferrerPolicy.STRICT_ORIGIN_WHEN_CROSS_ORIGIN))
+                .permissionsPolicyHeader(permissions -> permissions.policy(PERMISSIONS_POLICY)))
             .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
 
@@ -84,6 +107,12 @@ public class SecurityConfiguration {
             http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
 
         return http.build();
+    }
+
+    /** Notifica a Spring Security la creazione/distruzione delle sessioni HTTP per il limite concorrente (#176). */
+    @Bean
+    HttpSessionEventPublisher httpSessionEventPublisher() {
+        return new HttpSessionEventPublisher();
     }
 
     /**

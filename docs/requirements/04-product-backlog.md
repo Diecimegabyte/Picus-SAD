@@ -381,8 +381,7 @@ Testo ripreso dalle issue. Priorità dalle etichette delle issue; Epic proposta,
   5. Test: un candidato oltre la capacità viene segnalato, uno sotto no.
 * **Dipendenze e note:**
   * Dipende da US-05 (capacità), US-08b (carico) e dalla PR [#190](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/190) per la parte sulla mappa.
-  * Da chiarire: su quale periodo contare le pratiche accettate (trimestre corrente o totale). La proposta iniziale è il trimestre corrente.
-* **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (periodo del carico da chiarire)
+  * **Decisione del PO del 06/12/2026** (sessione di lavoro sulla #193): le pratiche accettate si contano sul trimestre solare in corso. Il Banco deve vedere quante pratiche ogni candidato ha già in carico, cioè accettate nel trimestre e proposte ancora in attesa di risposta, solo come informazione: la scelta non viene mai impedita. La capacità di US-05 è fatta di fasce orarie e non di un numero di posti ([09-validazione-capacita-us-05.md](09-validazione-capacita-us-05.md)), quindi non c'è una soglia «capacità raggiunta»: i criteri 2 e 5 sono sostituiti dalla visualizzazione di fasce dichiarate, accettate nel trimestre e proposte in attesa.
 
 ### US-32: Verifica in due passaggi per Banco e Amministratore
 * **ID:** US-32 | **Epic:** EPIC-01 (proposta) | **Priorità:** Media | **Issue:** [#194](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/194)

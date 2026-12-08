@@ -19,7 +19,7 @@
 
 <section th:if="${!past and !#lists.isEmpty(agenda.toSchedule)}" aria-labelledby="da-fissare-titolo">
     <h2 id="da-fissare-titolo">Da fissare</h2>
-    <p>Richieste che hai accettato senza appuntamento: indica quando e come incontrerai la persona.</p>
+    <p>Richieste che hai accettato e che aspettano l'appuntamento: lo fissa il Banco e riceverai una notifica con data e ora.</p>
     <ul class="agenda-list">
         <li th:each="e : ${agenda.toSchedule}" class="agenda-item">
             <span class="status-badge status-badge--draft">Da fissare</span>
@@ -27,7 +27,6 @@
                 <a th:href="@{${base + '/assigned/' + e.requestId}}"><strong th:text="${e.measureName}">Misura</strong></a>
                 <span th:text="${e.reference + ' · ' + e.side.counterpartLabel + ': ' + e.counterpart}">Richiesta 00001</span>
             </div>
-            <a class="button button-secondary" th:href="@{${base + '/assigned/' + e.requestId + '/appointment'}}" th:aria-label="${'Fissa l''appuntamento della ' + e.reference}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa</a>
         </li>
     </ul>
 </section>

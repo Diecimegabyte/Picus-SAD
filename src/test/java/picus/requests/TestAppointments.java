@@ -8,7 +8,7 @@ import org.springframework.test.web.servlet.request.RequestPostProcessor;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.AppointmentMode;
 
-/** Appuntamenti validi per i test che accettano una proposta (US-36): l'accettazione ora li richiede. */
+/** Appuntamenti validi per i test (US-36): li richiedono il Banco che fissa e l'accettazione del Centro PICUS (US-42). L'erogatore accetta senza: se li invia, il server li ignora. */
 public final class TestAppointments {
     private TestAppointments() {
     }

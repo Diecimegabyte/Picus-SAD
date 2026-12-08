@@ -390,8 +390,46 @@ public class OperatorQuarterlySheetService {
                             sheet.getSubmittedAt(),
                             sheet.getSignedAt(),
                             sheet.toContent(),
-                            sheet.estimatedTotalGrossCost());
+                            sheet.estimatedTotalGrossCost(),
+                            sheet.isAnonymized());
                 });
+    }
+
+    /**
+     * Rettifica i soli dati anagrafici di una scheda trimestrale già inviata su richiesta
+     * dell'interessato (art. 16 GDPR, #175), lasciando inalterati trimestre, stato, firma e conteggi.
+     *
+     * @param sheetId identificativo della scheda
+     * @param command dati anagrafici rettificati
+     */
+    @Transactional
+    public void rectifySubmittedSheet(UUID sheetId, RectifyOperatorSheetCommand command) {
+        Objects.requireNonNull(sheetId, "Identificativo scheda obbligatorio");
+        Objects.requireNonNull(command, "I dati di rettifica sono obbligatori");
+        requireBanco();
+
+        OperatorQuarterlySheet sheet = sheets.findById(sheetId)
+                .filter(OperatorQuarterlySheet::isSubmitted)
+                .orElseThrow(() -> new IllegalArgumentException("Scheda trimestrale non trovata o non ancora inviata."));
+        if (sheet.isAnonymized()) {
+            throw new IllegalStateException(
+                    "La scheda trimestrale è stata anonimizzata e non può più essere rettificata.");
+        }
+
+        UUID actorId = identity.currentUser().userId();
+        Instant now = now();
+        sheet.rectifyPersonalData(
+                command.firstName(),
+                command.lastName(),
+                command.birthPlace(),
+                command.birthDate(),
+                command.taxCode(),
+                actorId,
+                now,
+                today());
+        sheets.save(sheet);
+        log.info("AUDIT_GDPR_SHEET_RECTIFICATION sheetId={} quarter={} actorId={} timestamp={}",
+                sheet.getId(), sheet.getQuarter().code(), actorId, now);
     }
 
     private OperatorQuarterlySheetStatusRowView toStatusRow(
@@ -423,8 +461,10 @@ public class OperatorQuarterlySheetService {
                 submitted ? sheet.getHoursWorked() : null,
                 submitted ? sheet.getTotalBeneficiariesCount() : null);
     }
-
     private static String fallbackFullName(OperatorQuarterlySheet sheet) {
+        if (sheet.isAnonymized()) {
+            return "Account anonimizzato";
+        }
         String first = sheet.getFirstName() == null ? "" : sheet.getFirstName();
         String last = sheet.getLastName() == null ? "" : sheet.getLastName();
         String joined = (first + " " + last).trim();

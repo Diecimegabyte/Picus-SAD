@@ -141,7 +141,7 @@ class AgendaFlowTests {
         String agenda = page(beta(), "/opt/appointments");
         assertThat(agenda.indexOf("Da fissare")).isPositive().isLessThan(agenda.indexOf(toSchedule));
         assertThat(agenda.indexOf(toSchedule)).isLessThan(agenda.indexOf(scheduled));
-        assertThat(agenda).contains("Fissa l&#39;appuntamento della " + toSchedule);
+        assertThat(agenda).contains("lo fissa il Banco").doesNotContain("/appointment\"");
         // L'OPT richiedente non lo fissa: non lo vede tra i «Da fissare».
         assertThat(page(alpha(), "/opt/appointments")).doesNotContain(toSchedule).contains(scheduled);
     }

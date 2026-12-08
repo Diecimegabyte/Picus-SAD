@@ -58,7 +58,7 @@ class BancoRejectionErrorTests {
     void acceptAndRefusalWithDomainErrorReturnToDetailWithMessage() throws Exception {
         UUID id = UUID.randomUUID();
         UUID proposalId = UUID.randomUUID();
-        doThrow(new IllegalArgumentException("Proposta non in attesa.")).when(requests).recordAcceptance(eq(id), any(), any());
+        doThrow(new IllegalArgumentException("Proposta non in attesa.")).when(appointments).acceptForCentro(eq(id), any(), any());
         doThrow(new IllegalArgumentException("Proposta non in attesa.")).when(requests).recordProviderRefusal(eq(id), any());
 
         mockMvc.perform(post("/banco/requests/" + id + "/accept").with(csrf()).with(picus.requests.TestAppointments.params())

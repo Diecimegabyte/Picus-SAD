@@ -43,7 +43,7 @@ public class OutcomeNotification {
     @MapKeyColumn(name = "user_id")
     @Column(name = "seen_at", nullable = false)
     @Getter(AccessLevel.NONE)
-    // shortcut: lo stesso utente da due schede in contemporanea viola il vincolo unico (errore 500), da gestire se diventa un caso reale.
+    // Lo stesso utente da due schede: le letture «Locked» del repository mettono in fila le scritture (review di #250).
     @OptimisticLock(excluded = true)
     private Map<UUID, Instant> seenAtByUser = new HashMap<>();
 
@@ -70,5 +70,15 @@ public class OutcomeNotification {
     /** L'application passa l'UUID dell'utente autenticato, mai un destinatario scelto dal client. */
     public void markSeenBy(UUID userId) {
         seenAtByUser.putIfAbsent(Objects.requireNonNull(userId, "Utente obbligatorio"), Instant.now());
+    }
+
+    /** Restituisce l'istante di prima visualizzazione da parte dell'utente, se presente. */
+    public java.util.Optional<Instant> seenAtBy(UUID userId) {
+        return java.util.Optional.ofNullable(seenAtByUser.get(Objects.requireNonNull(userId, "Utente obbligatorio")));
+    }
+
+    /** Rimuove lo stato personale di visualizzazione dell'utente (art. 17 GDPR, #175). */
+    public boolean clearSeenBy(UUID userId) {
+        return seenAtByUser.remove(Objects.requireNonNull(userId, "Utente obbligatorio")) != null;
     }
 }

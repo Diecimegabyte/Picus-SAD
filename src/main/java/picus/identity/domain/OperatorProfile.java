@@ -1,6 +1,7 @@
 package picus.identity.domain;
 
 import jakarta.persistence.Column;
+import jakarta.persistence.Convert;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
@@ -11,13 +12,14 @@ import java.util.UUID;
 import lombok.AccessLevel;
 import lombok.Getter;
 import lombok.NoArgsConstructor;
+import picus.shared.domain.SensitiveStringConverter;
 
 /**
  * Dati anagrafici dell'account di un Operatore pagato dal Banco (US-01, criterio 1): tipologia, nome e
  * contatti. Il contatto email è quello dell'account; qui si aggiunge il telefono.
  *
  * <p>Ha lo stesso identificativo dell'account a cui appartiene, separato da {@link UserAccount} che non
- * contiene dati anagrafici.
+ * contiene dati anagrafici. Il recapito telefonico è cifrato at-rest (#176).
  */
 @Entity
 @Table(name = "operator_profiles")
@@ -35,7 +37,8 @@ public class OperatorProfile {
     @Column(nullable = false)
     private String fullName;
 
-    @Column(nullable = false, length = 40)
+    @Convert(converter = SensitiveStringConverter.class)
+    @Column(nullable = false, length = 512)
     private String phone;
 
     /**
