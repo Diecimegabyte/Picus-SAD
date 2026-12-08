@@ -58,7 +58,7 @@ picus:
       key: ${PICUS_DATA_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       require-configured-key: ${PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY:false}
   demo:
-    admin-email: ${PICUS_DEMO_ADMIN_EMAIL:amministratore-account@picus.example}
+    opt-email: ${PICUS_DEMO_OPT_EMAIL:}
     # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
     many-opts: true
     # Solo demo locale: decine di richieste in tutti gli stati e comunicazioni con stato di lettura (#149).

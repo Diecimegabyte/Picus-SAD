@@ -29,19 +29,16 @@ class DemoUsersInitializer implements ApplicationRunner {
     private final PasswordEncoder passwordEncoder;
     private final String demoPassword;
     private final String demoOptEmail;
-    private final String adminEmail;
 
     DemoUsersInitializer(
             UserAccountRepository userAccounts,
             PasswordEncoder passwordEncoder,
             @Value("${picus.security.demo-password}") String demoPassword,
-            @Value("${picus.demo.opt-email:}") String demoOptEmail,
-            @Value("${picus.demo.admin-email}") String adminEmail) {
+            @Value("${picus.demo.opt-email:}") String demoOptEmail) {
         this.userAccounts = userAccounts;
         this.passwordEncoder = passwordEncoder;
         this.demoPassword = demoPassword;
         this.demoOptEmail = demoOptEmail.trim();
-        this.adminEmail = adminEmail.trim();
     }
 
     /**
@@ -55,7 +52,7 @@ class DemoUsersInitializer implements ApplicationRunner {
         createIfMissing("operatore-opt", Role.OPERATORE_OPT, OPT_ALPHA_ID);
         createIfMissing("operatore-opt-2", Role.OPERATORE_OPT, OPT_BETA_ID);
         createIfMissing("operatore-pagato-dal-banco", Role.OPERATORE_PAGATO_DAL_BANCO, null);
-        createIfMissing("amministratore-account", Role.AMMINISTRATORE_ACCOUNT, null, adminEmail);
+        createIfMissing("amministratore-account", Role.AMMINISTRATORE_ACCOUNT, null);
     }
 
     /**

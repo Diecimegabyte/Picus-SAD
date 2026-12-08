@@ -16,8 +16,7 @@ import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
 @SpringBootTest(properties = {
-    "picus.demo.admin-email=team-mailbox@example.org",
-    "picus.demo.opt-email="
+    "picus.demo.opt-email=team-mailbox@example.org"
 })
 @AutoConfigureMockMvc
 class DatabaseLoginTests {
@@ -74,14 +73,16 @@ class DatabaseLoginTests {
     }
 
     @Test
-    void administratorDemoEmailUsesConfiguredAddress() {
+    void optDemoEmailUsesConfiguredAddressAndOtherDemoAccountsStayFictional() {
         UserAccount account = userAccounts.findByUsernameOrEmail("amministratore-account").orElseThrow();
         UserAccount operator = userAccounts.findByUsernameOrEmail("operatore-banco").orElseThrow();
         UserAccount opt = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+        UserAccount secondOpt = userAccounts.findByUsernameOrEmail("operatore-opt-2").orElseThrow();
 
-        assertThat(account.getEmail()).isEqualTo("team-mailbox@example.org");
+        assertThat(account.getEmail()).isEqualTo("amministratore-account@picus.example");
         assertThat(operator.getEmail()).isEqualTo("operatore-banco@picus.example");
-        assertThat(opt.getEmail()).isEqualTo("operatore-opt@picus.example");
+        assertThat(opt.getEmail()).isEqualTo("team-mailbox@example.org");
+        assertThat(secondOpt.getEmail()).isEqualTo("operatore-opt-2@picus.example");
     }
 
     @Test
