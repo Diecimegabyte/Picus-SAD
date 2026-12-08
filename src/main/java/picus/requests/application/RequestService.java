@@ -2,6 +2,8 @@ package picus.requests.application;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.time.LocalDate;
+import java.time.ZoneId;
 import java.util.ArrayList;
 import java.util.Collection;
 import java.util.Collections;
@@ -33,8 +35,10 @@ import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.providers.api.WeeklySlotView;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.OutcomeNotification;
+import picus.requests.domain.ProviderLoad;
 import picus.requests.domain.ProposalStatus;
 import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.InvalidTransitionException;
@@ -50,6 +54,7 @@ import picus.requests.domain.ServiceRequestRepository;
 @Transactional(readOnly = true)
 public class RequestService {
     private static final Logger LOG = LoggerFactory.getLogger(RequestService.class);
+    private static final ZoneId ROME = ZoneId.of("Europe/Rome");
     private final ServiceRequestRepository requests;
     private final IdentityQueryService identity;
     private final CatalogQueryService catalog;
@@ -204,8 +209,32 @@ public class RequestService {
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, accepted, request.getOrganizationId(),
                 actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
-                request.getAppointment().map(AppointmentView::of).orElse(null));
+                request.getAppointment().map(AppointmentView::of).orElse(null),
+                loadsOf(candidates, request.getMeasureId()));
         });
+    }
+
+    /** Capacità per la misura e carico del trimestre in corso di ogni candidato: due query per tutti (US-31). */
+    private Map<UUID, CandidateLoad> loadsOf(List<ProviderView> candidates, UUID measureId) {
+        if (candidates.isEmpty()) { return Map.of(); }
+        LocalDate start = quarterStart(LocalDate.now(ROME));
+        Map<UUID, ProviderLoad> loads = requests.loadByProviderId(candidates.stream().map(ProviderView::id).toList(),
+            start.atStartOfDay(ROME).toInstant(), start.plusMonths(3).atStartOfDay(ROME).toInstant());
+        Map<UUID, List<WeeklySlotView>> slots = providers.findDeclaredSlotsByOrganization(measureId);
+        Map<UUID, CandidateLoad> result = new HashMap<>();
+        candidates.forEach(provider -> {
+            ProviderLoad load = loads.getOrDefault(provider.id(), ProviderLoad.NONE);
+            List<WeeklySlotView> declared = provider.organizationId() == null
+                ? List.of() : slots.getOrDefault(provider.organizationId(), List.of());
+            result.put(provider.id(), new CandidateLoad(declared.stream().map(WeeklySlotView::label).toList(),
+                load.accepted(), load.pending()));
+        });
+        return result;
+    }
+
+    /** Primo giorno del trimestre solare che contiene {@code day}. */
+    static LocalDate quarterStart(LocalDate day) {
+        return day.withDayOfMonth(1).withMonth((day.getMonthValue() - 1) / 3 * 3 + 1);
     }
 
     /** Applica i criteri US-08b ai candidati compatibili con la misura della richiesta. */
