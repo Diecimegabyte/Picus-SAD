@@ -5,6 +5,7 @@ import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
 import java.util.List;
+import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
@@ -13,6 +14,7 @@ import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.Province;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.requests.application.CandidateLoad;
 
 class MappaCandidatiTests {
     static final Municipality NAPOLI = new Municipality("063049", "Napoli", "063", "NA");
@@ -43,8 +45,11 @@ class MappaCandidatiTests {
 
     @Test void countsCandidatesPerMunicipalityAndFocusesTheChosenOne() {
         UUID chosen = UUID.randomUUID();
-        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Napoli"), candidate(chosen, "Napoli"),
-            candidate(UUID.randomUUID(), "Comune sconosciuto")), chosen, null, directory, "/banco/requests/x");
+        UUID other = UUID.randomUUID();
+        var mappa = MappaCandidati.of(List.of(candidate(other, "Napoli"), candidate(chosen, "Napoli"),
+            candidate(UUID.randomUUID(), "Comune sconosciuto")),
+            Map.of(other, new CandidateLoad(List.of(), 2, 1), chosen, new CandidateLoad(List.of(), 0, 1)),
+            chosen, null, directory, "/banco/requests/x");
 
         assertThat(mappa.candidati("063049")).isEqualTo(2);
         assertThat(mappa.livello("063049")).isEqualTo("l2");
@@ -52,18 +57,19 @@ class MappaCandidatiTests {
         assertThat(mappa.corrente("063049")).isEqualTo("true");
         assertThat(mappa.corrente("063071")).isNull();
         assertThat(mappa.viewBox()).isEqualTo("10 20 30 40");
-        assertThat(mappa.titolo("063049")).isEqualTo("Napoli: 2 candidati");
+        // US-31: il titolo del comune somma le pratiche in carico (accettate nel trimestre e in attesa) dei suoi candidati.
+        assertThat(mappa.titolo("063049")).isEqualTo("Napoli: 2 candidati, 4 pratiche in carico");
     }
 
     @Test void withoutAChoiceTheMapShowsTheWholeRegion() {
-        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Napoli")), null, null, directory, "/banco/requests/x");
+        var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Napoli")), Map.of(), null, null, directory, "/banco/requests/x");
 
         assertThat(mappa.scelto()).isNull();
         assertThat(mappa.viewBox()).isEqualTo(mappa.getViewBoxRegione());
     }
 
     @Test void municipalityLinkFiltersCandidatesByEncodedName() {
-        var mappa = MappaCandidati.of(List.of(), null, null, directory, "/banco/requests/x");
+        var mappa = MappaCandidati.of(List.of(), Map.of(), null, null, directory, "/banco/requests/x");
 
         assertThat(mappa.href("063071")).isEqualTo("/banco/requests/x?comune=Sant'Agnello");
         assertThat(mappa.titolo("063071")).isEqualTo("Sant'Agnello: nessun candidato");
@@ -73,20 +79,20 @@ class MappaCandidatiTests {
         // Richiesta da Pozzuoli: candidati a Pozzuoli, a Napoli (confinante) e a Sant'Agnello (lontano); Quarto confina ma è vuoto.
         var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Pozzuoli"),
             candidate(UUID.randomUUID(), "Napoli"), candidate(UUID.randomUUID(), "Sant'Agnello")),
-            null, POZZUOLI, directory, "/banco/requests/x");
+            Map.of(), null, POZZUOLI, directory, "/banco/requests/x");
 
         assertThat(mappa.livello("063060")).isEqualTo("l4 richiesta");
         assertThat(mappa.livello("063049")).isEqualTo("l3");
         assertThat(mappa.livello("063071")).isEqualTo("l2");
         assertThat(mappa.livello("063063")).isEqualTo("l1");
-        assertThat(mappa.titolo("063060")).isEqualTo("Pozzuoli: 1 candidato · comune della richiesta");
+        assertThat(mappa.titolo("063060")).isEqualTo("Pozzuoli: 1 candidato, 0 pratiche in carico · comune della richiesta");
         assertThat(mappa.titolo("063063")).isEqualTo("Quarto: nessun candidato · confinante con la richiesta");
-        assertThat(mappa.titolo("063071")).isEqualTo("Sant'Agnello: 1 candidato");
+        assertThat(mappa.titolo("063071")).isEqualTo("Sant'Agnello: 1 candidato, 0 pratiche in carico");
     }
 
     @Test void requestWithoutCandidatesIsStillMarkedAndFramesItsProvince() {
         var mappa = MappaCandidati.of(List.of(candidate(UUID.randomUUID(), "Sant'Agnello")),
-            null, POZZUOLI, directory, "/banco/requests/x");
+            Map.of(), null, POZZUOLI, directory, "/banco/requests/x");
 
         assertThat(mappa.livello("063060")).isEqualTo("l1 richiesta");
         assertThat(mappa.viewBox()).isEqualTo("10 20 30 40");
@@ -96,7 +102,7 @@ class MappaCandidatiTests {
         // Richiesta da Pozzuoli con il solo Centro disponibile, con sede proprio a Pozzuoli: in tabella è «Da remoto».
         UUID centro = UUID.randomUUID();
         var soloCentro = new ProviderView(centro, "Centro PICUS", ProviderType.CENTRO_PICUS, "Pozzuoli", null, null, 0);
-        var mappa = MappaCandidati.of(List.of(soloCentro), centro, POZZUOLI, directory, "/banco/requests/x");
+        var mappa = MappaCandidati.of(List.of(soloCentro), Map.of(), centro, POZZUOLI, directory, "/banco/requests/x");
 
         assertThat(mappa.candidati("063060")).isZero();
         assertThat(mappa.livello("063060")).isEqualTo("l1 richiesta");
@@ -109,7 +115,7 @@ class MappaCandidatiTests {
         // Sede a Sant'Agnello, lontana, ma copre Pozzuoli: conta a Pozzuoli, il comune della richiesta.
         var copre = new ProviderView(operatore, "Operatore", ProviderType.OPERATORE_PAGATO_DAL_BANCO, "Sant'Agnello",
             null, null, 0, "Pozzuoli");
-        var mappa = MappaCandidati.of(List.of(copre), operatore, POZZUOLI, directory, "/banco/requests/x");
+        var mappa = MappaCandidati.of(List.of(copre), Map.of(), operatore, POZZUOLI, directory, "/banco/requests/x");
 
         assertThat(mappa.livello("063060")).isEqualTo("l4 richiesta");
         assertThat(mappa.livello("063071")).isEqualTo("l0");

@@ -104,11 +104,12 @@ public class BancoController {
         model.addAttribute("providers", CandidatoProposto.elenco(filtrati,
             details.suggestedProviderId(), details.acceptedByCandidate(), richiesta != null));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
+        model.addAttribute("carichi", details.candidateLoads());
         model.addAttribute("comuneRichiesta", richiesta);
         // I conteggi restano su tutti i candidati; il comune del suggerito è "scelto" solo se il filtro lo mostra.
         UUID scelto = filtrati.stream().anyMatch(p -> p.id().equals(details.suggestedProviderId()))
             ? details.suggestedProviderId() : null;
-        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), scelto, richiesta,
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.candidateLoads(), scelto, richiesta,
             directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
