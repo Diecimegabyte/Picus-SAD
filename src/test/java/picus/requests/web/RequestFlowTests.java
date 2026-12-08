@@ -100,7 +100,8 @@ class RequestFlowTests {
     }
 
     @Test void invalidFormAndFiscalCodeDoNotSaveAnything() throws Exception {
-        for(String note:List.of("", "CF RSSMRA85T10A562S", "x".repeat(1001))) {
+        for(String note:List.of("", "CF RSSMRA85T10A562S", "x".repeat(1001),
+                "Recapito \"nome cognome\"@example.org", "Recapito nome@[192.0.2.1]", "Recapito nome@[IPv6:2001:db8::1]")) {
             mvc.perform(post("/opt/requests").with(opt()).with(csrf())
                 .param("measureId",altro().toString()).param("recipientType","SINGOLO").param("note",note))
                 .andExpect(status().isOk()).andExpect(view().name("requests/new")).andExpect(model().hasErrors());

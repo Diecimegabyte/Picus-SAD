@@ -10,6 +10,7 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
+import org.springframework.test.util.ReflectionTestUtils;
 
 class OperatorQuarterlySheetTests {
 
@@ -85,6 +86,30 @@ class OperatorQuarterlySheetTests {
         assertThat(sheet.estimatedTotalGrossCost()).isEqualByComparingTo("3060.00");
         assertThat(sheet.getUpdatedAt()).isEqualTo(t2);
         assertThat(sheet.getUpdatedByAccountId()).isEqualTo(OTHER);
+    }
+
+    @Test
+    void identicalRetryOfASheetSubmittedWithOlderRulesStaysIdempotent() {
+        // Scheda inviata prima della #174: codice fiscale con il carattere di controllo sbagliato (quello giusto è S)
+        // e un recapito nelle note che il filtro di allora non riconosceva. Le regole nuove valgono solo per il
+        // passaggio da bozza a inviata: il reinvio identico risponde «già inviata», le modifiche restano rifiutate.
+        Instant submittedAt = Instant.parse("2026-10-02T09:00:00Z");
+        OperatorQuarterlySheet sheet =
+                OperatorQuarterlySheet.draft(OPERATOR, Q3, validCompleteContent(), OPERATOR, submittedAt, TODAY);
+        sheet.submit(validCompleteContent(), OPERATOR, submittedAt, TODAY);
+        String legacyNotes = "Raccordo con lo sportello, recapito \"nome cognome\"@example.org";
+        ReflectionTestUtils.setField(sheet, "taxCode", "RSSMRA85M01F839K");
+        ReflectionTestUtils.setField(sheet, "serviceNetworkNotes", legacyNotes);
+        OperatorSheetContent legacy = sheet.toContent();
+        assertThat(legacy.taxCode()).isEqualTo("RSSMRA85M01F839K");
+        assertThat(legacy.serviceNetworkNotes()).isEqualTo(legacyNotes);
+
+        assertThat(sheet.submit(legacy, OTHER, Instant.parse("2026-10-10T10:00:00Z"), TODAY)).isFalse();
+        assertThat(sheet.getSubmittedAt()).isEqualTo(submittedAt);
+        assertThatThrownBy(() -> sheet.submit(withTaxCode(legacy, "RSSMRA85M01F839S"), OTHER,
+                Instant.parse("2026-10-10T10:00:00Z"), TODAY))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata");
     }
 
     @Test
@@ -265,7 +290,9 @@ class OperatorQuarterlySheetTests {
                 "Raccordo per assistito, contatto utente@dominio.xn--p1ai.",
                 "Raccordo per assistito, contatto info@caffè.example.",
                 "Raccordo per assistito, contatto info@col·legi.example.",
-                "Raccordo per assistito, contatto \"nome cognome\"@example.org.")) {
+                "Raccordo per assistito, contatto \"nome cognome\"@example.org.",
+                "Raccordo per assistito, contatto nome@[192.0.2.1].",
+                "Raccordo per assistito, contatto nome@[IPv6:2001:db8::1].")) {
             OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
                     base.firstName(), base.lastName(), base.taxCode(),
                     base.operatorType(), base.contractType(), base.contractLevel(),

@@ -362,10 +362,10 @@ class OperatorQuarterlySheetServiceTests {
         // RSSMRA85M01F839K (quello giusto è S). Dal codice non si ricavano dati forse non veri.
         when(identity.currentUser()).thenReturn(
                 new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
-        Instant tDraft = Instant.parse("2026-11-20T10:00:00Z");
-        LocalDate today = LocalDate.of(2026, 11, 20);
+        Instant tDraft = Instant.parse("2026-10-03T10:00:00Z");
+        LocalDate today = LocalDate.of(2026, 10, 3);
         OperatorSheetContent content = completeContent("Mario", BigDecimal.TEN, 1);
-        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OP_1, Q4, content, OP_1, tDraft, today);
+        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OP_1, Q3, content, OP_1, tDraft, today);
         sheet.submit(content, OP_1, tDraft, today);
         ReflectionTestUtils.setField(sheet, "taxCode", "RSSMRA85M01F839K");
         when(sheets.findById(sheet.getId())).thenReturn(Optional.of(sheet));
@@ -373,6 +373,21 @@ class OperatorQuarterlySheetServiceTests {
         assertThat(service.detailForBanco(sheet.getId()))
                 .map(BancoOperatorSheetDetailView::birthData)
                 .contains(OperatorBirthData.TAX_CODE_TO_CHECK);
+
+        // Il reinvio identico della stessa scheda storica resta idempotente: la nuova regola sul carattere di
+        // controllo vale solo per il passaggio da bozza a inviata. Un reinvio con dati diversi resta rifiutato.
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(OP_1, "op1", UserRole.OPERATORE_PAGATO_DAL_BANCO, null));
+        when(sheets.findByOperatorAccountIdAndQuarter(OP_1, Q3)).thenReturn(Optional.of(sheet));
+        OperatorSheetContent legacyContent = completeContent("Mario", BigDecimal.TEN, 1, "RSSMRA85M01F839K");
+
+        assertThat(service.submitForCurrentOperator(new SaveOperatorQuarterlySheetCommand(Q3, legacyContent))
+                .newlySubmitted()).isFalse();
+        assertThatThrownBy(() -> service.submitForCurrentOperator(new SaveOperatorQuarterlySheetCommand(Q3,
+                completeContent("Mario", new BigDecimal("12.00"), 1, "RSSMRA85M01F839K"))))
+                .isInstanceOf(IllegalStateException.class)
+                .hasMessageContaining("già stata inviata");
+        verify(sheets, never()).save(any());
     }
 
     @Test

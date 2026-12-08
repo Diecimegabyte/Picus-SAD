@@ -212,12 +212,19 @@ public class OperatorQuarterlySheet {
 
     /**
      * Firma e invia definitivamente la scheda passando da {@link SubmissionStatus#DRAFT} a {@link SubmissionStatus#SUBMITTED}.
+     *
+     * <p>Una scheda già inviata si controlla prima di validare il contenuto: il reinvio identico resta idempotente
+     * anche se la scheda è stata inviata con regole più vecchie (per esempio un codice fiscale con il carattere di
+     * controllo sbagliato, accettato prima della #174). Le regole di invio valgono solo per il passaggio da bozza a
+     * inviata.
+     *
+     * @return {@code false} se la scheda era già inviata con lo stesso contenuto, {@code true} se è stata inviata ora
+     * @throws IllegalStateException se la scheda è già inviata e il contenuto è diverso
      */
     public boolean submit(OperatorSheetContent content, UUID actorAccountId, Instant now, LocalDate today) {
         Objects.requireNonNull(content, "Il contenuto della scheda è obbligatorio");
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        content.validateForSubmit(today, birthDataReferenceDate());
         if (isSubmitted()) {
             if (matchesContent(content)) {
                 return false;
@@ -226,6 +233,7 @@ public class OperatorQuarterlySheet {
                     "La scheda trimestrale per questo trimestre è già stata inviata e non può essere modificata. "
                             + "I nuovi dati non sono stati salvati.");
         }
+        content.validateForSubmit(today, birthDataReferenceDate());
         applyContent(content);
         this.status = SubmissionStatus.SUBMITTED;
         this.signedAt = now;

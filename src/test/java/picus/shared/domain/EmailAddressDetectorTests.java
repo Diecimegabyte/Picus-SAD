@@ -56,6 +56,63 @@ class EmailAddressDetectorTests {
     }
 
     @ParameterizedTest
+    @ValueSource(strings = {
+        "Recapito: nome@[192.0.2.1]",
+        "Recapito: nome@[0.0.0.0] e altro testo",
+        "Recapito: \"nome cognome\"@[255.255.255.255]",           // parte locale tra virgolette e IPv4
+        "Recapito: nome@[IPv6:2001:db8:85a3:0:0:8a2e:370:7334]",  // IPv6 completo
+        "Recapito: nome@[IPv6:2001:db8::1]",                      // IPv6 compresso
+        "Recapito: nome@[ipv6:::1]",                              // etichetta minuscola, solo ::
+        "Recapito: nome@[IPv6:2001:db8::]",
+        "Recapito: nome@[IPv6:::ffff:192.0.2.1]",                 // IPv6 con IPv4 finale, compresso
+        "Recapito: nome@[IPv6:0:0:0:0:0:ffff:192.0.2.1]",         // IPv6 con IPv4 finale, completo
+        "Recapito: nome＠［192.0.2.1］"                             // forme a larghezza piena (NFKC)
+    })
+    void addressLiteralsAreFound(String notes) {
+        // RFC 5321, 4.1.2 e 4.1.3: Mailbox = Local-part "@" ( Domain / address-literal )
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "nota@[1]", "nota@[sede]", "nota@[192.0.2]", "nota@[192.0.2.256]", "nota@[192.0.2.1.5]",
+        "nota@[1234.0.2.1]", "nota@[192.0.2.1", "nota@ [192.0.2.1]",
+        "nota@[2001:db8::1]",                    // IPv6 senza etichetta
+        "nota@[IPv6:2001:db8::1::2]",            // due ::
+        "nota@[IPv6:1:2:3:4:5:6:7]",             // sette gruppi senza ::
+        "nota@[IPv6:1:2:3:4:5:6:7:8:9]",         // nove gruppi
+        "nota@[IPv6:1:2:3:4::5:6:7]",            // :: con già sette gruppi
+        "nota@[IPv6:12345::1]",                  // gruppo di cinque cifre
+        "nota@[IPv6:::ffff:192.0.2.300]",        // IPv4 finale non valido
+        "nota@[tag:contenuto]"                   // letterale generico: nessuna etichetta registrata oltre IPv6
+    })
+    void bracketsThatAreNotIpLiteralsAreAccepted(String notes) {
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "nome(commento)@example.org",   // commento RFC 5322: non fa parte dell'indirizzo consegnato (RFC 5321)
+        "nome @ example.org",           // spazi attorno alla @
+        "nome%40example.org",           // codifica URL
+        "mario chiocciola example punto org"
+    })
+    void formsOutsideTheMailboxGrammarAreNotRecognized(String notes) {
+        // Perimetro dichiarato: si riconoscono gli indirizzi come si consegnano (RFC 5321, Mailbox).
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isFalse();
+    }
+
+    @Test
+    void manyAddressLiteralCandidatesAreRejectedQuickly() {
+        String input = ("a@[" + "1".repeat(60)).repeat(5_000) + "a@[IPv6:" + ":".repeat(100_000);
+
+        boolean found = assertTimeoutPreemptively(Duration.ofSeconds(2),
+            () -> EmailAddressDetector.containsEmailAddress(input));
+
+        assertThat(found).isFalse();
+    }
+
+    @ParameterizedTest
     @ValueSource(ints = {1, 2, 3})
     void manyQuotesOrBackslashesAreRejectedQuickly(int shape) {
         String input = switch (shape) {

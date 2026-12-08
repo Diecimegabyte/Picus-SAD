@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -327,15 +328,21 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
                 .andExpect(content().string(containsString("numero valido")));
 
-        // QS-03: codice fiscale fittizio nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
-        mvc.perform(post("/operatore/reporting/sheet/draft")
-                        .with(paidOperator())
-                        .with(csrf())
-                        .param("quarter", currentQuarter)
-                        .param("serviceNetworkNotes", "Raccordo per assistito RSSMRA80A01H501U."))
-                .andExpect(status().isOk())
-                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
-                .andExpect(content().string(containsString("QS-03")));
+        // QS-03: codice fiscale fittizio o recapito email nelle note sulla rete dei servizi -> rifiutato in bozza
+        // e all'invio (#174: anche parte locale tra virgolette e indirizzo IP letterale)
+        for (String identifyingNotes : List.of("Raccordo per assistito RSSMRA80A01H501U.",
+                "Raccordo per assistito, recapito \"nome cognome\"@example.org.",
+                "Raccordo per assistito, recapito nome@[192.0.2.1].",
+                "Raccordo per assistito, recapito nome@[IPv6:2001:db8::1].")) {
+            mvc.perform(post("/operatore/reporting/sheet/draft")
+                            .with(paidOperator())
+                            .with(csrf())
+                            .param("quarter", currentQuarter)
+                            .param("serviceNetworkNotes", identifyingNotes))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                    .andExpect(content().string(containsString("QS-03")));
+        }
 
         String closedQuarter = ReportingQuarter.current().previous().code();
         mvc.perform(withCompleteSheetParams(
