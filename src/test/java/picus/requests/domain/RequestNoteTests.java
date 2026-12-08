@@ -31,7 +31,9 @@ class RequestNoteTests {
             "Recapito: info@xn--caff-8oa.example",
             "Recapito: info@col·legi.example",
             "Recapito: info@xn--collegi-xma.example",
-            "Recapito: info＠caffè．example"
+            "Recapito: info＠caffè．example",
+            "Recapito info@caffè.example。2 persone in attesa",
+            "Recapito info@caffe.it.2 persone in attesa"
     })
     void emailAddressIsBlocked(String text) {
         assertThatThrownBy(() -> new RequestNote(text))

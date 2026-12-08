@@ -39,9 +39,37 @@ class EmailAddressDetectorTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"orario 9·12 e 15·18", "punto. ideografico。 nel testo", "ore 10＠sede"})
+    @ValueSource(strings = {
+        "Recapito info@caffè.example。2 persone in attesa",   // 。 chiude la frase dopo un indirizzo completo
+        "Recapito info@caffè.example｡2 persone in attesa",   // stessa cosa con il punto ideografico a mezza larghezza
+        "Recapito info@caffe.it.2 persone in attesa",        // stessa cosa con il punto normale
+        "Recapito info@caffè。example。2 persone",            // 。 separa le etichette e poi chiude la frase
+        "Recapito info@xn--caff-8oa.example.3"               // Punycode seguito da un numero
+    })
+    void anAddressFollowedByAFullStopAndTextWithoutSpaceIsFound(String notes) {
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"orario 9·12 e 15·18", "punto. ideografico。 nel testo", "ore 10＠sede", "a@b.c1",
+        "riferimento a@b.12。3"})
     void equivalentCharactersWithoutAnEmailAreAccepted(String notes) {
         assertThat(EmailAddressDetector.containsEmailAddress(notes)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void manyAtSignsOrAVeryLongLabelAreRejectedQuickly(int shape) {
+        String input = switch (shape) {
+            case 1 -> "a@".repeat(50_000);
+            case 2 -> "a@b." + "c".repeat(200_000) + "1";
+            default -> "a@b" + "。1".repeat(50_000);
+        };
+
+        boolean found = assertTimeoutPreemptively(Duration.ofSeconds(2),
+            () -> EmailAddressDetector.containsEmailAddress(input));
+
+        assertThat(found).isFalse();
     }
 
     @Test

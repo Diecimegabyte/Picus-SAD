@@ -1,6 +1,7 @@
 package picus.shared.domain;
 
 import java.text.Normalizer;
+import java.util.regex.Matcher;
 import java.util.regex.Pattern;
 
 /**
@@ -17,21 +18,25 @@ import java.util.regex.Pattern;
  *   <li>nelle etichette sono ammessi lettere, segni e cifre Unicode, il trattino e i caratteri contestuali che IDNA
  *       2008 ammette nei domini (RFC 5892, appendice A), tra cui il punto mediano catalano di {@code col·legi}.</li>
  * </ul>
+ *
+ * <p>Il dominio finisce alla prima etichetta, dopo la prima, di sole lettere (almeno due) o in Punycode
+ * {@code xn--}. Quello che segue non conta: un indirizzo resta riconosciuto anche se dopo c'è un punto di fine
+ * frase e del testo senza spazio («info@caffè.it。2 persone»).
+ *
+ * <p>Tempo lineare (#240): la regex trova solo «parte locale + @», con quantificatore possessivo e senza ripartire a
+ * metà della parte locale; il dominio si legge poi con un ciclo che guarda ogni carattere una volta sola.
  */
 public final class EmailAddressDetector {
 
     /** Caratteri contestuali IDNA 2008 (RFC 5892, appendice A): ZWNJ, ZWJ, punto mediano, keraia, geresh,
      *  gershayim, punto mediano katakana. */
-    private static final String IDNA_CONTEXTUAL = "\\u200C\\u200D\\u00B7\\u0375\\u05F3\\u05F4\\u30FB";
+    private static final String IDNA_CONTEXTUAL = "‌‍·͵׳״・";
 
-    // Tempo lineare (#240): quantificatori possessivi, nessuna ripartenza a metà della parte locale (primo
-    // lookbehind) e ultima etichetta del dominio di sole lettere, almeno due, o Punycode xn-- (secondo lookbehind).
     private static final String LOCAL_CHAR = "[\\p{L}\\p{M}\\p{N}" + IDNA_CONTEXTUAL + "._%+-]";
-    private static final String LABEL_CHAR = "[\\p{L}\\p{M}\\p{N}" + IDNA_CONTEXTUAL + "-]";
-    static final Pattern EMBEDDED_EMAIL = Pattern.compile(
-            "(?<!" + LOCAL_CHAR + ")" + LOCAL_CHAR + "++@" + LABEL_CHAR + "++(?:\\." + LABEL_CHAR + "++)++"
-                    + "(?<=\\.(?:[\\p{L}\\p{M}]{2,63}|XN--[A-Z0-9-]{1,59}))",
-            Pattern.CASE_INSENSITIVE);
+    private static final Pattern LOCAL_PART_AND_AT = Pattern.compile("(?<!" + LOCAL_CHAR + ")" + LOCAL_CHAR + "++@");
+    private static final Pattern TOP_LEVEL_LABEL =
+            Pattern.compile("[\\p{L}\\p{M}]{2,63}|xn--[a-z0-9-]{1,59}", Pattern.CASE_INSENSITIVE);
+    private static final int MAX_LABEL_LENGTH = 63;
 
     /** Separatori di etichetta equivalenti al punto che NFKC non converte (RFC 3490, 3.1). */
     private static final Pattern IDEOGRAPHIC_DOTS = Pattern.compile("[\\u3002\\uFF61]");
@@ -48,6 +53,51 @@ public final class EmailAddressDetector {
             return false;
         }
         String normalized = IDEOGRAPHIC_DOTS.matcher(Normalizer.normalize(text, Normalizer.Form.NFKC)).replaceAll(".");
-        return EMBEDDED_EMAIL.matcher(normalized).find();
+        Matcher localPart = LOCAL_PART_AND_AT.matcher(normalized);
+        while (localPart.find()) {
+            if (domainHasTopLevelLabel(normalized, localPart.end())) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+    /**
+     * Legge, una sola volta, le etichette separate da punti del dominio che inizia in {@code start}.
+     *
+     * @return {@code true} se dopo la prima etichetta ce n'è una intera di sole lettere o in Punycode
+     */
+    private static boolean domainHasTopLevelLabel(String text, int start) {
+        int labelStart = start;
+        boolean firstLabel = true;
+        while (true) {
+            int labelEnd = labelStart;
+            while (labelEnd < text.length() && isLabelCodePoint(text.codePointAt(labelEnd))) {
+                labelEnd += Character.charCount(text.codePointAt(labelEnd));
+            }
+            if (labelEnd == labelStart) {
+                return false;
+            }
+            if (!firstLabel && labelEnd - labelStart <= MAX_LABEL_LENGTH
+                    && TOP_LEVEL_LABEL.matcher(text.subSequence(labelStart, labelEnd)).matches()) {
+                return true;
+            }
+            if (labelEnd + 1 >= text.length() || text.charAt(labelEnd) != '.') {
+                return false;
+            }
+            firstLabel = false;
+            labelStart = labelEnd + 1;
+        }
+    }
+
+    /** Lettera, segno, cifra Unicode, trattino o carattere contestuale IDNA: lo stesso insieme della parte locale. */
+    private static boolean isLabelCodePoint(int codePoint) {
+        if (codePoint == '-' || IDNA_CONTEXTUAL.indexOf(codePoint) >= 0 || Character.isLetter(codePoint)) {
+            return true;
+        }
+        int type = Character.getType(codePoint);
+        return type == Character.NON_SPACING_MARK || type == Character.ENCLOSING_MARK
+                || type == Character.COMBINING_SPACING_MARK || type == Character.DECIMAL_DIGIT_NUMBER
+                || type == Character.LETTER_NUMBER || type == Character.OTHER_NUMBER;
     }
 }
