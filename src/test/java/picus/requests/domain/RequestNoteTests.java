@@ -35,7 +35,8 @@ class RequestNoteTests {
             "Recapito info@caffè.example。2 persone in attesa",
             "Recapito info@caffe.it.2 persone in attesa",
             "contatto!@example.org",
-            "contatto=@example.org"
+            "contatto=@example.org",
+            "Recapito \"nome cognome\"@example.org"
     })
     void emailAddressIsBlocked(String text) {
         assertThatThrownBy(() -> new RequestNote(text))
@@ -44,7 +45,8 @@ class RequestNoteTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Incontro @ sportello alle 10", "Riferimento interno a@b", "chiedere al banco@sede"})
+    @ValueSource(strings = {"Incontro @ sportello alle 10", "Riferimento interno a@b", "chiedere al banco@sede",
+            "Ha detto \"va bene\" @ sportello", "Nota \"urgente\": richiamare"})
     void textWithAtSignButNoEmailIsAccepted(String text) {
         assertThat(new RequestNote(text).getValue()).isEqualTo(text);
     }

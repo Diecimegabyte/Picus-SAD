@@ -27,7 +27,51 @@ class EmailAddressDetectorTests {
     }
 
     @ParameterizedTest
-    @ValueSource(strings = {"Recapito: info@caffè.example","info@xn--caff-8oa.example", "scrivere a niccolò@città.it",
+    @ValueSource(strings = {
+        "\"nome cognome\"@example.org",
+        "Recapito \"nome cognome\"@example.org per info",
+        "Recapito: \"\"@example.org",                        // parte locale tra virgolette vuota
+        "Recapito: \"mario \\\"il rosso\\\"\"@example.org",   // virgolette precedute da \ dentro la parte locale
+        "Recapito: \"a\\\\\"@example.org",                    // \ preceduto da \: la virgoletta chiude
+        "Recapito: \"niccolò bianchi\"@caffè.example",       // parte locale UTF-8 (RFC 6531) e dominio Unicode
+        "Recapito: \"nome cognome\"＠example．org",          // forme a larghezza piena (NFKC)
+        "Misura 5\" e recapito \"nome\"@example.org"          // la virgoletta di apertura è la più vicina
+    })
+    void quotedLocalPartsAreFound(String notes) {
+        // RFC 5322, 3.4.1: local-part = dot-atom / quoted-string
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+        "ha detto \"va bene\" @ sportello",                   // spazio prima della @
+        "ha detto \"va bene\"@sede",                          // dominio senza etichetta finale
+        "Testo \"citato\" e poi a@b",
+        "nota \\\"citata\"@example.org",                      // la virgoletta di apertura è preceduta da \
+        "Recapito: \"mario\\\"@example.org",                  // virgoletta di chiusura preceduta da \
+        "riga \"uno\ndue\"@example.org"                       // a capo tra le virgolette
+    })
+    void quotedTextWithoutAnEmailIsAccepted(String notes) {
+        assertThat(EmailAddressDetector.containsEmailAddress(notes)).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(ints = {1, 2, 3})
+    void manyQuotesOrBackslashesAreRejectedQuickly(int shape) {
+        String input = switch (shape) {
+            case 1 -> "\"@".repeat(50_000);
+            case 2 -> "\"" + "a\\\"@".repeat(50_000);
+            default -> "\"" + "x".repeat(200_000) + "\"@b." + "\\".repeat(1_000) + "1";
+        };
+
+        boolean found = assertTimeoutPreemptively(Duration.ofSeconds(2),
+            () -> EmailAddressDetector.containsEmailAddress(input));
+
+        assertThat(found).isFalse();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"Recapito: info@caffè.example", "info@xn--caff-8oa.example", "scrivere a niccolò@città.it",
         "posta: utente@пример.рф", "contatto@münchen.de."})
     void internationalizedDomainsAreFoundInUnicodeAndPunycodeForm(String notes) {
         assertThat(EmailAddressDetector.containsEmailAddress(notes)).isTrue();

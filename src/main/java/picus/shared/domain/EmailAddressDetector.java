@@ -23,6 +23,10 @@ import java.util.regex.Pattern;
  * {@code xn--}. Quello che segue non conta: un indirizzo resta riconosciuto anche se dopo c'è un punto di fine
  * frase e del testo senza spazio («info@caffè.it。2 persone»).
  *
+ * <p>La parte locale può essere anche tra virgolette ({@code "nome cognome"@example.org}, RFC 5322, 3.4.1): il
+ * dominio si controlla allo stesso modo. Il testo tra virgolette seguito da uno spazio o da un dominio senza
+ * etichetta finale resta ammesso («ha detto "va bene" @ sportello»).
+ *
  * <p>Tempo lineare (#240): la regex trova solo «parte locale + @», con quantificatore possessivo e senza ripartire a
  * metà della parte locale; il dominio si legge poi con un ciclo che guarda ogni carattere una volta sola.
  */
@@ -63,7 +67,49 @@ public final class EmailAddressDetector {
                 return true;
             }
         }
+        return containsQuotedLocalPartAddress(normalized);
+    }
+
+    /**
+     * Cerca gli indirizzi con la parte locale tra virgolette ({@code "nome cognome"@example.org}, RFC 5322, 3.4.1 e
+     * 3.2.4). Per ogni {@code "@} la virgoletta di apertura può essere solo la virgoletta non preceduta da
+     * {@code \} più vicina a sinistra, perché dentro le virgolette ce ne possono essere solo di precedute da
+     * {@code \}. Tra le due virgolette non ci devono essere a capo né altri caratteri di controllo.
+     *
+     * <p>Tempo lineare: ogni ricerca all'indietro si ferma al più alla virgoletta di chiusura precedente, quindi le
+     * ricerche non si sovrappongono.
+     */
+    private static boolean containsQuotedLocalPartAddress(String text) {
+        for (int closing = text.indexOf("\"@"); closing >= 0; closing = text.indexOf("\"@", closing + 1)) {
+            if (!isEscaped(text, closing) && hasOpeningQuote(text, closing)
+                    && domainHasTopLevelLabel(text, closing + 2)) {
+                return true;
+            }
+        }
         return false;
+    }
+
+    /** {@code true} se prima di {@code closing} c'è una virgoletta di apertura con in mezzo solo testo ammesso. */
+    private static boolean hasOpeningQuote(String text, int closing) {
+        for (int i = closing - 1; i >= 0; i--) {
+            char c = text.charAt(i);
+            if (c == '"' && !isEscaped(text, i)) {
+                return true;
+            }
+            if (Character.isISOControl(c) && c != '\t') {
+                return false;
+            }
+        }
+        return false;
+    }
+
+    /** {@code true} se il carattere in {@code index} è preceduto da un numero dispari di {@code \}. */
+    private static boolean isEscaped(String text, int index) {
+        int backslashes = 0;
+        for (int i = index - 1; i >= 0 && text.charAt(i) == '\\'; i--) {
+            backslashes++;
+        }
+        return backslashes % 2 == 1;
     }
 
     /**

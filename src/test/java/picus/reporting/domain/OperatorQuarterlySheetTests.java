@@ -264,7 +264,8 @@ class OperatorQuarterlySheetTests {
                 "Raccordo per assistito, contatto mario.rossi@example.org.",
                 "Raccordo per assistito, contatto utente@dominio.xn--p1ai.",
                 "Raccordo per assistito, contatto info@caffè.example.",
-                "Raccordo per assistito, contatto info@col·legi.example.")) {
+                "Raccordo per assistito, contatto info@col·legi.example.",
+                "Raccordo per assistito, contatto \"nome cognome\"@example.org.")) {
             OperatorSheetContent notesWithTaxCode = new OperatorSheetContent(
                     base.firstName(), base.lastName(), base.taxCode(),
                     base.operatorType(), base.contractType(), base.contractLevel(),
