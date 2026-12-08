@@ -14,10 +14,11 @@ import org.springframework.stereotype.Component;
 import picus.reporting.domain.BirthPlaceDirectory;
 
 /**
- * Codici catastali dei comuni italiani attuali, caricati una volta da {@code geo/codici-catastali.csv}.
+ * Codici catastali dei comuni italiani, caricati una volta da {@code geo/codici-catastali.csv}.
  *
- * <p>Il file viene dall'elenco ufficiale dei comuni ISTAT (colonne codice catastale, denominazione italiana e sigla
- * automobilistica). Non contiene i comuni soppressi né gli Stati esteri (codici {@code Z…}).
+ * <p>Il file unisce i comuni attivi e quelli soppressi degli elenchi Istat SITUAS (fonte, data e trasformazioni in
+ * {@code geo/codici-catastali.FONTE.md}). Colonne: codice catastale, denominazione, sigla, anno di soppressione
+ * (vuoto per i comuni attivi). Gli Stati esteri (codici {@code Z…}) non ci sono.
  */
 @Component
 class CsvBirthPlaceDirectory implements BirthPlaceDirectory {
@@ -35,14 +36,19 @@ class CsvBirthPlaceDirectory implements BirthPlaceDirectory {
             String line;
             while ((line = reader.readLine()) != null) {
                 String[] fields = line.split(";", -1);
-                if (fields.length == 3 && !fields[0].isBlank()) {
-                    loaded.put(fields[0].trim(), fields[1].trim() + " (" + fields[2].trim() + ")");
+                if (fields.length == 4 && !fields[0].isBlank()) {
+                    loaded.put(fields[0].trim(), describe(fields[1].trim(), fields[2].trim(), fields[3].trim()));
                 }
             }
         } catch (IOException e) {
             throw new UncheckedIOException("File dei codici catastali non leggibile: " + PATH, e);
         }
         this.places = Map.copyOf(loaded);
+    }
+
+    private static String describe(String name, String province, String suppressedIn) {
+        String place = province.isEmpty() ? name : name + " (" + province + ")";
+        return suppressedIn.isEmpty() ? place : place + ", comune soppresso nel " + suppressedIn;
     }
 
     @Override

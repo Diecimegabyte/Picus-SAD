@@ -11,7 +11,7 @@ Per la demo d'esame si propone di mantenere il perimetro con dati sintetici e ca
 Situazione verificata sul commit `c11dd93` di `main`. [Commit di riferimento](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/commit/c11dd9397fcdbf65aa2cf4df42613ad3b9034319)
 
 - Il Banco amministra gli account, coordina richieste e proposte, pubblica comunicazioni e prepara la rendicontazione. Le OPT operano con permessi per organizzazione. Nella demo l'app usa H2 in memoria e il profilo `demo` offre una casella SMTP locale per il reset della password e gli avvisi di nuove proposte e comunicazioni (US-30). La persistenza e l'HTTPS per il rilascio sono tracciati nelle #158 e #157. [Vista di deployment](05-deployment-view.md) · [Matrice ruolo-funzione](../sviluppo/05-matrice-ruolo-funzione.md) · [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158) · [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)
-- Il Banco compila il portale ministeriale a partire dal riepilogo di PICUS. Dalla #174 la scheda chiede solo il codice fiscale: data e luogo di nascita si ricavano da lì e compaiono, con il codice fiscale, nel solo CSV degli operatori, perché li chiede il modulo ministeriale della scheda. Il formato e i campi effettivamente richiesti dal portale restano da confermare in OQ-15. Conteggi piccoli e granularità degli export: decisione nella sezione «Minimizzazione dei dati». [Guida US-17](../sviluppo/24-us-17-export-portale.md) · [OQ-15](../requirements/06-open-questions-log.md) · [Issue #174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174)
+- Il Banco compila il portale ministeriale a partire dal riepilogo di PICUS. Il CSV degli operatori esclude codice fiscale, data e luogo di nascita: si aggiungeranno solo quando il committente avrà confermato il tracciato del portale (OQ-06, OQ-15). Dalla #174 la scheda chiede solo il codice fiscale e data e luogo di nascita si ricavano da lì. Conteggi piccoli e granularità degli export: decisione nella sezione «Minimizzazione dei dati». [Guida US-17](../sviluppo/24-us-17-export-portale.md) · [OQ-15](../requirements/06-open-questions-log.md) · [Issue #174](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/174)
 - La #225 prepara `/privacy` con segnaposto per le decisioni della #171 e per le durate della #173. La #228 propone avvisi email su nuove proposte e comunicazioni. Per il registro vanno verificati destinatari, oggetto, testo dell'avviso, link e metadati che il relay riceve. Il testo completo delle comunicazioni e gli allegati restano nella piattaforma secondo il perimetro della #228. [PR #225](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/225) · [PR #228](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/228) · [Issue #173](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/173)
 
 ## Modello proposto e alternative considerate
@@ -147,14 +147,25 @@ Decisioni del 08/12/2026 sulla [#174](https://github.com/SAD-2026-UNINA-Projects
 | Campo | Scopo | Dove finisce |
 | --- | --- | --- |
 | Nome, cognome | Identificare l'operatore nella rendicontazione al Ministero | Scheda, riepilogo e CSV del Banco |
-| Codice fiscale | Identificare l'operatore sul portale. Da qui si ricavano data e luogo di nascita | Scheda e CSV degli operatori |
-| Data e luogo di nascita | Chiesti dal modulo ministeriale. Non si chiedono e non si salvano: PICUS li ricava dal codice fiscale quando mostra la scheda e quando genera il CSV | Pagine della scheda e CSV degli operatori |
+| Codice fiscale | Identificare l'operatore sul portale. Da qui si ricavano data e luogo di nascita | Scheda e dettaglio per il Banco. Non nel CSV finché il tracciato del portale non è confermato |
+| Data e luogo di nascita | Chiesti dal modulo ministeriale. Non si chiedono e non si salvano: PICUS li ricava dal codice fiscale quando prepara le pagine della scheda | Pagine della scheda. Non nel CSV finché il tracciato del portale non è confermato |
 | Tipologia di operatore, contratto, livello, costo orario, ore | Rendicontare il costo del personale finanziato | Scheda, riepilogo e CSV |
 | Nuclei, destinatari, accessi diretti, conteggi per categoria | Rendicontare le attività con soli numeri aggregati (QS-03) | Scheda, riepilogo e CSV |
 | Nodi e note sulla rete dei servizi | Descrivere i raccordi attivati | Solo scheda |
 | Dichiarazione e firma | Attestare l'invio da parte dell'operatore | Solo scheda |
 
-Per ricavare il luogo PICUS usa l'elenco ufficiale ISTAT dei comuni (`geo/codici-catastali.csv`, 7.896 comuni attuali). I nati all'estero compaiono come «Stato estero (Z…)», i comuni soppressi con il solo codice catastale. All'invio il codice fiscale deve avere il carattere di controllo corretto e una data esistente. L'anno ha due cifre: PICUS sceglie il secolo più recente che dà almeno 16 anni, l'età minima per lavorare.
+**Luogo di nascita.** PICUS usa gli elenchi Istat SITUAS dei comuni attivi e dei comuni soppressi, scaricati l'08/12/2026 (`geo/codici-catastali.csv`, 10.325 codici: 7.894 attivi e 2.431 soppressi). Fonte, licenza CC BY 4.0, trasformazioni e modo di aggiornarlo sono in [`codici-catastali.FONTE.md`](../../src/main/resources/geo/codici-catastali.FONTE.md). Esempi:
+- comune attivo: «Napoli (NA)», anche quelli nati da fusioni recenti come Castegnero Nanto (M439);
+- comune soppresso, che resta nel codice fiscale di chi è nato prima: «Nanto (VI), comune soppresso nel 2026»;
+- nati all'estero: «Stato estero (Z404)»;
+- codice non in elenco: «Codice catastale X999».
+
+**Data di nascita.** All'invio il codice fiscale deve avere il carattere di controllo corretto e una data esistente. L'anno ha due cifre, quindi il secolo si sceglie così:
+- il riferimento è la fine del trimestre della scheda, che non cambia: la stessa scheda riletta in giorni diversi dà sempre la stessa data (prima si usava la data di oggi, e una scheda poteva cambiare secolo da un giorno all'altro);
+- vale il secolo che dà un'età tra 16 (età minima per lavorare) e 100 anni a quel riferimento. La finestra è più corta di un secolo, quindi al più un secolo va bene e non ci sono casi ambigui;
+- se nessun secolo va bene, la scheda non si può inviare e l'operatore deve controllare il codice fiscale. Così nessun caso dubbio arriva alle pagine del Banco.
+
+I dati di nascita si calcolano nel livello `application` e arrivano già pronti nei DTO di dettaglio (`OperatorQuarterlySheetView`, `BancoOperatorSheetDetailView`): i template li formattano soltanto.
 
 **Conteggi piccoli negli aggregati.** Nessuna soglia: riepilogo e CSV mostrano i valori esatti anche sotto 3. Motivi:
 - il Banco li copia sul portale ministeriale, che vuole i valori della scheda;
@@ -171,7 +182,11 @@ Il rischio residuo è nella diffusione del CSV fuori da PICUS: il file va custod
 
 **Conferme di lettura e log.** Servono solo come prova di consegna delle comunicazioni (US-14) e per la sicurezza dell'applicazione. Non si usano per valutare gli operatori né per controllarne a distanza l'attività (art. 4 della L. 300/1970). L'informativa `/privacy` lo dice nella sezione sulle finalità. Un eventuale uso diverso richiederebbe le procedure dell'art. 4 e una nuova valutazione.
 
-**Da confermare con il committente (OQ-06).** I campi del modulo e la conferma che il portale vuole i valori esatti per categoria. Fino ad allora la #174 resta aperta solo per queste conferme.
+**Da confermare con il committente (OQ-06, OQ-15).**
+- I campi del modulo e la conferma che il portale vuole i valori esatti per categoria.
+- Il tracciato del portale: se chiede codice fiscale, data e luogo di nascita, si aggiungono al CSV degli operatori, ricavati dal codice fiscale con le regole sopra. Finché manca la conferma restano fuori.
+
+Fino ad allora la #174 resta aperta solo per queste conferme.
 
 ## Hardening tecnico di sessione, header HTTP, log e cifratura at-rest (#176)
 

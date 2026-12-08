@@ -2,8 +2,6 @@ package picus.reporting.application;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
-import java.time.format.DateTimeFormatter;
 import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
@@ -24,8 +22,6 @@ public final class QuarterlySummaryCsv {
     private static final String EOL = "\r\n";
     private static final String FORMULA_PREFIXES = "=+-@\t\r";
 
-    private static final DateTimeFormatter DATE = DateTimeFormatter.ofPattern("dd/MM/yyyy");
-
     private QuarterlySummaryCsv() {
     }
 
@@ -45,8 +41,7 @@ public final class QuarterlySummaryCsv {
     }
 
     private static void renderOperators(QuarterlySummaryView view, StringBuilder out) {
-        List<String> header = new ArrayList<>(Arrays.asList(text("Cognome"), text("Nome"), text("Codice fiscale"),
-                text("Data di nascita"), text("Luogo di nascita"), text("Tipo operatore"),
+        List<String> header = new ArrayList<>(Arrays.asList(text("Cognome"), text("Nome"), text("Tipo operatore"),
                 text("Tipo contratto"), text("Livello"), text("Costo orario lordo"), text("Ore lavorate"),
                 text("Costo stimato"), text("Nuclei assistiti"), text("Beneficiari"), text("Accessi diretti")));
         for (RecipientCategory category : RecipientCategory.values()) {
@@ -56,7 +51,7 @@ public final class QuarterlySummaryCsv {
 
         for (OperatorSummaryRowView row : view.operators()) {
             List<String> cells = new ArrayList<>(Arrays.asList(text(row.lastName()), text(row.firstName()),
-                    text(row.taxCode()), date(row.birthDate()), text(row.birthPlace()), text(row.operatorTypeLabel()), text(row.contractType()), text(row.contractLevel()),
+                    text(row.operatorTypeLabel()), text(row.contractType()), text(row.contractLevel()),
                     decimal(row.hourlyGrossCost()), decimal(row.hoursWorked()), decimal(row.estimatedCost()),
                     String.valueOf(row.assistedHouseholds()), String.valueOf(row.totalBeneficiaries()),
                     String.valueOf(row.directAccesses())));
@@ -67,7 +62,7 @@ public final class QuarterlySummaryCsv {
         }
 
         OperatorSummaryTotalsView totals = view.operatorTotals();
-        List<String> total = new ArrayList<>(Arrays.asList(text("TOTALE"), "", "", "", "", "", "", "", "",
+        List<String> total = new ArrayList<>(Arrays.asList(text("TOTALE"), "", "", "", "", "",
                 decimal(totals.hoursWorked()), decimal(totals.estimatedCost()),
                 String.valueOf(totals.assistedHouseholds()), String.valueOf(totals.totalBeneficiaries()),
                 String.valueOf(totals.directAccesses())));
@@ -134,10 +129,6 @@ public final class QuarterlySummaryCsv {
             return "\"" + neutralized.replace("\"", "\"\"") + "\"";
         }
         return neutralized;
-    }
-
-    static String date(LocalDate value) {
-        return value == null ? "" : DATE.format(value);
     }
 
     static String decimal(BigDecimal value) {

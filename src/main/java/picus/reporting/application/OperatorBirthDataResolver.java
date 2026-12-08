@@ -1,34 +1,30 @@
 package picus.reporting.application;
 
-import java.time.Clock;
 import java.time.LocalDate;
-import java.time.ZoneId;
 import java.util.Objects;
 import org.springframework.stereotype.Component;
 import picus.reporting.domain.BirthPlaceDirectory;
 
 /**
- * Ricava luogo e data di nascita dal codice fiscale della scheda (#174). Usato dalle pagine della scheda
- * ({@code @operatorBirthData}) e dal CSV degli operatori, così i due dati non si chiedono né si salvano.
+ * Ricava luogo e data di nascita dal codice fiscale della scheda (#174), così i due dati non si chiedono né si
+ * salvano. Lo usano i servizi che preparano le viste di dettaglio della scheda: i template ricevono i dati già
+ * calcolati e si limitano a formattarli.
  */
-@Component("operatorBirthData")
+@Component
 public class OperatorBirthDataResolver {
 
-    private static final ZoneId ROME_ZONE = ZoneId.of("Europe/Rome");
-
     private final BirthPlaceDirectory places;
-    private final Clock clock;
 
-    public OperatorBirthDataResolver(BirthPlaceDirectory places, Clock clock) {
+    public OperatorBirthDataResolver(BirthPlaceDirectory places) {
         this.places = Objects.requireNonNull(places, "Elenco dei comuni obbligatorio");
-        this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio");
     }
 
     /**
      * @param taxCode codice fiscale della scheda (può essere {@code null})
+     * @param referenceDate data stabile della scheda, la fine del suo trimestre
      * @return luogo e data di nascita, oppure {@link OperatorBirthData#NONE}
      */
-    public OperatorBirthData of(String taxCode) {
-        return OperatorBirthData.of(taxCode, LocalDate.ofInstant(clock.instant(), ROME_ZONE), places);
+    public OperatorBirthData of(String taxCode, LocalDate referenceDate) {
+        return OperatorBirthData.of(taxCode, referenceDate, places);
     }
 }

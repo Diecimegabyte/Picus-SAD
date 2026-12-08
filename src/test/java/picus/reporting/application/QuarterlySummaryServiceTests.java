@@ -16,7 +16,6 @@ import java.time.ZoneId;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import org.junit.jupiter.api.BeforeEach;
@@ -63,8 +62,6 @@ class QuarterlySummaryServiceTests {
     private static final Instant NOW = Instant.parse("2026-11-26T10:00:00Z");
     private static final LocalDate TODAY = LocalDate.of(2026, 11, 26);
     private static final Clock FIXED_CLOCK = Clock.fixed(NOW, ZoneId.of("Europe/Rome"));
-    private static final OperatorBirthDataResolver BIRTH_DATA =
-            new OperatorBirthDataResolver(code -> Optional.of("Napoli (NA)"), FIXED_CLOCK);
 
     private OperatorQuarterlySheetRepository sheets;
     private SectionOneReportRepository reports;
@@ -84,7 +81,7 @@ class QuarterlySummaryServiceTests {
         identity = mock(IdentityQueryService.class);
         service = new QuarterlySummaryService(
                 sheets, reports, new SectionOneService(reports, identity, organizations, catalog, FIXED_CLOCK),
-                requestStatistics, organizations, identity, BIRTH_DATA, FIXED_CLOCK);
+                requestStatistics, organizations, identity, FIXED_CLOCK);
 
         when(identity.currentUser()).thenReturn(new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
         when(organizations.findAllOpts()).thenReturn(List.of(
@@ -345,7 +342,7 @@ class QuarterlySummaryServiceTests {
         Clock utcClock = Clock.fixed(Instant.parse("2026-09-30T22:30:00Z"), ZoneId.of("UTC"));
         QuarterlySummaryService utcService = new QuarterlySummaryService(
                 sheets, reports, new SectionOneService(reports, identity, organizations, catalog, utcClock),
-                requestStatistics, organizations, identity, BIRTH_DATA, utcClock);
+                requestStatistics, organizations, identity, utcClock);
 
         assertThat(utcService.currentQuarter()).isEqualTo(new ReportingQuarter(2026, 4));
     }

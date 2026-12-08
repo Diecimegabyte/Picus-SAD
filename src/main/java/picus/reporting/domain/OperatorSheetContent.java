@@ -104,14 +104,16 @@ public record OperatorSheetContent(
     /**
      * Valida tutte le sezioni obbligatorie e la firma per l'invio definitivo al Banco (US-15 AC 1, AC 4).
      *
-     * @param today data corrente, per ricavare dal codice fiscale l'anno di nascita
+     * @param today data corrente
+     * @param birthDataReferenceDate data stabile della scheda (fine del trimestre) con cui si ricava dal codice
+     *                               fiscale il secolo dell'anno di nascita
      */
-    public void validateForSubmit(LocalDate today) {
+    public void validateForSubmit(LocalDate today, LocalDate birthDataReferenceDate) {
         validateForDraft(today);
         requireNonBlank(firstName, "Il nome è obbligatorio per inviare la scheda.");
         requireNonBlank(lastName, "Il cognome è obbligatorio per inviare la scheda.");
         requireNonBlank(taxCode, "Il codice fiscale è obbligatorio per inviare la scheda.");
-        requireTaxCodeWithBirthData(taxCode, today);
+        requireTaxCodeWithBirthData(taxCode, birthDataReferenceDate);
         if (operatorType == null) {
             throw new IllegalArgumentException("La tipologia di operatore è obbligatoria per inviare la scheda.");
         }
@@ -183,19 +185,21 @@ public record OperatorSheetContent(
 
     /**
      * Controlla che il codice fiscale abbia il carattere di controllo corretto e contenga una data di nascita
-     * esistente, perché luogo e data di nascita si ricavano da lì (#174).
+     * esistente e plausibile, perché luogo e data di nascita si ricavano da lì (#174). Così i codici da cui il
+     * secolo non si stabilisce sono fermati all'invio e non arrivano alle pagine del Banco.
      *
      * @param taxCode codice fiscale con formato già verificato
-     * @param today data corrente
+     * @param referenceDate data stabile della scheda (fine del trimestre)
      */
-    public static void requireTaxCodeWithBirthData(String taxCode, LocalDate today) {
+    public static void requireTaxCodeWithBirthData(String taxCode, LocalDate referenceDate) {
         if (!ItalianTaxCodeDetector.isValidFiscalCode(taxCode)) {
             throw new IllegalArgumentException(
                     "Il codice fiscale non è corretto: controlla i caratteri, l'ultimo è un carattere di controllo.");
         }
-        if (TaxCodeBirthData.from(taxCode, today).isEmpty()) {
-            throw new IllegalArgumentException(
-                    "Dal codice fiscale non si ricava una data di nascita valida: controlla i caratteri.");
+        if (TaxCodeBirthData.from(taxCode, referenceDate).isEmpty()) {
+            throw new IllegalArgumentException("Dal codice fiscale non si ricava una data di nascita valida, con età "
+                    + "tra " + TaxCodeBirthData.MIN_AGE_YEARS + " e " + TaxCodeBirthData.MAX_AGE_YEARS
+                    + " anni alla fine del trimestre: controlla i caratteri.");
         }
     }
 

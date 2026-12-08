@@ -12,8 +12,13 @@ import java.util.Optional;
  * <p>La scheda trimestrale chiede solo il codice fiscale: luogo e data di nascita si ricavano da lì quando servono,
  * invece di essere chiesti e salvati una seconda volta (minimizzazione, art. 5.1.c GDPR). Gestisce le omocodie.
  *
- * <p>Il codice fiscale ha l'anno su due cifre. Si sceglie il secolo più recente che dà una persona di almeno
- * {@value #MIN_AGE_YEARS} anni alla data di riferimento, l'età minima per lavorare in Italia.
+ * <p>Il codice fiscale ha l'anno su due cifre. Si sceglie il secolo che dà un'età plausibile per un operatore alla
+ * data di riferimento: almeno {@value #MIN_AGE_YEARS} anni (età minima per lavorare in Italia) e al più
+ * {@value #MAX_AGE_YEARS}. La finestra è più corta di un secolo, quindi al più un secolo va bene e non ci sono casi
+ * ambigui. Se nessun secolo va bene, la data non si ricava.
+ *
+ * <p>La data di riferimento deve essere stabile per la scheda (la fine del suo trimestre), non la data di oggi:
+ * così la stessa scheda riletta in giorni diversi dà sempre la stessa data di nascita.
  *
  * @param birthDate data di nascita
  * @param cadastralCode codice catastale del comune italiano o dello Stato estero di nascita (es. {@code F839})
@@ -22,6 +27,9 @@ public record TaxCodeBirthData(LocalDate birthDate, String cadastralCode) {
 
     /** Età minima usata per scegliere il secolo dell'anno di nascita. */
     public static final int MIN_AGE_YEARS = 16;
+
+    /** Età massima plausibile per un operatore; con la minima, lascia passare un solo secolo. */
+    public static final int MAX_AGE_YEARS = 100;
 
     private static final String MONTH_LETTERS = "ABCDEHLMPRST";
     private static final String OMOCODE_LETTERS = "LMNPQRSTUV";
@@ -36,11 +44,12 @@ public record TaxCodeBirthData(LocalDate birthDate, String cadastralCode) {
      * Ricava data e luogo di nascita da un codice fiscale con formato valido.
      *
      * @param taxCode codice fiscale (anche minuscolo o con spazi attorno; può essere {@code null})
-     * @param today data di riferimento per scegliere il secolo
-     * @return i dati di nascita, oppure vuoto se il formato non è valido o la data non esiste (es. 31 febbraio)
+     * @param referenceDate data di riferimento stabile per scegliere il secolo (fine del trimestre della scheda)
+     * @return i dati di nascita, oppure vuoto se il formato non è valido, la data non esiste (es. 31 febbraio) o
+     *         nessun secolo dà un'età tra {@value #MIN_AGE_YEARS} e {@value #MAX_AGE_YEARS} anni
      */
-    public static Optional<TaxCodeBirthData> from(String taxCode, LocalDate today) {
-        Objects.requireNonNull(today, "La data di riferimento è obbligatoria");
+    public static Optional<TaxCodeBirthData> from(String taxCode, LocalDate referenceDate) {
+        Objects.requireNonNull(referenceDate, "La data di riferimento è obbligatoria");
         if (!ItalianTaxCodeDetector.matchesSyntax(taxCode)) {
             return Optional.empty();
         }
@@ -52,13 +61,22 @@ public record TaxCodeBirthData(LocalDate birthDate, String cadastralCode) {
             day -= FEMALE_DAY_OFFSET;
         }
         String cadastralCode = code.charAt(11) + String.valueOf(digits(code, 12, 15) + 1000).substring(1);
-        try {
-            LocalDate latestAllowed = today.minusYears(MIN_AGE_YEARS);
-            LocalDate birthDate = LocalDate.of(2000 + yearOfCentury, month, day);
-            if (birthDate.isAfter(latestAllowed)) {
-                birthDate = LocalDate.of(1900 + yearOfCentury, month, day);
+        LocalDate youngest = referenceDate.minusYears(MIN_AGE_YEARS);
+        LocalDate oldest = referenceDate.minusYears(MAX_AGE_YEARS + 1L);
+        for (int century = referenceDate.getYear() / 100 * 100; century >= oldest.getYear() / 100 * 100;
+                century -= 100) {
+            Optional<LocalDate> plausible = dateOf(century + yearOfCentury, month, day)
+                    .filter(birthDate -> !birthDate.isAfter(youngest) && birthDate.isAfter(oldest));
+            if (plausible.isPresent()) {
+                return Optional.of(new TaxCodeBirthData(plausible.get(), cadastralCode));
             }
-            return Optional.of(new TaxCodeBirthData(birthDate, cadastralCode));
+        }
+        return Optional.empty();
+    }
+
+    private static Optional<LocalDate> dateOf(int year, int month, int day) {
+        try {
+            return Optional.of(LocalDate.of(year, month, day));
         } catch (DateTimeException invalidDate) {
             return Optional.empty();
         }

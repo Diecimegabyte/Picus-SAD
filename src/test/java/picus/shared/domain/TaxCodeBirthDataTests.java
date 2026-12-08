@@ -40,19 +40,37 @@ class TaxCodeBirthDataTests {
     }
 
     @Test
-    void centuryIsTheMostRecentOneGivingAtLeastSixteenYears() {
-        // Anno "05": nel 2026 un nato nel 2005 ha 21 anni.
+    void centuryIsTheOneGivingAnAgeBetweenSixteenAndOneHundred() {
+        // Anno "05": nel 2026 un nato nel 2005 ha 21 anni (nel 1905 ne avrebbe 121).
         assertThat(TaxCodeBirthData.from("RSSMRA05A01F839J", TODAY))
                 .map(TaxCodeBirthData::birthDate)
                 .contains(LocalDate.of(2005, 1, 1));
-        // Anno "15": un nato nel 2015 avrebbe 11 anni, quindi è del 1915.
-        assertThat(TaxCodeBirthData.from("RSSMRA15A01F839I", TODAY))
+        // Anno "30": un nato nel 2030 non è ancora nato, nel 1930 ha 96 anni.
+        assertThat(TaxCodeBirthData.from("RSSMRA30A01F839K", TODAY))
                 .map(TaxCodeBirthData::birthDate)
-                .contains(LocalDate.of(1915, 1, 1));
+                .contains(LocalDate.of(1930, 1, 1));
         // Il giorno esatto del sedicesimo compleanno resta nel secolo più recente.
         assertThat(TaxCodeBirthData.from("RSSMRA10T08F839J", TODAY))
                 .map(TaxCodeBirthData::birthDate)
                 .contains(LocalDate.of(2010, 12, 8));
+    }
+
+    @Test
+    void noPlausibleCenturyGivesNothingInsteadOfGuessing() {
+        // Anno "15": nel 2015 avrebbe 11 anni, nel 1915 ne avrebbe 111. Nessuno dei due è un operatore plausibile.
+        assertThat(TaxCodeBirthData.from("RSSMRA15A01F839I", TODAY)).isEmpty();
+    }
+
+    @Test
+    void theSameReferenceDateAlwaysGivesTheSameCentury() {
+        // Anno "10", nato l'8/12: il sedicesimo compleanno cade nel trimestre. Con la fine del trimestre come
+        // riferimento il risultato è lo stesso a qualsiasi data di rilettura.
+        LocalDate quarterEnd = LocalDate.of(2026, 12, 31);
+        assertThat(TaxCodeBirthData.from("RSSMRA10T08F839J", quarterEnd))
+                .map(TaxCodeBirthData::birthDate)
+                .contains(LocalDate.of(2010, 12, 8));
+        // Con una data di riferimento precedente al compleanno nessun secolo va bene: la regola non indovina.
+        assertThat(TaxCodeBirthData.from("RSSMRA10T08F839J", LocalDate.of(2026, 12, 7))).isEmpty();
     }
 
     @ParameterizedTest

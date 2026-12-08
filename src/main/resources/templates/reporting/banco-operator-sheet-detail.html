@@ -31,7 +31,7 @@
         <dt>Nome e cognome</dt>
         <dd th:text="${(detail.content().firstName() ?: '—') + ' ' + (detail.content().lastName() ?: '')}">Nome Cognome</dd>
         <dt>Luogo e data di nascita <span class="optional">(dal codice fiscale)</span></dt>
-        <dd th:with="birth=${@operatorBirthData.of(detail.content().taxCode())}">
+        <dd th:with="birth=${detail.birthData()}">
             <span th:text="${birth.birthPlace() ?: '—'}">Luogo</span><th:block th:if="${birth.birthDate() != null}">, <time th:text="${@dates.formatDate(birth.birthDate())}">01/01/1980</time></th:block>
         </dd>
         <dt>Codice fiscale</dt>

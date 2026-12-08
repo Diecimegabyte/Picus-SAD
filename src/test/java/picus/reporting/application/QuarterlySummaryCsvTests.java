@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 
 import java.math.BigDecimal;
 import java.nio.charset.StandardCharsets;
-import java.time.LocalDate;
 import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
@@ -21,9 +20,6 @@ class QuarterlySummaryCsvTests {
     private static final String CATEGORY_HEADERS = "Donne;Uomini;Età < 18 anni;Età 18-29 anni;Età 30-64 anni;"
             + "Età > 65 anni;Persone con disabilità;Cittadini paesi terzi;Stranieri e minoranze;Senza dimora;"
             + "Nuclei accompagnati ai servizi pubblici;Nuclei accompagnati ai servizi privati";
-    private static final String OPERATOR_HEADERS = "Cognome;Nome;Codice fiscale;Data di nascita;Luogo di nascita;"
-            + "Tipo operatore;Tipo contratto;Livello;Costo orario lordo;Ore lavorate;Costo stimato;"
-            + "Nuclei assistiti;Beneficiari;Accessi diretti;" + CATEGORY_HEADERS;
     private static final Map<String, Long> NO_CATEGORY_TOTALS = categoryTotals(Map.of());
     private static final Map<String, Integer> NO_ROW_CATEGORIES = rowCategories(Map.of());
     private static final OperatorSummaryTotalsView NO_OPERATOR_TOTALS =
@@ -42,7 +38,7 @@ class QuarterlySummaryCsvTests {
     }
 
     @Test
-    void operatorsCsvHasExactHeaderAndTotalRowAndBirthDataFromTheTaxCode() {
+    void operatorsCsvHasExactHeaderAndTotalRowAndNoPersonalIdentifiers() {
         Map<RecipientCategory, Integer> rowCounts = Map.of(
                 RecipientCategory.DONNE, 4,
                 RecipientCategory.UOMINI, 3,
@@ -51,8 +47,7 @@ class QuarterlySummaryCsvTests {
                 RecipientCategory.DONNE, 4L,
                 RecipientCategory.UOMINI, 3L,
                 RecipientCategory.NUCLEI_SERVIZI_PUBBLICI, 2L);
-        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", "RSSMRA85M01F839S",
-                LocalDate.of(1985, 8, 1), "Napoli (NA)", "Assistente sociale", "Dipendente",
+        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", "Assistente sociale", "Dipendente",
                 "Livello B", new BigDecimal("12.50"), new BigDecimal("40"), new BigDecimal("500.00"), 3, 7, 1,
                 rowCategories(rowCounts));
         OperatorSummaryTotalsView totals = new OperatorSummaryTotalsView(1, new BigDecimal("40"),
@@ -61,47 +56,48 @@ class QuarterlySummaryCsvTests {
                 NO_CATEGORY_TOTALS, 0, 0, 0, NO_SECTION_ONE), SummarySection.OPERATORI));
 
         assertThat(csv).isEqualTo("﻿"
-                + OPERATOR_HEADERS + "\r\n"
-                + "Rossi;Maria;RSSMRA85M01F839S;01/08/1985;Napoli (NA);"
-                + "Assistente sociale;Dipendente;Livello B;12,50;40;500,00;3;7;1;4;3;0;0;0;0;0;0;0;0;2;0\r\n"
-                + "TOTALE;;;;;;;;;40;500,00;3;7;1;4;3;0;0;0;0;0;0;0;0;2;0\r\n");
+                + "Cognome;Nome;Tipo operatore;Tipo contratto;Livello;Costo orario lordo;Ore lavorate;Costo stimato;"
+                + "Nuclei assistiti;Beneficiari;Accessi diretti;" + CATEGORY_HEADERS + "\r\n"
+                + "Rossi;Maria;Assistente sociale;Dipendente;Livello B;12,50;40;500,00;3;7;1;4;3;0;0;0;0;0;0;0;0;2;0\r\n"
+                + "TOTALE;;;;;;40;500,00;3;7;1;4;3;0;0;0;0;0;0;0;0;2;0\r\n");
+        assertThat(csv).doesNotContain("Codice fiscale", "Data di nascita", "Luogo di nascita");
     }
 
     @Test
     void formatsDecimalsWithCommaAndNoScientificNotation() {
-        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", null, null, null, "Tipo", "Contratto", "Livello",
+        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", "Tipo", "Contratto", "Livello",
                 new BigDecimal("1E+2"), new BigDecimal("12.50"), null, 0, 0, 0, NO_ROW_CATEGORIES);
         String csv = text(render(operatorView(List.of(row), 1), SummarySection.OPERATORI));
 
-        assertThat(csv).contains("Rossi;Maria;;;;Tipo;Contratto;Livello;100;12,50;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
+        assertThat(csv).contains("Rossi;Maria;Tipo;Contratto;Livello;100;12,50;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
         assertThat(csv).doesNotContain("E+");
     }
 
     @Test
     void numericCellsAreNotNeutralizedButTextCellsAre() {
-        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", null, null, null, "-1", "Contratto", "Livello",
+        OperatorSummaryRowView row = new OperatorSummaryRowView("Rossi", "Maria", "-1", "Contratto", "Livello",
                 new BigDecimal("-12.50"), null, null, 0, 0, 0, NO_ROW_CATEGORIES);
         String csv = text(render(operatorView(List.of(row), 1), SummarySection.OPERATORI));
 
-        assertThat(csv).contains("Rossi;Maria;;;;'-1;Contratto;Livello;-12,50;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
+        assertThat(csv).contains("Rossi;Maria;'-1;Contratto;Livello;-12,50;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
     }
 
     @Test
     void quotesFieldsWithSemicolonQuotesOrNewlines() {
-        OperatorSummaryRowView row = new OperatorSummaryRowView("a;b", "di\"x", null, null, null, "", "", "", null, null, null, 0, 0, 0,
+        OperatorSummaryRowView row = new OperatorSummaryRowView("a;b", "di\"x", "", "", "", null, null, null, 0, 0, 0,
                 NO_ROW_CATEGORIES);
         String csv = text(render(operatorView(List.of(row), 1), SummarySection.OPERATORI));
 
-        assertThat(csv).contains("\"a;b\";\"di\"\"x\";;;;;;;;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
+        assertThat(csv).contains("\"a;b\";\"di\"\"x\";;;;;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
     }
 
     @Test
     void neutralizesFormulaInjection() {
-        OperatorSummaryRowView row = new OperatorSummaryRowView("=HYPERLINK(\"x\")", "+1", null, null, null, "-1", "@cmd", "\tfoo",
+        OperatorSummaryRowView row = new OperatorSummaryRowView("=HYPERLINK(\"x\")", "+1", "-1", "@cmd", "\tfoo",
                 null, null, null, 0, 0, 0, NO_ROW_CATEGORIES);
         String csv = text(render(operatorView(List.of(row), 1), SummarySection.OPERATORI));
 
-        assertThat(csv).contains("\"'=HYPERLINK(\"\"x\"\")\";'+1;;;;'-1;'@cmd;'\tfoo;;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
+        assertThat(csv).contains("\"'=HYPERLINK(\"\"x\"\")\";'+1;'-1;'@cmd;'\tfoo;;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
     }
 
     @Test
@@ -113,8 +109,9 @@ class QuarterlySummaryCsvTests {
         String sectionOne = text(render(empty, SummarySection.SEZIONE_1));
 
         assertThat(operators).isEqualTo("﻿"
-                + OPERATOR_HEADERS + "\r\n"
-                + "TOTALE;;;;;;;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
+                + "Cognome;Nome;Tipo operatore;Tipo contratto;Livello;Costo orario lordo;Ore lavorate;Costo stimato;"
+                + "Nuclei assistiti;Beneficiari;Accessi diretti;" + CATEGORY_HEADERS + "\r\n"
+                + "TOTALE;;;;;;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0;0\r\n");
         assertThat(opts).isEqualTo("﻿"
                 + "OPT;Dati quantitativi inviati;" + CATEGORY_HEADERS + ";"
                 + "Subtotale dichiarato Donne + Uomini;Richieste fatte;Richieste accettate dall'erogatore\r\n"
@@ -168,7 +165,7 @@ class QuarterlySummaryCsvTests {
     }
 
     private static OperatorSummaryRowView operator(String lastName, String firstName) {
-        return new OperatorSummaryRowView(lastName, firstName, null, null, null, "Tipo", "Contratto", "Livello",
+        return new OperatorSummaryRowView(lastName, firstName, "Tipo", "Contratto", "Livello",
                 new BigDecimal("10"), new BigDecimal("2"), new BigDecimal("20"), 1, 1, 0, NO_ROW_CATEGORIES);
     }
 

@@ -190,7 +190,7 @@ class QuarterlySummaryFlowTests {
     }
 
     @Test
-    void operatorPersonalDataAppearOnlyInTheOperatorsCsvWithBirthDataFromTheTaxCode() throws Exception {
+    void operatorPersonalDataNeverAppearInPageOrCsv() throws Exception {
         UUID actor = UUID.randomUUID();
         OperatorSheetContent content = operatorContent("Rossi");
         OperatorQuarterlySheet submitted = OperatorQuarterlySheet.draft(
@@ -205,13 +205,13 @@ class QuarterlySummaryFlowTests {
         assertThat(page).contains("Rossi");
         for (String personal : List.of("RSSMRA85M01F839S", "Napoli", "1985-08-01", "01/08/1985")) {
             assertThat(page).doesNotContain(personal);
-            for (String slug : List.of("opt", "sezione-1")) {
+            for (String slug : List.of("operatori", "opt", "sezione-1")) {
                 assertThat(csv(slug)).doesNotContain(personal);
             }
         }
-        // #174: il Banco copia sul portale anche codice fiscale, data e luogo di nascita; gli ultimi due si
-        // ricavano dal codice fiscale al momento dell'export.
-        assertThat(csv("operatori")).contains("Rossi;Mario;RSSMRA85M01F839S;01/08/1985;Napoli (NA);");
+        // #174: codice fiscale e dati di nascita restano fuori dal CSV finché OQ-06 non conferma il tracciato
+        // del portale ministeriale.
+        assertThat(csv("operatori")).contains("Rossi");
     }
 
     private String csv(String slug) throws Exception {

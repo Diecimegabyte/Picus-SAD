@@ -217,7 +217,7 @@ public class OperatorQuarterlySheet {
         Objects.requireNonNull(content, "Il contenuto della scheda è obbligatorio");
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        content.validateForSubmit(today);
+        content.validateForSubmit(today, birthDataReferenceDate());
         if (isSubmitted()) {
             if (matchesContent(content)) {
                 return false;
@@ -246,8 +246,7 @@ public class OperatorQuarterlySheet {
             String lastName,
             String taxCode,
             UUID actorAccountId,
-            Instant now,
-            LocalDate today) {
+            Instant now) {
         if (!isSubmitted()) {
             throw new IllegalStateException("La rettifica lato Banco è consentita solo sulle schede già inviate.");
         }
@@ -257,7 +256,6 @@ public class OperatorQuarterlySheet {
         }
         Objects.requireNonNull(actorAccountId, "L'autore è obbligatorio");
         Objects.requireNonNull(now, "L'istante è obbligatorio");
-        Objects.requireNonNull(today, "La data corrente è obbligatoria");
 
         String cleanFirstName = requireTrimmed(firstName, OperatorSheetContent.MAX_NAME_LENGTH, "Il nome");
         String cleanLastName = requireTrimmed(lastName, OperatorSheetContent.MAX_NAME_LENGTH, "Il cognome");
@@ -266,13 +264,23 @@ public class OperatorQuarterlySheet {
             throw new IllegalArgumentException(
                     "Il codice fiscale deve avere 16 caratteri alfanumerici nel formato standard (es. RSSMRA85M01F839S).");
         }
-        OperatorSheetContent.requireTaxCodeWithBirthData(cleanTaxCode, today);
+        OperatorSheetContent.requireTaxCodeWithBirthData(cleanTaxCode, birthDataReferenceDate());
 
         this.firstName = cleanFirstName;
         this.lastName = cleanLastName;
         this.taxCode = cleanTaxCode;
         this.updatedByAccountId = actorAccountId;
         this.updatedAt = now;
+    }
+
+    /**
+     * Data con cui si ricava dal codice fiscale il secolo dell'anno di nascita (#174): la fine del trimestre della
+     * scheda. Non cambia mai, quindi la stessa scheda riletta in giorni diversi mostra sempre la stessa data.
+     *
+     * @return ultimo giorno del trimestre della scheda
+     */
+    public LocalDate birthDataReferenceDate() {
+        return quarter.endDate();
     }
 
     /**

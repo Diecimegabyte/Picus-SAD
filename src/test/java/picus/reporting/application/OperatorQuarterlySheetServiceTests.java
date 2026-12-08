@@ -54,6 +54,8 @@ class OperatorQuarterlySheetServiceTests {
     private static final ReportingQuarter FUTURE = new ReportingQuarter(2099, 1);
     private static final Clock FIXED_CLOCK =
             Clock.fixed(Instant.parse("2026-11-26T10:00:00Z"), ZoneId.of("Europe/Rome"));
+    private static final OperatorBirthDataResolver BIRTH_DATA =
+            new OperatorBirthDataResolver(code -> Optional.ofNullable(Map.of("F839", "Napoli (NA)").get(code)));
 
     private OperatorQuarterlySheetRepository sheets;
     private IdentityQueryService identity;
@@ -63,14 +65,19 @@ class OperatorQuarterlySheetServiceTests {
     void setUp() {
         sheets = mock(OperatorQuarterlySheetRepository.class);
         identity = mock(IdentityQueryService.class);
-        service = new OperatorQuarterlySheetService(sheets, identity, FIXED_CLOCK, 7);
+        service = new OperatorQuarterlySheetService(sheets, identity, BIRTH_DATA, FIXED_CLOCK, 7);
     }
 
     private static OperatorSheetContent completeContent(String firstName, BigDecimal hours, int women) {
+        return completeContent(firstName, hours, women, "RSSMRA85M01F839S");
+    }
+
+    private static OperatorSheetContent completeContent(
+            String firstName, BigDecimal hours, int women, String taxCode) {
         return new OperatorSheetContent(
                 firstName,
                 "Rossi",
-                "RSSMRA85M01F839S",
+                taxCode,
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,
                 OperatorContractLevel.D1,
@@ -224,6 +231,9 @@ class OperatorQuarterlySheetServiceTests {
                     assertThat(detail.operatorUsername()).isEqualTo("op1");
                     assertThat(detail.operatorEmail()).isEqualTo("op1@picus.example");
                     assertThat(detail.content().taxCode()).isEqualTo("RSSMRA85M01F839S");
+                    // Luogo e data di nascita arrivano già calcolati: il template li formatta soltanto (#174).
+                    assertThat(detail.birthData())
+                            .isEqualTo(new OperatorBirthData(LocalDate.of(1985, 8, 1), "Napoli (NA)"));
                 });
         assertThat(service.detailForBanco(revokedSubmitted.getId())).isPresent()
                 .get()
@@ -287,9 +297,9 @@ class OperatorQuarterlySheetServiceTests {
         Instant afterMidnight = Instant.parse(expiredAt);
         Instant beforeMidnight = afterMidnight.minusSeconds(1);
         // Il Clock dell'app è UTC: la scadenza segue la mezzanotte italiana, sia in ora legale sia in ora solare.
-        OperatorQuarterlySheetService beforeDeadline = new OperatorQuarterlySheetService(sheets, identity,
+        OperatorQuarterlySheetService beforeDeadline = new OperatorQuarterlySheetService(sheets, identity, BIRTH_DATA,
                 Clock.fixed(beforeMidnight, ZoneOffset.UTC), 7);
-        OperatorQuarterlySheetService afterDeadline = new OperatorQuarterlySheetService(sheets, identity,
+        OperatorQuarterlySheetService afterDeadline = new OperatorQuarterlySheetService(sheets, identity, BIRTH_DATA,
                 Clock.fixed(afterMidnight, ZoneOffset.UTC), 7);
         LocalDate deadline = quarter.submissionDeadline(7);
         OperatorQuarterlySheet op1Draft = OperatorQuarterlySheet.draft(
@@ -321,8 +331,33 @@ class OperatorQuarterlySheetServiceTests {
     }
 
     @Test
+    void birthDataOfAnUnchangedSheetDoNotDependOnTheDayItIsRead() {
+        // Nato l'08/12/2010 (anno "10"): compie 16 anni durante il 4° trimestre 2026. Con la data di oggi come
+        // riferimento, una rilettura prima del compleanno darebbe il 1910 e una dopo il 2010.
+        when(identity.currentUser()).thenReturn(
+                new CurrentUser(BANCO_USER, "banco", UserRole.OPERATORE_BANCO, null));
+        Instant tDraft = Instant.parse("2026-11-20T10:00:00Z");
+        LocalDate today = LocalDate.of(2026, 11, 20);
+        OperatorSheetContent content = completeContent("Mario", BigDecimal.TEN, 1, "RSSMRA10T08F839J");
+        OperatorQuarterlySheet sheet = OperatorQuarterlySheet.draft(OP_1, Q4, content, OP_1, tDraft, today);
+        sheet.submit(content, OP_1, tDraft, today);
+        when(sheets.findById(sheet.getId())).thenReturn(Optional.of(sheet));
+
+        OperatorQuarterlySheetService beforeBirthday = new OperatorQuarterlySheetService(sheets, identity, BIRTH_DATA,
+                Clock.fixed(Instant.parse("2026-12-07T10:00:00Z"), ZoneOffset.UTC), 7);
+        OperatorQuarterlySheetService afterBirthday = new OperatorQuarterlySheetService(sheets, identity, BIRTH_DATA,
+                Clock.fixed(Instant.parse("2027-02-15T10:00:00Z"), ZoneOffset.UTC), 7);
+
+        OperatorBirthData expected = new OperatorBirthData(LocalDate.of(2010, 12, 8), "Napoli (NA)");
+        assertThat(beforeBirthday.detailForBanco(sheet.getId()))
+                .map(BancoOperatorSheetDetailView::birthData).contains(expected);
+        assertThat(afterBirthday.detailForBanco(sheet.getId()))
+                .map(BancoOperatorSheetDetailView::birthData).contains(expected);
+    }
+
+    @Test
     void currentQuarterUsesRomeDateWhenTheClockIsUtc() {
-        OperatorQuarterlySheetService service = new OperatorQuarterlySheetService(sheets, identity,
+        OperatorQuarterlySheetService service = new OperatorQuarterlySheetService(sheets, identity, BIRTH_DATA,
                 Clock.fixed(Instant.parse("2026-12-31T23:30:00Z"), ZoneOffset.UTC), 7);
 
         assertThat(service.currentQuarter()).isEqualTo(new ReportingQuarter(2027, 1));
