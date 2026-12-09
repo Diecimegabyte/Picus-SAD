@@ -15,7 +15,9 @@ import org.springframework.test.web.servlet.MockMvc;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
 
-@SpringBootTest
+@SpringBootTest(properties = {
+    "picus.demo.opt-email=team-mailbox@example.org"
+})
 @AutoConfigureMockMvc
 class DatabaseLoginTests {
 
@@ -68,6 +70,19 @@ class DatabaseLoginTests {
         assertThat(account.getPasswordHash()).isNotEqualTo("picus-demo");
         assertThat(account.getPasswordHash()).startsWith("{bcrypt}");
         assertThat(passwordEncoder.matches("picus-demo", account.getPasswordHash())).isTrue();
+    }
+
+    @Test
+    void optDemoEmailUsesConfiguredAddressAndOtherDemoAccountsStayFictional() {
+        UserAccount account = userAccounts.findByUsernameOrEmail("amministratore-account").orElseThrow();
+        UserAccount operator = userAccounts.findByUsernameOrEmail("operatore-banco").orElseThrow();
+        UserAccount opt = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+        UserAccount secondOpt = userAccounts.findByUsernameOrEmail("operatore-opt-2").orElseThrow();
+
+        assertThat(account.getEmail()).isEqualTo("amministratore-account@picus.example");
+        assertThat(operator.getEmail()).isEqualTo("operatore-banco@picus.example");
+        assertThat(opt.getEmail()).isEqualTo("team-mailbox@example.org");
+        assertThat(secondOpt.getEmail()).isEqualTo("operatore-opt-2@picus.example");
     }
 
     @Test

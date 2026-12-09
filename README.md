@@ -93,8 +93,11 @@ I valori di `src/main/resources/application.yml` si sostituiscono con variabili 
 | `SERVER_PORT` | Porta HTTP | `8081` |
 | `SPRING_DATASOURCE_URL` | URL JDBC | `jdbc:h2:mem:picus` |
 | `PICUS_SECURITY_DEMO_PASSWORD` | Password degli account demo creati all'avvio | `picus-demo` |
-| `PICUS_BASE_URL` | Indirizzo usato nei link di reset password | `http://localhost:8081` |
+| `PICUS_BASE_URL` | Indirizzo pubblico usato nei link di reset password | `http://localhost:8081` |
+| `PICUS_MAIL_FROM` | Mittente delle email di reset | `noreply@picus.example` |
+| `PICUS_DEMO_OPT_EMAIL` | Indirizzo della casella del team per l'account demo `operatore-opt` (OPT Alpha) | `operatore-opt@picus.example` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP per reset e avvisi, facoltativo | non configurato |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | Autenticazione SMTP e TLS | `false` |
 | `PICUS_DEMO_MANY_OPTS`, `PICUS_DEMO_MANY_REQUESTS`, `PICUS_DEMO_MANY_COMMUNICATIONS`, `PICUS_DEMO_REPORTING` | `false` spegne il seed demo corrispondente | `true` |
 
 Esempio su un'altra porta, in PowerShell:
@@ -117,7 +120,7 @@ Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qual
 - **I trimestri dipendono dalla data di avvio.** Dal 02/12/2026 al 31/12/2026 l'ultimo trimestre chiuso è il **3° trimestre 2026**, e la bozza appare come **Scaduta** perché la scadenza indicativa (07/10/2026) è passata. Da gennaio 2027 il seed sposta i dati di un trimestre e il copione va letto con il trimestre corrispondente.
 - **Passi manuali:** nessuno per preparare la demo. Il sollecito, la lettura, la conferma e l'invio della scheda sono le azioni dello scenario, fatte dall'interfaccia.
 - **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Per lo stesso motivo, per ripetere lo scenario da capo basta fermare e riavviare l'applicazione.
-- Senza SMTP configurato nessuna email parte e nel log compare solo `SMTP non configurato` (senza email o link di reset). Per provare il flusso completo di «Password dimenticata?» in locale, avviare con `-Dspring-boot.run.profiles=demo`: parte un server SMTP locale su `127.0.0.1:3025` e i messaggi sono consultabili su `/demo/mail` accedendo come `amministratore-account` (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`).
+- Senza SMTP configurato nel profilo predefinito nessuna email parte e il link di reset non viene scritto nei log. Con SMTP, indirizzo pubblico e `PICUS_DEMO_OPT_EMAIL` configurati, il reset dell'account demo `operatore-opt` invia un'email reale. Le credenziali e l'indirizzo del team vanno forniti solo tramite variabili d'ambiente o un secret manager, mai nel repository o nella CI pubblica. Il profilo `demo` consegna invece alla casella SMTP locale in memoria anche senza relay esterno.
 - Vedi la [configurazione SMTP e il copione degli avvisi](docs/sviluppo/01-ambiente-e-comandi.md#prova-email-per-la-demo) per usare una casella reale e mostrare una nuova comunicazione.
 
 ### Provare lo scenario della Sprint Review S3
