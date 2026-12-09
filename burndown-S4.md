@@ -1,32 +1,32 @@
 # Burndown Sprint S4
 
-> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 8 dicembre 2026 · unità: story point
+> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 9 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S4](burndown-S4.png)
 
 ## Riepilogo
 
-* Totale: **114 punti** su 27 issue.
-* Issue senza stima (contate 1 punto): 1.
-* Lavoro rimasto a oggi: **73 punti**.
+* Totale: **123 punti** su 36 issue.
+* Issue senza stima (contate 1 punto): 10.
+* Lavoro rimasto a oggi: **72 punti**.
 
 ## Lavoro rimasto per giorno
 
 | Data | Rimanente | Ideale |
 | --- | --- | --- |
-| 04/12 | 114 | 114 |
-| 05/12 | 108 | 105.23 |
-| 06/12 | 88 | 96.46 |
-| 07/12 | 73 | 87.69 |
-| 08/12 | 73 | 78.92 |
-| 09/12 | - | 70.15 |
-| 10/12 | - | 61.38 |
-| 11/12 | - | 52.62 |
-| 12/12 | - | 43.85 |
-| 13/12 | - | 35.08 |
-| 14/12 | - | 26.31 |
-| 15/12 | - | 17.54 |
-| 16/12 | - | 8.77 |
+| 04/12 | 123 | 123 |
+| 05/12 | 117 | 113.54 |
+| 06/12 | 97 | 104.08 |
+| 07/12 | 82 | 94.62 |
+| 08/12 | 72 | 85.15 |
+| 09/12 | 72 | 75.69 |
+| 10/12 | - | 66.23 |
+| 11/12 | - | 56.77 |
+| 12/12 | - | 47.31 |
+| 13/12 | - | 37.85 |
+| 14/12 | - | 28.38 |
+| 15/12 | - | 18.92 |
+| 16/12 | - | 9.46 |
 | 17/12 | - | 0 |
 
 ## Issue dello Sprint
@@ -37,28 +37,37 @@
 | #158 | [TECHNICAL TASK] Migrazione a PostgreSQL ed eliminazione dei dati demo | 8 | In Progress | - |
 | #159 | [TECHNICAL TASK] Log applicativo per il fault tracking | 3 | Done | 05/12 |
 | #166 | [TECHNICAL TASK] Confermare gli aggregati per categoria del portale ministeriale (US-17) | 2 | Done | 06/12 |
-| #169 | [TECHNICAL TASK] Email reale per l'invio dal sito e account demo con email del team | 3 | Todo (Ready) | - |
+| #169 | [TECHNICAL TASK] Email reale per l'invio dal sito e account demo con email del team | 3 | In Progress | - |
 | #170 | [TECHNICAL TASK] Conformità GDPR, Codice privacy e politica cookie: analisi dei problemi da risolvere | 3 | Todo (Ready) | - |
 | #171 | [TECHNICAL TASK] Ruoli privacy, registro dei trattamenti, data breach e DPIA (GDPR) | 5 | In Progress | - |
 | #172 | [TECHNICAL TASK] Pagina /privacy con informativa e cookie policy | 3 | Done | 07/12 |
-| #173 | [TECHNICAL TASK] Periodi di conservazione dei dati e pulizia automatica (OQ-16) | 5 | Todo (Ready) | - |
-| #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 5 | Todo (Ready) | - |
+| #173 | [TECHNICAL TASK] Periodi di conservazione dei dati e pulizia automatica (OQ-16) | 5 | In Progress | - |
+| #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 5 | Done | 08/12 |
 | #175 | [TECHNICAL TASK] Diritti degli interessati: export e cancellazione dei dati di un account | 5 | Done | 07/12 |
-| #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 3 | In Progress | 07/12 |
+| #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 3 | Done | 07/12 |
 | #191 | [USER STORY] US-29 Promemoria per le proposte senza risposta | 3 | Todo (Ready) | - |
 | #192 | [USER STORY] US-30 Notifiche email per nuove proposte e comunicazioni | 5 | Done | 06/12 |
-| #193 | [USER STORY] US-31 Capacità e carico dei candidati nella scelta dell’erogatore | 2 | In Progress | - |
-| #194 | [USER STORY] US-32 Verifica in due passaggi per Banco e Amministratore | 8 | Todo (Ready) | - |
+| #193 | [USER STORY] US-31 Capacità e carico dei candidati nella scelta dell’erogatore | 2 | Done | 08/12 |
+| #194 | [USER STORY] US-32 Verifica in due passaggi per Banco e Amministratore | 8 | In Progress | - |
 | #195 | [USER STORY] US-33 Export CSV degli elenchi del Banco | 3 | Done | 05/12 |
 | #196 | [USER STORY] US-34 Modifica dell’anagrafica proposta dall’OPT con approvazione | 8 | Todo (Ready) | - |
 | #197 | [USER STORY] US-35 Pagina delle attività recenti per Banco e Amministratore | 5 | Done | 06/12 |
 | #213 | [TECHNICAL TASK] Spostare dal controller al service il confronto sugli invii concorrenti della Sezione 1 | 2 | Todo (Ready) | - |
 | #215 | [USER STORY] US-36 Appuntamento fissato all'accettazione della proposta | 8 | Done | 06/12 |
-| #216 | [USER STORY] US-37 Dettagli dell'appuntamento per l'OPT richiedente | 3 | Todo (Ready) | - |
+| #216 | [USER STORY] US-37 Dettagli dell'appuntamento per l'OPT richiedente | 3 | In Review | - |
 | #217 | [USER STORY] US-38 Spostamento e annullamento di un appuntamento | 5 | Todo (Ready) | - |
 | #218 | [USER STORY] US-39 Agenda degli appuntamenti per erogatori e OPT | 3 | Done | 07/12 |
 | #219 | [USER STORY] US-40 Elenco degli appuntamenti della rete per il Banco | 3 | Todo (Ready) | - |
 | #220 | [USER STORY] US-41 Esito dell'appuntamento | 5 | Todo (Ready) | - |
+| #221 | [TECHNICAL TASK] Allineare la scheda operatore e il riepilogo al modulo ufficiale della docente | 1 (senza stima) | Todo (Ready) | - |
+| #227 | [TECHNICAL TASK] Utilità CSV comune in picus.shared.csv con regola ArchUnit | 1 (senza stima) | Todo (Ready) | - |
+| #229 | [BUG] Il reset password rivela dai tempi di risposta quali account esistono | 1 (senza stima) | In Review | - |
+| #234 | [TECHNICAL TASK] Evitare enumerazione account via timing nel reset password con SMTP lento o giù (QS-02) | 1 (senza stima) | In Review | - |
+| #237 | [TECHNICAL TASK] Piano di test per il JavaScript dell'interfaccia (static/js) | 1 (senza stima) | In Progress | - |
+| #240 | [TECHNICAL TASK] Regex dei controlli di privacy senza ricorsione né backtracking (SonarCloud) | 1 (senza stima) | Done | 08/12 |
+| #241 | [TECHNICAL TASK] equals, hashCode e toString dei record degli allegati con byte[] (SonarCloud) | 1 (senza stima) | Done | 08/12 |
+| #242 | [TECHNICAL TASK] Dipendenze Python bloccate e solo binarie nel workflow del burndown (SonarCloud) | 1 (senza stima) | Done | 08/12 |
+| #243 | [TECHNICAL TASK] Prima analisi SonarCloud: esito e falsi positivi | 1 (senza stima) | In Review | - |
 | #249 | [USER STORY] US-42 Appuntamento fissato dal Banco dopo l'accettazione | 1 (senza stima) | Done | 07/12 |
 
 ## Note e limiti
