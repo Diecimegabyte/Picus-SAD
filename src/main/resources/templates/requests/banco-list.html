@@ -13,7 +13,7 @@
 
 <nav class="request-status-nav" aria-label="Richieste per stato">
     <a href="#sez-inviate" th:text="${'Inviate (' + #lists.size(list.submitted) + ')'}"></a>
-    <a href="#sez-lavorazione" th:text="${'In lavorazione (' + #lists.size(list.inProgress) + ')'}"></a>
+    <a href="#sez-lavorazione" th:text="${'In lavorazione (' + #lists.size(list.inProgress) + ')' + (list.toRemindCount() > 0 ? ', ' + list.toRemindCount() + ' da sollecitare' : '')}"></a>
     <a href="#sez-accettate" th:text="${'Accettate (' + list.acceptedTotal + ')'}"></a>
     <a href="#sez-rifiutate" th:text="${'Rifiutate (' + list.rejectedTotal + ')'}"></a>
 </nav>
@@ -48,7 +48,14 @@
                 <time th:text="${@dates.format(r.arrivedAt)}"></time>
                 <small th:if="${r.waitingDays > 0}" th:text="${r.waitingDays == 1 ? 'in attesa da 1 giorno' : 'in attesa da ' + r.waitingDays + ' giorni'}"></small>
             </td>
-            <td><span class="state" th:classappend="'state-' + ${#strings.toLowerCase(r.status.name())}" th:text="${r.status.label}"></span></td>
+            <td>
+                <span class="state" th:classappend="'state-' + ${#strings.toLowerCase(r.status.name())}" th:text="${r.status.label}"></span>
+                <!-- US-29: attesa della proposta aperta e soglia del promemoria, calcolate dal servizio. -->
+                <th:block th:if="${r.proposalWait != null}">
+                    <small th:text="${'Proposta ' + r.proposalWait.waitingLabel}">Proposta in attesa da 4 giorni</small>
+                    <span class="status-badge status-badge--late" th:if="${r.reminderDue}">Da sollecitare</span>
+                </th:block>
+            </td>
             <td>
                 <a th:if="${r.canOpen}" th:href="@{/banco/requests/{id}(id=${r.id})}" th:text="${'Apri ' + r.reference}"></a>
                 <form th:if="${r.queuePosition != null and r.queuePosition == 1}" th:action="@{/banco/requests/{id}/take-charge(id=${r.id})}" method="post" data-confirm="La richiesta passerà a In lavorazione." data-confirm-ok="Prendi in carico">

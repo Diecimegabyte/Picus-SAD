@@ -45,6 +45,7 @@ public class BancoController {
         model.addAttribute("inProgress", list.inProgress());
         model.addAttribute("acceptedCount", list.acceptedTotal());
         model.addAttribute("rejectedCount", list.rejectedTotal());
+        model.addAttribute("toRemindCount", list.toRemindCount());
         return "requests/banco";
     }
 
@@ -95,6 +96,8 @@ public class BancoController {
         model.addAttribute("number", details.number());
         model.addAttribute("proposals", details.proposals());
         model.addAttribute("pendingProposal", details.pendingProposal());
+        model.addAttribute("pendingWait", details.pendingWait());
+        model.addAttribute("reminder", details.reminder());
         model.addAttribute("banco", true);
         // Comune dell'OPT richiedente: riferimento della vicinanza, nel testo e sulla mappa.
         Municipality richiesta = organizations.findById(details.requestingOrganizationId())

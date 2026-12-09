@@ -133,7 +133,23 @@
         <div th:if="${actions.canResolveProposal}">
             <h3>Proposta in attesa di risposta</h3>
             <p th:text="${pendingProposal.providerName}"></p>
-            <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time></p>
+            <p>Inviata: <time th:text="${@dates.format(pendingProposal.proposedAt)}"></time>
+                <th:block th:if="${pendingWait != null}">· <span th:text="${pendingWait.waitingLabel}">in attesa da 4 giorni</span>
+                    <span class="status-badge status-badge--late" th:if="${pendingWait.reminderDue}">Da sollecitare</span></th:block></p>
+            <!-- US-29: il promemoria è una comunicazione di US-12; la POST apre solo il form già compilato, non invia nulla. -->
+            <form th:if="${reminder != null}" method="post" th:action="@{/banco/communications/prefill}">
+                <p th:text="${'La proposta aspetta da più di ' + pendingWait.thresholdWorkingDays + (pendingWait.thresholdWorkingDays == 1 ? ' giorno lavorativo' : ' giorni lavorativi') + '. Puoi mandare un promemoria al candidato: lo rileggi prima di inviarlo.'}">La proposta aspetta da più di 3 giorni lavorativi.</p>
+                <input type="hidden" name="audience" th:value="${reminder.audience()}">
+                <input type="hidden" name="category" value="PROPOSAL_REMINDER">
+                <input type="hidden" name="selectedIds" th:value="${reminder.recipientId()}">
+                <input type="hidden" name="title" th:value="${reminder.title()}">
+                <input type="hidden" name="content" th:value="${reminder.content()}">
+                <button class="button" type="submit">Prepara il promemoria</button>
+            </form>
+            <p class="field-hint" th:if="${pendingWait != null and !pendingWait.reminderDue and !actions.bancoRecordsAnswer}"
+               th:text="${'Se il candidato non risponde, dal ' + @dates.formatDate(pendingWait.reminderFrom) + ' potrai mandargli un promemoria.'}"></p>
+            <p th:if="${pendingWait != null and pendingWait.reminderDue and actions.bancoRecordsAnswer}">
+                Questo candidato non ha un account PICUS e non riceve comunicazioni: sollecitalo con i canali abituali e registra qui la sua risposta.</p>
             <th:block th:if="${actions.bancoRecordsAnswer}">
                 <p>Registra la risposta ricevuta da questo candidato.</p>
                 <a class="button" th:href="@{/banco/requests/{id}/accept(id=${request.id},proposalId=${pendingProposal.id})}">Registra accettazione e appuntamento</a>

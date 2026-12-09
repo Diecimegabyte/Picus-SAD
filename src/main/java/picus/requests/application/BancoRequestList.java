@@ -25,4 +25,13 @@ public record BancoRequestList(List<BancoRequestRow> submitted, List<BancoReques
     public List<BancoRequestRow> rowsAsShown() {
         return Stream.of(submitted, inProgress, accepted, rejected).flatMap(List::stream).toList();
     }
+
+    /**
+     * Pratiche In lavorazione con una proposta oltre la soglia del promemoria (US-29).
+     *
+     * @return quante sono da sollecitare
+     */
+    public long toRemindCount() {
+        return inProgress.stream().filter(BancoRequestRow::reminderDue).count();
+    }
 }

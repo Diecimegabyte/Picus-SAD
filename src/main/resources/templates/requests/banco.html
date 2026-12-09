@@ -18,6 +18,10 @@
         <span class="todo-text"><strong th:text="${#lists.size(inProgress)}">1</strong> <span th:text="${#lists.size(inProgress) == 1 ? 'richiesta in lavorazione' : 'richieste in lavorazione'}">richieste in lavorazione</span></span>
         <a class="todo-action" th:href="@{/banco/requests#sez-lavorazione}">Apri</a>
     </li>
+    <li th:if="${toRemindCount > 0}">
+        <span class="todo-text"><strong th:text="${toRemindCount}">1</strong> <span th:text="${toRemindCount == 1 ? 'proposta senza risposta da sollecitare' : 'proposte senza risposta da sollecitare'}">proposte senza risposta da sollecitare</span></span>
+        <a class="todo-action" th:href="@{/banco/requests#sez-lavorazione}">Vedi le proposte</a>
+    </li>
 </ul>
 <p class="empty" th:if="${next == null and #lists.isEmpty(inProgress)}">Nessuna richiesta in coda. Le nuove richieste delle OPT compaiono qui appena arrivano.</p>
 <!-- Contatore messo nella pagina da reporting (SheetReminderMenuAdvice): requests non dipende da reporting. -->

@@ -62,6 +62,7 @@ public class RequestService {
     private final OutcomeNotificationRepository notifications;
     private final ApplicationEventPublisher events;
     private final AuditEventRecorder auditEvents;
+    private final ProposalReminders reminders;
 
     @Transactional
     public UUID submitRequest(SubmitRequestCommand command) {
@@ -115,7 +116,7 @@ public class RequestService {
             boolean open = submitted || request.getStatus() == RequestStatus.IN_LAVORAZIONE;
             long waitingDays = open ? daysBetween(request.getCreatedAt(), now) : 0;
             rows.add(new BancoRequestRow(request.getId(), request.getNumber(), measureNameOf(request), request.getRecipientType(),
-                request.getCreatedAt(), request.getStatus(), canOpen, position, waitingDays));
+                request.getCreatedAt(), request.getStatus(), canOpen, position, waitingDays, pendingWait(request, now)));
         }
         return new BancoRequestList(
             ofStatus(rows, RequestStatus.INVIATA), ofStatus(rows, RequestStatus.IN_LAVORAZIONE),
@@ -182,6 +183,14 @@ public class RequestService {
         return rows.stream().filter(row -> row.status() == status).toList();
     }
 
+    /** Attesa della proposta aperta di una pratica In lavorazione (US-29); null se non c'è una proposta in attesa. */
+    private ProposalWait pendingWait(ServiceRequest request, Instant now) {
+        if (request.getStatus() != RequestStatus.IN_LAVORAZIONE || request.getPendingProposalId() == null) { return null; }
+        return request.getProposals().stream()
+            .filter(proposal -> proposal.getId().equals(request.getPendingProposalId()))
+            .findFirst().map(proposal -> reminders.waitOf(proposal.getProposedAt(), now)).orElse(null);
+    }
+
     /** Giorni interi tra l'arrivo e adesso; un arrivo nel futuro (orologi sfasati) conta zero. */
     static long daysBetween(Instant from, Instant now) {
         return Math.max(0, Duration.between(from, now).toDays());
@@ -206,12 +215,25 @@ public class RequestService {
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
             // L'appuntamento lo fissa il Banco per qualunque erogatore (US-42).
             boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty();
+            ProposalWait pendingWait = pendingWait(request, Instant.now());
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, accepted, request.getOrganizationId(),
                 actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
                 request.getAppointment().map(AppointmentView::of).orElse(null),
-                loadsOf(candidates, request.getMeasureId()));
+                loadsOf(candidates, request.getMeasureId()), pendingWait, reminderFor(request, pending, pendingWait));
         });
+    }
+
+    /**
+     * Promemoria da preparare per il candidato della proposta aperta, solo oltre la soglia e solo se risponde dal
+     * proprio account (US-29). Il testo porta numero della pratica, misura e link: niente nota né dati dell'assistito.
+     */
+    private ProposalReminderDraft reminderFor(ServiceRequest request, ProposalDetails pending, ProposalWait wait) {
+        if (pending == null || wait == null || !wait.reminderDue()) { return null; }
+        return providers.findById(pending.providerId())
+            .map(provider -> reminders.draft(RequestReference.format(request.getNumber()), measureNameOf(request),
+                provider.organizationId(), provider.accountUserId()))
+            .orElse(null);
     }
 
     /** Capacità per la misura e carico del trimestre in corso di ogni candidato: due query per tutti (US-31). */

@@ -42,6 +42,11 @@ spring:
 picus:
   # Indirizzo pubblico dell'app, usato nei link delle email (mai l'header Host della richiesta).
   base-url: http://localhost:8081
+  requests:
+    proposal-reminder:
+      # US-29: giorni lavorativi interi dopo la proposta oltre i quali la proposta è «da sollecitare».
+      # Valore iniziale da confermare con il committente.
+      working-days: ${PICUS_PROPOSAL_REMINDER_WORKING_DAYS:3}
   mail:
     # Mittente delle email di reset password e degli avvisi.
     from: noreply@picus.example

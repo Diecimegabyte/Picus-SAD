@@ -58,7 +58,8 @@ class CandidateRankingTests {
 
     @BeforeEach
     void setup() {
-        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents);
+        service = new RequestService(repository, identity, catalog, providers, notifications, event -> {}, auditEvents,
+            new ProposalReminders(3, "http://localhost:8081"));
         lenient().when(identity.currentUser())
             .thenReturn(new CurrentUser(UUID.randomUUID(), "banco", UserRole.OPERATORE_BANCO, null));
         lenient().when(catalog.findById(MEASURE_ID))
