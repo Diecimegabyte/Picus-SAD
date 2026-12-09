@@ -61,11 +61,15 @@ class DemoUsersInitializer implements ApplicationRunner {
      * Gli account demo partono senza obbligo di cambio password: il database in memoria si ricrea a ogni avvio.
      */
     private void createIfMissing(String username, Role role, UUID organizationId) {
+        String email = username.equals("operatore-opt") && !demoOptEmail.isBlank()
+                ? demoOptEmail : username + "@picus.example";
+        createIfMissing(username, role, organizationId, email);
+    }
+
+    private void createIfMissing(String username, Role role, UUID organizationId, String email) {
         if (userAccounts.existsByUsername(username)) {
             return;
         }
-        String email = username.equals("operatore-opt") && !demoOptEmail.isBlank()
-                ? demoOptEmail : username + "@picus.example";
         userAccounts.save(new UserAccount(
                 username,
                 email,

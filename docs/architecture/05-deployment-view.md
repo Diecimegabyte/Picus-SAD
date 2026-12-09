@@ -32,7 +32,7 @@ flowchart LR
   end
   BR -->|"HTTP, porta 8081"| JAR
   JAR -->|"JDBC, stesso processo"| DB
-  JAR -->|"SMTP locale"| SMTP
+  JAR -->|"SMTP locale, profilo demo"| SMTP
 ```
 
 | Nodo o elemento | Contenuto | Dove si vede |
@@ -77,7 +77,7 @@ flowchart LR
 
 | Servizio | Nella demo | In produzione |
 | --- | --- | --- |
-| Server SMTP | Il profilo `demo` attiva il server SMTP locale in memoria su `127.0.0.1:3025`. L'Amministratore Account consulta i messaggi su `/demo/mail`. Senza SMTP, il reset mostra la stessa risposta generica a tutti (QS-02) | Relay SMTP per il reset (ADR-005) e per gli avvisi US-30 (ADR-007). Testo, allegati e stati di lettura restano nella Web App |
+| Server SMTP | Nel profilo predefinito senza `spring.mail.host`, la consegna è disattivata e i link di reset non finiscono nei log. Il profilo `demo` attiva il server SMTP locale in memoria su `127.0.0.1:3025`, consegnando anche senza relay esterno alla casella `/demo/mail`, consultabile dall'Amministratore Account. Con relay esterno configurato, `MailResetLinkSender` invia email reali a `operatore-opt` usando `PICUS_DEMO_OPT_EMAIL`; il reset mostra la stessa risposta a tutti (QS-02) | Relay SMTP, configurato con variabili d'ambiente, per reset e avvisi (ADR-005, ADR-007). Testo, allegati e stati di lettura restano nella Web App |
 | Portale del Ministero | **Assente.** PICUS produce pagina e CSV; il Banco li copia a mano nel portale (US-17) | Uguale: nessuna integrazione prevista |
 | SAP del Banco | **Assente.** Si carica a mano un file CSV (US-19), su un tracciato ipotizzato (OQ-05) | Uguale |
 | Confini dei comuni (ISTAT) | Dati statici dentro il jar, nessuna chiamata | Uguale |

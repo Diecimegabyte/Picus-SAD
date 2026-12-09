@@ -79,7 +79,7 @@ L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizz
 | Username | Email | Ruolo | Organizzazione |
 | --- | --- | --- | --- |
 | `operatore-banco` | `operatore-banco@picus.example` | `OPERATORE_BANCO` | nessuna |
-| `operatore-opt` | `operatore-opt@picus.example` | `OPERATORE_OPT` | `11111111-1111-1111-1111-111111111111` |
+| `operatore-opt` | `PICUS_DEMO_OPT_EMAIL` (predefinita `operatore-opt@picus.example`) | `OPERATORE_OPT` | `11111111-1111-1111-1111-111111111111` |
 | `operatore-opt-2` | `operatore-opt-2@picus.example` | `OPERATORE_OPT` | `22222222-2222-2222-2222-222222222222` |
 | `operatore-pagato-dal-banco` | `operatore-pagato-dal-banco@picus.example` | `OPERATORE_PAGATO_DAL_BANCO` | nessuna |
 | `amministratore-account` | `amministratore-account@picus.example` | `AMMINISTRATORE_ACCOUNT` | nessuna |
@@ -109,8 +109,9 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | `PICUS_BASE_URL` | `picus.base-url` | Indirizzo usato nei link delle email. Predefinito `http://localhost:8081` |
 | `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset e degli avvisi. Predefinito fittizio `noreply@picus.example` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | SMTP per reset e avvisi. Il profilo `demo` punta al server di test `127.0.0.1:3025` |
-| `PICUS_SMTP_AUTH`, `PICUS_SMTP_STARTTLS` | `spring.mail.properties` | Attivano autenticazione e STARTTLS obbligatorio per un relay su porta 587. Predefinito `false` |
-| `PICUS_DEMO_OPT_EMAIL` | `picus.demo.opt-email` | Indirizzo dell'account `operatore-opt` alla sua creazione. Gli altri account del seed usano `@picus.example` |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `spring.mail.properties.mail.smtp.auth` | Abilita autenticazione SMTP; `PICUS_SMTP_AUTH` resta supportata come alias |
+| `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE`, `SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED` | `spring.mail.properties.mail.smtp.starttls.*` | Abilitano e richiedono STARTTLS; `PICUS_SMTP_STARTTLS` resta supportata come alias per entrambe |
+| `PICUS_DEMO_OPT_EMAIL` | `picus.demo.opt-email` | Indirizzo del team per l'account `operatore-opt` (OPT Alpha) alla sua creazione; predefinito vuoto, quindi usa `operatore-opt@picus.example`. Gli altri account restano su `@picus.example` |
 | `PICUS_DEMO_SMTP` | `picus.demo.smtp` | Avvia il server SMTP di test in memoria nella demo locale (`false` predefinito, `true` con profilo `demo`); impostare `false` quando si usa un server SMTP esterno |
 | `PICUS_LOGGING_PATH` | `picus.logging.path` | Cartella dei file di log applicativi; predefinita `logs` |
 | `PICUS_LOGGING_MAX_FILE_SIZE` | `picus.logging.max-file-size` | Dimensione massima del singolo file prima della rotazione; predefinita `10MB` |
@@ -118,6 +119,8 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | `PICUS_LOGGING_TOTAL_SIZE_CAP` | `picus.logging.total-size-cap` | Limite complessivo dello spazio occupato dai log; predefinito `500MB` |
 
 Il file `.env` è ignorato da Git, ma **non viene caricato automaticamente**. Impostare le variabili nel terminale o nella configurazione di avvio dell'IDE. Le credenziali reali restano fuori dai file tracciati.
+
+`PICUS_DEMO_OPT_EMAIL` viene usata quando il seed crea `operatore-opt`. Se l'account esiste già in un database persistente, il seed non ne cambia l'indirizzo: aggiornarlo tramite l'amministrazione account oppure ricrearlo.
 
 Esempio macOS/Linux, dopo `mvn clean verify`; le variabili valgono per questo solo processo:
 
@@ -188,12 +191,12 @@ $env:SPRING_MAIL_HOST = 'smtp.gmail.com'
 $env:SPRING_MAIL_PORT = '587'
 $env:SPRING_MAIL_USERNAME = Read-Host 'Casella Gmail dedicata'
 $env:PICUS_MAIL_FROM = $env:SPRING_MAIL_USERNAME
-$env:PICUS_DEMO_OPT_EMAIL = Read-Host 'Indirizzo del destinatario demo'
+$env:PICUS_DEMO_OPT_EMAIL = Read-Host 'Indirizzo della casella team per operatore-opt'
 $env:PICUS_SMTP_AUTH = 'true'
 $env:PICUS_SMTP_STARTTLS = 'true'
 $env:PICUS_DEMO_SMTP = 'false'
 $env:SERVER_ADDRESS = '127.0.0.1'
-$env:PICUS_BASE_URL = 'http://localhost:8081'
+$env:PICUS_BASE_URL = Read-Host 'URL pubblico HTTPS dell’app (o http://localhost:8081 per prova locale)'
 $env:SPRING_MAIL_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Password per app SMTP' -AsSecureString)).Password
 try {
     java -jar target/picus-0.0.1-SNAPSHOT.jar
@@ -205,7 +208,7 @@ try {
 
 Il valore della password per app va conservato in un gestore password condiviso con chi gestisce la demo. Il comando la chiede senza mostrarla e la passa a PICUS tramite l'ambiente. Usa valori fittizi nella documentazione e nei test. La CI ordinaria continua a usare un server di test o un mittente finto. Se la demo viene spostata su un server, le credenziali vanno configurate nell'archivio segreti di quell'ambiente. I GitHub Actions Secrets servono solo se un workflow ha bisogno di quelle credenziali.
 
-Dal login, chiedi il reset di `operatore-opt` e verifica ricezione e link prima di provare gli avvisi. Usa il browser sul computer che ospita PICUS se l'URL è `localhost`. Con un relay esterno gli avvisi ignorano gli indirizzi riservati `.example`.
+Dal login, chiedi il reset di `operatore-opt` e verifica ricezione e completamento del reset. Per il test remoto apri il link da un dispositivo diverso attraverso l'endpoint HTTPS configurato; il backend PICUS resta raggiungibile solo dal proxy tramite loopback. Poi prova gli avvisi destinati a OPT Alpha: con il relay esterno gli indirizzi riservati `.example` vengono ignorati.
 
 ## 4. La CI
 
