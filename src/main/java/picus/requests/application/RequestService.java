@@ -307,7 +307,11 @@ public class RequestService {
         // La query attende la prima riga: non usa SKIP LOCKED, che permetterebbe di scavalcarla.
         var first = requests.findOldestSubmittedForBanco();
         if (first.isEmpty() || !first.get().getId().equals(id)) {
-            if (requests.findByIdForBanco(id).isEmpty()) throw new RequestNotFoundException();
+            var requested = requests.findByIdForBanco(id).orElseThrow(RequestNotFoundException::new);
+            // Dopo Inviata vengono solo stati raggiunti con la presa in carico.
+            if (requested.getStatus() != RequestStatus.INVIATA) {
+                throw new InvalidTransitionException("La richiesta è già stata presa in carico.");
+            }
             throw new InvalidTransitionException("Prendere in carico la prima richiesta Inviata della coda.");
         }
         var request = first.get();

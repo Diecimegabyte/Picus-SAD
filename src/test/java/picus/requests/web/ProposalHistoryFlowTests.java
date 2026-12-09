@@ -63,6 +63,15 @@ class ProposalHistoryFlowTests {
             .andExpect(status().is(expectedStatus));
         flushAndClear();
     }
+    /** Risposta a una proposta già chiusa: si torna al dettaglio con l'avviso e nulla cambia (#262). */
+    void staleRefusal(UUID proposal) throws Exception {
+        mvc.perform(post("/banco/requests/" + requestId + "/provider-refusal")
+                .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf())
+                .param("proposalId", proposal.toString()))
+            .andExpect(redirectedUrl("/banco/requests/" + requestId))
+            .andExpect(flash().attribute("error", endsWith("Aggiornare la pagina.")));
+        flushAndClear();
+    }
 
     @Test void firstCandidateRefusesSecondAcceptsAndBothAttemptsSurviveReload() throws Exception {
         UUID first = propose(A);
@@ -102,7 +111,7 @@ class ProposalHistoryFlowTests {
         reply("provider-refusal", first, 302);
         UUID second = propose(A);
         assertThat(second).isNotEqualTo(first);
-        reply("provider-refusal", first, 409);
+        staleRefusal(first);
         reply("accept", first, 409);
         assertThat(reload().getPendingProposalId()).isEqualTo(second);
         assertThat(reload().getProposals()).extracting(RequestProposal::getStatus)
@@ -308,7 +317,7 @@ class ProposalHistoryFlowTests {
     @Test void sameAttemptCannotBeAnsweredTwice() throws Exception {
         UUID active = propose(A);
         reply("accept", active, 302);
-        reply("provider-refusal", active, 409);
+        staleRefusal(active);
         assertThat(reload().getProposals().getFirst().getStatus()).isEqualTo(ProposalStatus.ACCEPTED);
         assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);
     }

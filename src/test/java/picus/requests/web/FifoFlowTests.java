@@ -3,6 +3,8 @@ package picus.requests.web;
 import static org.assertj.core.api.Assertions.*;
 import static org.springframework.security.test.web.servlet.request.SecurityMockMvcRequestPostProcessors.*;
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.post;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.flash;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.redirectedUrl;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import jakarta.persistence.EntityManager;
@@ -41,7 +43,8 @@ class FifoFlowTests {
         UUID later = queued(Instant.parse("2026-01-01T12:01:00Z"));
         mvc.perform(post("/banco/requests/" + later + "/take-charge")
             .with(user("operatore-banco").roles("OPERATORE_BANCO")).with(csrf()))
-            .andExpect(status().isConflict());
+            .andExpect(redirectedUrl("/banco/requests"))
+            .andExpect(flash().attribute("error", "Prendere in carico la prima richiesta Inviata della coda."));
         assertThat(repository.findByIdForBanco(first).orElseThrow().getStatus()).isEqualTo(RequestStatus.INVIATA);
         assertThat(repository.findByIdForBanco(later).orElseThrow().getStatus()).isEqualTo(RequestStatus.INVIATA);
     }

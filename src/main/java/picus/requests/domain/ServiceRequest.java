@@ -178,7 +178,7 @@ public class ServiceRequest {
 
     private void requireStatus(RequestStatus expected) {
         if (status != expected) {
-            throw new InvalidTransitionException("Transizione non consentita dallo stato corrente.");
+            throw new InvalidTransitionException("La richiesta ha cambiato stato nel frattempo. Aggiornare la pagina.");
         }
     }
 }

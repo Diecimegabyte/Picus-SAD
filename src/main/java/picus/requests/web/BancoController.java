@@ -138,7 +138,13 @@ public class BancoController {
 
     @PostMapping("/requests/{id}/take-charge")
     String takeCharge(@PathVariable UUID id, RedirectAttributes redirect) {
-        requests.takeCharge(id);
+        try {
+            requests.takeCharge(id);
+        } catch (InvalidTransitionException e) {
+            // Coda o pannello scaduti: si torna alla coda aggiornata, con il motivo (#262).
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:/banco/requests";
+        }
         redirect.addFlashAttribute("success", "Richiesta presa in carico.");
         return redirect(id);
     }
@@ -148,8 +154,10 @@ public class BancoController {
         try {
             requests.proposeToProvider(id, providerId);
             redirect.addFlashAttribute("success", "Proposta registrata.");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | InvalidTransitionException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", CHANGED_MEANWHILE);
         }
         return redirect(id);
     }
@@ -159,8 +167,10 @@ public class BancoController {
         try {
             requests.recordProviderRefusal(id, proposalId);
             redirect.addFlashAttribute("success", "Rifiuto del candidato registrato.");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | InvalidTransitionException e) {
             redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", CHANGED_MEANWHILE);
         }
         return redirect(id);
     }
@@ -259,9 +269,11 @@ public class BancoController {
         try {
             requests.rejectRequest(id, reason);
             redirect.addFlashAttribute("success", "Richiesta rifiutata definitivamente.");
-        } catch (IllegalArgumentException e) {
+        } catch (IllegalArgumentException | InvalidTransitionException e) {
             // Il messaggio non riporta la motivazione: la nota resta fuori dai log e dalla risposta.
             redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", CHANGED_MEANWHILE);
         }
         return redirect(id);
     }
@@ -274,6 +286,9 @@ public class BancoController {
         model.addAttribute("view", "banco");
         return "requests/history";
     }
+
+    /** Un altro operatore ha salvato la stessa richiesta un attimo prima: nulla è cambiato con questa azione. */
+    private static final String CHANGED_MEANWHILE = "La richiesta è stata modificata nel frattempo. Aggiornare la pagina.";
 
     private String redirect(UUID id) { return "redirect:/banco/requests/" + id; }
 }
