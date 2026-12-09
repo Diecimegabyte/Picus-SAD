@@ -20,7 +20,10 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.CsvSource;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
+import org.springframework.transaction.support.TransactionCallback;
+import org.springframework.transaction.support.TransactionOperations;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
@@ -332,5 +335,97 @@ class SectionOneServiceTests {
                 .containsEntry(RecipientCategory.DONNE, 5L)
                 .containsEntry(RecipientCategory.UOMINI, 0L)
                 .containsEntry(RecipientCategory.ETA_18_29, 0L);
+    }
+
+    /**
+     * Le transazioni del servizio nei test del conflitto (#213): conta le scritture e le riletture, e la rilettura
+     * vede la consegna salvata dall'altro solo da quando inizia.
+     */
+    private static final class CountingTransactions implements TransactionOperations {
+        int executions;
+        Runnable onStart = () -> { };
+
+        @Override
+        public <T> T execute(TransactionCallback<T> action) {
+            executions++;
+            onStart.run();
+            return action.doInTransaction(null);
+        }
+    }
+
+    private SectionOneService serviceWith(CountingTransactions writes, CountingTransactions rereads) {
+        when(identity.currentUser()).thenReturn(new CurrentUser(OPT_USER, "opt", UserRole.OPERATORE_OPT, OPT_ALPHA));
+        return new SectionOneService(reports, identity, organizations, catalog, FIXED_CLOCK,
+                OperatorQuarterlySheetService.DEFAULT_SUBMISSION_GRACE_DAYS, writes, rereads);
+    }
+
+    private static SectionOneReport submittedWithWomen(int count) {
+        SectionOneReport report = SectionOneReport.draft(OPT_ALPHA, Q3, Map.of(), BANCO_USER, Instant.parse("2026-11-25T09:00:00Z"));
+        report.submit(Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), count), BANCO_USER,
+                Instant.parse("2026-11-25T09:00:00Z"));
+        return report;
+    }
+
+    /** Un altro invio salva prima: questo save fallisce e la rilettura, in una transazione nuova, trova {@code other}. */
+    private CountingTransactions otherSavesFirst(SectionOneReport other) {
+        SectionOneReport draft = SectionOneReport.draft(OPT_ALPHA, Q3, Map.of(), OPT_USER, Instant.parse("2026-11-20T09:00:00Z"));
+        when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.of(draft));
+        when(reports.save(any())).thenThrow(new OptimisticLockingFailureException("versione cambiata"));
+        CountingTransactions rereads = new CountingTransactions();
+        rereads.onStart = () -> when(reports.findByOrganizationIdAndQuarter(OPT_ALPHA, Q3)).thenReturn(Optional.of(other));
+        return rereads;
+    }
+
+    @Test
+    void aConcurrentIdenticalSubmissionIsAlreadySentAfterRereadingInANewTransaction() {
+        CountingTransactions writes = new CountingTransactions();
+        CountingTransactions rereads = otherSavesFirst(submittedWithWomen(12));
+
+        SubmitSectionOneResult result = serviceWith(writes, rereads).submitForCurrentOpt(
+                new SaveSectionOneCommand(Q3, Map.of(MEASURE_A, Map.of(RecipientCategory.DONNE, 12, RecipientCategory.UOMINI, 0))));
+
+        assertThat(result.newlySubmitted()).isFalse();
+        assertThat(writes.executions).isEqualTo(1);
+        assertThat(rereads.executions).isEqualTo(1);
+    }
+
+    @Test
+    void aConcurrentSubmissionWithOtherCountsIsRefusedWithoutSaving() {
+        CountingTransactions rereads = otherSavesFirst(submittedWithWomen(12));
+        SectionOneService conflicting = serviceWith(new CountingTransactions(), rereads);
+
+        assertThatThrownBy(() -> conflicting.submitForCurrentOpt(
+                new SaveSectionOneCommand(Q3, Map.of(MEASURE_A, Map.of(RecipientCategory.DONNE, 30)))))
+                .isInstanceOf(SectionOneConflictException.class)
+                .hasMessage("La consegna dei dati quantitativi del " + Q3.label()
+                        + " è già stata inviata e non può essere modificata. I nuovi conteggi non sono stati salvati.")
+                .hasCauseInstanceOf(OptimisticLockingFailureException.class);
+        assertThat(rereads.executions).isEqualTo(1);
+    }
+
+    @Test
+    void aConcurrentChangeToTheDraftAsksToCheckAndRetry() {
+        SectionOneReport otherDraft = SectionOneReport.draft(OPT_ALPHA, Q3,
+                Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 7), BANCO_USER, Instant.parse("2026-11-25T09:00:00Z"));
+        CountingTransactions rereads = otherSavesFirst(otherDraft);
+        SectionOneService conflicting = serviceWith(new CountingTransactions(), rereads);
+        SaveSectionOneCommand command = new SaveSectionOneCommand(Q3, Map.of(MEASURE_A, Map.of(RecipientCategory.DONNE, 9)));
+
+        assertThatThrownBy(() -> conflicting.submitForCurrentOpt(command))
+                .isInstanceOf(SectionOneConflictException.class)
+                .hasMessage("Aggiornamento simultaneo rilevato. Verifica i dati e riprova.");
+        assertThatThrownBy(() -> conflicting.saveDraftForCurrentOpt(command))
+                .isInstanceOf(SectionOneConflictException.class)
+                .hasMessage("Aggiornamento simultaneo rilevato. Verifica i dati e riprova.");
+    }
+
+    @Test
+    void theDomainComparesOnlyPositiveCounts() {
+        SectionOneReport submitted = submittedWithWomen(12);
+        assertThat(submitted.isSubmittedWith(Map.of(
+                new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 12,
+                new MeasureCategoryKey(MEASURE_B, RecipientCategory.UOMINI), 0))).isTrue();
+        assertThat(submitted.isSubmittedWith(Map.of(new MeasureCategoryKey(MEASURE_A, RecipientCategory.DONNE), 13))).isFalse();
+        assertThat(SectionOneReport.draft(OPT_ALPHA, Q3, Map.of(), OPT_USER, Instant.now()).isSubmittedWith(Map.of())).isFalse();
     }
 }

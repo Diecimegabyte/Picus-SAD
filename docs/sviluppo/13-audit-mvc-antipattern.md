@@ -1,6 +1,6 @@
 # Audit MVC: anti-pattern rilevati e correzioni
 
-> **Versione 0.2 del 16/11/2026** · Stato: **audit interno, da validare con il gruppo** · Fonti: [03-module-view.md](../architecture/03-module-view.md) §3, [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md), [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md).
+> **Versione 0.3 del 09/12/2026** · Stato: **audit interno, da validare con il gruppo** · Fonti: [03-module-view.md](../architecture/03-module-view.md) §3, [02-dove-mettere-il-codice.md](02-dove-mettere-il-codice.md), [ADR-003](../adr/ADR-003-struttura-interna-dei-moduli.md).
 
 ## Scopo
 
@@ -184,6 +184,18 @@ Un secondo giro di audit ha trovato altri finding. Tutti sono corretti, con un c
 **Gravità:** media (catalogo con duplicati).
 
 **Fix:** commit `f82a7de`. Nuova colonna `normalizedName` (minuscolo, senza spazi ai bordi) con vincolo `unique`, popolata dal costruttore. Il nome mostrato non cambia. Lo schema è `ddl-auto` create-drop (ADR-004): nessuna migrazione, e il seed non ha duplicati senza distinzione di maiuscole. Test: `JpaMeasureRepositoryTests.namesDifferingOnlyByCaseAreRejectedByTheDatabase`. Correzione dalla review della PR #91: con un nome di 150 caratteri che si allunga in minuscolo (149 «A» più «İ» diventano 151) il salvataggio falliva per lunghezza della colonna; `normalizedName` è ora lunga 300, perché in `Locale.ROOT` un carattere diventa al massimo due. Test: `maximumLengthNameThatGrowsWhenLowercasedIsSaved`.
+
+### J. Esito degli invii concorrenti della Sezione 1 deciso nel controller
+
+**File originale:** `reporting/web/OptSectionOneController.java`, `handleSaveOrSubmit` e `matchesSavedCounts` (prima della correzione).
+
+**Caso concreto:** quando due invii della stessa consegna si incrociavano, il controller intercettava `OptimisticLockingFailureException` e `DataIntegrityViolationException`, rileggeva la consegna e confrontava da sé i conteggi del form con quelli salvati per decidere fra «già inviati», «consegna non modificabile» e «aggiornamento simultaneo».
+
+**Perché viola MVC:** decidere se un invio ripete quello salvato è una regola del caso d'uso. Il controller conosceva le eccezioni di persistenza e duplicava il confronto che il dominio fa già in `SectionOneReport.submit`.
+
+**Gravità:** bassa (comportamento corretto, regola nel livello sbagliato).
+
+**Fix:** issue #213. Il confronto è `SectionOneReport.isSubmittedWith`, usato anche da `submit`. `SectionOneService` apre la transazione di bozza e invio con un `TransactionTemplate` invece di `@Transactional`: il conflitto può emergere al commit, quindi un `catch` dentro il metodo transazionale non basterebbe. Dopo il conflitto la consegna si rilegge in una transazione nuova (`REQUIRES_NEW`, sola lettura) e il servizio restituisce «già inviata» oppure lancia `SectionOneConflictException` con il messaggio per l'OPT. Il controller legge l'input, chiama il servizio e mostra esito o messaggio; `matchesSavedCounts` non esiste più. I messaggi visibili non cambiano. Test: `SectionOneConflictFlowTests` (conflitti reali al commit su H2: invio ripetuto identico, conteggi diversi dopo la consegna, conflitto su bozza) e i casi di conflitto in `SectionOneServiceTests`.
 
 ## Verificato corretto
 

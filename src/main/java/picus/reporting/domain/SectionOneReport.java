@@ -184,7 +184,7 @@ public class SectionOneReport {
         Objects.requireNonNull(now, "L'istante è obbligatorio");
         Set<SectionOneEntry> nextEntries = toPositiveEntries(counts);
         if (isSubmitted()) {
-            if (this.entries.equals(nextEntries)) {
+            if (isSubmittedWith(counts)) {
                 return false;
             }
             throw new IllegalStateException(
@@ -200,6 +200,17 @@ public class SectionOneReport {
         this.submittedByAccountId = actorAccountId;
         this.submittedAt = now;
         return true;
+    }
+
+    /**
+     * Dice se la consegna è già inviata con questi conteggi: un nuovo invio uguale non cambierebbe nulla. Gli zeri e
+     * i campi vuoti non contano, perché la consegna inviata conserva solo i conteggi positivi.
+     *
+     * @param counts conteggi proposti
+     * @return {@code true} se la consegna è inviata e i conteggi positivi coincidono con quelli salvati
+     */
+    public boolean isSubmittedWith(Map<MeasureCategoryKey, Integer> counts) {
+        return isSubmitted() && this.entries.equals(toPositiveEntries(counts));
     }
 
     /**
