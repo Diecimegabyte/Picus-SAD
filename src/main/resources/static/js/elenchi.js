@@ -48,6 +48,26 @@
         });
         if (rows.length < 3) { return; }
 
+        // Colonne di dati: esclude intestazioni nascoste (solo azioni) e colonne con pulsanti/form o vuote.
+        var dataCols = headers.map(function (th, c) {
+            var name = cellText(th);
+            if (!name || th.querySelector('.visually-hidden') && th.textContent.trim() === th.querySelector('.visually-hidden').textContent.trim()) { return false; }
+            if (rows.every(function (r) { var cell = r.cells[c]; return !cell || !cellText(cell); })) { return false; }
+            if (rows.some(function (r) { var cell = r.cells[c]; return cell && cell.querySelector('form, button'); })) { return false; }
+            return true;
+        });
+
+        function rowSearchText(row) {
+            var parts = [];
+            for (var c = 0; c < headers.length; c++) {
+                if (dataCols[c]) {
+                    var t = cellText(row.cells[c]);
+                    if (t) { parts.push(t); }
+                }
+            }
+            return parts.join(' ').toLocaleLowerCase('it');
+        }
+
         var state = { q: '', col: -1, dir: 1 };
         var anchor = table.closest('.candidates, .table-scroll, .history, .table-wrap') || table;
         var tools = document.createElement('div');
@@ -66,16 +86,15 @@
         empty.hidden = true;
         anchor.parentNode.insertBefore(empty, anchor.nextSibling);
         var narrow = tools.querySelector('.sort-group');
+        var searchInput = tools.querySelector('input');
+        var resetBtn = tools.querySelector('.list-reset');
 
-        // Intestazioni ordinabili: solo le colonne con un nome.
+        // Intestazioni ordinabili: solo le colonne di dati con un nome.
         var buttons = [];
-        if (searchOnly) { tools.querySelector('input').placeholder = 'Cerca per nome o comune'; }
+        if (searchOnly) { searchInput.placeholder = 'Cerca per nome o comune'; }
         headers.forEach(function (th, c) {
-            if (searchOnly) { return; }
+            if (searchOnly || !dataCols[c]) { return; }
             var name = cellText(th);
-            if (!name || th.querySelector('.visually-hidden') && th.textContent.trim() === th.querySelector('.visually-hidden').textContent.trim()) { return; }
-            // Colonne di sole azioni (pulsanti, form): non si ordinano.
-            if (rows.every(function (r) { var cell = r.cells[c]; return !cell || cell.querySelector('form, button') || !cellText(cell); })) { return; }
             [th, null].forEach(function (host) {
                 var b = document.createElement('button');
                 b.type = 'button';
@@ -91,9 +110,9 @@
         if (!buttons.length) { narrow.remove(); }
 
         function apply() {
-            var q = state.q.toLocaleLowerCase('it'), shown = 0;
+            var q = state.q.replace(/\s+/g, ' ').toLocaleLowerCase('it'), shown = 0;
             rows.forEach(function (row) {
-                var hit = !q || row.textContent.toLocaleLowerCase('it').indexOf(q) >= 0;
+                var hit = !q || rowSearchText(row).indexOf(q) >= 0;
                 row.dataset.listOut = hit ? '' : '1';
                 if (hit) { shown++; }
             });
@@ -102,7 +121,8 @@
                 ordered.sort(function (a, b) {
                     var x = sortValue(cellText(a.cells[state.col])), y = sortValue(cellText(b.cells[state.col]));
                     if (x.type !== y.type) { return (x.type - y.type) * state.dir; }
-                    return (x.v < y.v ? -1 : x.v > y.v ? 1 : 0) * state.dir || Number(a.dataset.listIndex) - Number(b.dataset.listIndex);
+                    var cmp = x.type === 0 ? (x.v < y.v ? -1 : x.v > y.v ? 1 : 0) : x.v.localeCompare(y.v, 'it');
+                    return (cmp ? cmp * state.dir : 0) || Number(a.dataset.listIndex) - Number(b.dataset.listIndex);
                 });
             } else {
                 ordered.sort(function (a, b) { return Number(a.dataset.listIndex) - Number(b.dataset.listIndex); });
@@ -118,10 +138,14 @@
                 ? (rows.length === 1 ? '1 elemento' : rows.length + ' elementi')
                 : shown + ' di ' + rows.length;
             empty.hidden = shown > 0;
-            tools.querySelector('.list-reset').hidden = !state.q && state.col < 0;
+            var hideReset = !state.q && state.col < 0;
+            if (hideReset && document.activeElement === resetBtn) { searchInput.focus(); }
+            resetBtn.hidden = hideReset;
         }
 
-        tools.querySelector('input').addEventListener('input', function (e) { state.q = e.target.value.trim(); apply(); });
+        searchInput.addEventListener('input', function (e) { state.q = e.target.value.trim(); apply(); });
+        // Invio nella ricerca non deve inviare un eventuale form contenitore (es. comunicazioni con data-confirm).
+        searchInput.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
         buttons.forEach(function (b) {
             b.addEventListener('click', function () {
                 var c = Number(b.dataset.col);
@@ -129,9 +153,9 @@
                 apply();
             });
         });
-        tools.querySelector('.list-reset').addEventListener('click', function () {
+        resetBtn.addEventListener('click', function () {
             state = { q: '', col: -1, dir: 1 };
-            tools.querySelector('input').value = '';
+            searchInput.value = '';
             apply();
         });
         apply();
