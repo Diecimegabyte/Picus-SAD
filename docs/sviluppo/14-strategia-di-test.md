@@ -2,7 +2,7 @@
 
 > **Versione 0.2 del 01/12/2026** · Stato: **proposta, da validare con il gruppo** · Ambito: [S2-12 / #41](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/41). Fonti: [pom.xml](../../pom.xml), [build.yml](../../.github/workflows/build.yml), [persistence-spike.yml](../../.github/workflows/persistence-spike.yml), [ADR-008](../adr/ADR-008-stack-tecnologico.md), [ADR-002](../adr/ADR-002-spring-mvc-thymeleaf.md), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [ADR-005](../adr/ADR-005-approccio-di-autenticazione.md), [03-module-view](../architecture/03-module-view.md), [10-verifica-end-to-end-mvp](10-verifica-end-to-end-mvp.md).
 
-> **Aggiornamento del 09/12/2026 (#158):** documentata la configurazione dei profili Spring nei test ordinari (`spring.profiles.active=demo` con seed massivi spenti in `src/test/resources/application-demo.properties`) e le nuove prove di contesto senza profilo `demo` (`NoDemoProfileContextTests` e `BootstrapAdminFlowTests`). I conteggi della tabella sottostante restano riferiti alla baseline `4cb0677` del 01/12/2026.
+> **Aggiornamento del 09/12/2026 (#158):** documentata la configurazione dei profili Spring nei test ordinari (`spring.profiles.active=demo` con seed massivi spenti in `src/test/resources/config/application-demo.properties`) e le nuove prove di contesto senza profilo `demo` (`src/test/java/picus/shell/web/NoDemoProfileContextTests.java` e `src/test/java/picus/identity/infrastructure/BootstrapAdminFlowTests.java`). I conteggi della tabella sottostante restano riferiti alla baseline `4cb0677` del 01/12/2026.
 
 Questa guida dice quali test esistono, con quali strumenti, che cosa verificano e come si lanciano. I conteggi sono stati ricavati dal codice e da `mvn verify` il 01/12/2026 su `main` al commit `4cb0677`. Cambiano quando cambiano i test.
 
@@ -67,16 +67,16 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 
 **Profili Spring nei test (`#158`).**
 
-- **Test ordinari (profilo `demo` con seed massivi disattivati):** `src/test/resources/application.properties` imposta `spring.profiles.active=demo` (così i test di flusso e integrazione dispongono degli account di prova `operatore-banco`, `operatore-opt`, ecc. e di `DemoSmtpServer`), mentre `src/test/resources/application-demo.properties` imposta a `false` i flag dei seed di dati (`picus.demo.requests`, `picus.demo.offered-measures`, `picus.demo.many-opts`, `picus.demo.many-requests`, `picus.demo.many-communications`, `picus.demo.reporting`) per mantenere deterministico il database iniziale. I test dedicati ai singoli seed li riattivano localmente con `@ActiveProfiles("demo")` e `@SpringBootTest(properties = ...)`.
-- **Controlli di avvio senza profilo `demo`:** `picus/shell/NoDemoProfileContextTests.java` forza `@ActiveProfiles("default")` (disattivando il profilo `demo` imposto da `application.properties`) e verifica l'assenza di tutti i bean `Demo*` e `DemoMailbox`, l'assenza di account fittizi su database nuovo, il caricamento delle sole 12 misure di catalogo (`CatalogMeasuresInitializer`) e l'assenza della rotta `/demo/mail`. `picus/identity/infrastructure/BootstrapAdminFlowTests.java` (anch'esso con `@ActiveProfiles("default")`) verifica l'intero flusso del primo `AMMINISTRATORE_ACCOUNT` (creazione da proprietà esterne, login, cambio password obbligatorio e idempotenza al riavvio).
+- **Test ordinari (profilo `demo` con seed massivi disattivati):** `src/test/resources/config/application.properties` imposta `spring.profiles.active=demo` (così i test di flusso e integrazione dispongono degli account di prova `operatore-banco`, `operatore-opt`, ecc. e di `DemoSmtpServer`), mentre `src/test/resources/config/application-demo.properties` imposta a `false` i flag dei seed di dati (`picus.demo.requests`, `picus.demo.offered-measures`, `picus.demo.many-opts`, `picus.demo.many-requests`, `picus.demo.many-communications`, `picus.demo.reporting`) per mantenere deterministico il database iniziale. I test dedicati ai singoli seed li riattivano localmente con `@ActiveProfiles("demo")` e `@SpringBootTest(properties = ...)`.
+- **Controlli di avvio senza profilo `demo`:** `src/test/java/picus/shell/web/NoDemoProfileContextTests.java` forza `@ActiveProfiles("default")` (disattivando il profilo `demo` imposto da `src/test/resources/config/application.properties`) e verifica l'assenza di tutti i bean `Demo*` e `DemoMailbox`, l'assenza di account fittizi su database nuovo, il caricamento delle sole 12 misure di catalogo (`CatalogMeasuresInitializer`) e l'assenza della rotta `/demo/mail`. `src/test/java/picus/identity/infrastructure/BootstrapAdminFlowTests.java` (anch'esso con `@ActiveProfiles("default")`) verifica l'intero flusso del primo `AMMINISTRATORE_ACCOUNT` (creazione da proprietà esterne, login, cambio password obbligatorio e idempotenza al riavvio).
 
 **Esempi reali.**
 
 - `picus/providers/infrastructure/JpaOfferedMeasureRepositoryTests.java`: 7 casi sul repository JPA.
 - `picus/requests/infrastructure/FifoPersistenceTests.java`: 6 casi di coda FIFO su H2. Eredita il contratto condiviso con PostgreSQL (vedi livello 5).
 - `picus/requests/infrastructure/ProposalConcurrencyTests.java`: 2 casi di concorrenza sulle proposte.
-- `picus/shell/NoDemoProfileContextTests.java`: verifica completa dell'avvio senza profilo `demo`.
-- `picus/identity/infrastructure/BootstrapAdminFlowTests.java`: verifica del bootstrap del primo `AMMINISTRATORE_ACCOUNT` fuori dal profilo `demo`.
+- `src/test/java/picus/shell/web/NoDemoProfileContextTests.java`: verifica completa dell'avvio senza profilo `demo`.
+- `src/test/java/picus/identity/infrastructure/BootstrapAdminFlowTests.java`: verifica del bootstrap del primo `AMMINISTRATORE_ACCOUNT` fuori dal profilo `demo`.
 - `picus/PicusApplicationTests.java`: avvio del contesto.
 
 **Esecuzione.** Incluso in `mvn verify`.
@@ -134,7 +134,7 @@ Il flusso MVP (richiesta, proposta, esito, con login reale e due OPT) è descrit
 - **CI su ogni PR.** `mvn verify` gira su ogni `push` verso `main` e su ogni `pull_request` ([build.yml](../../.github/workflows/build.yml)), con Java 21 Temurin. Questa regola è già in CI.
 - **Nessun test disattivato.** Nel codice non ci sono `@Disabled` né `@Ignore` (verificato il 01/12/2026). È una regola di **proposta**: [CONTRIBUTING.md](../../CONTRIBUTING.md) chiede solo che i test siano aggiunti o aggiornati "where appropriate".
 - **Ogni bug corretto ha un test.** È una regola di **proposta**: la Definition of Done del progetto richiede test automatici "where appropriate", senza imporre un test per ogni bug. Il test deve fallire prima della correzione.
-- **Isolamento del profilo `demo` nei test.** I test ordinari girano con `spring.profiles.active=demo` e seed massivi spenti in `src/test/resources/application-demo.properties`; ogni test che verifica il comportamento di produzione o bootstrap su database vuoto deve disattivare esplicitamente `demo` con `@ActiveProfiles("default")`.
+- **Isolamento del profilo `demo` nei test.** I test ordinari girano con `spring.profiles.active=demo` e seed massivi spenti in `src/test/resources/config/application-demo.properties`; ogni test che verifica il comportamento di produzione o bootstrap su database vuoto deve disattivare esplicitamente `demo` con `@ActiveProfiles("default")`.
 - **Il profilo `persistence-spike` non entra nel `verify` ordinario.** Il comando di default non richiede PostgreSQL, e i test `*IT` non vengono eseguiti senza il profilo.
 
 ## Lacune note e priorità
