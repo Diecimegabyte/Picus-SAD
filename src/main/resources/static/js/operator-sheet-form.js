@@ -40,6 +40,8 @@
 
     wrap.hidden = false;
     input.addEventListener('input', filtra);
+    // Invio nella ricerca non deve inviare la scheda a metà (come nel form dei gruppi).
+    input.addEventListener('keydown', function (e) { if (e.key === 'Enter') { e.preventDefault(); } });
     province.forEach(function (provincia) {
         provincia.addEventListener('change', function () { aggiornaConteggio(provincia); });
     });

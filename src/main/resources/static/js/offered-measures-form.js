@@ -39,6 +39,14 @@
 
     document.addEventListener('click', function (e) {
         const btn = e.target.closest('.slot-remove');
-        if (btn) btn.closest('.slot-row').remove();
+        if (!btn) return;
+        const day = btn.closest('.slot-day');
+        btn.closest('.slot-row').remove();
+        // Senza fasce il giorno non verrebbe salvato: si toglie la spunta invece di scartarlo in silenzio.
+        if (day && !day.querySelector('.slot-rows .slot-row')) {
+            const toggle = day.querySelector('.slot-day-toggle');
+            toggle.checked = false;
+            toggle.dispatchEvent(new Event('change'));
+        }
     });
 })();
