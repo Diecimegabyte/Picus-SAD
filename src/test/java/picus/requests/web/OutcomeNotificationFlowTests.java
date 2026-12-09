@@ -112,6 +112,18 @@ class OutcomeNotificationFlowTests {
         assertThat(notifications.findByOrganizationId(ALPHA)).hasSize(1);
     }
 
+    @Test void longRejectionReasonWithoutSpacesUsesWrappingClassesInDetailAndNotifications() throws Exception {
+        String longWord = "a".repeat(300);
+        action("take-charge", null, null);
+        action("reject", "reason", longWord);
+        mvc.perform(get("/opt/notifications").with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"notice-reason\">" + longWord + "</p>")));
+        mvc.perform(get("/opt/requests/" + requestId).with(user("operatore-opt").roles("OPERATORE_OPT")))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("class=\"rejection-reason\">" + longWord + "</p>")));
+    }
+
     @Test void finalRejectionWithEmptyReasonShowsOutcomeWithoutReason() throws Exception {
         action("take-charge",null,null);
         action("reject","reason","");
