@@ -22,9 +22,15 @@ import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.dao.DataIntegrityViolationException;
+import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.stereotype.Service;
+import org.springframework.transaction.PlatformTransactionManager;
+import org.springframework.transaction.TransactionDefinition;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.transaction.support.TransactionOperations;
+import org.springframework.transaction.support.TransactionTemplate;
 import picus.catalog.api.CatalogQueryService;
 import picus.catalog.api.MeasureView;
 import picus.identity.api.CurrentUser;
@@ -45,6 +51,10 @@ import picus.reporting.domain.SubmissionStatus;
 /**
  * Casi d'uso per i dati quantitativi di Sezione 1 delle OPT (US-21, ADR-011):
  * compilazione in bozza, invio definitivo per trimestre lato OPT e consultazione aggregata lato Banco.
+ *
+ * <p>Bozza e invio aprono la propria transazione con {@code writes} invece di {@code @Transactional}: il conflitto con
+ * un salvataggio concorrente può emergere anche al commit, e qui si vede solo quando la transazione è già chiusa.
+ * Dopo il conflitto la consegna si rilegge in una transazione nuova ({@code rereads}) e si decide l'esito (#213).
  */
 @Slf4j
 @Service
@@ -58,6 +68,8 @@ public class SectionOneService {
     private final CatalogQueryService catalog;
     private final Clock clock;
     private final int submissionGraceDays;
+    private final TransactionOperations writes;
+    private final TransactionOperations rereads;
 
     @Autowired
     public SectionOneService(
@@ -66,9 +78,10 @@ public class SectionOneService {
             OrganizationQueryService organizations,
             CatalogQueryService catalog,
             ObjectProvider<Clock> clockProvider,
-            @Value("${picus.reporting.submission-grace-days:7}") int submissionGraceDays) {
+            @Value("${picus.reporting.submission-grace-days:7}") int submissionGraceDays,
+            PlatformTransactionManager transactionManager) {
         this(reports, identity, organizations, catalog, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)),
-                submissionGraceDays);
+                submissionGraceDays, new TransactionTemplate(transactionManager), rereadTemplate(transactionManager));
     }
 
     SectionOneService(
@@ -95,6 +108,20 @@ public class SectionOneService {
             CatalogQueryService catalog,
             Clock clock,
             int submissionGraceDays) {
+        // Nei test di unità il repository è un mock: nessuna transazione da aprire.
+        this(reports, identity, organizations, catalog, clock, submissionGraceDays,
+                TransactionOperations.withoutTransaction(), TransactionOperations.withoutTransaction());
+    }
+
+    SectionOneService(
+            SectionOneReportRepository reports,
+            IdentityQueryService identity,
+            OrganizationQueryService organizations,
+            CatalogQueryService catalog,
+            Clock clock,
+            int submissionGraceDays,
+            TransactionOperations writes,
+            TransactionOperations rereads) {
         if (submissionGraceDays < 0) {
             throw new IllegalArgumentException("I giorni di tolleranza non possono essere negativi.");
         }
@@ -104,6 +131,16 @@ public class SectionOneService {
         this.organizations = Objects.requireNonNull(organizations, "OrganizationQueryService obbligatorio");
         this.catalog = Objects.requireNonNull(catalog, "CatalogQueryService obbligatorio");
         this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio").withZone(ROME_ZONE);
+        this.writes = Objects.requireNonNull(writes, "Le transazioni di scrittura sono obbligatorie");
+        this.rereads = Objects.requireNonNull(rereads, "Le transazioni di rilettura sono obbligatorie");
+    }
+
+    /** Rilettura dopo un conflitto: sempre in una transazione nuova, anche se il chiamante ne ha già una. */
+    private static TransactionTemplate rereadTemplate(PlatformTransactionManager transactionManager) {
+        TransactionTemplate template = new TransactionTemplate(transactionManager);
+        template.setPropagationBehavior(TransactionDefinition.PROPAGATION_REQUIRES_NEW);
+        template.setReadOnly(true);
+        return template;
     }
 
     /**
@@ -166,8 +203,8 @@ public class SectionOneService {
      *
      * @param command trimestre e conteggi per misura/categoria
      * @return identificativo della dichiarazione salvata
+     * @throws SectionOneConflictException se nel frattempo un altro salvataggio ha cambiato la stessa consegna
      */
-    @Transactional
     public UUID saveDraftForCurrentOpt(SaveSectionOneCommand command) {
         Objects.requireNonNull(command, "Il comando è obbligatorio");
         Objects.requireNonNull(command.quarter(), "Il trimestre è obbligatorio");
@@ -183,15 +220,20 @@ public class SectionOneService {
         Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = validated.flattened();
         Instant now = now();
 
-        SectionOneReport report = reports.findByOrganizationIdAndQuarter(organizationId, command.quarter())
-                .map(existing -> {
-                    existing.updateDraft(flattened, user.userId(), now);
-                    return existing;
-                })
-                .orElseGet(() -> SectionOneReport.draft(
-                        organizationId, command.quarter(), flattened, user.userId(), now));
-
-        return reports.save(report).getId();
+        try {
+            return writes.execute(status -> {
+                SectionOneReport report = reports.findByOrganizationIdAndQuarter(organizationId, command.quarter())
+                        .map(existing -> {
+                            existing.updateDraft(flattened, user.userId(), now);
+                            return existing;
+                        })
+                        .orElseGet(() -> SectionOneReport.draft(
+                                organizationId, command.quarter(), flattened, user.userId(), now));
+                return reports.save(report).getId();
+            });
+        } catch (OptimisticLockingFailureException | DataIntegrityViolationException conflict) {
+            throw concurrentUpdate(conflict);
+        }
     }
 
     /**
@@ -199,10 +241,13 @@ public class SectionOneService {
      * (solo a trimestre chiuso, ipotesi ADR-011).
      * Un doppio invio con gli stessi dati è idempotente; un tentativo con conteggi diversi è rifiutato.
      *
+     * <p>Se un invio concorrente arriva prima, la consegna si rilegge dopo il conflitto: con gli stessi conteggi
+     * l'esito è «già inviata», con conteggi diversi l'invio è rifiutato come un invio successivo alla consegna.
+     *
      * @param command trimestre e conteggi da confermare
      * @return esito dell'invio
+     * @throws SectionOneConflictException se un salvataggio concorrente ha cambiato la consegna e questo invio non vale
      */
-    @Transactional
     public SubmitSectionOneResult submitForCurrentOpt(SaveSectionOneCommand command) {
         Objects.requireNonNull(command, "Il comando è obbligatorio");
         Objects.requireNonNull(command.quarter(), "Il trimestre è obbligatorio");
@@ -218,8 +263,19 @@ public class SectionOneService {
         Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = validated.flattened();
         Instant now = now();
 
+        try {
+            return writes.execute(status -> submit(user, command.quarter(), validated, now));
+        } catch (OptimisticLockingFailureException | DataIntegrityViolationException conflict) {
+            // La transazione dell'invio è chiusa: la consegna si rilegge in una nuova.
+            return rereads.execute(status -> outcomeAfterSubmitConflict(organizationId, command.quarter(), flattened, conflict));
+        }
+    }
+
+    private SubmitSectionOneResult submit(CurrentUser user, ReportingQuarter quarter, ValidatedCounts validated, Instant now) {
+        UUID organizationId = user.organizationId();
+        Map<SectionOneReport.MeasureCategoryKey, Integer> flattened = validated.flattened();
         Optional<SectionOneReport> existingOpt =
-                reports.findByOrganizationIdAndQuarter(organizationId, command.quarter());
+                reports.findByOrganizationIdAndQuarter(organizationId, quarter);
         if (existingOpt.isPresent()) {
             SectionOneReport existing = existingOpt.get();
             if (!existing.submit(flattened, user.userId(), now, validated.measureNames()::get)) {
@@ -227,17 +283,38 @@ public class SectionOneService {
             }
             SectionOneReport saved = reports.save(existing);
             log.info("Sezione 1 inviata: organizationId={}, quarter={}, accountId={}",
-                    organizationId, command.quarter().code(), user.userId());
+                    organizationId, quarter.code(), user.userId());
             return new SubmitSectionOneResult(saved.getId(), true);
         }
 
         SectionOneReport created = SectionOneReport.draft(
-                organizationId, command.quarter(), flattened, user.userId(), now);
+                organizationId, quarter, flattened, user.userId(), now);
         created.submit(flattened, user.userId(), now, validated.measureNames()::get);
         SectionOneReport saved = reports.save(created);
         log.info("Sezione 1 inviata: organizationId={}, quarter={}, accountId={}",
-                organizationId, command.quarter().code(), user.userId());
+                organizationId, quarter.code(), user.userId());
         return new SubmitSectionOneResult(saved.getId(), true);
+    }
+
+    /**
+     * Esito di un invio battuto da un salvataggio concorrente. Se l'altro ha inviato gli stessi conteggi, questo è
+     * un invio ripetuto; se ne ha inviati altri, la consegna non si modifica; altrimenti è un conflitto su una bozza.
+     */
+    private SubmitSectionOneResult outcomeAfterSubmitConflict(UUID organizationId, ReportingQuarter quarter,
+            Map<SectionOneReport.MeasureCategoryKey, Integer> flattened, RuntimeException conflict) {
+        Optional<SectionOneReport> saved = reports.findByOrganizationIdAndQuarter(organizationId, quarter);
+        if (saved.isEmpty() || !saved.get().isSubmitted()) {
+            throw concurrentUpdate(conflict);
+        }
+        if (saved.get().isSubmittedWith(flattened)) {
+            return new SubmitSectionOneResult(saved.get().getId(), false);
+        }
+        throw new SectionOneConflictException("La consegna dei dati quantitativi del " + quarter.label()
+                + " è già stata inviata e non può essere modificata. I nuovi conteggi non sono stati salvati.", conflict);
+    }
+
+    private static SectionOneConflictException concurrentUpdate(RuntimeException conflict) {
+        return new SectionOneConflictException("Aggiornamento simultaneo rilevato. Verifica i dati e riprova.", conflict);
     }
 
     /**
