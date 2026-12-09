@@ -87,8 +87,9 @@ Il componente `RecipientResolver` (in `application`, package-private) trasforma 
 | `TUTTI_GLI_OPERATORI` | `IdentityQueryService.findActiveOperators()` | US-12a |
 | `GRUPPO` (con `groupId`) | `RecipientGroupService`, la stessa logica di `resolveRecipients` | US-24 AC 3 |
 | `OPERATORI_SCELTI` (con `selectedIds`) | `IdentityQueryService.findActiveOperators()`, tenendo solo gli spuntati | US-18 AC 2 |
+| `OPT_SCELTE` (con `selectedIds`) | `OrganizationQueryService.findAllOpts()`, tenendo solo le spuntate | US-29 AC 3 (proposta) |
 
-Le esclusioni dei singoli destinatari valgono per **tutti** i tipi e si applicano prima di salvare lo snapshot. Chi scrive un nuovo tipo di destinatario lo aggiunge qui e da nessun'altra parte. L'invio «a OPT scelte a mano» di #137 si ottiene con un gruppo composto a mano (US-24) e non con un tipo in più. Fa eccezione il sollecito delle schede di US-18: vedi «Aggiornamento del 27/11/2026: US-18».
+Le esclusioni dei singoli destinatari valgono per **tutti** i tipi e si applicano prima di salvare lo snapshot. Chi scrive un nuovo tipo di destinatario lo aggiunge qui e da nessun'altra parte. L'invio «a OPT scelte a mano» di #137 si ottiene con un gruppo composto a mano (US-24) e non con un tipo in più. Fa eccezione il sollecito delle schede di US-18: vedi «Aggiornamento del 27/11/2026: US-18». Per il promemoria delle proposte di US-29 vedi «Aggiornamento del 09/12/2026: US-29», da validare con il gruppo.
 
 ### 3. Livelli e classi (ADR-003)
 
@@ -282,6 +283,16 @@ Il sollecito di US-18 va a un insieme di operatori che cambia a ogni trimestre: 
 - `selectedIds` entra nell'impronta dell'invio idempotente.
 
 La dashboard di `reporting` apre il form precompilato con un form `POST /banco/communications/prefill` di sola preparazione (gli operatori nel corpo, non nell'URL) e non chiama `communications`: le regole di dipendenza del §3 e di ADR-011 non cambiano. Per le OPT resta valida la regola del §2, che usa i gruppi composti a mano. Guida: [25-us-18-dashboard-scadenze.md](../sviluppo/25-us-18-dashboard-scadenze.md).
+
+### Aggiornamento del 09/12/2026: US-29 (#191) — proposta, da validare con il gruppo
+
+Il promemoria di una proposta senza risposta va a un solo destinatario, l'OPT o l'operatore che risponde per il candidato, e cambia a ogni pratica. Per l'operatore basta `OPERATORI_SCELTI`. Per l'OPT valgono le stesse ragioni di US-18: un gruppo composto a mano andrebbe creato per ogni promemoria e resterebbe nell'elenco dei gruppi, mentre «Tutte le OPT» con le altre escluse darebbe l'etichetta «Tutte le OPT, tranne 59». Si propone quindi un quinto tipo, `OPT_SCELTE`, simmetrico a `OPERATORI_SCELTI`:
+
+- il form mostra le OPT con una casella «Invia»; all'invio restano solo le OPT spuntate ancora nell'elenco, senza spunte l'invio è rifiutato;
+- si salva come `SPECIFIC_OPTS` con le righe di `communication_recipients`, etichetta «N OPT scelte»;
+- `selectedIds` è lo stesso campo di `OPERATORI_SCELTI` ed entra già nell'impronta dell'invio idempotente.
+
+Il dettaglio della pratica di `requests` apre il form precompilato con `POST /banco/communications/prefill`, come la dashboard di `reporting`: nessun nuovo arco tra moduli. Questo aggiornamento supera, per il solo caso delle OPT scelte una per una, la frase del §2 sull'invio di #137 con un gruppo composto a mano; i gruppi restano lo strumento per gli insiemi di OPT che si riusano. Guida: [32-us-29-promemoria-proposte.md](../sviluppo/32-us-29-promemoria-proposte.md).
 
 ## Verifica
 

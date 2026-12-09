@@ -351,6 +351,7 @@ Testo ripreso dalle issue. Priorità dalle etichette delle issue; Epic proposta,
   * Da decidere con il committente: soglia in giorni e se il promemoria debba partire in automatico. La proposta qui è di farlo partire a mano, come in US-18.
   * Le notifiche email sono una storia separata.
 * **Definition of Ready non ancora soddisfatta:** Informazioni sufficienti per la stima. (soglia da confermare)
+* **Implementazione (09/12/2026):** soglia configurabile con valore iniziale 3 giorni lavorativi e promemoria manuale, come proposto nell'issue; entrambe le scelte restano da confermare con il committente. Dettagli in [32-us-29-promemoria-proposte.md](../sviluppo/32-us-29-promemoria-proposte.md).
 
 ### US-30: Notifiche email per nuove proposte e comunicazioni
 * **ID:** US-30 | **Epic:** EPIC-05 (proposta) | **Priorità:** Media | **Issue:** [#192](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/192)

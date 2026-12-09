@@ -36,7 +36,7 @@ Collega ogni storia a Epic, scenari di qualità (QS), domande aperte (OQ) e MVP.
 | US-16 Protezione dati scheda | 6 | Media | QS-04 | OQ-06, OQ-16 (C10) | No |
 | US-17 Export per il portale | 6 | Media | QS-06 | OQ-15 | No |
 | US-18 Dashboard e solleciti | 6 | Bassa | QS-09 | OQ-13 | No (implementata dopo il taglio MVP, issue #23, con sollecito manuale come da OQ-13) |
-| US-29 Promemoria proposte senza risposta | 3 | Alta | QS-03 | | No |
+| US-29 Promemoria proposte senza risposta | 3 | Alta | QS-03 | | No (implementata dopo il taglio MVP, issue #191, con soglia di 3 giorni lavorativi e invio manuale da confermare) |
 | US-30 Notifiche email | 5 | Media | QS-03 | | No |
 | US-31 Capacità e carico dei candidati | 3 | Media | | | No |
 | US-32 Verifica in due passaggi | 1 | Media | | | No |

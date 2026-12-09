@@ -233,6 +233,19 @@ Ogni riga è verificata da `BancoSheetsReminderFlowTests` (MockMvc, Spring Secur
 
 [Guida US-18](25-us-18-dashboard-scadenze.md).
 
+## Promemoria per le proposte senza risposta (US-29, #191)
+
+Nessuna rotta nuova: l'attesa e il badge «Da sollecitare» sono nelle pagine Banco già protette da `/banco/**`, il promemoria usa le rotte delle comunicazioni di US-18. Prove in `ProposalReminderFlowTests`.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Attesa della proposta e «Da sollecitare» in `GET /banco/requests`, `GET /banco/requests/{id}` e `GET /banco` | No (403) | Sì | No (403) | No (403) |
+| Form precompilato `POST /banco/communications/prefill` con `audience=OPT_SCELTE` o `OPERATORI_SCELTI`, `category=PROPOSAL_REMINDER` | No (403) | Sì, con CSRF; non salva e non invia nulla | No (403) | No (403) |
+| Invio `POST /banco/communications` con `audience=OPT_SCELTE` | No (403) | Sì, con CSRF; senza spunte il form è respinto | No (403) | No (403) |
+| Lettura del promemoria ricevuto `GET /communications` | Sì, solo l'OPT spuntata | No (403) | Sì, solo se spuntato | No (403) |
+
+[Guida US-29](32-us-29-promemoria-proposte.md).
+
 ## Account e anagrafica OPT (US-01, US-19)
 
 Regola `/admin/**` in `SecurityConfiguration`; i servizi di gestione degli account ripetono il controllo con `@PreAuthorize`. Prove in `AccountAdministrationFlowTests` e `AccountCsvImportFlowTests`.

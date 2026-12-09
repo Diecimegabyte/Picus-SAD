@@ -42,7 +42,7 @@ Guida al passaggio dalla grafica della prima versione a quella dei mockup ([`moc
 
 | Elemento del mockup | Motivo |
 | --- | --- |
-| Funzioni di US-29…US-35 (#191–#197) | Verificato il 01/12/2026: issue aperte, nessuna PR né codice su main. Non vanno nella grafica finché non sono sviluppate |
+| Funzioni di US-29…US-35 (#191–#197) | Verificato il 01/12/2026: issue aperte, nessuna PR né codice su main. Non vanno nella grafica finché non sono sviluppate. US-29 è stata poi sviluppata con i componenti esistenti (badge di stato, voce «Da fare» della Scrivania): vedi [32-us-29-promemoria-proposte.md](32-us-29-promemoria-proposte.md) |
 | Registro delle modifiche agli account | È la US-35 (#197), non ancora sviluppata |
 | Export CSV degli elenchi del Banco | È la US-33 (#195), non ancora sviluppata |
 | Ricerca globale nella testata | Farebbe dipendere lo shell da tutti i moduli (revisione, rosso) |
