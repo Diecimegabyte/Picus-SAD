@@ -15,21 +15,21 @@ import picus.catalog.domain.MeasureRepository;
 @Component
 @Order(1)
 @RequiredArgsConstructor
-public class DemoMeasuresInitializer implements ApplicationRunner {
+public class CatalogMeasuresInitializer implements ApplicationRunner {
 
     private static final List<String> INITIAL_MEASURES = List.of(
-        "Accoglienza e ascolto",
-        "Informazione, consulenza e orientamento",
-        "Accompagnamento ai servizi",
-        "Sostegno psicologico",
-        "Educativa alimentare",
-        "Gestione del bilancio familiare",
-        "Sostegno scolastico",
-        "Sostegno educativo agli adulti",
-        "Orientamento alla ricerca di lavoro",
-        "Prima assistenza medica",
-        "Tutela legale",
-        "Altro da definire"
+            "Accoglienza e ascolto",
+            "Informazione, consulenza e orientamento",
+            "Accompagnamento ai servizi",
+            "Sostegno psicologico",
+            "Educativa alimentare",
+            "Gestione del bilancio familiare",
+            "Sostegno scolastico",
+            "Sostegno educativo agli adulti",
+            "Orientamento alla ricerca di lavoro",
+            "Prima assistenza medica",
+            "Tutela legale",
+            "Altro da definire"
     );
 
     private final MeasureRepository measureRepository;
@@ -42,7 +42,7 @@ public class DemoMeasuresInitializer implements ApplicationRunner {
         for (String measureName : INITIAL_MEASURES) {
             String typology = measureName.equals("Altro da definire") ? "Altro" : Measure.STANDARD_TYPOLOGY;
             measureRepository.save(new Measure(measureName, "Misura di sostegno: " + measureName, typology, true,
-                Measure.SYSTEM_ACTOR));
+                    Measure.SYSTEM_ACTOR));
         }
     }
 }

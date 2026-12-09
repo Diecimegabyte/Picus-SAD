@@ -4,6 +4,7 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import picus.organizations.domain.Organization;
@@ -20,6 +21,7 @@ import picus.organizations.domain.OrganizationRepository;
  * I comuni sono reali (codici ISTAT); gli altri dati sono di fantasia.
  */
 @Component
+@Profile("demo")
 @Order(1) // prima del seed delle richieste demo, che usa questi account e organizzazioni
 @RequiredArgsConstructor
 class DemoOrganizationsInitializer implements ApplicationRunner {
@@ -48,11 +50,11 @@ class DemoOrganizationsInitializer implements ApplicationRunner {
     }
 
     private void createIfMissing(UUID id, String name, String municipalityCode, String municipality,
-            String taxCode, String contactPerson, String category) {
+                                 String taxCode, String contactPerson, String category) {
         if (!organizations.existsById(id)) {
             organizations.save(new Organization(
-                id, name, municipalityCode, municipality, "Indirizzo demo", taxCode, contactPerson,
-                OrganizationKind.OPT, category));
+                    id, name, municipalityCode, municipality, "Indirizzo demo", taxCode, contactPerson,
+                    OrganizationKind.OPT, category));
         }
     }
 }

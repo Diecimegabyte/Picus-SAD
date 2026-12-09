@@ -2,6 +2,8 @@
 
 > **Versione 1.0 del 20/11/2026** · Stato: **Accettato** · Ambito: [S2-11 / #40](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/40). Fonti: slide ADD (persistenza relazionale), [driver architetturali](../architecture/01-driver-architetturali.md) §8, decisioni K5/K6/K7, ADR-001/ADR-003/ADR-005. Validata e accettata all'unanimità nella Sprint Review S2 del 20/11/2026 ([verbale](../reviews/S2-registro-review.md)).
 
+> **Revisione del 09/12/2026 (#158):** aggiornati §3 e §4 per riflettere l'isolamento dei seed demo nel profilo Spring `demo` (`application-demo.yml`), il caricamento incondizionato delle sole misure di catalogo (`CatalogMeasuresInitializer`) e la creazione del primo `AMMINISTRATORE_ACCOUNT` tramite variabili d'ambiente (`BootstrapAdminInitializer`), mantenendo l'assenza di profili Spring infrastrutturali.
+
 > **Revisione del 15/11:** esplicitati schema di proprietà dei moduli, transazioni, dati demo e passaggio alle migrazioni. La scelta JPA/H2/PostgreSQL dell'11/11 resta Proposta. È rimossa l'indicazione di introdurre un profilo Spring: la baseline usa proprietà esterne, senza profili aggiuntivi. Questa revisione documenta la strategia; non introduce Flyway o un database di produzione nel codice.
 
 ## Contesto e criteri
@@ -34,7 +36,7 @@ Il singolo utente tecnico del database della demo non impone questi confini con 
 
 ### 2. Transazioni, concorrenza e isolamento OPT
 
-Il livello `application` delimita una transazione per caso d'uso. Il controller non coordina salvataggi; il dominio definisce invarianti e transizioni. Le collaborazioni tra moduli sono chiamate locali ai contratti `*.api`, senza transazioni distribuite o broker introdotti.
+Il livello `application` delimita una transazione per caso d'uso. Il controller non coordina salvataggi; il dominio definisce invarianti e transizioni. Le collaborazioni tra moduli sono chiamate locali ai contratti `*.api`, senza transazioni distribuite o broker introcomputed.
 
 Per l'esito US-11, la proposta della PR #71 salva pratica/risposta alla proposta e notifica nella stessa transazione: se la notifica fallisce, l'esito non viene confermato. Versioni e vincoli univoci proteggono dai conflitti; una risposta obsoleta non sovrascrive la proposta corrente. I test di rollback/concorrenza di quella PR sono integrati in main dal 15/11.
 
@@ -42,9 +44,9 @@ Per i dati privati delle OPT si applica K6/ADR-005: ruolo e `organizationId` dal
 
 ### 3. Creazione dello schema e dati demo
 
-Finché si presenta una demo con soli dati fittizi: schema ricreato da Hibernate con `create-drop`, seed ripetibile dei dati previsti, nessun profilo Spring richiesto. Si riusano i caricamenti esistenti, verificandone l'idempotenza dove prevista. La perdita dei dati al riavvio è parte di questa modalità; non soddisfa il requisito QS-07 di conservare dati confermati in un ambiente reale.
+Finché si presenta una demo con soli dati fittizi: schema ricreato da Hibernate con `create-drop` e seed ripetibile attivato esclusivamente tramite il profilo Spring **`demo`** (`src/main/resources/application-demo.yml`). Si riusano i caricamenti esistenti (`Demo*` annotati con `@Profile("demo")`), verificandone l'idempotenza dove prevista. La perdita dei dati al riavvio è parte di questa modalità; non soddisfa il requisito QS-07 di conservare dati confermati in un ambiente reale.
 
-Le modifiche di modello possono ripartire da un database vuoto nella demo. Non si propone di applicare lo stesso procedimento a dati reali o a un archivio di letture da conservare. Account, credenziali e fixture demo dovranno essere separati esplicitamente dai dati reali prima di quel passaggio, senza affidarsi a un profilo implicito.
+Senza il profilo `demo` l'applicazione parte su un database privo di utenti e dati fittizi: `CatalogMeasuresInitializer` carica esclusivamente le 12 misure standard di catalogo, mentre `BootstrapAdminInitializer` consente di creare il primo `AMMINISTRATORE_ACCOUNT` tramite variabili d'ambiente (`PICUS_SECURITY_BOOTSTRAP_ADMIN_*`) se non ne esiste già uno. Restano invece vietati profili Spring legati all'infrastruttura o all'ambiente di deploy (es. `prod`, `postgres`), configurati solo tramite proprietà esterne.
 
 ### 4. Passaggio al primo ambiente persistente: Flyway
 
@@ -54,7 +56,7 @@ K5 propone **Flyway con baseline al primo deploy reale**. Questa ADR rende espli
 2. Preparare migrazioni versionate e revisionate: un unico ordine di esecuzione per l'applicazione, con proprietà del modulo dichiarata per ogni modifica. La prima migrazione crea lo schema su un database nuovo.
 3. Per un database già popolato, confrontare schema effettivo e baseline attesa su una copia, risolvere gli scostamenti, eseguire backup e prova di ripristino. Registrare una baseline solo dopo tale verifica; marcarla non converte né certifica automaticamente lo schema o i dati esistenti.
 4. Attivare Flyway e usare validazione del mapping JPA al posto della creazione/distruzione automatica. Evitare aggiornamenti impliciti dello schema da Hibernate nell'ambiente con dati da conservare.
-5. Provare in CI su PostgreSQL sia l'installazione vuota sia l'aggiornamento da una versione supportata, oltre a backup/ripristino nell'ambiente concordato. Dopo il successo, avviare con configurazione esterna e senza seed demo non autorizzati.
+5. Provare in CI su PostgreSQL sia l'installazione vuota sia l'aggiornamento da una versione supportata, oltre a backup/ripristino nell'ambiente concordato. Dopo il successo, avviare con configurazione esterna, senza il profilo `demo` e con bootstrap del primo amministratore.
 
 Questa PR documentale non introduce Flyway, credenziali, hosting o un numero di versione arbitrario. La pipeline di compatibilità PostgreSQL è preparata nella #74, integrata in main il 15/11, e non esegue migrazioni. La PR di attivazione dovrà aggiornare ADR-002, configurazione e test; AB-04/AB-08 rimangono aperte per l'esecuzione e la validazione di questo passaggio. In caso di errore si interrompe il rilascio e si applica il piano di ripristino provato, senza presumere che ogni migrazione abbia un rollback automatico.
 

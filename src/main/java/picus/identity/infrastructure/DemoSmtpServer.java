@@ -23,6 +23,7 @@ import java.util.regex.Pattern;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import picus.identity.domain.DemoMailbox;
 
@@ -35,6 +36,7 @@ import picus.identity.domain.DemoMailbox;
  */
 @Slf4j
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.smtp", havingValue = "true")
 public class DemoSmtpServer implements DemoMailbox {
 

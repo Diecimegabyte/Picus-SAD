@@ -42,9 +42,11 @@ class DemoReportingInitializerUnitTests {
     @Test
     void disabledByDefaultAndWhenFlagIsFalse() {
         contextRunner.run(ctx -> assertThat(ctx).doesNotHaveBean(DemoReportingInitializer.class));
-        contextRunner.withPropertyValues("picus.demo.reporting=false")
-                .run(ctx -> assertThat(ctx).doesNotHaveBean(DemoReportingInitializer.class));
         contextRunner.withPropertyValues("picus.demo.reporting=true")
+                .run(ctx -> assertThat(ctx).doesNotHaveBean(DemoReportingInitializer.class));
+        contextRunner.withPropertyValues("spring.profiles.active=demo", "picus.demo.reporting=false")
+                .run(ctx -> assertThat(ctx).doesNotHaveBean(DemoReportingInitializer.class));
+        contextRunner.withPropertyValues("spring.profiles.active=demo", "picus.demo.reporting=true")
                 .run(ctx -> assertThat(ctx).hasSingleBean(DemoReportingInitializer.class));
     }
 
