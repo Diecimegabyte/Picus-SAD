@@ -8,7 +8,7 @@ Il puntatore del mouse non compare nel flusso del protocollo. Per questo la regi
 
 ## Uso
 
-1. Avvia l'app con il profilo `demo` per caricare gli utenti e i dati fittizi (H2 si azzera a ogni avvio): `mvn spring-boot:run "-Dspring-boot.run.profiles=demo"`. Lo script usa `http://localhost:8082`, oppure la variabile `BASE`.
+1. Avvia l'app sulla porta `8082` con il profilo `demo` per caricare gli utenti e i dati fittizi (H2 si azzera a ogni avvio): `mvn spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--server.port=8082"`. Lo script usa `http://localhost:8082`, oppure la variabile `BASE`.
 2. Registra:
    ```
    node tools/video-flussi/flussi.mjs desktop video-flussi
