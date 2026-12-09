@@ -47,7 +47,7 @@ Le azioni del Banco mantengono i percorsi esistenti:
 - `POST /banco/requests/{id}/provider-refusal` e `/accept` ricevono **`proposalId`**, non `providerId`.
 - `POST /banco/requests/{id}/reject` mantiene la motivazione del rifiuto finale, se presente.
 
-Una risposta riferita a una proposta precedente, già chiusa o di un'altra richiesta riceve **409**, senza cambiare il tentativo corrente. Una vecchia pagina che invia soltanto `providerId` non può applicare la risposta: manca il parametro obbligatorio e la risposta è **400**. Le regole per ruolo e CSRF restano obbligatorie.
+Una risposta riferita a una proposta precedente, già chiusa o di un'altra richiesta non cambia il tentativo corrente. Il rifiuto del candidato registrato dal Banco torna al dettaglio con un avviso; l'accettazione con appuntamento riceve ancora **409** (#262). Una vecchia pagina che invia soltanto `providerId` non può applicare la risposta: manca il parametro obbligatorio e la risposta è **400**. Le regole per ruolo e CSRF restano obbligatorie.
 
 La vista Banco mostra candidato corrente, date ed esiti dello storico. Il form di nuova proposta appare quando non esiste un tentativo aperto; i form di risposta sono legati all'UUID del tentativo aperto e non consentono di selezionare liberamente un altro candidato. I nomi mostrati derivano dall'elenco corrente; la storia conserva gli UUID, non una copia dell'anagrafica. Se un erogatore non è più nell'elenco, la vista lo segnala.
 

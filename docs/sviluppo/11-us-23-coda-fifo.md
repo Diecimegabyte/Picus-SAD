@@ -4,7 +4,7 @@ Implementazione del 15/11/2026 per [issue #10](https://github.com/SAD-2026-UNINA
 
 ## Regola applicata
 
-Il Banco prende in carico **la prima richiesta ancora Inviata**, ordinata per `createdAt` e, a parità di data, UUID nell'ordine del database. Le pratiche già In lavorazione/Accettata/Rifiutata non bloccano la coda. Una chiamata POST diretta a una pratica successiva produce 409 senza cambiarla; per un UUID inesistente resta 404. Gli altri ruoli restano negati dalla matrice esistente.
+Il Banco prende in carico **la prima richiesta ancora Inviata**, ordinata per `createdAt` e, a parità di data, UUID nell'ordine del database. Le pratiche già In lavorazione/Accettata/Rifiutata non bloccano la coda. Una chiamata POST a una pratica successiva, o a una già presa in carico da un'altra scheda, non la cambia e riporta alla coda con un avviso («La richiesta è già stata presa in carico.», #262); per un UUID inesistente resta 404. Gli altri ruoli restano negati dalla matrice esistente.
 
 La lista e la selezione della prima pratica usano lo stesso ordine JPA/database. È rimossa la seconda ordinazione Java con `UUID.compareTo`, che a parità di data può differire dall'ordine degli UUID del database. Il test include UUID ai due lati del bit di segno e verifica coda e presa in carico su H2/PostgreSQL.
 
