@@ -46,7 +46,7 @@ class RecipientResolver {
      */
     List<ResolvedRecipientView> candidates(AudienceType audience, UUID groupId) {
         return switch (Objects.requireNonNull(audience, "Scegli a chi mandare la comunicazione")) {
-            case TUTTE_LE_OPT -> organizationQueries.findAllOpts().stream()
+            case TUTTE_LE_OPT, OPT_SCELTE -> organizationQueries.findAllOpts().stream()
                 .sorted(Comparator.comparing(OrganizationView::name, String.CASE_INSENSITIVE_ORDER))
                 .map(opt -> new ResolvedRecipientView(opt.id(), opt.name(),
                     picus.communications.api.RecipientGroupType.OPT, opt.municipality()))
@@ -66,15 +66,16 @@ class RecipientResolver {
      * @param audience tipo di destinatario scelto
      * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
      * @param excludedIds destinatari da togliere da questo invio; quelli estranei sono ignorati
-     * @param selectedIds operatori spuntati, solo per {@link AudienceType#OPERATORI_SCELTI}; quelli non più attivi sono ignorati
+     * @param selectedIds destinatari spuntati, solo per {@link AudienceType#OPERATORI_SCELTI} e {@link AudienceType#OPT_SCELTE};
+     *                    quelli non più presenti nell'elenco sono ignorati
      * @return destinatari effettivi e come salvarli
-     * @throws IllegalArgumentException se manca il gruppo, se non è spuntato nessun operatore o se non resta nessun destinatario
+     * @throws IllegalArgumentException se manca il gruppo, se non è spuntato nessun destinatario o se non ne resta nessuno
      * @throws RecipientGroupNotFoundException se il gruppo non esiste
      */
     ResolvedAudience resolve(AudienceType audience, UUID groupId, Set<UUID> excludedIds, Set<UUID> selectedIds) {
         List<ResolvedRecipientView> all = candidates(audience, groupId);
-        if (audience == AudienceType.OPERATORI_SCELTI) {
-            all = selected(all, selectedIds);
+        if (audience == AudienceType.OPERATORI_SCELTI || audience == AudienceType.OPT_SCELTE) {
+            all = selected(all, selectedIds, audience == AudienceType.OPT_SCELTE);
         }
         Set<UUID> excluded = excludedIds != null ? excludedIds : Set.of();
         List<ResolvedRecipientView> kept = all.stream().filter(r -> !excluded.contains(r.recipientId())).toList();
@@ -87,9 +88,11 @@ class RecipientResolver {
 
         boolean operators = audience == AudienceType.TUTTI_GLI_OPERATORI || audience == AudienceType.OPERATORI_SCELTI
             || (audience == AudienceType.GRUPPO && groupSummary(groupId).targetType() == picus.communications.api.RecipientGroupType.OPERATORE);
-        String label = audience == AudienceType.OPERATORI_SCELTI
-            ? kept.size() + (kept.size() == 1 ? " operatore scelto" : " operatori scelti")
-            : label(audience, groupId) + (removed == 0 ? "" : ", tranne " + removed);
+        String label = switch (audience) {
+            case OPERATORI_SCELTI -> kept.size() + (kept.size() == 1 ? " operatore scelto" : " operatori scelti");
+            case OPT_SCELTE -> kept.size() + (kept.size() == 1 ? " OPT scelta" : " OPT scelte");
+            default -> label(audience, groupId) + (removed == 0 ? "" : ", tranne " + removed);
+        };
         Set<UUID> ids = kept.stream().map(ResolvedRecipientView::recipientId).collect(Collectors.toCollection(LinkedHashSet::new));
 
         if (audience == AudienceType.TUTTE_LE_OPT && removed == 0) {
@@ -109,17 +112,22 @@ class RecipientResolver {
             case TUTTI_GLI_OPERATORI -> "Tutti gli operatori";
             case GRUPPO -> "Gruppo «" + groupSummary(groupId).name() + "»";
             case OPERATORI_SCELTI -> "Operatori scelti";
+            case OPT_SCELTE -> "OPT scelte";
         };
     }
 
-    /** Solo gli operatori spuntati, nell'ordine dell'elenco; senza spunte la scelta non ha senso. */
-    private static List<ResolvedRecipientView> selected(List<ResolvedRecipientView> operators, Set<UUID> selectedIds) {
+    /** Solo i destinatari spuntati, nell'ordine dell'elenco; senza spunte la scelta non ha senso. */
+    private static List<ResolvedRecipientView> selected(List<ResolvedRecipientView> choices, Set<UUID> selectedIds, boolean opts) {
         if (selectedIds == null || selectedIds.isEmpty()) {
-            throw new IllegalArgumentException("Spunta almeno un operatore a cui mandare la comunicazione.");
+            throw new IllegalArgumentException(opts
+                ? "Spunta almeno un'OPT a cui mandare la comunicazione."
+                : "Spunta almeno un operatore a cui mandare la comunicazione.");
         }
-        List<ResolvedRecipientView> kept = operators.stream().filter(op -> selectedIds.contains(op.recipientId())).toList();
+        List<ResolvedRecipientView> kept = choices.stream().filter(r -> selectedIds.contains(r.recipientId())).toList();
         if (kept.isEmpty()) {
-            throw new IllegalArgumentException("Gli operatori spuntati non sono più attivi: scegline altri.");
+            throw new IllegalArgumentException(opts
+                ? "Le OPT spuntate non sono più nell'elenco: scegline altre."
+                : "Gli operatori spuntati non sono più attivi: scegline altri.");
         }
         return kept;
     }

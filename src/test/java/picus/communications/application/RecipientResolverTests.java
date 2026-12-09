@@ -93,6 +93,22 @@ class RecipientResolverTests {
     }
 
     @Test
+    void chosenOptsReceiveItAndUnknownOnesAreIgnored() {
+        var result = resolver.resolve(AudienceType.OPT_SCELTE, null, Set.of(), Set.of(beta, UUID.randomUUID()));
+        assertThat(result.storedType()).isEqualTo(RecipientGroupType.SPECIFIC_OPTS);
+        assertThat(result.organizationIds()).containsExactly(beta);
+        assertThat(result.operatorIds()).isEmpty();
+        assertThat(result.label()).isEqualTo("1 OPT scelta");
+
+        assertThatThrownBy(() -> resolver.resolve(AudienceType.OPT_SCELTE, null, Set.of(), Set.of()))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("almeno un'OPT");
+        assertThatThrownBy(() -> resolver.resolve(AudienceType.OPT_SCELTE, null, Set.of(), Set.of(UUID.randomUUID())))
+                .isInstanceOf(IllegalArgumentException.class)
+                .hasMessageContaining("non sono più nell'elenco");
+    }
+
+    @Test
     void groupOfOptsIsResolvedAtSendingWithExclusions() {
         UUID groupId = UUID.randomUUID();
         when(groups.resolveRecipients(groupId, Set.of())).thenReturn(List.of(

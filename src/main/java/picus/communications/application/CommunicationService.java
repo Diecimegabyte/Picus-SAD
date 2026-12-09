@@ -308,6 +308,17 @@ public class CommunicationService {
     }
 
     /**
+     * OPT che il Banco può spuntare con la scelta «OPT scelte una per una», per esempio per il promemoria di una
+     * proposta senza risposta (US-29).
+     *
+     * @return OPT ordinate per nome
+     */
+    @Transactional(readOnly = true)
+    public List<ResolvedRecipientView> selectableOpts() {
+        return recipientResolver.candidates(AudienceType.OPT_SCELTE, null);
+    }
+
+    /**
      * Comunicazioni ricevute da un'OPT: quelle che hanno la sua riga destinatario (snapshot all'invio).
      *
      * @param organizationId organizzazione dell'OPT

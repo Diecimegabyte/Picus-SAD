@@ -21,7 +21,8 @@ import java.util.UUID;
  * @param groupId gruppo scelto, solo per {@link AudienceType#GRUPPO}
  * @param excludedIds destinatari spuntati da escludere; mai {@code null}
  * @param communicationId identificativo dell'invio, generato all'apertura del form: due POST uguali creano una sola comunicazione
- * @param selectedIds operatori spuntati come destinatari, solo per {@link AudienceType#OPERATORI_SCELTI}; mai {@code null}
+ * @param selectedIds destinatari spuntati, solo per {@link AudienceType#OPERATORI_SCELTI} e {@link AudienceType#OPT_SCELTE};
+ *                    mai {@code null}
  * @param contentFormat formato del testo: HTML quando lo scrive l'editor (ADR-012), testo semplice senza JavaScript
  */
 public record CreateCommunicationForm(
@@ -61,7 +62,7 @@ public record CreateCommunicationForm(
      * @param content testo proposto, anche {@code null}
      * @param category tipologia proposta, anche {@code null}
      * @param audience scelta dei destinatari proposta, anche {@code null}
-     * @param selectedIds operatori da spuntare, anche {@code null}
+     * @param selectedIds operatori o OPT da spuntare, anche {@code null}
      * @return form da mostrare, con un nuovo identificativo di invio
      */
     static CreateCommunicationForm prefilled(String title, String content, CommunicationCategory category,
@@ -95,5 +96,17 @@ public record CreateCommunicationForm(
         if (audience == AudienceType.OPERATORI_SCELTI && selectedIds.isEmpty()) {
             result.rejectValue("selectedIds", "NotEmpty", "Spunta almeno un operatore");
         }
+        if (audience == AudienceType.OPT_SCELTE && selectedIds.isEmpty()) {
+            result.rejectValue("selectedIds", "NotEmpty", "Spunta almeno un'OPT");
+        }
+    }
+
+    /**
+     * True se i destinatari sono spuntati uno per uno: solo allora contano {@code selectedIds}.
+     *
+     * @return true per operatori o OPT scelti
+     */
+    boolean choosesOneByOne() {
+        return audience == AudienceType.OPERATORI_SCELTI || audience == AudienceType.OPT_SCELTE;
     }
 }

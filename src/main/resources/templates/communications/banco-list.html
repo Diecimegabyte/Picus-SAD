@@ -87,8 +87,33 @@
                     </table>
                 </div>
                 <p class="count" data-recipient-count th:attr="data-total=${#lists.size(selectableOperators)}"
-                   th:with="n=${#sets.size(form.selectedIds())}"
+                   th:with="n=${on ? #sets.size(form.selectedIds()) : 0}"
                    th:text="${'Riceveranno la comunicazione ' + n + (n == 1 ? ' destinatario' : ' destinatari') + ' su ' + #lists.size(selectableOperators) + '.'}">Riceveranno la comunicazione 2 destinatari su 3.</p>
+            </fieldset>
+
+            <!-- OPT scelte una per una (US-29): come sopra, la spunta indica chi riceve. -->
+            <fieldset th:with="on=${currentKey == 'OPT_SCELTE'}" data-choice="OPT_SCELTE" data-select
+                      th:hidden="${!on}" th:disabled="${!on}">
+                <legend>Scegli le OPT</legend>
+                <p class="field-hint">Spunta le OPT che devono ricevere questa comunicazione. Dal dettaglio di una richiesta arriva già spuntata l'OPT a cui mandare il promemoria della proposta.</p>
+                <p class="error" th:if="${#fields.hasErrors('selectedIds')}" th:errors="*{selectedIds}"></p>
+                <p class="empty" th:if="${#lists.isEmpty(selectableOpts)}">Oggi non ci sono OPT.</p>
+                <div class="candidates" tabindex="0" role="region" aria-label="OPT da scegliere" th:unless="${#lists.isEmpty(selectableOpts)}">
+                    <table data-list-search>
+                        <thead><tr><th scope="col">Invia</th><th scope="col">OPT</th><th scope="col">Comune</th></tr></thead>
+                        <tbody>
+                        <tr th:each="r : ${selectableOpts}">
+                            <td><input type="checkbox" name="selectedIds" th:id="${'select-opt-' + r.recipientId()}" th:value="${r.recipientId()}"
+                                       th:checked="${on and form.selectedIds().contains(r.recipientId())}"></td>
+                            <td><label th:for="${'select-opt-' + r.recipientId()}" th:text="${r.displayName()}">Nome</label></td>
+                            <td th:text="${r.detail()}">Napoli</td>
+                        </tr>
+                        </tbody>
+                    </table>
+                </div>
+                <p class="count" data-recipient-count th:attr="data-total=${#lists.size(selectableOpts)}"
+                   th:with="n=${on ? #sets.size(form.selectedIds()) : 0}"
+                   th:text="${'Riceveranno la comunicazione ' + n + (n == 1 ? ' destinatario' : ' destinatari') + ' su ' + #lists.size(selectableOpts) + '.'}">Riceveranno la comunicazione 1 destinatario su 60.</p>
             </fieldset>
         </section>
 

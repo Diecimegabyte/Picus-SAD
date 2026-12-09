@@ -182,7 +182,7 @@ public class BancoCommunicationController {
                 identityQueryService.currentUser().userId(),
                 toUploads(attachments),
                 form.communicationId(),
-                form.audience() == AudienceType.OPERATORI_SCELTI ? form.selectedIds() : Set.of(),
+                form.choosesOneByOne() ? form.selectedIds() : Set.of(),
                 form.contentFormat());
         try {
             try {
@@ -254,6 +254,7 @@ public class BancoCommunicationController {
         model.addAttribute("groups", recipientGroupQueryService.findAllGroups());
         model.addAttribute("recipientsByChoice", communicationService.recipientsByChoice());
         model.addAttribute("selectableOperators", communicationService.selectableOperators());
+        model.addAttribute("selectableOpts", communicationService.selectableOpts());
         return VIEW;
     }
 }
