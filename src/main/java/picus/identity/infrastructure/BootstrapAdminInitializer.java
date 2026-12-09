@@ -10,6 +10,7 @@ import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
+import picus.identity.domain.PasswordPolicy;
 import picus.identity.domain.Role;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
@@ -19,8 +20,8 @@ import picus.identity.domain.UserAccountRepository;
  * consentendo il primo accesso quando il profilo {@code demo} non è attivo (#158).
  *
  * <p>Se le proprietà {@code picus.security.bootstrap-admin.*} non sono valorizzate, non fa nulla.
- * Se nel database esiste già un Amministratore Account, l'inizializzatore è idempotente e non
- * sovrascrive né duplica account. Non scrive username, email o password nei log (QS-03, QS-04).
+ * Se nel database esiste già un Amministratore Account, l'inizializzatore è idempotente e ignora
+ * eventuali variabili residue. Non scrive username, email o password nei log (QS-03, QS-04).
  */
 @Slf4j
 @Component
@@ -56,15 +57,16 @@ class BootstrapAdminInitializer implements ApplicationRunner {
         if (!hasUsername && !hasEmail && !hasPassword) {
             return;
         }
+        if (!userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.AMMINISTRATORE_ACCOUNT)).isEmpty()) {
+            return;
+        }
         if (!hasUsername || !hasEmail || !hasPassword) {
             throw new IllegalStateException(
                     "Configurazione incompleta per il primo Amministratore Account: "
                             + "impostare PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME, "
                             + "PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL e PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD.");
         }
-        if (!userAccounts.findByRoleInOrderByUsernameAsc(List.of(Role.AMMINISTRATORE_ACCOUNT)).isEmpty()) {
-            return;
-        }
+        PasswordPolicy.checkLength(password);
 
         UserAccount admin = new UserAccount(
                 username,

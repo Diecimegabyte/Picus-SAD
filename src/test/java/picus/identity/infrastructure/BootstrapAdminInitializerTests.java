@@ -10,6 +10,8 @@ import static org.mockito.Mockito.when;
 
 import java.util.List;
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.mockito.ArgumentCaptor;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.security.crypto.password.PasswordEncoder;
@@ -31,15 +33,54 @@ class BootstrapAdminInitializerTests {
     }
 
     @Test
-    void failsFastWhenConfigurationIsIncomplete() {
+    void failsFastWhenConfigurationIsIncompleteAndNoAdminExists() {
         UserAccountRepository repository = mock(UserAccountRepository.class);
         PasswordEncoder encoder = mock(PasswordEncoder.class);
+        when(repository.findByRoleInOrderByUsernameAsc(List.of(Role.AMMINISTRATORE_ACCOUNT))).thenReturn(List.of());
 
         BootstrapAdminInitializer initializer =
                 new BootstrapAdminInitializer(repository, encoder, "admin-iniziale", "", "PasswordSicura123!");
 
         assertThatThrownBy(() -> initializer.run(new DefaultApplicationArguments()))
                 .isInstanceOf(IllegalStateException.class);
+        verify(encoder, never()).encode(any());
+        verify(repository, never()).save(any());
+    }
+
+    @Test
+    void ignoresPartialResidualConfigurationWhenAnAccountAdministratorAlreadyExists() {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        UserAccount existingAdmin = new UserAccount(
+                "admin-esistente", "admin@picus.example", "hash", Role.AMMINISTRATORE_ACCOUNT, null, false);
+        when(repository.findByRoleInOrderByUsernameAsc(List.of(Role.AMMINISTRATORE_ACCOUNT)))
+                .thenReturn(List.of(existingAdmin));
+
+        BootstrapAdminInitializer initializer =
+                new BootstrapAdminInitializer(repository, encoder, "admin-residuo", "", "");
+        initializer.run(new DefaultApplicationArguments());
+
+        verify(encoder, never()).encode(any());
+        verify(repository, never()).save(any());
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {
+            "corta12345",
+            "aaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaaa",
+            "àààààààààààààààààààààààààààààààààààààààà"
+    })
+    void rejectsPasswordViolatingAdr005LengthRulesBeforeHashingOrSaving(String invalidPassword) {
+        UserAccountRepository repository = mock(UserAccountRepository.class);
+        PasswordEncoder encoder = mock(PasswordEncoder.class);
+        when(repository.findByRoleInOrderByUsernameAsc(List.of(Role.AMMINISTRATORE_ACCOUNT))).thenReturn(List.of());
+
+        BootstrapAdminInitializer initializer = new BootstrapAdminInitializer(
+                repository, encoder, "admin-iniziale", "admin@picus.example", invalidPassword);
+
+        assertThatThrownBy(() -> initializer.run(new DefaultApplicationArguments()))
+                .isInstanceOf(IllegalArgumentException.class);
+        verify(encoder, never()).encode(any());
         verify(repository, never()).save(any());
     }
 
