@@ -85,7 +85,7 @@
         var box = document.createElement('div');
         box.className = 'rte';
         var palette = PALETTE.map(function (p) {
-            return '<button type="button" data-color="' + p[0] + '" style="background:' + p[2] + '" title="' + p[1] + '" aria-label="Colore ' + p[1] + '"></button>';
+            return '<button type="button" data-color="' + p[0] + '" title="' + p[1] + '" aria-label="Colore ' + p[1] + '"></button>';
         }).join('');
         box.innerHTML = '<div class="rte-bar" role="toolbar" aria-label="Formattazione del testo">'
             + '<label class="visually-hidden" for="' + textarea.id + '-block">Stile del paragrafo</label>'

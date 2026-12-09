@@ -29,7 +29,7 @@ class CandidatoPropostoTests {
         assertThat(righe).extracting(CandidatoProposto::vicinanza)
             .containsExactly(Vicinanza.STESSO_COMUNE, Vicinanza.CONFINANTE, Vicinanza.REMOTO);
         assertThat(righe).extracting(CandidatoProposto::carico)
-            .containsExactly("Nessun appuntamento accettato", "2 appuntamenti accettati", "Nessun appuntamento accettato");
+            .containsExactly("Accettate totali: 0", "Accettate totali: 2", "Accettate totali: 0");
         assertThat(righe.get(0).suggerito()).isTrue();
         assertThat(righe.get(0).motivo()).isNull();
         assertThat(righe.get(1).suggerito()).isFalse();
@@ -52,7 +52,7 @@ class CandidatoPropostoTests {
             OPT, Map.of(OPT, 1L), false);
 
         assertThat(righe.get(0).vicinanza()).isNull();
-        assertThat(righe.get(0).carico()).isEqualTo("1 appuntamento accettato");
+        assertThat(righe.get(0).carico()).isEqualTo("Accettate totali: 1");
     }
 
     @Test void centroSuggestedWithoutTheRequestMunicipalitySaysTheReferenceIsMissing() {

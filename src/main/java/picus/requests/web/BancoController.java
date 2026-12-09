@@ -104,11 +104,12 @@ public class BancoController {
         model.addAttribute("providers", CandidatoProposto.elenco(filtrati,
             details.suggestedProviderId(), details.acceptedByCandidate(), richiesta != null));
         model.addAttribute("suggestedProviderId", details.suggestedProviderId());
+        model.addAttribute("carichi", details.candidateLoads());
         model.addAttribute("comuneRichiesta", richiesta);
         // I conteggi restano su tutti i candidati; il comune del suggerito è "scelto" solo se il filtro lo mostra.
         UUID scelto = filtrati.stream().anyMatch(p -> p.id().equals(details.suggestedProviderId()))
             ? details.suggestedProviderId() : null;
-        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), scelto, richiesta,
+        model.addAttribute("mappa", MappaCandidati.of(details.candidates(), details.candidateLoads(), scelto, richiesta,
             directory, "/banco/requests/" + id));
         model.addAttribute("q", q);
         model.addAttribute("tipo", tipo);
@@ -164,7 +165,7 @@ public class BancoController {
         return redirect(id);
     }
 
-    /** Accettazione del Centro PICUS: il Banco la registra con l'appuntamento (US-36, criterio 5). */
+    /** Accettazione del Centro PICUS: il Banco la registra con l'appuntamento (US-42, criterio 8). */
     @GetMapping("/requests/{id}/accept")
     String acceptPage(@PathVariable UUID id, @RequestParam UUID proposalId, Model model, RedirectAttributes redirect) {
         try {
@@ -182,8 +183,8 @@ public class BancoController {
         try {
             AppointmentDetails details = form.toDetails(errors);
             if (details != null) {
-                requests.recordAcceptance(id, proposalId, details);
-                redirect.addFlashAttribute("success", "Accettazione e appuntamento registrati.");
+                appointments.acceptForCentro(id, proposalId, details);
+                redirect.addFlashAttribute("success", "Accettazione e appuntamento registrati. L'OPT richiedente riceve una notifica.");
                 return redirect(id);
             }
         } catch (InvalidAppointmentException e) {
@@ -206,7 +207,14 @@ public class BancoController {
         }
     }
 
-    /** Richiesta accettata dal Centro PICUS senza appuntamento: il Banco lo fissa (US-36, criterio 6). */
+    /** Richieste accettate che aspettano l'appuntamento: le fissa il Banco (US-42, criterio 7). */
+    @GetMapping("/appointments")
+    String toSchedule(Model model) {
+        model.addAttribute("toSchedule", appointments.listToScheduleForBanco());
+        return "requests/banco-da-fissare";
+    }
+
+    /** Richiesta accettata senza appuntamento: il Banco lo fissa, per qualunque erogatore (US-42, criterio 3). */
     @GetMapping("/requests/{id}/appointment")
     String schedulePage(@PathVariable UUID id, Model model, RedirectAttributes redirect) {
         try {
@@ -225,7 +233,7 @@ public class BancoController {
             AppointmentDetails details = form.toDetails(errors);
             if (details != null) {
                 appointments.scheduleForBanco(id, details);
-                redirect.addFlashAttribute("success", "Appuntamento fissato.");
+                redirect.addFlashAttribute("success", "Appuntamento fissato. L'OPT richiedente e l'erogatore ricevono una notifica.");
                 return redirect(id);
             }
         } catch (InvalidAppointmentException e) {

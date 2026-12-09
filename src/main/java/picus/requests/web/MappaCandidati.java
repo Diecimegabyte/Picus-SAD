@@ -13,6 +13,7 @@ import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.api.Province;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.requests.application.CandidateLoad;
 
 /**
  * Stato della mappa dei comuni nel dettaglio Banco, per il template generato {@code fragments/mappa-campania}.
@@ -22,13 +23,15 @@ import picus.providers.api.ProviderView;
  * linea tra richiesta e candidato scelto le fa {@code mappa-candidati.js}.
  *
  * @param candidatiPerComune numero di candidati per codice ISTAT del comune
+ * @param inCaricoPerComune pratiche in carico ai candidati del comune (US-31), per codice ISTAT
  * @param directory comuni e province della Campania
  * @param scelto comune del candidato scelto, o {@code null}
  * @param richiesta comune dell'OPT richiedente, o {@code null} se non è noto
  * @param confinanti codici ISTAT dei comuni confinanti con quello della richiesta
  * @param path pagina del dettaglio: un clic su un comune mostra i candidati contati in quel comune
  */
-public record MappaCandidati(Map<String, Integer> candidatiPerComune, MunicipalityDirectory directory,
+public record MappaCandidati(Map<String, Integer> candidatiPerComune, Map<String, Long> inCaricoPerComune,
+        MunicipalityDirectory directory,
         Municipality scelto, Municipality richiesta, Set<String> confinanti, String path) {
 
     static final String VIEWBOX_REGIONE = "0 0 800 784";
@@ -38,14 +41,18 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
         return VIEWBOX_REGIONE;
     }
 
-    static MappaCandidati of(List<ProviderView> candidati, UUID sceltoId, Municipality richiesta,
+    static MappaCandidati of(List<ProviderView> candidati, Map<UUID, CandidateLoad> carichi, UUID sceltoId,
+            Municipality richiesta,
             MunicipalityDirectory directory, String path) {
         Map<String, Integer> perComune = new HashMap<>();
+        Map<String, Long> inCarico = new HashMap<>();
         // Il candidato sta dove lavora rispetto alla richiesta (sede o comune coperto), come nella tabella.
         // Il Centro PICUS lavora da remoto: la sua sede non va sulla mappa, come «Da remoto» nella tabella.
         List<ProviderView> inZona = candidati.stream().filter(MappaCandidati::sullaMappa).toList();
-        inZona.forEach(p -> directory.findByName(p.nearestMunicipality())
-            .ifPresent(m -> perComune.merge(m.code(), 1, Integer::sum)));
+        inZona.forEach(p -> directory.findByName(p.nearestMunicipality()).ifPresent(m -> {
+            perComune.merge(m.code(), 1, Integer::sum);
+            inCarico.merge(m.code(), carichi.getOrDefault(p.id(), CandidateLoad.NONE).total(), Long::sum);
+        }));
         Municipality scelto = inZona.stream().filter(p -> p.id().equals(sceltoId)).findFirst()
             .flatMap(p -> directory.findByName(p.nearestMunicipality())).orElse(null);
         // Una passata sui comuni della regione, non una per comune disegnato.
@@ -53,7 +60,7 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
             .map(Municipality::code)
             .filter(code -> directory.areAdjacent(richiesta.code(), code))
             .collect(Collectors.toUnmodifiableSet());
-        return new MappaCandidati(Map.copyOf(perComune), directory, scelto, richiesta, confinanti, path);
+        return new MappaCandidati(Map.copyOf(perComune), Map.copyOf(inCarico), directory, scelto, richiesta, confinanti, path);
     }
 
     /** Candidati contati sulla mappa e trovati dai suoi link: tutti tranne il Centro PICUS, che lavora da remoto. */
@@ -104,6 +111,10 @@ public record MappaCandidati(Map<String, Integer> candidatiPerComune, Municipali
         String nome = directory.find(code).map(Municipality::name).orElse(code);
         int n = candidati(code);
         String titolo = nome + ": " + (n == 0 ? "nessun candidato" : n == 1 ? "1 candidato" : n + " candidati");
+        if (n > 0) {
+            long carico = inCaricoPerComune.getOrDefault(code, 0L);
+            titolo += ", " + (carico == 1 ? "1 pratica" : carico + " pratiche") + " in carico";
+        }
         if (richiesta != null && richiesta.code().equals(code)) { return titolo + " · comune della richiesta"; }
         return confinanti.contains(code) ? titolo + " · confinante con la richiesta" : titolo;
     }

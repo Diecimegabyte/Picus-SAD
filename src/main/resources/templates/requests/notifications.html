@@ -2,17 +2,19 @@
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <head th:replace="~{fragments/layout :: head('Notifiche — PICUS')}"></head>
 <body>
-<header th:replace="~{fragments/layout :: header('Notifiche degli esiti')}"></header>
+<header th:replace="~{fragments/layout :: header('Notifiche')}"></header>
 <main id="contenuto">
-<h1>Notifiche degli esiti</h1>
+<h1>Notifiche</h1>
 <div class="notices-bar">
     <p th:text="${unseenCount == 0 ? 'Nessuna notifica nuova' : (unseenCount == 1 ? '1 nuova notifica' : unseenCount + ' nuove notifiche')}">2 nuove notifiche</p>
     <form th:if="${unseenCount > 1}" th:action="@{/opt/notifications/seen}" method="post"><button class="button-secondary" type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> Segna tutte come viste</button></form>
 </div>
+<th:block th:replace="~{requests/notifiche-appuntamenti :: elenco}"></th:block>
+<h2>Notifiche degli esiti</h2>
 <p th:if="${#lists.isEmpty(notifications)}" class="empty">Nessun esito da leggere. Quando il Banco chiude una tua richiesta, l'esito arriva qui.</p>
 <article class="notice" th:each="notification : ${notifications}" th:classappend="${notification.unseen} ? 'is-new' : ''">
     <div class="notice-head">
-        <h2 th:text="${notification.outcome.label}">Accettata</h2>
+        <h3 th:text="${notification.outcome.label}">Accettata</h3>
         <span class="new" th:if="${notification.unseen}">Nuova</span>
         <span class="state" th:unless="${notification.unseen}">Già vista</span>
     </div>

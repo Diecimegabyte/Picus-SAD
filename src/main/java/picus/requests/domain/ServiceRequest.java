@@ -92,7 +92,7 @@ public class ServiceRequest {
         pendingProposalId = null;
     }
 
-    /** Il Banco registra l'accettazione della singola proposta corrente. */
+    /** Accettazione della proposta corrente senza appuntamento: lo fissa poi il Banco (US-42). */
     public void recordAcceptance(UUID proposalId) {
         requirePendingProposal(proposalId).accept();
         pendingProposalId = null;
@@ -101,8 +101,8 @@ public class ServiceRequest {
     }
 
     /**
-     * Accettazione con appuntamento (US-36): il candidato accetta e fissa giorno, ora e modalità insieme. Se un dato
-     * non è valido non cambia nulla, né la proposta né la richiesta.
+     * Accettazione con appuntamento: il Banco la registra per il Centro PICUS, che non ha un account (US-42, criterio
+     * 8). Se un dato non è valido non cambia nulla, né la proposta né la richiesta.
      *
      * @param now istante di riferimento: l'appuntamento deve essere successivo
      */
@@ -115,7 +115,7 @@ public class ServiceRequest {
     }
 
     /**
-     * Appuntamento fissato dopo l'accettazione (US-36, criterio 6), per le richieste accettate senza appuntamento.
+     * Appuntamento fissato dal Banco dopo l'accettazione (US-42), con qualunque erogatore.
      *
      * @param now istante di riferimento: l'appuntamento deve essere successivo
      */

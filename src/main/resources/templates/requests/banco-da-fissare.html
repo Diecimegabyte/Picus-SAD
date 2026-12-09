@@ -1,0 +1,25 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Appuntamenti da fissare — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Appuntamenti da fissare')}"></header>
+<main id="contenuto">
+<h1>Appuntamenti da fissare</h1>
+<p>Richieste accettate dall'erogatore che aspettano l'appuntamento, dalla prima accettata. Quando lo fissi, l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
+<div th:replace="~{fragments/layout :: flash}"></div>
+<p th:if="${#lists.isEmpty(toSchedule)}" class="empty">Nessun appuntamento da fissare.</p>
+<ul class="agenda-list" th:unless="${#lists.isEmpty(toSchedule)}">
+    <li th:each="r : ${toSchedule}" class="agenda-item">
+        <span class="status-badge status-badge--draft">Da fissare</span>
+        <div class="agenda-what">
+            <a th:href="@{/banco/requests/{id}(id=${r.requestId})}"><strong th:text="${r.measureName}">Misura</strong></a>
+            <span th:text="${r.reference + ' · Erogatore: ' + r.providerName}">Richiesta 00001 · Erogatore: OPT Beta</span>
+            <span>Accettata il <time th:text="${@dates.format(r.acceptedAt)}">07/12/2026 10:00</time></span>
+        </div>
+        <a class="button button-secondary" th:href="@{/banco/requests/{id}/appointment(id=${r.requestId})}" th:aria-label="${'Fissa l''appuntamento della ' + r.reference}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa</a>
+    </li>
+</ul>
+<a class="button button-ghost" th:href="@{/banco}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla scrivania</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body></html>

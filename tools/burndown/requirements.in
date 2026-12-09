@@ -1,0 +1,3 @@
+# Dipendenze dirette del grafico di burndown. Il lock con gli hash e' requirements.txt:
+# dopo una modifica rigeneralo con il comando scritto in testa a quel file (#242).
+matplotlib==3.10.7

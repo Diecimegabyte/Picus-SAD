@@ -231,6 +231,7 @@ public class ShellModelAdvice {
         "ROLE_OPERATORE_BANCO", new Area("/banco", "Scrivania", List.of(
             link("/banco", "Scrivania", "home", "Scrivania", "", true),
             link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
+            link("/banco/appointments", "Appuntamenti da fissare", "calendar", "Da fissare", "", false),
             link("/banco/history", "Storico", "clock", "Storico", "", false),
             link("/banco/activity", "Registro attività", "activity", "Attività", "", false),
             link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
@@ -246,6 +247,7 @@ public class ShellModelAdvice {
             link("/operatore/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
             link("/operatore/appointments", "Appuntamenti", "calendar", "Agenda", "", true, "/operatore/assigned"),
             link("/operatore/history", "Storico", "clock", "Storico", "", false),
+            link("/operatore/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
             link("/operatore/reporting/sheet", "Scheda trimestrale", "file", "Scheda", "Rendicontazione", true),
             link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
         "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Account e accessi", List.of(
@@ -348,9 +350,11 @@ public class ShellModelAdvice {
         }
         Map<String, Long> counts = Map.of(
             "/banco/requests", work.submittedInQueue(),
+            "/banco/appointments", work.appointmentsToSchedule(),
+            "/operatore/notifications", work.unseenAppointments(),
             "/opt/proposals", work.pendingProposals(),
             "/operatore/proposals", work.pendingProposals(),
-            "/opt/notifications", work.unseenOutcomes(),
+            "/opt/notifications", work.unseenOutcomes() + work.unseenAppointments(),
             "/communications", unreadCommunications);
         Set<String> paths = area.links().stream().map(Link::path).collect(Collectors.toSet());
         return counts.entrySet().stream()

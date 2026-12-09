@@ -32,8 +32,8 @@
     <th:block th:if="${appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl></th:block>
     <th:block th:if="${appointment == null}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
-        <p th:unless="${actions.canScheduleAppointment}">Lo fissa l'erogatore dal proprio account.</p>
-        <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento per il Centro PICUS</a>
+        <p>Lo fissa il Banco: l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
+        <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
     </th:block>
 </section>
 <p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
@@ -65,13 +65,13 @@
             <p th:if="${comune}">Dalla mappa: erogatori che lavorano a <strong th:text="${comune}">Napoli</strong>.</p>
             <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
             <div class="ordine-candidati" th:if="${comuneRichiesta != null and providersTotal > 0}">
-                <p>Ordinati per vicinanza a <strong th:text="${comuneRichiesta.name}">Napoli</strong>, il comune della richiesta. A pari vicinanza vengono prima gli operatori del programma, poi chi ha meno appuntamenti accettati.</p>
+                <p>Ordinati per vicinanza a <strong th:text="${comuneRichiesta.name}">Napoli</strong>, il comune della richiesta. A pari vicinanza vengono prima gli operatori del programma, poi chi ha meno appuntamenti accettati in totale, da sempre (non solo nel trimestre).</p>
                 <details>
                     <summary>Come funziona l'ordine</summary>
                     <ol>
                         <li><strong>Vicinanza:</strong> prima chi lavora nel comune della richiesta, poi nei comuni confinanti, poi più lontano. Per un operatore contano anche i comuni che copre.</li>
                         <li><strong>Tipo:</strong> a pari vicinanza, l'Operatore pagato dal Banco viene prima delle OPT.</li>
-                        <li><strong>Carico:</strong> a parità di tutto, prima chi ha meno appuntamenti accettati.</li>
+                        <li><strong>Carico:</strong> a parità di tutto, prima chi ha meno appuntamenti accettati in totale, da sempre: è il numero «Accettate totali» sotto il nome. La colonna «In carico nel trimestre» serve a scegliere e non cambia l'ordine.</li>
                         <li><strong>Centro PICUS:</strong> lavora da remoto. È primo se nessuno è nel comune della richiesta o in un confinante, altrimenti è in fondo.</li>
                     </ol>
                     <p th:unless="${#lists.isEmpty(providers.?[suggerito])}">Il primo è il <strong>Suggerito</strong> ed è già selezionato. Puoi sceglierne un altro.</p>
@@ -82,7 +82,7 @@
                 <div class="candidates" tabindex="0" role="region" aria-label="Erogatori candidati">
                     <table>
                         <caption>Scegli l'erogatore a cui proporre la richiesta</caption>
-                        <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col">Erogatore</th><th scope="col">Tipo</th><th scope="col">Comune</th></tr></thead>
+                        <thead><tr><th scope="col"><span class="visually-hidden">Scelta</span></th><th scope="col">Erogatore</th><th scope="col">Tipo</th><th scope="col">Comune</th><th scope="col">In carico nel trimestre</th><th scope="col">Capacità</th></tr></thead>
                         <tbody>
                             <tr th:each="c : ${providers}" th:with="p=${c.provider}">
                                 <td><input type="radio" name="providerId" th:id="${'p-' + p.id}" th:value="${p.id}" th:checked="${c.suggerito}" required th:data-comune="${c.comune}" th:data-remoto="${c.remoto}" th:attr="aria-describedby=${'perche-' + p.id}"></td>
@@ -97,6 +97,14 @@
                                 </td>
                                 <td th:text="${c.tipo}"></td>
                                 <td><span th:text="${c.comune}">Napoli</span><small class="sede" th:if="${c.sede != null}" th:text="${'sede: ' + c.sede}"></small></td>
+                                <td th:with="l=${carichi.get(p.id)}" class="carico">
+                                    <span th:text="|Accettate: ${l.acceptedThisQuarter}|"></span><br>
+                                    <span th:text="|In attesa: ${l.pending}|"></span>
+                                </td>
+                                <td th:with="fasce=${carichi.get(p.id).capacity}">
+                                    <span th:if="${#lists.isEmpty(fasce)}">Non dichiarata</span>
+                                    <ul th:unless="${#lists.isEmpty(fasce)}" class="fasce"><li th:each="f : ${fasce}" th:text="${f}">Fascia</li></ul>
+                                </td>
                             </tr>
                         </tbody>
                     </table>

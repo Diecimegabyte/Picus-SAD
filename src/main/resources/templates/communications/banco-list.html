@@ -20,6 +20,7 @@
         <div th:if="${#fields.hasGlobalErrors()}">
             <p class="error" th:each="error : ${#fields.globalErrors()}" th:text="${error}"></p>
         </div>
+        <div class="privacy-alert" role="note"><strong>Privacy:</strong> nel testo e negli allegati non inserire nomi, codici fiscali, indirizzi, email o dati sulla salute delle persone assistite. Il controllo automatico riconosce solo i codici fiscali nel testo: gli allegati non vengono letti.</div>
 
         <!-- 1. Destinatari -->
         <section class="card step-card" aria-labelledby="step-1">
@@ -122,7 +123,7 @@
             <h2 id="step-3"><span class="num-badge" aria-hidden="true">3</span> Allegati <span class="optional">facoltativo</span></h2>
             <label for="attachments">Scegli i file</label>
             <input id="attachments" type="file" name="attachments" multiple accept=".pdf,.docx,.xlsx" aria-describedby="attachments-hint">
-            <p class="field-hint" id="attachments-hint">Uno o più documenti in formato PDF, DOCX o XLSX (massimo 10 MB per file).</p>
+            <p class="field-hint" id="attachments-hint">Uno o più documenti in formato PDF, DOCX o XLSX (massimo 10 MB per file). Prima di allegarli controlla che non contengano dati delle persone assistite.</p>
         </section>
 
         <div class="send-bar">

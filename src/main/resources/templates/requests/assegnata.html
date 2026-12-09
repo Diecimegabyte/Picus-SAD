@@ -18,7 +18,7 @@
     <th:block th:if="${request.appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${request.appointment})}"></dl></th:block>
     <th:block th:if="${request.appointment == null}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
-        <a class="button" th:href="@{${base + '/assigned/' + request.requestId + '/appointment'}}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
+        <p>Lo fissa il Banco: riceverai una notifica con data e ora.</p>
     </th:block>
 </section>
 </main>

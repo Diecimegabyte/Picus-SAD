@@ -52,6 +52,7 @@ public class OperatorQuarterlySheetService {
 
     private final OperatorQuarterlySheetRepository sheets;
     private final IdentityQueryService identity;
+    private final OperatorBirthDataResolver birthData;
     private final Clock clock;
     private final int submissionGraceDays;
 
@@ -59,25 +60,22 @@ public class OperatorQuarterlySheetService {
     public OperatorQuarterlySheetService(
             OperatorQuarterlySheetRepository sheets,
             IdentityQueryService identity,
+            OperatorBirthDataResolver birthData,
             ObjectProvider<Clock> clockProvider,
             @Value("${picus.reporting.submission-grace-days:7}") int submissionGraceDays) {
-        this(sheets, identity, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)), submissionGraceDays);
+        this(sheets, identity, birthData, clockProvider.getIfAvailable(() -> Clock.system(ROME_ZONE)),
+                submissionGraceDays);
     }
 
     OperatorQuarterlySheetService(
             OperatorQuarterlySheetRepository sheets,
             IdentityQueryService identity,
-            int submissionGraceDays) {
-        this(sheets, identity, Clock.system(ROME_ZONE), submissionGraceDays);
-    }
-
-    OperatorQuarterlySheetService(
-            OperatorQuarterlySheetRepository sheets,
-            IdentityQueryService identity,
+            OperatorBirthDataResolver birthData,
             Clock clock,
             int submissionGraceDays) {
         this.sheets = Objects.requireNonNull(sheets, "Repository obbligatorio");
         this.identity = Objects.requireNonNull(identity, "IdentityQueryService obbligatorio");
+        this.birthData = Objects.requireNonNull(birthData, "OperatorBirthDataResolver obbligatorio");
         this.clock = Objects.requireNonNull(clock, "Il clock è obbligatorio").withZone(ROME_ZONE);
         if (submissionGraceDays < 0) {
             throw new IllegalArgumentException("I giorni di tolleranza non possono essere negativi.");
@@ -145,6 +143,7 @@ public class OperatorQuarterlySheetService {
                 current.map(OperatorQuarterlySheet::getSignedAt).orElse(null),
                 current.map(s -> s.isSubmittedLate(submissionGraceDays)).orElse(false),
                 content,
+                birthData.of(content.taxCode(), quarter.endDate()),
                 current.map(OperatorQuarterlySheet::estimatedTotalGrossCost).orElse(null),
                 history,
                 editable,
@@ -390,6 +389,7 @@ public class OperatorQuarterlySheetService {
                             sheet.getSubmittedAt(),
                             sheet.getSignedAt(),
                             sheet.toContent(),
+                            birthData.of(sheet.getTaxCode(), sheet.birthDataReferenceDate()),
                             sheet.estimatedTotalGrossCost(),
                             sheet.isAnonymized());
                 });
@@ -421,12 +421,9 @@ public class OperatorQuarterlySheetService {
         sheet.rectifyPersonalData(
                 command.firstName(),
                 command.lastName(),
-                command.birthPlace(),
-                command.birthDate(),
                 command.taxCode(),
                 actorId,
-                now,
-                today());
+                now);
         sheets.save(sheet);
         log.info("AUDIT_GDPR_SHEET_RECTIFICATION sheetId={} quarter={} actorId={} timestamp={}",
                 sheet.getId(), sheet.getQuarter().code(), actorId, now);
@@ -473,8 +470,6 @@ public class OperatorQuarterlySheetService {
 
     private static OperatorSheetContent emptyContent(OperatorEmploymentType defaultType) {
         return new OperatorSheetContent(
-                null,
-                null,
                 null,
                 null,
                 null,

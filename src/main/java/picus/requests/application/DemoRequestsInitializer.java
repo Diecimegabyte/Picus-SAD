@@ -40,6 +40,7 @@ class DemoRequestsInitializer implements ApplicationRunner {
     private static final UUID OPT_BETA_ID = UUID.fromString("22222222-2222-2222-2222-222222222222");
 
     private final RequestService requests;
+    private final AppointmentService appointments;
     private final ServiceRequestRepository repository;
     private final CatalogQueryService catalog;
     private final ProviderQueryService providers;
@@ -60,12 +61,13 @@ class DemoRequestsInitializer implements ApplicationRunner {
                 "Nucleo con due minori, richiesta di supporto alimentare per tre mesi");
         runAsBanco(() -> requests.takeCharge(accettata));
         UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare), false));
-        // L'OPT erogatrice risponde dal proprio account: il Banco non registra l'accettazione.
-        // Con l'appuntamento fissato all'accettazione (US-36): fra tre giorni alle 10, nella sede dell'OPT Beta.
+        // L'OPT erogatrice accetta dal proprio account; poi il Banco fissa l'appuntamento (US-42): fra tre giorni
+        // alle 10, nella sede dell'OPT Beta.
         callAs(OPT_BETA_USERNAME, () -> {
-            requests.acceptAsCandidate(accettata, proposta, DemoAppointments.inPerson(3, 10));
+            requests.acceptAsCandidate(accettata, proposta);
             return null;
         });
+        runAsBanco(() -> appointments.scheduleForBanco(accettata, DemoAppointments.inPerson(3, 10)));
 
         UUID rifiutata = submit(lavoro, RecipientType.SINGOLO,
                 "Adulto disoccupato da un anno, richiesta di orientamento al lavoro");

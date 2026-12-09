@@ -177,6 +177,8 @@ Richieste anonime: redirect a `/login`. [Guida US-33](28-us-33-export-csv-elench
 
 ## Appuntamento all'accettazione (US-36, #215)
 
+> **Superata da US-42 (#249):** l'erogatore non fissa più l'appuntamento. Le righe aggiornate sono nella sezione successiva.
+
 Le pagine sono verificate per i quattro ruoli da `RoleAccessMatrixTests.appointmentPagesAreOpenOnlyToTheirRole` e nel merito da `AppointmentAcceptanceFlowTests` (MockMvc, Spring Security e H2 reali).
 
 | Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
@@ -188,6 +190,23 @@ Le pagine sono verificate per i quattro ruoli da `RoleAccessMatrixTests.appointm
 | Fissa per il Centro PICUS (`/banco/requests/{id}/appointment`) | No (403) | Come sopra | No (403) | No (403) |
 
 Richieste anonime: redirect a `/login`. [Guida US-36](29-us-36-appuntamento-accettazione.md).
+
+## Appuntamento fissato dal Banco (US-42, #249)
+
+Verificata per i quattro ruoli da `RoleAccessMatrixTests` e nel merito da `AppointmentAcceptanceFlowTests`.
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Accetta la proposta, senza appuntamento (`POST /opt/proposals/{id}/{proposta}/accept`) | Solo proposte ai propri erogatori; per le altre 404 | No (403) | No (403) | No (403) |
+| Accetta la proposta, senza appuntamento (`POST /operatore/proposals/{id}/{proposta}/accept`) | No (403) | No (403) | Solo le proprie proposte; per le altre 404 | No (403) |
+| Fissa dall'erogatore (`/opt/assigned/{id}/appointment`, `/operatore/assigned/{id}/appointment`) | Non esiste più (404) | No (403) | Non esiste più (404) | No (403) |
+| Appuntamenti da fissare (`GET /banco/appointments`) | No (403) | Sì: tutte le accettate senza appuntamento | No (403) | No (403) |
+| Fissa l'appuntamento (`GET`/`POST /banco/requests/{id}/appointment`) | No (403) | Sì, per qualunque erogatore, una volta sola | No (403) | No (403) |
+| Accetta e fissa per il Centro PICUS (`GET`/`POST /banco/requests/{id}/accept`) | No (403) | Solo per erogatori senza account | No (403) | No (403) |
+| Notifiche degli appuntamenti (`GET /opt/notifications`, `POST /opt/notifications/appointments/{notifica}/seen`) | Solo quelle della propria OPT; per le altre 404 | No (403) | No (403) | No (403) |
+| Notifiche (`GET /operatore/notifications`, `POST .../seen`, `POST .../appointments/{notifica}/seen`) | No (403) | No (403) | Solo le proprie; per le altre 404 | No (403) |
+
+Richieste anonime: redirect a `/login`. [Guida US-42](31-us-42-appuntamento-dal-banco.md).
 
 ## Agenda degli appuntamenti (US-39, #218)
 

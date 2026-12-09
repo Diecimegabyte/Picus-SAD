@@ -25,6 +25,15 @@ public interface UserAccountRepository {
     Optional<UserAccount> findById(UUID id);
 
     /**
+     * Come {@link #findById(UUID)}, ma blocca la riga fino alla fine della transazione: revoca e anonimizzazione
+     * dello stesso account aspettano (#175, US-42).
+     *
+     * @param id identificativo dell'account
+     * @return l'account, o {@code Optional} vuoto se non esiste
+     */
+    Optional<UserAccount> findLockedById(UUID id);
+
+    /**
      * Dice se esiste già un account con questo username.
      *
      * @param username lo username da cercare
