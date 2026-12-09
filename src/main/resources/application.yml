@@ -46,6 +46,12 @@ picus:
     # Mittente delle email di reset password e degli avvisi.
     from: noreply@picus.example
   security:
+    bootstrap-admin:
+      # Primo Amministratore Account su un database vuoto fuori dal profilo demo (#158).
+      # Valorizzare tutte e tre le variabili d'ambiente al primo avvio; se già esiste un amministratore è ignorato.
+      username: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME:}
+      email: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD:}
     encryption:
       # Chiave AES-256 (Base64) per la cifratura at-rest dei campi anagrafici (#176).
       # In ambiente reale impostare PICUS_DATA_ENCRYPTION_KEY e PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true.

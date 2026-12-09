@@ -46,7 +46,7 @@ Questa sezione basta per compilare, avviare e provare PICUS da un clone pulito. 
 
 Le altre dipendenze (Spring Boot, Thymeleaf, Spring Security, H2, Lombok…) sono nel `pom.xml` e le scarica Maven: non si installa altro.
 
-Se `mvn -v` mostra Java 21 ma `java -version` no, Maven usa il JDK indicato da `JAVA_HOME` mentre `java` nel `Path` è un'altra versione: `java -jar` allora non parte. In quel caso avviare con `mvn spring-boot:run` oppure correggere il `Path` come nella [guida ambiente](docs/sviluppo/01-ambiente-e-comandi.md#la-versione-di-java-è-sbagliata).
+Se `mvn -v` mostra Java 21 ma `java -version` no, Maven usa il JDK indicato da `JAVA_HOME` mentre `java` nel `Path` è un'altra versione: `java -jar` allora non parte. In quel caso avviare con `mvn spring-boot:run "-Dspring-boot.run.profiles=demo"` oppure correggere il `Path` come nella [guida ambiente](docs/sviluppo/01-ambiente-e-comandi.md#la-versione-di-java-è-sbagliata).
 
 Non serve installare un database: l'applicazione usa **H2 incorporato, in memoria**. Non serve nemmeno un frontend separato: le pagine sono template **Thymeleaf** serviti dalla stessa applicazione Spring Boot, senza Node o npm.
 
@@ -66,13 +66,17 @@ Per ricreare il jar senza rieseguire i test: `mvn -DskipTests package`.
 
 ### Avviare
 
+Per avviare la demo locale con utenti e dati fittizi precaricati (`application-demo.yml`), attivare il profilo Spring **`demo`**:
+
 ```bash
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
-oppure, dopo la build, `java -jar target/picus-0.0.1-SNAPSHOT.jar`. Aprire **<http://localhost:8081/login>**; si ferma con `Ctrl+C`.
+oppure, dopo la build, `java -jar target/picus-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo`. Aprire **<http://localhost:8081/login>**; si ferma con `Ctrl+C`.
 
-Si entra con username o email di un account demo; la password di tutti è `picus-demo`. **Sono credenziali solo dimostrative**, create a ogni avvio: non usarle in nessun altro ambiente.
+> **Nota:** avviando senza il profilo `demo` (`mvn spring-boot:run`), vengono caricate soltanto le 12 misure standard del catalogo (`CatalogMeasuresInitializer`), senza account fittizi né dati demo; per creare il primo amministratore su database vuoto usare le variabili `PICUS_SECURITY_BOOTSTRAP_ADMIN_*` descritte nella [guida ambiente](docs/sviluppo/01-ambiente-e-comandi.md#primo-accesso-senza-profilo-demo-database-vuoto).
+
+Con il profilo `demo` attivo si entra con username o email di un account demo; la password di tutti è `picus-demo`. **Sono credenziali solo dimostrative**, create a ogni avvio nel profilo `demo`: non usarle in nessun altro ambiente.
 
 | Username | Ruolo | Area dopo il login |
 |---|---|---|
@@ -86,43 +90,46 @@ Le email sono `<username>@picus.example`.
 
 ### Cambiare la configurazione
 
-I valori di `src/main/resources/application.yml` si sostituiscono con variabili d'ambiente o argomenti di avvio, senza modificare file tracciati. I più usati:
+I valori di `src/main/resources/application.yml` e `application-demo.yml` si sostituiscono con variabili d'ambiente o argomenti di avvio, senza modificare file tracciati. I più usati:
 
 | Variabile | Uso | Predefinito |
 |---|---|---|
+| `SPRING_PROFILES_ACTIVE` | Profili Spring attivi (`demo` per dati fittizi e SMTP locale) | nessuno |
 | `SERVER_PORT` | Porta HTTP | `8081` |
 | `SPRING_DATASOURCE_URL` | URL JDBC | `jdbc:h2:mem:picus` |
-| `PICUS_SECURITY_DEMO_PASSWORD` | Password degli account demo creati all'avvio | `picus-demo` |
+| `PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME`, `PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL`, `PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` | Primo `AMMINISTRATORE_ACCOUNT` su database vuoto fuori dal profilo `demo` | vuoti |
+| `PICUS_SECURITY_DEMO_PASSWORD` | Password degli account demo nel profilo `demo` | `picus-demo` |
 | `PICUS_BASE_URL` | Indirizzo usato nei link di reset password | `http://localhost:8081` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | SMTP per reset e avvisi, facoltativo | non configurato |
-| `PICUS_DEMO_MANY_OPTS`, `PICUS_DEMO_MANY_REQUESTS`, `PICUS_DEMO_MANY_COMMUNICATIONS`, `PICUS_DEMO_REPORTING` | `false` spegne il seed demo corrispondente | `true` |
+| `PICUS_DEMO_MANY_OPTS`, `PICUS_DEMO_MANY_REQUESTS`, `PICUS_DEMO_MANY_COMMUNICATIONS`, `PICUS_DEMO_REPORTING` | `false` spegne il seed demo corrispondente (nel profilo `demo`) | `true` in `demo` |
 
-Esempio su un'altra porta, in PowerShell:
+Esempio demo su un'altra porta, in PowerShell:
 
 ```powershell
 $env:SERVER_PORT = "8082"
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
-Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run`. In alternativa, con qualsiasi shell: `mvn spring-boot:run "-Dspring-boot.run.arguments=--server.port=8082"`. Il file `.env` non viene caricato. Elenco completo ed esempi con il jar: [Configurazione tramite variabili d'ambiente](docs/sviluppo/01-ambiente-e-comandi.md#configurazione-tramite-variabili-dambiente).
+Su macOS/Linux: `SERVER_PORT=8082 mvn spring-boot:run -Dspring-boot.run.profiles=demo`. In alternativa, con qualsiasi shell: `mvn spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--server.port=8082"`. Il file `.env` non viene caricato. Elenco completo ed esempi con il jar: [Configurazione tramite variabili d'ambiente](docs/sviluppo/01-ambiente-e-comandi.md#configurazione-tramite-variabili-dambiente).
 
 ### Dati iniziali
 
-- **Seed automatici, a ogni avvio** (tutti dati fittizi, nessun dato personale di assistiti):
+- **Catalogo misure sempre attivo:** `CatalogMeasuresInitializer` carica a ogni avvio le 11 misure standardizzate e la voce *«Altro da definire»*, con o senza profilo `demo`.
+- **Seed automatici nel profilo `demo`** (tutti dati fittizi, nessun dato personale di assistiti):
   - i cinque account demo, le OPT Alpha e Beta, circa 60 OPT demo sui comuni della Campania e alcune OPT con nome (parrocchie, comuni, protezioni civili);
-  - il catalogo delle misure, gli erogatori, le misure offerte con le fasce orarie e cinque liste di destinatari;
+  - gli erogatori, le misure offerte con le fasce orarie e cinque liste di destinatari;
   - quattro richieste dell'OPT Alpha, una per stato, più decine di richieste demo in tutti gli stati;
   - nove comunicazioni già inviate dal Banco, con aperture e conferme di lettura;
   - la rendicontazione dei **tre trimestri chiusi prima di quello corrente**. Per `operatore-pagato-dal-banco` (scheda intestata a Giulia Esposito) ci sono una scheda inviata nei termini, una inviata oltre scadenza e, nell'ultimo trimestre chiuso, una **bozza non inviata**. Le OPT hanno i dati quantitativi (Sezione 1) inviati, in bozza o mancanti.
 - **I trimestri dipendono dalla data di avvio.** Dal 02/12/2026 al 31/12/2026 l'ultimo trimestre chiuso è il **3° trimestre 2026**, e la bozza appare come **Scaduta** perché la scadenza indicativa (07/10/2026) è passata. Da gennaio 2027 il seed sposta i dati di un trimestre e il copione va letto con il trimestre corrispondente.
 - **Passi manuali:** nessuno per preparare la demo. Il sollecito, la lettura, la conferma e l'invio della scheda sono le azioni dello scenario, fatte dall'interfaccia.
 - **I dati si perdono a ogni riavvio**, perché H2 vive nella memoria del processo e lo schema è ricreato (`ddl-auto: create-drop`). Per lo stesso motivo, per ripetere lo scenario da capo basta fermare e riavviare l'applicazione.
-- Senza SMTP configurato nessuna email parte e nel log compare solo `SMTP non configurato` (senza email o link di reset). Per provare il flusso completo di «Password dimenticata?» in locale, avviare con `-Dspring-boot.run.profiles=demo`: parte un server SMTP locale su `127.0.0.1:3025` e i messaggi sono consultabili su `/demo/mail` accedendo come `amministratore-account` (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`).
+- Nel profilo `demo` parte un server SMTP locale su `127.0.0.1:3025` (`picus.demo.smtp=true`) e i messaggi sono consultabili su `/demo/mail` accedendo come `amministratore-account` (i log ruotano in `logs/picus.log` con correlazione tramite `X-Correlation-Id`). Fuori dal profilo `demo` (o impostando `PICUS_DEMO_SMTP=false`) senza SMTP esterno configurato nessuna email parte e nel log compare solo `SMTP non configurato` (senza email o link di reset).
 - Vedi la [configurazione SMTP e il copione degli avvisi](docs/sviluppo/01-ambiente-e-comandi.md#prova-email-per-la-demo) per usare una casella reale e mostrare una nuova comunicazione.
 
 ### Provare lo scenario della Sprint Review S3
 
-Il [copione della demo S3](docs/reviews/S3-copione-demo.md) porta passo per passo, con account, URL, dati d'esempio e risultato atteso, dal sollecito del Banco per la scheda trimestrale non inviata fino al riepilogo e al CSV aggiornati. In breve, sul 3° trimestre 2026:
+Il [copione della demo S3](docs/reviews/S3-copione-demo.md) porta passo per passo, con account, URL, dati d'esempio e risultato atteso, dal sollecito del Banco per la scheda trimestrale non inviata fino al riepilogo e al CSV aggiornati. In breve, sul 3° trimestre 2026 (avviando con `-Dspring-boot.run.profiles=demo`):
 
 1. `operatore-banco` apre **Schede operatori**: 0 / 1 inviate, 1 Scaduta, totali a zero. **Prepara il sollecito (1)** e lo invia.
 2. `operatore-pagato-dal-banco` apre la comunicazione da **Comunicazioni**, poi conferma la lettura e da **Scheda trimestrale** firma e invia la bozza già compilata.

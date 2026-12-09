@@ -1,6 +1,6 @@
 # Ambiente e comandi
 
-> **Revisione del 17/11/2026 — verifica S2-15/#44** · Stato: **istruzioni verificate sulla baseline indicata nel rapporto, review del gruppo richiesta** · Fonti: [pom.xml](../../pom.xml), [application.yml](../../src/main/resources/application.yml), [build.yml](../../.github/workflows/build.yml), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [README](../../README.md).
+> **Revisione del 17/11/2026 — verifica S2-15/#44** · Stato: **istruzioni verificate sulla baseline indicata nel rapporto, review del gruppo richiesta** · Fonti: [pom.xml](../../pom.xml), [application.yml](../../src/main/resources/application.yml), [application-demo.yml](../../src/main/resources/application-demo.yml), [build.yml](../../.github/workflows/build.yml), [ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [README](../../README.md).
 
 Questa guida porta da un PC senza strumenti a una build che passa. Le istruzioni sono per Windows, macOS e Linux.
 
@@ -64,7 +64,8 @@ Lancia i comandi dalla cartella della repository, quella che contiene `pom.xml`.
 | Comando | Che cosa fa |
 | --- | --- |
 | `mvn verify` | Compila il codice, esegue tutti i test e i test di architettura. Va eseguito prima di ogni PR. Il 16/11/2026 esegue 382 test in 56 classi. |
-| `mvn spring-boot:run` | Avvia l'applicazione su `http://localhost:8081/`. Per fermarla: `Ctrl+C` nel terminale. |
+| `mvn spring-boot:run "-Dspring-boot.run.profiles=demo"` | Avvia l'applicazione in modalità demo locale su `http://localhost:8081/` (con utenti, dati demo e server SMTP di test definiti in `application-demo.yml`). Per fermarla: `Ctrl+C` nel terminale. |
+| `mvn spring-boot:run` | Avvia l'applicazione senza profilo `demo` su `http://localhost:8081/` (carica soltanto le 12 misure standard del catalogo). |
 | `mvn -Dtest=NomeClasse test` | Esegue solo le classi di test indicate, per esempio `mvn -Dtest=HomeControllerTests test`. |
 
 Livelli di test, classi principali e conteggi aggiornati: [14-strategia-di-test.md](14-strategia-di-test.md). La tabella per classe che stava qui è stata tolta il 16/11: elencava 74 test in quindici classi e non veniva più aggiornata.
@@ -73,7 +74,7 @@ Per eseguire più classi insieme, separale con una virgola: `mvn -Dtest=ServiceR
 
 ### Accesso all'applicazione
 
-L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizza alla pagina di accesso di Spring Security (`/login`). Si entra con lo username oppure con l'email (US-02). Per la demo locale ci sono cinque utenti di prova, uno per ruolo più una seconda OPT per provare l'isolamento tra organizzazioni (AB-01):
+L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizza alla pagina di accesso di Spring Security (`/login`). Si entra con lo username oppure con l'email (US-02). Avviando l'applicazione con il profilo `demo` (`mvn spring-boot:run "-Dspring-boot.run.profiles=demo"`), per la demo locale ci sono cinque utenti di prova, uno per ruolo più una seconda OPT per provare l'isolamento tra organizzazioni (AB-01):
 
 | Username | Email | Ruolo | Organizzazione |
 | --- | --- | --- | --- |
@@ -83,11 +84,11 @@ L'applicazione richiede il login: ogni pagina, anche quella iniziale, reindirizz
 | `operatore-pagato-dal-banco` | `operatore-pagato-dal-banco@picus.example` | `OPERATORE_PAGATO_DAL_BANCO` | nessuna |
 | `amministratore-account` | `amministratore-account@picus.example` | `AMMINISTRATORE_ACCOUNT` | nessuna |
 
-La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Avviando l'applicazione con il profilo `demo` (`mvn spring-boot:run -Dspring-boot.run.profiles=demo`) è attivo un server SMTP di test in memoria su `127.0.0.1:3025` (`picus.demo.smtp=true`), così l'email con il link di reset (valido 30 minuti, una sola volta) viene inviata realmente senza scrivere indirizzi email o token nei log applicativi ed è consultabile su `/demo/mail` dall'Amministratore Account. US-03 è integrata: ogni ruolo accede alla propria area e la home contiene il relativo collegamento. La [matrice ruolo-funzione](05-matrice-ruolo-funzione.md) descrive permessi e prove.
+La password è `picus-demo`, impostata nella proprietà `picus.security.demo-password` di `src/main/resources/application-demo.yml`. È solo per la demo locale: non usarla in nessun altro ambiente. Gli utenti sono nel database, con la password salvata come hash. `DemoUsersInitializer` li crea a ogni avvio con profilo `demo`, perché H2 in memoria si svuota. Gli utenti di prova non devono cambiare la password al primo accesso; un account nuovo sì, e finché non lo fa ogni pagina rimanda a `/account/password` (ADR-005). Se si dimentica la password, dalla pagina di login si apre "Password dimenticata?". Avviando l'applicazione con il profilo `demo` (`mvn spring-boot:run "-Dspring-boot.run.profiles=demo"`) è attivo un server SMTP di test in memoria su `127.0.0.1:3025` (`picus.demo.smtp=true`), così l'email con il link di reset (valido 30 minuti, una sola volta) viene inviata realmente senza scrivere indirizzi email o token nei log applicativi ed è consultabile su `/demo/mail` dall'Amministratore Account. US-03 è integrata: ogni ruolo accede alla propria area e la home contiene il relativo collegamento. La [matrice ruolo-funzione](05-matrice-ruolo-funzione.md) descrive permessi e prove.
 
-All'avvio ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: Inviata, In lavorazione, Accettata e Rifiutata (`DemoRequestsInitializer`). Le proposte aperte si vedono nelle aree dei candidati con account: l'accettazione della richiesta Accettata è stata data dall'OPT Beta (`operatore-opt-2`, voce «Proposte ricevute» in `/opt`), mentre la proposta aperta della richiesta «Sostegno psicologico» è all'Operatore demo del Banco (`operatore-pagato-dal-banco`, `/operatore/proposals`). Ci sono anche le dichiarazioni demo delle misure erogate con fasce orarie (`DemoOfferedMeasuresInitializer`): l'OPT Alpha eroga Accoglienza e ascolto (lunedì e mercoledì) ed Educativa alimentare (giovedì), l'OPT Beta Sostegno scolastico (martedì e venerdì); la proprietà `picus.demo.offered-measures=false` le disattiva.
+All'avvio con profilo `demo` ci sono anche quattro richieste demo dell'OPT Alpha, una per stato: Inviata, In lavorazione, Accettata e Rifiutata (`DemoRequestsInitializer`). Le proposte aperte si vedono nelle aree dei candidati con account: l'accettazione della richiesta Accettata è stata data dall'OPT Beta (`operatore-opt-2`, voce «Proposte ricevute» in `/opt`), mentre la proposta aperta della richiesta «Sostegno psicologico» è all'Operatore demo del Banco (`operatore-pagato-dal-banco`, `/operatore/proposals`). Ci sono anche le dichiarazioni demo delle misure erogate con fasce orarie (`DemoOfferedMeasuresInitializer`): l'OPT Alpha eroga Accoglienza e ascolto (lunedì e mercoledì) ed Educativa alimentare (giovedì), l'OPT Beta Sostegno scolastico (martedì e venerdì); la proprietà `picus.demo.offered-measures=false` le disattiva.
 
-Per la rendicontazione trimestrale, `DemoReportingInitializer` (`picus.demo.reporting=true` in `application.yml`, disattivabile con `picus.demo.reporting=false`) precarica dati fittizi sui tre trimestri precedenti già chiusi rispetto al trimestre corrente: consegne di Sezione 1 per `OPT Alpha`, `OPT Beta` e alcune OPT demo (tutte inviate nei due trimestri meno recenti; mix di inviata, bozza e mancante nell'ultimo trimestre chiuso) e tre schede trimestrali per `operatore-pagato-dal-banco` (due inviate — una nei termini e una oltre scadenza — e una in bozza sull'ultimo trimestre chiuso). In questo modo lo storico, la dashboard scadenze e solleciti (`US-18`), e il riepilogo consolidato con export CSV (`US-17`) mostrano subito dati coerenti senza compilazioni manuali; i conteggi delle richieste nel riepilogo portale riflettono solo le richieste presenti nei rispettivi trimestri.
+Per la rendicontazione trimestrale, `DemoReportingInitializer` (`picus.demo.reporting=true` in `application-demo.yml`, disattivabile con `picus.demo.reporting=false`) precarica dati fittizi sui tre trimestri precedenti già chiusi rispetto al trimestre corrente: consegne di Sezione 1 per `OPT Alpha`, `OPT Beta` e alcune OPT demo (tutte inviate nei due trimestri meno recenti; mix di inviata, bozza e mancante nell'ultimo trimestre chiuso) e tre schede trimestrali per `operatore-pagato-dal-banco` (due inviate — una nei termini e una oltre scadenza — e una in bozza sull'ultimo trimestre chiuso). In questo modo lo storico, la dashboard scadenze e solleciti (`US-18`), e il riepilogo consolidato con export CSV (`US-17`) mostrano subito dati coerenti senza compilazioni manuali; i conteggi delle richieste nel riepilogo portale riflettono solo le richieste presenti nei rispettivi trimestri.
 
 ### La pagina iniziale
 
@@ -95,14 +96,16 @@ Con l'applicazione avviata, apri `http://localhost:8081/` e accedi con uno degli
 
 ### Configurazione tramite variabili d'ambiente
 
-Spring Boot legge le variabili del processo, che prevalgono sui valori di `application.yml`:
+Spring Boot legge le variabili del processo, che prevalgono sui valori di `application.yml` e `application-demo.yml`:
 
 | Variabile | Proprietà | Uso |
 | --- | --- | --- |
+| `SPRING_PROFILES_ACTIVE` | `spring.profiles.active` | Profili Spring attivi; impostare `demo` per caricare utenti, dati e componenti della demo locale (`application-demo.yml`) |
 | `SERVER_PORT` | `server.port` | Porta HTTP; predefinita 8081 |
 | `SERVER_ADDRESS` | `server.address` | Indirizzo di ascolto; per una prova locale usare `127.0.0.1` |
 | `SPRING_DATASOURCE_URL` | `spring.datasource.url` | URL JDBC; la demo usa H2 in memoria |
-| `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo; valore predefinito fittizio `picus-demo` |
+| `PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME`, `PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL`, `PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` | `picus.security.bootstrap-admin.*` | Creano il primo `AMMINISTRATORE_ACCOUNT` su un database vuoto fuori dal profilo `demo` (`BootstrapAdminInitializer`); ignorate se esiste già un amministratore |
+| `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo (`application-demo.yml`); valore predefinito fittizio `picus-demo` |
 | `PICUS_BASE_URL` | `picus.base-url` | Indirizzo usato nei link delle email. Predefinito `http://localhost:8081` |
 | `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset e degli avvisi. Predefinito fittizio `noreply@picus.example` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | SMTP per reset e avvisi. Il profilo `demo` punta al server di test `127.0.0.1:3025` |
@@ -119,6 +122,7 @@ Il file `.env` è ignorato da Git, ma **non viene caricato automaticamente**. Im
 Esempio macOS/Linux, dopo `mvn clean verify`; le variabili valgono per questo solo processo:
 
 ```sh
+SPRING_PROFILES_ACTIVE=demo \
 SERVER_PORT=8081 SERVER_ADDRESS=127.0.0.1 \
 SPRING_DATASOURCE_URL=jdbc:h2:mem:picus_locale \
 PICUS_BASE_URL=http://127.0.0.1:8081 \
@@ -128,6 +132,7 @@ java -jar target/picus-0.0.1-SNAPSHOT.jar
 In PowerShell, usare un terminale dedicato alla demo:
 
 ```powershell
+$env:SPRING_PROFILES_ACTIVE = "demo"
 $env:SERVER_PORT = "8081"
 $env:SERVER_ADDRESS = "127.0.0.1"
 $env:SPRING_DATASOURCE_URL = "jdbc:h2:mem:picus_locale"
@@ -138,6 +143,25 @@ java -jar target/picus-0.0.1-SNAPSHOT.jar
 Aprire `http://127.0.0.1:8081/login` e fermare il processo con `Ctrl+C`. I test ordinari usano configurazione e password demo predefinite: eseguire `mvn verify` in un terminale senza override personalizzati. La variabile della password riguarda il seed; non modifica la password di account già presenti.
 
 La [verifica S2-15](15-verifica-base-tecnica-s2-15.md) registra il commit provato, i test e l'avvio effettivo del jar con configurazione esterna. H2 in memoria e `create-drop` restano adatti ai dati fittizi della demo; un database da conservare richiede la strategia di ADR-004.
+
+### Primo accesso senza profilo `demo` (database vuoto)
+
+Avviando l'applicazione senza il profilo `demo`, vengono caricate soltanto le 12 misure standard del catalogo (`CatalogMeasuresInitializer`) e nessun account. Per creare il primo `AMMINISTRATORE_ACCOUNT` (`#158`), valorizzare tutte e tre le variabili di bootstrap al primo avvio:
+
+```powershell
+$env:PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME = "admin-iniziale"
+$env:PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL = "admin@picus.example"
+$env:PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD = "PasswordSicura123!"
+try {
+    mvn spring-boot:run
+} finally {
+    Remove-Item Env:PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME
+    Remove-Item Env:PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL
+    Remove-Item Env:PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD
+}
+```
+
+Al primo login l'amministratore viene reindirizzato a `/account/password` per impostare una password personale (`ADR-005`) e può poi creare gli altri account da `/admin`. Se nel database esiste già un `AMMINISTRATORE_ACCOUNT`, le variabili vengono ignorate.
 
 ### Prova email per la demo
 
@@ -156,9 +180,10 @@ I dati precaricati all'avvio non generano avvisi. Il recapito degli avvisi avvie
 
 ### Collaudo con un relay esterno
 
-Per il collaudo futuro della #169, usa il profilo predefinito e una casella Gmail dedicata con verifica in due passaggi e una password per app. In un terminale PowerShell dedicato, dopo la build, imposta la configurazione per il solo processo.
+Per il collaudo futuro della #169, usa il profilo `demo` (con `PICUS_DEMO_SMTP = 'false'`, così viene creato anche l'account di prova `operatore-opt` con l'email indicata da `PICUS_DEMO_OPT_EMAIL`) e una casella Gmail dedicata con verifica in due passaggi e una password per app. In un terminale PowerShell dedicato, dopo la build, imposta la configurazione per il solo processo.
 
 ```powershell
+$env:SPRING_PROFILES_ACTIVE = 'demo'
 $env:SPRING_MAIL_HOST = 'smtp.gmail.com'
 $env:SPRING_MAIL_PORT = '587'
 $env:SPRING_MAIL_USERNAME = Read-Host 'Casella Gmail dedicata'
@@ -174,6 +199,7 @@ try {
     java -jar target/picus-0.0.1-SNAPSHOT.jar
 } finally {
     Remove-Item Env:SPRING_MAIL_PASSWORD
+    Remove-Item Env:SPRING_PROFILES_ACTIVE
 }
 ```
 
@@ -218,10 +244,10 @@ lsof -i :8081
 kill <numero-pid>
 ```
 
-Se non vuoi chiudere il processo, avvia PICUS su un'altra porta. La pagina sarà su `http://localhost:8082/`:
+Se non vuoi chiudere il processo, avvia PICUS in modalità demo su un'altra porta. La pagina sarà su `http://localhost:8082/`:
 
 ```bash
-mvn spring-boot:run -Dspring-boot.run.arguments=--server.port=8082
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo" "-Dspring-boot.run.arguments=--server.port=8082"
 ```
 
 ### La versione di Java è sbagliata
@@ -252,7 +278,7 @@ Non è un problema dell'ambiente. Vedi la sezione 7 di [02-dove-mettere-il-codic
 
 In esecuzione l'applicazione scrive i log sia su console sia su file rotante (`logs/picus.log`, archiviati in `logs/archive/picus-YYYY-MM-DD.i.log.gz`). Ogni richiesta HTTP riceve sul server un identificativo di correlazione univoco (riportato nell'header `X-Correlation-Id` e nel pattern dei log come `[cid=...]`).
 
-* **Ricerca di un errore segnalato da un utente:** la pagina di errore mostra il *Codice di riferimento* (correlation ID). Per risalire allo stack trace completo nel log corrente o negli archivi compressi dopo la rotazione:
+- **Ricerca di un errore segnalato da un utente:** la pagina di errore mostra il *Codice di riferimento* (correlation ID). Per risalire allo stack trace completo nel log corrente o negli archivi compressi dopo la rotazione:
   ```bash
   # File corrente (Linux/macOS)
   grep "<codice-riferimento>" logs/picus.log
@@ -264,4 +290,4 @@ In esecuzione l'applicazione scrive i log sia su console sia su file rotante (`l
   ```powershell
   Select-String -Path logs/picus.log -Pattern "<codice-riferimento>"
   ```
-* **Protezione dei dati personali (`QS-03`, `QS-04`):** password, token di reset, username, indirizzi email, codici fiscali e testi delle richieste non vengono mai scritti nei log applicativi; le operazioni amministrative e gli accessi negati registrano solo identificativi tecnici (`UUID`).
+- **Protezione dei dati personali (`QS-03`, `QS-04`):** password, token di reset, username, indirizzi email, codici fiscali e testi delle richieste non vengono mai scritti nei log applicativi; le operazioni amministrative e gli accessi negati registrano solo identificativi tecnici (`UUID`).
