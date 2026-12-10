@@ -93,7 +93,7 @@ La formattazione cambia la natura del dato: il contenuto smette di essere testo 
 | Codice fiscale e limiti | Sul testo senza tag (`Communication.plainTextOf`), per **entrambi** i formati: chiude anche la lacuna del testo semplice. Al massimo 10.000 caratteri visibili e 50.000 salvati. |
 | Formato salvato | `ContentFormat` (`PLAIN`, `HTML`) nella colonna `content_format`, predefinito `PLAIN`. |
 | Visualizzazione | `banco-detail.html` e `inbox-detail.html` usano `th:utext` solo se `richText()`; l'anteprima dell'elenco usa il testo senza tag. |
-| Editor | `static/js/editor.js` sulla `textarea[data-editor]`: senza JavaScript resta il testo semplice. Colori come classi della tavolozza, incolla solo testo. |
+| Editor | `static/js/editor.js` sulla `textarea[data-editor]`: senza JavaScript resta il testo semplice. Colori come classi della tavolozza, incolla solo testo. Gli style inline scritti da `execCommand` diventano subito classi nell'area, perché la CSP `style-src 'self'` non li applicherebbe; il contatore conta come `RichTextPlain` lato server (#265). |
 | Test | `RichTextPolicyTests` (tag, link, colori, testo senza tag, codice fiscale spezzato dai tag) e `RichTextCommunicationFlowTests` (dal form al destinatario, HTML malevolo, codice fiscale nei due formati, testo vuoto). |
 
 **Differenza dalla proposta.** L'allineamento del testo (centrato, a sinistra) non c'è: richiederebbe di ammettere attributi `style` o `align`, esclusi dal punto 1. La CSP del punto 8 resta da fare ed è registrata come lavoro futuro.

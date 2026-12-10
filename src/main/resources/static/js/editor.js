@@ -22,10 +22,45 @@
         return '#' + [m[1], m[2], m[3]].map(function (n) { return Number(n).toString(16).padStart(2, '0'); }).join('').toUpperCase();
     }
 
+    // Valore di una proprietà letto dal testo dell'attributo style. Con la Content-Security-Policy del sito
+    // (style-src 'self') Chromium non applica gli style inline, nemmeno quelli scritti da execCommand, e
+    // element.style.color resta vuoto: l'attributo invece c'è sempre (#265).
+    function styleValue(element, property) {
+        var style = element.getAttribute('style') || '';
+        var m = new RegExp('(?:^|;)\\s*' + property + '\\s*:\\s*([^;]+)', 'i').exec(style);
+        return m ? m[1].trim() : '';
+    }
+
     function classForColor(color) {
         var hex = hexOf(color);
         var hit = PALETTE.filter(function (p) { return p[2] === hex; })[0];
         return hit ? hit[0] : null;
+    }
+
+    // Classi della tavolozza di uno span o font: dalla classe, dallo style inline o dall'attributo color. Il colore
+    // viene prima dell'evidenziato, così i due span annidati escono sempre nello stesso ordine.
+    function paletteClasses(element) {
+        var classes = (element.getAttribute('class') || '').split(/\s+/).filter(function (c) { return /^(c-[a-z]+|evidenziato)$/.test(c); });
+        var color = classForColor(styleValue(element, 'color') || element.getAttribute('color'));
+        if (color && classes.indexOf(color) < 0) { classes.push(color); }
+        var background = styleValue(element, 'background-color') || styleValue(element, 'background');
+        if (background && !/^(transparent|initial|inherit|unset|rgba\(0,\s*0,\s*0,\s*0\))$/i.test(background)
+                && classes.indexOf('evidenziato') < 0) { classes.push('evidenziato'); }
+        return classes.sort(function (a, b) { return (a === 'evidenziato') - (b === 'evidenziato'); });
+    }
+
+    // Uno span per classe, annidati: il server ammette una sola classe della tavolozza per span (RichTextPolicy).
+    function wrapWithClasses(doc, classes, content) {
+        var outer = null;
+        var innermost = null;
+        classes.forEach(function (c) {
+            var span = doc.createElement('span');
+            span.className = c;
+            if (innermost) { innermost.appendChild(span); } else { outer = span; }
+            innermost = span;
+        });
+        innermost.appendChild(content);
+        return outer;
     }
 
     // Copia pulita di un nodo: solo tag ammessi, colori come classi della tavolozza, link solo https.
@@ -36,21 +71,13 @@
             if (child.nodeType !== 1) { return; }
             var tag = child.tagName.toUpperCase();
             var inner = clean(child, doc);
-            if (tag === 'FONT' && child.getAttribute('color')) {
-                var fc = classForColor(child.getAttribute('color'));
-                if (fc) { var f = doc.createElement('span'); f.className = fc; f.appendChild(inner); out.appendChild(f); } else { out.appendChild(inner); }
+            if (tag === 'SPAN' || tag === 'FONT') {
+                var classes = paletteClasses(child);
+                out.appendChild(classes.length ? wrapWithClasses(doc, classes, inner) : inner);
                 return;
             }
             if (!ALLOWED[tag]) { out.appendChild(inner); return; }
             var el = doc.createElement(tag === 'STRIKE' ? 's' : tag.toLowerCase());
-            if (tag === 'SPAN') {
-                var cls = (child.className || '').split(/\s+/).filter(function (c) { return /^(c-[a-z]+|evidenziato)$/.test(c); })[0];
-                if (!cls && child.style) {
-                    cls = classForColor(child.style.color) || (child.style.backgroundColor ? 'evidenziato' : null);
-                }
-                if (!cls) { out.appendChild(inner); return; }
-                el.className = cls;
-            }
             if (tag === 'A') {
                 var href = child.getAttribute('href') || '';
                 if (!/^https:\/\/\S+$/.test(href)) { out.appendChild(inner); return; }
@@ -62,6 +89,28 @@
         return out;
     }
 
+    // Nell'area modificabile, subito dopo un comando di colore: gli style inline scritti da execCommand diventano
+    // classi della tavolozza, che il CSS del sito mostra (la CSP blocca lo style inline) e che si sommano (colore ed
+    // evidenziato insieme). Lo span si modifica sul posto, così la selezione resta (#265).
+    function applyPaletteClasses(area) {
+        Array.prototype.slice.call(area.querySelectorAll('span[style], font')).reverse().forEach(function (el) {
+            var classes = paletteClasses(el);
+            if (el.tagName.toUpperCase() === 'SPAN' && classes.length) {
+                el.removeAttribute('style');
+                el.className = classes[0];
+                if (classes.length > 1) {
+                    var content = document.createDocumentFragment();
+                    while (el.firstChild) { content.appendChild(el.firstChild); }
+                    el.appendChild(wrapWithClasses(document, classes.slice(1), content));
+                }
+                return;
+            }
+            var replacement = document.createDocumentFragment();
+            while (el.firstChild) { replacement.appendChild(el.firstChild); }
+            el.parentNode.replaceChild(classes.length ? wrapWithClasses(document, classes, replacement) : replacement, el);
+        });
+    }
+
     function cleanHtml(html) {
         var doc = document.implementation.createHTMLDocument('');
         var box = doc.createElement('div');
@@ -69,6 +118,18 @@
         var holder = doc.createElement('div');
         holder.appendChild(clean(box, doc));
         return holder.innerHTML.trim();
+    }
+
+    // Testo semplice contato come fa il server (RichTextPlain.toPlainText) sull'HTML pulito che verrà inviato: ogni
+    // voce d'elenco diventa "• " e ogni fine blocco un a capo (#265). Prima si usava innerText, che conta diversamente.
+    function plainText(html) {
+        var text = (html || '')
+            .replace(/<\/(p|div|h3|h4|li)>|<br\s*\/?>/gi, '\n')
+            .replace(/<li[^>]*>/gi, '\u2022 ')
+            .replace(/<[^>]+>/g, '');
+        var decoder = document.implementation.createHTMLDocument('').createElement('textarea');
+        decoder.innerHTML = text;
+        return decoder.value.replace(/\u00a0/g, ' ').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
     }
 
     function textToHtml(text) {
@@ -130,6 +191,7 @@
             area.focus();
             try { document.execCommand('styleWithCSS', false, cmd === 'hiliteColor' || cmd === 'foreColor'); } catch (e) { /* non tutti i browser */ }
             document.execCommand(cmd, false, value || null);
+            if (cmd === 'foreColor' || cmd === 'hiliteColor') { applyPaletteClasses(area); }
             refresh();
             sync();
         }
@@ -144,7 +206,7 @@
             bar.querySelector('[data-block]').value = block === 'h3' || block === 'h4' ? block : 'p';
         }
         function sync() {
-            var text = area.innerText.trim();
+            var text = plainText(cleanHtml(area.innerHTML));
             box.querySelector('[data-chars]').textContent = text.length + (text.length === 1 ? ' carattere' : ' caratteri');
             alert.hidden = !CODICE_FISCALE.test(text);
             area.setAttribute('aria-invalid', String(!alert.hidden));
@@ -177,7 +239,7 @@
         });
         form.addEventListener('submit', function () {
             var html = cleanHtml(area.innerHTML);
-            textarea.value = area.innerText.trim() ? html : '';
+            textarea.value = plainText(html) ? html : '';
             if (format) { format.value = 'HTML'; }
         }, true);
         sync();
