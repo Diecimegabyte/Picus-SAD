@@ -1,8 +1,6 @@
 package picus.reporting.web;
 
 import java.math.BigDecimal;
-import java.time.LocalDate;
-import java.time.format.DateTimeParseException;
 import java.util.EnumMap;
 import java.util.EnumSet;
 import java.util.LinkedHashMap;
@@ -27,8 +25,6 @@ import picus.reporting.domain.ServiceNetworkNode;
 public record OperatorQuarterlySheetFormState(
         String firstName,
         String lastName,
-        String birthPlace,
-        String birthDate,
         String taxCode,
         String operatorType,
         String contractType,
@@ -60,8 +56,6 @@ public record OperatorQuarterlySheetFormState(
         return new OperatorQuarterlySheetFormState(
                 emptyIfNull(content.firstName()),
                 emptyIfNull(content.lastName()),
-                emptyIfNull(content.birthPlace()),
-                content.birthDate() == null ? "" : content.birthDate().toString(),
                 emptyIfNull(content.taxCode()),
                 content.operatorType() == null ? "" : content.operatorType().name(),
                 content.contractType() == null ? "" : content.contractType().name(),
@@ -83,8 +77,6 @@ public record OperatorQuarterlySheetFormState(
 
         String firstName = raw(params, "firstName");
         String lastName = raw(params, "lastName");
-        String birthPlace = raw(params, "birthPlace");
-        String birthDateRaw = raw(params, "birthDate");
         String taxCode = raw(params, "taxCode");
         String operatorTypeRaw = raw(params, "operatorType");
         String contractType = raw(params, "contractType");
@@ -100,7 +92,6 @@ public record OperatorQuarterlySheetFormState(
                 || "on".equalsIgnoreCase(signatureAcceptedRaw);
         String signatureName = raw(params, "signatureName");
 
-        LocalDate birthDate = parseDate(birthDateRaw, errors);
         OperatorEmploymentType operatorType = parseEnum(OperatorEmploymentType.class, operatorTypeRaw,
                 "Tipologia di operatore non valida.", errors);
         OperatorContractType contractTypeCode = parseEnum(OperatorContractType.class, contractType,
@@ -147,8 +138,6 @@ public record OperatorQuarterlySheetFormState(
         OperatorQuarterlySheetFormState formState = new OperatorQuarterlySheetFormState(
                 firstName,
                 lastName,
-                birthPlace,
-                birthDateRaw,
                 taxCode,
                 operatorTypeRaw,
                 contractType,
@@ -170,8 +159,6 @@ public record OperatorQuarterlySheetFormState(
                 content = new OperatorSheetContent(
                         firstName,
                         lastName,
-                        birthPlace,
-                        birthDate,
                         taxCode,
                         operatorType,
                         contractTypeCode,
@@ -209,18 +196,6 @@ public record OperatorQuarterlySheetFormState(
 
     private static String emptyIfNull(String value) {
         return value == null ? "" : value;
-    }
-
-    private static LocalDate parseDate(String raw, Set<String> errors) {
-        if (raw.isEmpty()) {
-            return null;
-        }
-        try {
-            return LocalDate.parse(raw);
-        } catch (DateTimeParseException ex) {
-            errors.add("Inserisci una data di nascita valida (formato AAAA-MM-GG).");
-            return null;
-        }
     }
 
     /** Codice di una scelta fissa del form: vuoto resta {@code null} (bozza), un codice sconosciuto è un errore. */

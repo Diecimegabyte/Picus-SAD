@@ -3,13 +3,14 @@ package picus.requests.application;
 import java.time.Instant;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.context.annotation.Profile;
 import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.IdentityQueryService;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.OutcomeNotification;
-import picus.requests.domain.ServiceRequestRepository;
 import picus.requests.domain.OutcomeNotificationRepository;
+import picus.requests.domain.ServiceRequestRepository;
 
 /**
  * Solo per i dati demo: accettazioni con appuntamenti già passati, o senza appuntamento, in attesa che il Banco
@@ -17,6 +18,7 @@ import picus.requests.domain.OutcomeNotificationRepository;
  * regole del dominio e la stessa notifica dell'esito. Chi agisce è l'utente del contesto di sicurezza del seed.
  */
 @Component
+@Profile("demo")
 @RequiredArgsConstructor
 class DemoRequestHistory {
     private final ServiceRequestRepository requests;

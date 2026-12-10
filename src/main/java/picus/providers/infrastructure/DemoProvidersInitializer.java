@@ -7,6 +7,7 @@ import java.util.stream.Collectors;
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -24,8 +25,8 @@ import picus.providers.domain.ProviderKind;
 import picus.providers.domain.ProviderRepository;
 
 /**
- * Dati fittizi per la demo MVP: caricamento idempotente, nessun profilo Spring. Gira dopo il catalogo e gli
- * account ({@code @Order}).
+ * Dati fittizi per la demo MVP: caricamento idempotente sotto profilo Spring {@code demo}. Gira dopo
+ * il catalogo e gli account ({@code @Order}).
  *
  * <p>Il collegamento all'account che risponde segue la demo: le OPT erogatrici sono «OPT Alpha» e «OPT Beta»
  * (gli identificativi coincidono con {@code DemoOrganizationsInitializer}); le loro misure sono le dichiarazioni
@@ -37,6 +38,7 @@ import picus.providers.domain.ProviderRepository;
  * operatore di tipo 3 di «OPT Alpha»). Tutti i dati di contatto sono fittizi.
  */
 @Component
+@Profile("demo")
 @Order(2)
 @RequiredArgsConstructor
 class DemoProvidersInitializer implements ApplicationRunner {
@@ -61,17 +63,17 @@ class DemoProvidersInitializer implements ApplicationRunner {
     public void run(ApplicationArguments args) {
         // Comuni reali della Campania: Pozzuoli e Casoria confinano con Napoli, Salerno no (US-08a).
         createIfMissing(CENTRO_ID, "Centro PICUS", ProviderKind.CENTRO_PICUS, "Salerno",
-            List.of("Sostegno psicologico", "Altro da definire"), null, null);
+                List.of("Sostegno psicologico", "Altro da definire"), null, null);
         // Le OPT erogatrici sono candidate per le misure che dichiarano (US-05): la griglia resta vuota.
         createIfMissing(OPT_ALPHA_PROVIDER_ID, "OPT Alpha", ProviderKind.OPT_EROGATRICE, "Napoli",
-            List.of(), OPT_ALPHA_ID, null);
+                List.of(), OPT_ALPHA_ID, null);
         createIfMissing(OPT_ID, "OPT Beta", ProviderKind.OPT_EROGATRICE, "Pozzuoli",
-            List.of(), OPT_BETA_ID, null);
+                List.of(), OPT_BETA_ID, null);
         UUID operatorAccountId = operatorAccountId();
         createIfMissing(OPERATOR_ID, "Operatore demo del Banco", ProviderKind.OPERATORE_PAGATO_DAL_BANCO,
-            "Casoria",
-            List.of("Sostegno psicologico", "Orientamento alla ricerca di lavoro", "Altro da definire"),
-            null, operatorAccountId);
+                "Casoria",
+                List.of("Sostegno psicologico", "Orientamento alla ricerca di lavoro", "Altro da definire"),
+                null, operatorAccountId);
         if (operatorAccountId != null) {
             coverOperatorAndAddSheet(operatorAccountId);
         }
@@ -83,7 +85,7 @@ class DemoProvidersInitializer implements ApplicationRunner {
     private void coverOperatorAndAddSheet(UUID accountId) {
         providers.findById(OPERATOR_ID).ifPresent(provider -> {
             provider.updateCoverage(provider.getDisplayName(), provider.getMunicipality(),
-                Set.of("063049", "063002"), provider.getOfferedMeasureIds());
+                    Set.of("063049", "063002"), provider.getOfferedMeasureIds());
             providers.save(provider);
         });
         if (sheets.findByAccountUserId(accountId).isEmpty()) {
@@ -95,13 +97,13 @@ class DemoProvidersInitializer implements ApplicationRunner {
     private void addCentroPsychologistSheets() {
         if (!sheets.existsById(CENTRO_PSICOLOGA_SHEET_ID)) {
             sheets.save(OperatorSheet.forCentroStaff(CENTRO_PSICOLOGA_SHEET_ID, CENTRO_ID,
-                "Psicologa demo del Centro", "081 000 0001", "psicologa.centro@picus.example",
-                "Psicologo", false, true));
+                    "Psicologa demo del Centro", "081 000 0001", "psicologa.centro@picus.example",
+                    "Psicologo", false, true));
         }
         if (!sheets.existsById(CENTRO_PSICOLOGO_SHEET_ID)) {
             sheets.save(OperatorSheet.forCentroStaff(CENTRO_PSICOLOGO_SHEET_ID, CENTRO_ID,
-                "Psicologo demo del Centro", "081 000 0002", "psicologo.centro@picus.example",
-                "Psicologo", false, true));
+                    "Psicologo demo del Centro", "081 000 0002", "psicologo.centro@picus.example",
+                    "Psicologo", false, true));
         }
     }
 
@@ -109,9 +111,9 @@ class DemoProvidersInitializer implements ApplicationRunner {
     private void addOptOperator() {
         if (!providers.existsById(OPT_OPERATOR_ID)) {
             createIfMissing(OPT_OPERATOR_ID, "Operatore demo di OPT Alpha", ProviderKind.OPERATORE_OPT, "Napoli",
-                List.of("Accoglienza e ascolto"), OPT_ALPHA_ID, null);
+                    List.of("Accoglienza e ascolto"), OPT_ALPHA_ID, null);
             sheets.save(OperatorSheet.forOptOperator(OPT_OPERATOR_ID, "Operatore demo di OPT Alpha",
-                "081 000 0003", "operatore.alpha@picus.example", "Educatore"));
+                    "081 000 0003", "operatore.alpha@picus.example", "Educatore"));
         }
     }
 
@@ -120,9 +122,9 @@ class DemoProvidersInitializer implements ApplicationRunner {
         if (!providers.existsById(id)) {
             // Offerte decise il 15/11 (US-07): alcune misure restano senza candidati di proposito, per la demo.
             Set<UUID> offered = catalog.activeMeasures().stream()
-                .filter(m -> offeredMeasureNames.contains(m.name()))
-                .map(MeasureView::id)
-                .collect(Collectors.toSet());
+                    .filter(m -> offeredMeasureNames.contains(m.name()))
+                    .map(MeasureView::id)
+                    .collect(Collectors.toSet());
             providers.save(new Provider(id, name, kind, municipality, offered, organizationId, accountUserId));
         }
     }

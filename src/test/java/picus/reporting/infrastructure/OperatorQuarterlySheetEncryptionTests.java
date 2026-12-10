@@ -38,14 +38,12 @@ class OperatorQuarterlySheetEncryptionTests {
         Instant now = Instant.parse("2026-07-02T10:00:00Z");
         LocalDate today = LocalDate.of(2026, 7, 2);
         String longSignature = "Dott.ssa Maria Giovanna Dell'Acqua-Sant'Angelo " + "È".repeat(100);
-        String prefixedBirthPlace = SensitiveStringConverter.CIPHER_PREFIX + "Caserta-letterale";
+        String prefixedFirstName = SensitiveStringConverter.CIPHER_PREFIX + "Mario-letterale";
 
         OperatorSheetContent content = new OperatorSheetContent(
-                "Mario",
+                prefixedFirstName,
                 "Rossi",
-                prefixedBirthPlace,
-                LocalDate.of(1985, 8, 1),
-                "RSSMRA85M01B963Z",
+                "RSSMRA85M01B963F",
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.CO_CO_CO,
                 OperatorContractLevel.D1,
@@ -73,25 +71,23 @@ class OperatorQuarterlySheetEncryptionTests {
         entityManager.clear();
 
         Object[] rawColumns = (Object[]) entityManager.createNativeQuery(
-                        "SELECT first_name, last_name, birth_place, tax_code, signature_name "
+                        "SELECT first_name, last_name, tax_code, signature_name "
                                 + "FROM operator_quarterly_sheets WHERE id = :id")
                 .setParameter("id", sheet.getId())
                 .getSingleResult();
 
-        assertThat((String) rawColumns[0]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Mario");
-        assertThat((String) rawColumns[1]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Rossi");
-        assertThat((String) rawColumns[2])
+        assertThat((String) rawColumns[0])
                 .startsWith(SensitiveStringConverter.CIPHER_PREFIX)
-                .isNotEqualTo(prefixedBirthPlace)
-                .doesNotContain("Caserta-letterale");
-        assertThat((String) rawColumns[3]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("RSSMRA85M01B963Z");
-        assertThat((String) rawColumns[4]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Maria Giovanna");
+                .isNotEqualTo(prefixedFirstName)
+                .doesNotContain("Mario-letterale");
+        assertThat((String) rawColumns[1]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Rossi");
+        assertThat((String) rawColumns[2]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("RSSMRA85M01B963F");
+        assertThat((String) rawColumns[3]).startsWith(SensitiveStringConverter.CIPHER_PREFIX).doesNotContain("Maria Giovanna");
 
         OperatorQuarterlySheet reloaded = repository.findById(sheet.getId()).orElseThrow();
-        assertThat(reloaded.getFirstName()).isEqualTo("Mario");
+        assertThat(reloaded.getFirstName()).isEqualTo(prefixedFirstName);
         assertThat(reloaded.getLastName()).isEqualTo("Rossi");
-        assertThat(reloaded.getBirthPlace()).isEqualTo(prefixedBirthPlace);
-        assertThat(reloaded.getTaxCode()).isEqualTo("RSSMRA85M01B963Z");
+        assertThat(reloaded.getTaxCode()).isEqualTo("RSSMRA85M01B963F");
         assertThat(reloaded.getSignatureName()).isEqualTo(longSignature);
     }
 }

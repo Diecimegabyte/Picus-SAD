@@ -9,7 +9,8 @@ import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorSheetContent;
 
 /**
- * Vista completa della scheda trimestrale per l'Operatore pagato dal Banco (US-15).
+ * Vista completa della scheda trimestrale per l'Operatore pagato dal Banco (US-15). {@code birthData} è ricavato
+ * dal codice fiscale con la fine del trimestre come riferimento (#174).
  */
 public record OperatorQuarterlySheetView(
         UUID sheetId,
@@ -26,6 +27,7 @@ public record OperatorQuarterlySheetView(
         Instant signedAt,
         boolean submittedLate,
         OperatorSheetContent content,
+        OperatorBirthData birthData,
         BigDecimal estimatedTotalGrossCost,
         List<OperatorQuarterlySheetHistoryItemView> history,
         boolean editable,

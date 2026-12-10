@@ -14,6 +14,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import picus.catalog.api.CatalogQueryService;
@@ -35,12 +36,13 @@ import picus.providers.domain.WeeklySlot;
  * del catalogo con fasce settimanali, scelte in modo deterministico. Gira dopo organizzazioni ed erogatori.
  */
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.many-opts", havingValue = "true", matchIfMissing = false)
 @Order(3)
 @RequiredArgsConstructor
 class DemoManyOptsOfferedMeasuresInitializer implements ApplicationRunner {
     private static final List<DayOfWeek> WORKDAYS = List.of(DayOfWeek.MONDAY, DayOfWeek.TUESDAY,
-        DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
+            DayOfWeek.WEDNESDAY, DayOfWeek.THURSDAY, DayOfWeek.FRIDAY);
 
     private final ProviderRepository providers;
     private final OfferedMeasureRepository offeredMeasures;
@@ -64,7 +66,7 @@ class DemoManyOptsOfferedMeasuresInitializer implements ApplicationRunner {
         UUID providerId = UUID.nameUUIDFromBytes(("picus-demo-opt-provider-" + i).getBytes(StandardCharsets.UTF_8));
         if (!providers.existsById(providerId)) {
             providers.save(new Provider(providerId, organization.name(), ProviderKind.OPT_EROGATRICE,
-                organization.municipality(), Set.of(), organization.id(), null));
+                    organization.municipality(), Set.of(), organization.id(), null));
         }
     }
 
@@ -87,10 +89,10 @@ class DemoManyOptsOfferedMeasuresInitializer implements ApplicationRunner {
         boolean morning = (i + j) % 2 == 0;
         LocalTime start = morning ? LocalTime.of(9, 0) : LocalTime.of(14, 0);
         List<WeeklySlot> slots = new ArrayList<>(List.of(
-            new WeeklySlot(WORKDAYS.get(day), start, start.plusHours(3))));
+                new WeeklySlot(WORKDAYS.get(day), start, start.plusHours(3))));
         if (morning) {
             slots.add(new WeeklySlot(WORKDAYS.get((day + 2) % WORKDAYS.size()), LocalTime.of(15, 0),
-                LocalTime.of(18, 0)));
+                    LocalTime.of(18, 0)));
         }
         return slots;
     }

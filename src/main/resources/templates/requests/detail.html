@@ -36,7 +36,7 @@
         <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
     </th:block>
 </section>
-<p th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
+<p class="rejection-reason" th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
     <h2>Operazioni del Banco</h2>
     <form th:if="${actions.canTakeCharge}" th:action="@{/banco/requests/{id}/take-charge(id=${request.id})}" method="post" data-confirm="La richiesta passerà a In lavorazione." data-confirm-ok="Prendi in carico">

@@ -23,8 +23,6 @@ import picus.reporting.application.OperatorSheetStatusCsv;
 import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.RecipientCategory;
-import java.time.LocalDate;
-import org.springframework.format.annotation.DateTimeFormat;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.reporting.application.RectifyOperatorSheetCommand;
@@ -140,14 +138,12 @@ public class BancoOperatorSheetsController {
             @PathVariable UUID sheetId,
             @RequestParam String firstName,
             @RequestParam String lastName,
-            @RequestParam String birthPlace,
-            @RequestParam @DateTimeFormat(iso = DateTimeFormat.ISO.DATE) LocalDate birthDate,
             @RequestParam String taxCode,
             RedirectAttributes redirect) {
         try {
             sheetService.rectifySubmittedSheet(
                     sheetId,
-                    new RectifyOperatorSheetCommand(firstName, lastName, birthPlace, birthDate, taxCode));
+                    new RectifyOperatorSheetCommand(firstName, lastName, taxCode));
             redirect.addFlashAttribute("rectified", true);
         } catch (IllegalArgumentException | IllegalStateException e) {
             redirect.addFlashAttribute("rectifyError", e.getMessage());

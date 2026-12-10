@@ -15,6 +15,7 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.view;
 
 import jakarta.persistence.EntityManager;
+import java.util.List;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -117,9 +118,7 @@ class OperatorQuarterlySheetFlowTests {
                 .param("quarter", quarter)
                 .param("firstName", firstName)
                 .param("lastName", "Rossi")
-                .param("birthPlace", "Napoli")
-                .param("birthDate", "1985-08-01")
-                .param("taxCode", "RSSMRA85M01F839K")
+                .param("taxCode", "RSSMRA85M01F839S")
                 .param("operatorType", "ESTERNO_TERRITORIO")
                 .param("contractType", "CO_CO_CO")
                 .param("contractLevel", "D1")
@@ -207,7 +206,7 @@ class OperatorQuarterlySheetFlowTests {
         mvc.perform(get("/operatore/reporting/sheet").param("quarter", quarter).with(paidOperator()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Inviata")))
-                .andExpect(content().string(containsString("RSSMRA85M01F839K")))
+                .andExpect(content().string(containsString("RSSMRA85M01F839S")))
                 .andExpect(content().string(not(containsString("Salva bozza"))));
 
         // Retry identico -> idempotente; retry modificato o bozza post-invio -> errore esplicito
@@ -241,7 +240,7 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("60.00")))
                 .andExpect(content().string(containsString("1500.00")))
-                .andExpect(content().string(not(containsString("RSSMRA85M01F839K"))))
+                .andExpect(content().string(not(containsString("RSSMRA85M01F839S"))))
                 .andExpect(content().string(not(containsString("Co.Co.Co."))))
                 .andExpect(content().string(not(containsString("Livello D1"))))
                 .andExpect(content().string(not(containsString("25.00"))))
@@ -249,7 +248,7 @@ class OperatorQuarterlySheetFlowTests {
 
         mvc.perform(get("/banco/reporting/sheets/{id}", draftSheet.getId()).with(banco()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("RSSMRA85M01F839K")))
+                .andExpect(content().string(containsString("RSSMRA85M01F839S")))
                 .andExpect(content().string(containsString("Servizi Sociali comunali")))
                 .andExpect(content().string(containsString("Mario Rossi")));
     }
@@ -311,12 +310,10 @@ class OperatorQuarterlySheetFlowTests {
                         .with(csrf())
                         .param("quarter", currentQuarter)
                         .param("firstName", "Mario")
-                        .param("birthDate", "non-una-data")
                         .param("hourlyGrossCost", "abc")
                         .param("count_DONNE", "-2"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
-                .andExpect(content().string(containsString("data di nascita valida")))
                 .andExpect(content().string(containsString("numero valido")))
                 .andExpect(content().string(containsString("compreso tra 0 e")))
                 .andExpect(content().string(containsString("value=\"Mario\"")));
@@ -331,15 +328,21 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
                 .andExpect(content().string(containsString("numero valido")));
 
-        // QS-03: codice fiscale fittizio nelle note sulla rete dei servizi -> rifiutato in bozza e all'invio
-        mvc.perform(post("/operatore/reporting/sheet/draft")
-                        .with(paidOperator())
-                        .with(csrf())
-                        .param("quarter", currentQuarter)
-                        .param("serviceNetworkNotes", "Raccordo per assistito RSSMRA80A01H501U."))
-                .andExpect(status().isOk())
-                .andExpect(view().name("reporting/operatore-quarterly-sheet"))
-                .andExpect(content().string(containsString("QS-03")));
+        // QS-03: codice fiscale fittizio o recapito email nelle note sulla rete dei servizi -> rifiutato in bozza
+        // e all'invio (#174: anche parte locale tra virgolette e indirizzo IP letterale)
+        for (String identifyingNotes : List.of("Raccordo per assistito RSSMRA80A01H501U.",
+                "Raccordo per assistito, recapito \"nome cognome\"@example.org.",
+                "Raccordo per assistito, recapito nome@[192.0.2.1].",
+                "Raccordo per assistito, recapito nome@[IPv6:2001:db8::1].")) {
+            mvc.perform(post("/operatore/reporting/sheet/draft")
+                            .with(paidOperator())
+                            .with(csrf())
+                            .param("quarter", currentQuarter)
+                            .param("serviceNetworkNotes", identifyingNotes))
+                    .andExpect(status().isOk())
+                    .andExpect(view().name("reporting/operatore-quarterly-sheet"))
+                    .andExpect(content().string(containsString("QS-03")));
+        }
 
         String closedQuarter = ReportingQuarter.current().previous().code();
         mvc.perform(withCompleteSheetParams(
@@ -373,7 +376,7 @@ class OperatorQuarterlySheetFlowTests {
                         .with(paidOperator())
                         .with(csrf())
                         .param("quarter", currentQuarter)
-                        .param("taxCode", "RSSMRA85M0LF83VK"))
+                        .param("taxCode", "RSSMRA85M0MF83VZ"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(flash().attribute("success", containsString("Bozza")));
     }
