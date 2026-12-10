@@ -45,9 +45,11 @@
 
     var animazione = null;
     function inquadra(destinazione) {
-        if (animazione) { cancelAnimationFrame(animazione); }
-        var da = svg.getAttribute('viewBox').split(/[\s,]+/).map(Number);
-        if (fermo) { svg.setAttribute('viewBox', destinazione.join(' ')); return; }
+        if (animazione) { cancelAnimationFrame(animazione); animazione = null; }
+        var da = (svg.getAttribute('viewBox') || '').trim().split(/[\s,]+/).map(Number);
+        // Da un viewBox non valido l'animazione propagherebbe NaN: si va subito alla destinazione.
+        var valido = da.length === 4 && da.every(isFinite);
+        if (fermo || !valido) { svg.setAttribute('viewBox', destinazione.join(' ')); return; }
         var inizio = null;
         function passo(t) {
             if (inizio === null) { inizio = t; }
@@ -91,7 +93,9 @@
         etichetta.textContent = 'Richiesta';
     }
 
+    var mostrato;
     function scegli(radio) {
+        mostrato = radio;
         Array.prototype.forEach.call(svg.querySelectorAll('a[aria-current]'), function (a) {
             a.removeAttribute('aria-current');
         });
@@ -122,5 +126,10 @@
     Array.prototype.forEach.call(document.querySelectorAll('input[name="providerId"]'), function (radio) {
         radio.addEventListener('change', function () { scegli(radio); });
     });
-    scegli(document.querySelector('input[name="providerId"]:checked'));
+    function scelto() { return document.querySelector('input[name="providerId"]:checked'); }
+    scegli(scelto());
+    // Con Indietro il browser ripristina il radio scelto dopo questo script e senza emettere change.
+    window.addEventListener('pageshow', function () {
+        if (scelto() !== mostrato) { scegli(scelto()); }
+    });
 })();

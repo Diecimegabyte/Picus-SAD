@@ -432,6 +432,8 @@ main.login + .site-footer { display: none; }
 .vicinanza.v-lontano { border-color: var(--map-l2); background: var(--map-l2); color: var(--ink); }
 .vicinanza.v-remoto { border-style: dashed; background: var(--surface); }
 .ordine-candidati { margin: 0 0 1rem; }
+/* Il comune arriva dal filtro della mappa e può essere lungo: va a capo invece di allargare la pagina (#272). */
+.filtro-dalla-mappa { overflow-wrap: anywhere; }
 .ordine-candidati > p { margin: 0 0 .5rem; }
 .ordine-candidati summary { cursor: pointer; font-weight: 600; color: var(--olive); }
 .ordine-candidati ol { margin: .5rem 0; padding-left: 1.25rem; }

@@ -62,7 +62,7 @@
                 <a th:href="@{/banco/requests/{id}(id=${request.id})}">Azzera</a>
             </form>
             <p class="count" th:text="${#lists.size(providers) + ' erogatori su ' + providersTotal}"></p>
-            <p th:if="${comune}">Dalla mappa: erogatori che lavorano a <strong th:text="${comune}">Napoli</strong>.</p>
+            <p class="filtro-dalla-mappa" th:if="${comune}">Dalla mappa: erogatori che lavorano a <strong th:text="${comune}">Napoli</strong>.</p>
             <p th:if="${#lists.isEmpty(providers)}">Nessun erogatore corrisponde alla ricerca.</p>
             <div class="ordine-candidati" th:if="${comuneRichiesta != null and providersTotal > 0}">
                 <p>Ordinati per vicinanza a <strong th:text="${comuneRichiesta.name}">Napoli</strong>, il comune della richiesta. A pari vicinanza vengono prima gli operatori del programma, poi chi ha meno appuntamenti accettati in totale, da sempre (non solo nel trimestre).</p>
