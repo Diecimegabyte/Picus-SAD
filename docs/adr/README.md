@@ -54,7 +54,7 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 
 | ADR | Titolo | Stato | Collegamenti |
 | --- | --- | --- | --- |
-| [ADR-013](ADR-013-aspetti-trasversali-sicurezza-e-persistenza.md) | Dove vivono gli aspetti trasversali: sicurezza HTTP, persistenza reale e dati demo | Proposto | [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158), [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176), #170; estende ADR-003, ADR-004 e ADR-005 |
+| [ADR-013](ADR-013-aspetti-trasversali-sicurezza-e-persistenza.md) | Dove vivono gli aspetti trasversali: sicurezza HTTP, persistenza reale e dati demo | Proposto | [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158), [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176), [#280](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/280), #170; estende ADR-003, ADR-004 e ADR-005; TLS nel proxy come ADR-014 |
 
 ## Decisione AB-04 sull'ambiente di collaudo e produzione
 

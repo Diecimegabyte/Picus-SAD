@@ -139,7 +139,7 @@ Dopo #158 un `pg_dump` giornaliero produce una copia cifrata, salvata fuori dal 
 ## Azioni
 
 1. [ ] Validare questa ADR nella review della PR, in particolare il TLS nel proxy (§3), e aggiornare lo stato nell'[indice](README.md).
-2. [ ] Allineare ADR-013 §2 e §6 e i criteri di #157.
+2. [ ] Allineare ADR-013 §2 e §6 (fatto nella PR #248) e i criteri di #157.
 3. [ ] Dockerfile multi-stage, `compose.yml`, `Caddyfile` ed `.env.example`, con una nota in `01-ambiente-e-comandi.md`.
 4. [ ] Scegliere dominio e VPS nell'UE. Configurare DNS, firewall e accesso SSH con chiave.
 5. [ ] Deploy del collaudo con il profilo `demo`. Provare HTTPS, cookie `Secure`, HSTS e il reset dal telefono.
