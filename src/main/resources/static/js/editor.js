@@ -141,16 +141,23 @@
                 parent.replaceChild(wrapped[0], el);
                 moves.push([el, wrapped[1], 0]);
             } else {
+                var count = content.childNodes.length;
                 parent.replaceChild(content, el);
-                moves.push([el, parent, index]);
+                moves.push([el, parent, index, count]);
             }
         });
         dropOverriddenClasses(area);
         if (!saved) { return; }
-        // I nodi di testo spostati restano gli stessi: basta rimettere gli estremi dove erano.
+        // I nodi di testo spostati restano gli stessi: basta rimettere gli estremi dove erano. Un estremo nel genitore di
+        // un elemento tolto, dopo l'elemento, si sposta di quanti figli sono entrati al suo posto meno uno.
         function relocate(container, offset) {
             moves.forEach(function (m) {
-                if (container === m[0]) { container = m[1]; offset += m[2]; }
+                if (container === m[0]) {
+                    container = m[1];
+                    offset += m[2];
+                } else if (m.length > 3 && container === m[1] && offset > m[2]) {
+                    offset += m[3] - 1;
+                }
             });
             return [container, offset];
         }
@@ -181,8 +188,18 @@
             .replace(/<[^>]+>/g, '');
         var decoder = document.implementation.createHTMLDocument('').createElement('textarea');
         decoder.innerHTML = text;
-        return decoder.value.replace(/\u00a0/g, ' ').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n').trim();
+        return javaTrim(decoder.value.replace(/\u00a0/g, ' ').replace(/\r/g, '').replace(/\n{3,}/g, '\n\n'));
     }
+
+    // Come String.trim di Java: solo i caratteri fino a U+0020. Il trim di JavaScript toglie anche gli spazi Unicode
+    // (per esempio U+202F), che il server invece conta (#265).
+    function javaTrim(text) {
+        return text.replace(/^[\u0000-\u0020]+|[\u0000-\u0020]+$/g, '');
+    }
+
+    // Come String.isBlank di Java (Character.isWhitespace): gli spazi non separabili U+00A0, U+2007 e U+202F non
+    // contano come vuoto.
+    var JAVA_BLANK = /^[\t\n\u000B\f\r\u001C-\u001F \u1680\u2000-\u2006\u2008-\u200A\u2028\u2029\u205F\u3000]*$/;
 
     function textToHtml(text) {
         var div = document.createElement('div');
@@ -291,7 +308,7 @@
         });
         form.addEventListener('submit', function () {
             var html = cleanHtml(area.innerHTML);
-            textarea.value = plainText(html) ? html : '';
+            textarea.value = JAVA_BLANK.test(plainText(html)) ? '' : html;
             if (format) { format.value = 'HTML'; }
         }, true);
         sync();

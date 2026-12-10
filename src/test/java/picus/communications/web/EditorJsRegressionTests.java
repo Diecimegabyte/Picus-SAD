@@ -129,6 +129,48 @@ class EditorJsRegressionTests {
         return page.executeJavaScript("document.querySelector('.rte-area').innerHTML").getJavaScriptResult().toString();
     }
 
+    @Test
+    void aTrailingNarrowNoBreakSpaceCountsOnBothSidesAtTheLimit() throws Exception {
+        // U+202F: il trim di JavaScript lo toglie, String.trim di Java no. Il contatore deve contarlo come il server.
+        String atLimit = "<p>" + "a".repeat(9_999) + "\u202f</p>";
+        String overLimit = "<p>" + "a".repeat(10_000) + "\u202f</p>";
+        authenticate("operatore-banco", UserRole.OPERATORE_BANCO);
+        try (WebClient client = buildWebClient()) {
+            HtmlPage page = openEditor(client, atLimit);
+            assertThat(counterOf(page)).isEqualTo("10000 caratteri");
+            assertThat(submit(client, page, "Spazio 265").querySelectorAll("p.error")).isEmpty();
+            assertThat(Communication.plainTextOf(storedContent("Spazio 265"), ContentFormat.HTML)).hasSize(10_000);
+
+            page = openEditor(client, overLimit);
+            assertThat(counterOf(page)).isEqualTo("10001 caratteri");
+            assertThat(submit(client, page, "Spazio oltre 265").querySelector("p.error").getTextContent())
+                    .contains("troppo lungo");
+        } finally {
+            TestSecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void aSelectionAnchoredInTheParentCoversEveryChildOfARemovedSpan() throws Exception {
+        authenticate("operatore-banco", UserRole.OPERATORE_BANCO);
+        try (WebClient client = buildWebClient()) {
+            // Lo span ha un colore fuori tavolozza: viene tolto e al suo posto entrano i suoi due figli.
+            HtmlPage page = openEditor(client,
+                    "<p>A <span style=\"color: rgb(1, 2, 3);\">uno <b>due</b></span> qui</p>");
+            Object selected = page.executeJavaScript("(function () {"
+                    + "var p = document.querySelector('.rte-area p');"
+                    + "var range = document.createRange(); range.setStart(p, 1); range.setEnd(p, 2);"
+                    + "getSelection().removeAllRanges(); getSelection().addRange(range);"
+                    + "document.querySelector('.rte-bar [data-cmd=hiliteColor]').click();"
+                    + "var r = getSelection().getRangeAt(0);"
+                    + "return r.startOffset + '-' + r.endOffset + ' ' + p.innerHTML;"
+                    + "})()").getJavaScriptResult();
+            assertThat(selected).hasToString("1-3 A uno <b>due</b> qui");
+        } finally {
+            TestSecurityContextHolder.clearContext();
+        }
+    }
+
     private HtmlPage openEditor(WebClient client, String html) throws Exception {
         HtmlPage page = client.getPage("http://localhost/banco/communications");
         client.waitForBackgroundJavaScript(500);
