@@ -17,6 +17,7 @@ import picus.identity.api.UserRole;
 import picus.providers.api.ProviderQueryService;
 import picus.requests.domain.AppointmentNotification;
 import picus.requests.domain.AppointmentNotification.Audience;
+import picus.requests.domain.AppointmentMode;
 import picus.requests.domain.AppointmentNotificationRepository;
 import picus.requests.domain.ServiceRequest;
 
@@ -47,6 +48,38 @@ public class AppointmentNotificationService {
                 notifications.save(AppointmentNotification.forProvider(request, provider.organizationId(), null, now));
             } else if (identity.lockIfActive(provider.accountUserId())) {
                 notifications.save(AppointmentNotification.forProvider(request, null, provider.accountUserId(), now));
+            }
+        });
+    }
+
+    /** Notifica lo spostamento a richiedente ed erogatore, copiando la data vecchia e quella nuova. */
+    void notifyMoved(ServiceRequest request, Instant oldStartsAt, Instant now) {
+        notifications.save(AppointmentNotification.forRequesterMove(request, oldStartsAt, now));
+        request.acceptedProviderId().flatMap(providers::findById).ifPresent(provider ->
+            notifyProviderMove(request, provider, oldStartsAt, now));
+    }
+
+    private void notifyProviderMove(ServiceRequest request, picus.providers.api.ProviderView provider,
+                                    Instant oldStartsAt, Instant now) {
+        if (provider.organizationId() != null) {
+            notifications.save(AppointmentNotification.forProviderMove(request, provider.organizationId(), null,
+                oldStartsAt, now));
+        } else if (identity.lockIfActive(provider.accountUserId())) {
+            notifications.save(AppointmentNotification.forProviderMove(request, null, provider.accountUserId(),
+                oldStartsAt, now));
+        }
+    }
+
+    /** Notifica l'annullamento a richiedente ed erogatore. */
+    void notifyCancelled(ServiceRequest request, Instant oldStartsAt, AppointmentMode oldMode, String reason, Instant now) {
+        notifications.save(AppointmentNotification.forRequesterCancellation(request, oldStartsAt, oldMode, reason, now));
+        request.acceptedProviderId().flatMap(providers::findById).ifPresent(provider -> {
+            if (provider.organizationId() != null) {
+                notifications.save(AppointmentNotification.forProviderCancellation(request, provider.organizationId(), null,
+                    oldStartsAt, oldMode, reason, now));
+            } else if (identity.lockIfActive(provider.accountUserId())) {
+                notifications.save(AppointmentNotification.forProviderCancellation(request, null, provider.accountUserId(),
+                    oldStartsAt, oldMode, reason, now));
             }
         });
     }
@@ -113,7 +146,8 @@ public class AppointmentNotificationService {
         String path = n.getAudience() == Audience.RICHIEDENTE
             ? "/opt/requests/" + n.getRequestId() : base + "/assigned/" + n.getRequestId();
         return new AppointmentNotificationView(n.getId(), n.getRequestId(), RequestReference.format(n.getRequestNumber()),
-            n.getStartsAt(), n.getMode(), path, n.getCreatedAt(), n.isUnseenBy(user.userId()));
+            n.getStartsAt(), n.getMode(), path, n.getCreatedAt(), n.isUnseenBy(user.userId()),
+            n.getKind(), n.getOldStartsAt(), n.getReason());
     }
 
     /** OPT con organizzazione oppure Operatore pagato dal Banco. */

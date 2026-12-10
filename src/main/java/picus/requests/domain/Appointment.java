@@ -49,4 +49,12 @@ public class Appointment {
         this.createdBy = Objects.requireNonNull(createdBy, "Utente obbligatorio");
         this.createdAt = Objects.requireNonNull(createdAt, "Data di registrazione obbligatoria");
     }
+
+    void update(AppointmentDetails details) {
+        this.startsAt = details.startsAt();
+        this.mode = details.mode();
+        this.place = details.place();
+        this.contactPerson = details.contactPerson();
+        this.videoLink = details.videoLink();
+    }
 }

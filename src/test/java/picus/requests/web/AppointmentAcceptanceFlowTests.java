@@ -183,6 +183,46 @@ class AppointmentAcceptanceFlowTests {
         mvc.perform(get(schedulePath()).with(banco())).andExpect(status().isFound());
     }
 
+    @Test void bancoMovesAndCancelsFutureAppointmentAndBothPartiesAreNotified() throws Exception {
+        acceptedByBeta();
+        mvc.perform(inPerson(schedulePath()).with(banco()))
+            .andExpect(status().isFound()).andExpect(flash().attributeExists("success"));
+        flushAndClear();
+
+        String editPath = "/banco/requests/" + requestId + "/appointment/edit";
+        mvc.perform(get(editPath).with(banco()))
+            .andExpect(status().isOk())
+            .andExpect(content().string(containsString("Sposta l&#39;appuntamento")));
+        mvc.perform(post(editPath).with(banco()).with(csrf())
+                .param("date", inDays(4)).param("time", "16:15").param("mode", "A_DISTANZA")
+                .param("videoLink", "https://meet.example.org/spostato"))
+            .andExpect(status().isFound())
+            .andExpect(flash().attributeExists("success"));
+        flushAndClear();
+
+        mvc.perform(get("/opt/notifications").with(alpha()))
+            .andExpect(content().string(containsString("Appuntamento spostato")));
+        mvc.perform(get("/opt/notifications").with(beta()))
+            .andExpect(content().string(containsString("Appuntamento spostato")));
+
+        mvc.perform(post("/banco/requests/" + requestId + "/appointment/cancel").with(banco()).with(csrf())
+                .param("reason", "Imprevisto erogatore"))
+            .andExpect(status().isFound())
+            .andExpect(flash().attributeExists("success"));
+        flushAndClear();
+
+        assertThat(reload().getStatus()).isEqualTo(RequestStatus.ACCETTATA);
+        assertThat(reload().getAppointment()).isEmpty();
+        assertThat(reload().getAppointmentChanges()).hasSize(2);
+        mvc.perform(get("/banco/requests/" + requestId).with(banco()))
+            .andExpect(content().string(containsString("Appuntamento da fissare")))
+            .andExpect(content().string(containsString("Storico degli appuntamenti")))
+            .andExpect(content().string(containsString("Imprevisto erogatore")));
+        mvc.perform(get("/opt/notifications").with(alpha()))
+            .andExpect(content().string(containsString("Appuntamento annullato")))
+            .andExpect(content().string(containsString("Imprevisto erogatore")));
+    }
+
     /**
      * Review di #250 (#175): l'operatore accetta, poi l'amministratore revoca e anonimizza il suo account, poi il Banco
      * fissa. L'erogatore resta nella pratica ma non ricompare una notifica personale per l'account anonimizzato;

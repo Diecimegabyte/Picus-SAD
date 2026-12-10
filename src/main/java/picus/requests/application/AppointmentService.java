@@ -11,6 +11,7 @@ import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.UserRole;
 import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.Appointment;
 import picus.requests.domain.InvalidTransitionException;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequest;
@@ -76,6 +77,56 @@ public class AppointmentService {
         requests.save(request);
         notifications.notifyScheduled(request, now);
         access.audit("APPUNTAMENTO_FISSATO", request.getId(), null);
+    }
+
+    /** Il Banco sposta un appuntamento futuro, aggiornando e notificando entrambe le parti. */
+    @Transactional
+    public void moveForBanco(UUID id, AppointmentDetails appointment) {
+        CurrentUser user = access.requireRole(UserRole.OPERATORE_BANCO);
+        ServiceRequest request = acceptedForBanco(id);
+        Appointment oldAppointment = request.getAppointment()
+            .orElseThrow(() -> new InvalidTransitionException("Non esiste un appuntamento da spostare."));
+        Instant oldStartsAt = oldAppointment.getStartsAt();
+        Instant now = Instant.now();
+        request.moveAppointment(appointment, user.userId(), user.username(), now);
+        requests.save(request);
+        notifications.notifyMoved(request, oldStartsAt, now);
+        access.audit("APPUNTAMENTO_SPOSTATO", request.getId(), null);
+    }
+
+    /** Il Banco annulla un appuntamento futuro dopo la conferma della pagina. */
+    @Transactional
+    public void cancelForBanco(UUID id, String reason) {
+        CurrentUser user = access.requireRole(UserRole.OPERATORE_BANCO);
+        ServiceRequest request = acceptedForBanco(id);
+        Appointment oldAppointment = request.getAppointment()
+            .orElseThrow(() -> new InvalidTransitionException("Non esiste un appuntamento da annullare."));
+        Instant oldStartsAt = oldAppointment.getStartsAt();
+        picus.requests.domain.AppointmentMode oldMode = oldAppointment.getMode();
+        Instant now = Instant.now();
+        request.cancelAppointment(reason, user.userId(), user.username(), now);
+        requests.save(request);
+        notifications.notifyCancelled(request, oldStartsAt, oldMode, reason, now);
+        access.audit("APPUNTAMENTO_ANNULLATO", request.getId(), null);
+    }
+
+    /** Dati precompilati dello spostamento. */
+    public AppointmentTarget findAppointmentForBanco(UUID id) {
+        ServiceRequest request = acceptedForBanco(id);
+        return access.target(request, null, request.acceptedProviderId()
+            .orElseThrow(() -> new InvalidTransitionException("La richiesta non ha un erogatore che ha accettato.")));
+    }
+
+    /** Form iniziale con i dati dell'appuntamento esistente. */
+    public AppointmentDetails existingDetailsForBanco(UUID id) {
+        ServiceRequest request = acceptedForBanco(id);
+        Appointment appointment = request.getAppointment()
+            .orElseThrow(() -> new InvalidTransitionException("Non esiste un appuntamento da spostare."));
+        if (!appointment.getStartsAt().isAfter(Instant.now())) {
+            throw new InvalidTransitionException("Un appuntamento passato non può essere spostato.");
+        }
+        return new AppointmentDetails(appointment.getStartsAt(), appointment.getMode(), appointment.getPlace(),
+            appointment.getContactPerson(), appointment.getVideoLink());
     }
 
     /**

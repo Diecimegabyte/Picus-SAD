@@ -27,6 +27,15 @@ final class AppointmentPage {
         return fill(model, target, form, action, back);
     }
 
+    /** Spostamento di un appuntamento già fissato. */
+    static String move(Model model, AppointmentTarget target, AppointmentForm form, String action, String back) {
+        model.addAttribute("title", "Sposta l'appuntamento");
+        model.addAttribute("submitLabel", "Sposta l'appuntamento");
+        model.addAttribute("accepting", false);
+        model.addAttribute("moving", true);
+        return fill(model, target, form, action, back);
+    }
+
     private static String fill(Model model, AppointmentTarget target, AppointmentForm form, String action, String back) {
         model.addAttribute("target", target);
         model.addAttribute("form", form);

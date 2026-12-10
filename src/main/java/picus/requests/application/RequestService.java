@@ -210,7 +210,11 @@ public class RequestService {
                 candidates, suggested, accepted, request.getOrganizationId(),
                 actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
                 request.getAppointment().map(AppointmentView::of).orElse(null),
-                loadsOf(candidates, request.getMeasureId()));
+                loadsOf(candidates, request.getMeasureId()),
+                request.getAppointmentChanges().stream()
+                    .map(change -> new AppointmentHistoryView(change.getAction(), change.getChangedAt(),
+                        change.getChangedByName(), change.getOldStartsAt(), change.getNewStartsAt(), change.getReason()))
+                    .toList());
         });
     }
 

@@ -36,6 +36,7 @@ import lombok.NoArgsConstructor;
 public class AppointmentNotification {
     /** Chi riceve la notifica: decide il dettaglio a cui porta. */
     public enum Audience { RICHIEDENTE, EROGATORE }
+    public enum Kind { FISSATO, SPOSTATO, ANNULLATO }
 
     @Id private UUID id;
     @Column(nullable = false, updatable = false) private UUID requestId;
@@ -46,6 +47,11 @@ public class AppointmentNotification {
     /** Operatore destinatario; {@code null} se la notifica è per un'OPT. */
     @Column(name = "account_id", updatable = false) private UUID accountId;
     @Column(nullable = false, updatable = false) private Instant startsAt;
+    @Column(updatable = false) private Instant oldStartsAt;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, updatable = false, length = 20) private Kind kind;
+    @Enumerated(EnumType.STRING) @Column(updatable = false, length = 20) private AppointmentMode oldMode;
+    @Column(length = 500)
+    private String reason;
     @Enumerated(EnumType.STRING) @Column(nullable = false, updatable = false, length = 20) private AppointmentMode mode;
     @Column(nullable = false, updatable = false) private Instant createdAt;
     @ElementCollection
@@ -58,7 +64,7 @@ public class AppointmentNotification {
 
     /** Per l'OPT che ha fatto la richiesta. */
     public static AppointmentNotification forRequester(ServiceRequest request, Instant now) {
-        return create(request, Audience.RICHIEDENTE, request.getOrganizationId(), null, now);
+        return create(request, Audience.RICHIEDENTE, request.getOrganizationId(), null, Kind.FISSATO, null, null, now);
     }
 
     /** Per l'erogatore che ha accettato: la sua OPT oppure il suo account di operatore, mai entrambi. */
@@ -67,13 +73,43 @@ public class AppointmentNotification {
         if ((organizationId == null) == (accountId == null)) {
             throw new IllegalArgumentException("Indicare l'OPT oppure l'account dell'erogatore.");
         }
-        return create(request, Audience.EROGATORE, organizationId, accountId, now);
+        return create(request, Audience.EROGATORE, organizationId, accountId, Kind.FISSATO, null, null, now);
+    }
+
+    public static AppointmentNotification forRequesterMove(ServiceRequest request, Instant oldStartsAt, Instant now) {
+        return create(request, Audience.RICHIEDENTE, request.getOrganizationId(), null, Kind.SPOSTATO, oldStartsAt, null, now);
+    }
+
+    public static AppointmentNotification forProviderMove(ServiceRequest request, UUID organizationId, UUID accountId,
+                                                          Instant oldStartsAt, Instant now) {
+        validateAudience(organizationId, accountId);
+        return create(request, Audience.EROGATORE, organizationId, accountId, Kind.SPOSTATO, oldStartsAt, null, now);
+    }
+
+    public static AppointmentNotification forRequesterCancellation(ServiceRequest request, Instant oldStartsAt,
+                                                                   AppointmentMode oldMode, String reason, Instant now) {
+        return createCancelled(request, Audience.RICHIEDENTE, request.getOrganizationId(), null,
+            oldStartsAt, oldMode, reason, now);
+    }
+
+    public static AppointmentNotification forProviderCancellation(ServiceRequest request, UUID organizationId,
+                                                                  UUID accountId, Instant oldStartsAt,
+                                                                  AppointmentMode oldMode, String reason, Instant now) {
+        validateAudience(organizationId, accountId);
+        return createCancelled(request, Audience.EROGATORE, organizationId, accountId,
+            oldStartsAt, oldMode, reason, now);
+    }
+
+    private static void validateAudience(UUID organizationId, UUID accountId) {
+        if ((organizationId == null) == (accountId == null)) {
+            throw new IllegalArgumentException("Indicare l'OPT oppure l'account dell'erogatore.");
+        }
     }
 
     private static AppointmentNotification create(ServiceRequest request, Audience audience, UUID organizationId,
-                                                  UUID accountId, Instant now) {
+                                                  UUID accountId, Kind kind, Instant oldStartsAt, String reason, Instant now) {
         Appointment appointment = request.getAppointment()
-            .orElseThrow(() -> new IllegalStateException("Solo un appuntamento fissato genera una notifica."));
+            .orElseThrow(() -> new IllegalStateException("Solo un appuntamento esistente genera una notifica."));
         var notification = new AppointmentNotification();
         notification.id = UUID.randomUUID();
         notification.requestId = Objects.requireNonNull(request.getId(), "Pratica salvata obbligatoria");
@@ -82,7 +118,31 @@ public class AppointmentNotification {
         notification.organizationId = organizationId;
         notification.accountId = accountId;
         notification.startsAt = appointment.getStartsAt();
+        notification.oldStartsAt = oldStartsAt;
+        notification.kind = kind;
+        notification.oldMode = kind == Kind.SPOSTATO ? appointment.getMode() : null;
+        notification.reason = reason;
         notification.mode = appointment.getMode();
+        notification.createdAt = Objects.requireNonNull(now, "Data della notifica obbligatoria");
+        return notification;
+    }
+
+    private static AppointmentNotification createCancelled(ServiceRequest request, Audience audience,
+                                                           UUID organizationId, UUID accountId, Instant oldStartsAt,
+                                                           AppointmentMode oldMode, String reason, Instant now) {
+        var notification = new AppointmentNotification();
+        notification.id = UUID.randomUUID();
+        notification.requestId = Objects.requireNonNull(request.getId(), "Pratica salvata obbligatoria");
+        notification.requestNumber = request.getNumber();
+        notification.audience = audience;
+        notification.organizationId = organizationId;
+        notification.accountId = accountId;
+        notification.startsAt = oldStartsAt;
+        notification.oldStartsAt = oldStartsAt;
+        notification.kind = Kind.ANNULLATO;
+        notification.reason = reason == null || reason.isBlank() ? null : reason.trim();
+        notification.oldMode = oldMode;
+        notification.mode = oldMode;
         notification.createdAt = Objects.requireNonNull(now, "Data della notifica obbligatoria");
         return notification;
     }

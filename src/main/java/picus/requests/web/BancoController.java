@@ -116,6 +116,7 @@ public class BancoController {
         model.addAttribute("comune", comune == null || comune.isBlank() ? null : comune.trim());
         model.addAttribute("actions", details.actions());
         model.addAttribute("appointment", details.appointment());
+        model.addAttribute("appointmentHistory", details.appointmentHistory());
         return "requests/detail";
     }
 
@@ -252,6 +253,61 @@ public class BancoController {
             redirect.addFlashAttribute("error", e.getMessage());
             return redirect(id);
         }
+    }
+
+    /** Pagina precompilata per spostare un appuntamento futuro. */
+    @GetMapping("/requests/{id}/appointment/edit")
+    String movePage(@PathVariable UUID id, Model model, RedirectAttributes redirect) {
+        try {
+            picus.requests.domain.AppointmentDetails details = appointments.existingDetailsForBanco(id);
+            return AppointmentPage.move(model, appointments.findAppointmentForBanco(id),
+                AppointmentForm.from(details), "/banco/requests/" + id + "/appointment/edit",
+                "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
+    }
+
+    @PostMapping("/requests/{id}/appointment/edit")
+    String move(@PathVariable UUID id, @ModelAttribute("form") AppointmentForm form, BindingResult errors,
+                Model model, RedirectAttributes redirect) {
+        try {
+            AppointmentDetails details = form.toDetails(errors);
+            if (details != null) {
+                appointments.moveForBanco(id, details);
+                redirect.addFlashAttribute("success", "Appuntamento spostato. L'OPT richiedente e l'erogatore ricevono una notifica.");
+                return redirect(id);
+            }
+        } catch (InvalidAppointmentException e) {
+            AppointmentForm.reject(e, errors);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", "L'appuntamento è stato modificato da un'altra scheda. Aggiornare la pagina.");
+            return redirect(id);
+        }
+        try {
+            return AppointmentPage.move(model, appointments.findAppointmentForBanco(id), form,
+                "/banco/requests/" + id + "/appointment/edit", "/banco/requests/" + id);
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        }
+    }
+
+    @PostMapping("/requests/{id}/appointment/cancel")
+    String cancel(@PathVariable UUID id, @RequestParam(required = false) String reason, RedirectAttributes redirect) {
+        try {
+            appointments.cancelForBanco(id, reason);
+            redirect.addFlashAttribute("success", "Appuntamento annullato. L'OPT richiedente e l'erogatore ricevono una notifica.");
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error", "L'appuntamento è stato modificato da un'altra scheda. Aggiornare la pagina.");
+        }
+        return redirect(id);
     }
 
     @PostMapping("/requests/{id}/reject")

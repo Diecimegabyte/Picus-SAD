@@ -115,4 +115,59 @@ class AppointmentTests {
             .isInstanceOf(InvalidTransitionException.class);
         assertThat(request.acceptedProviderId()).isEmpty();
     }
+
+    @Test void acceptedRequestCanMoveFutureAppointmentAndKeepHistory() {
+        var request = withPendingProposal();
+        request.recordAcceptance(request.getPendingProposalId());
+        request.scheduleAppointment(inPerson(TOMORROW), USER, NOW);
+        AppointmentDetails moved = new AppointmentDetails(NOW.plus(2, ChronoUnit.DAYS),
+            AppointmentMode.A_DISTANZA, null, null, "https://meet.example.org/spostato");
+
+        request.moveAppointment(moved, USER, "operatore-banco", NOW);
+
+        assertThat(request.getAppointment()).hasValueSatisfying(appointment -> {
+            assertThat(appointment.getStartsAt()).isEqualTo(moved.startsAt());
+            assertThat(appointment.getMode()).isEqualTo(AppointmentMode.A_DISTANZA);
+            assertThat(appointment.getVideoLink()).isEqualTo("https://meet.example.org/spostato");
+        });
+        assertThat(request.getAppointmentChanges()).singleElement()
+            .satisfies(change -> {
+                assertThat(change.getAction()).isEqualTo(AppointmentChange.Action.SPOSTATO);
+                assertThat(change.getChangedByName()).isEqualTo("operatore-banco");
+                assertThat(change.getOldStartsAt()).isEqualTo(TOMORROW);
+                assertThat(change.getNewStartsAt()).isEqualTo(moved.startsAt());
+            });
+    }
+
+    @Test void cancellationReturnsAcceptedRequestToToScheduleAndKeepsReasonInHistory() {
+        var request = withPendingProposal();
+        request.recordAcceptance(request.getPendingProposalId());
+        request.scheduleAppointment(inPerson(TOMORROW), USER, NOW);
+
+        request.cancelAppointment("L'erogatore ha avuto un imprevisto.", USER, "operatore-banco", NOW);
+
+        assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
+        assertThat(request.getAppointment()).isEmpty();
+        assertThat(request.acceptedProviderId()).hasValue(PROVIDER);
+        assertThat(request.getAppointmentChanges()).singleElement()
+            .satisfies(change -> {
+                assertThat(change.getAction()).isEqualTo(AppointmentChange.Action.ANNULLATO);
+                assertThat(change.getReason()).isEqualTo("L'erogatore ha avuto un imprevisto.");
+            });
+    }
+
+    @Test void pastAppointmentCannotMoveOrCancelAndReasonHasLimit() {
+        var request = withPendingProposal();
+        request.recordAcceptance(request.getPendingProposalId());
+        request.scheduleAppointment(inPerson(NOW.plus(1, ChronoUnit.HOURS)), USER, NOW);
+        Instant past = NOW.plus(2, ChronoUnit.HOURS);
+
+        assertThatThrownBy(() -> request.moveAppointment(inPerson(TOMORROW), USER, "operatore-banco", past))
+            .isInstanceOf(InvalidTransitionException.class);
+        assertThatThrownBy(() -> request.cancelAppointment("x".repeat(501), USER, "operatore-banco", NOW))
+            .isInstanceOf(IllegalArgumentException.class);
+        assertThatThrownBy(() -> request.cancelAppointment("Imprevisto", USER, "operatore-banco", past))
+            .isInstanceOf(InvalidTransitionException.class);
+        assertThat(request.getAppointment()).isPresent();
+    }
 }

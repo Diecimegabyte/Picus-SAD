@@ -29,12 +29,42 @@
 </section>
 <section th:if="${banco and request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
     <h2 id="appointment-title">Appuntamento</h2>
-    <th:block th:if="${appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl></th:block>
+    <th:block th:if="${appointment != null}">
+        <dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl>
+        <div class="form-actions">
+            <a class="button" th:href="@{/banco/requests/{id}/appointment/edit(id=${request.id})}">Sposta l'appuntamento</a>
+            <form th:action="@{/banco/requests/{id}/appointment/cancel(id=${request.id})}" method="post"
+                  data-confirm="Annullare questo appuntamento? L'OPT richiedente e l'erogatore riceveranno una notifica."
+                  data-confirm-ok="Annulla appuntamento">
+                <label for="appointment-cancel-reason">Motivazione (facoltativa, massimo 500 caratteri)</label>
+                <textarea id="appointment-cancel-reason" name="reason" maxlength="500"></textarea>
+                <button type="submit">Annulla appuntamento</button>
+            </form>
+        </div>
+    </th:block>
     <th:block th:if="${appointment == null}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
         <p>Lo fissa il Banco: l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
         <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
     </th:block>
+    <section th:if="${!#lists.isEmpty(appointmentHistory)}" aria-labelledby="appointment-history-title">
+        <h3 id="appointment-history-title">Storico degli appuntamenti</h3>
+        <table>
+            <caption>Modifiche registrate</caption>
+            <thead><tr><th scope="col">Operazione</th><th scope="col">Quando</th><th scope="col">Da chi</th><th scope="col">Dettagli</th></tr></thead>
+            <tbody>
+                <tr th:each="change : ${appointmentHistory}">
+                    <td th:text="${change.action.label}"></td>
+                    <td><time th:text="${@dates.format(change.changedAt)}"></time></td>
+                    <td th:text="${change.changedByName}"></td>
+                    <td th:if="${change.action.name() == 'SPOSTATO'}"
+                        th:text="${@dates.format(change.oldStartsAt) + ' → ' + @dates.format(change.newStartsAt)}"></td>
+                    <td th:unless="${change.action.name() == 'SPOSTATO'}"
+                        th:text="${change.reason != null ? 'Cancellato: ' + @dates.format(change.oldStartsAt) + '. Motivo: ' + change.reason : 'Cancellato: ' + @dates.format(change.oldStartsAt)}"></td>
+                </tr>
+            </tbody>
+        </table>
+    </section>
 </section>
 <p class="rejection-reason" th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">

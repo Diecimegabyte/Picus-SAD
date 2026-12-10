@@ -7,11 +7,17 @@
 <p th:if="${#lists.isEmpty(appointmentNotices)}" class="empty">Nessun appuntamento fissato. Quando il Banco fissa un appuntamento, la notifica arriva qui.</p>
 <article class="notice" th:each="n : ${appointmentNotices}" th:classappend="${n.unseen} ? 'is-new' : ''">
     <div class="notice-head">
-        <h3 th:text="${'Appuntamento del ' + @dates.format(n.startsAt)}">Appuntamento del 14/12/2026 10:30</h3>
+        <h3 th:if="${n.kind.name() == 'SPOSTATO'}"
+            th:text="${'Appuntamento spostato: ' + @dates.format(n.oldStartsAt) + ' → ' + @dates.format(n.startsAt)}">Appuntamento spostato</h3>
+        <h3 th:if="${n.kind.name() == 'ANNULLATO'}"
+            th:text="${'Appuntamento annullato: ' + @dates.format(n.oldStartsAt)}">Appuntamento annullato</h3>
+        <h3 th:unless="${n.kind.name() == 'SPOSTATO' or n.kind.name() == 'ANNULLATO'}"
+            th:text="${'Appuntamento del ' + @dates.format(n.startsAt)}">Appuntamento del 14/12/2026 10:30</h3>
         <span class="new" th:if="${n.unseen}">Nuova</span>
         <span class="state" th:unless="${n.unseen}">Già vista</span>
     </div>
-    <p class="notice-meta"><strong th:text="${n.reference}">Richiesta 00001</strong> · <span th:text="${n.mode.label}">In presenza</span> · fissato dal Banco il <time th:text="${@dates.format(n.createdAt)}">07/12/2026 18:18</time></p>
+    <p class="notice-meta"><strong th:text="${n.reference}">Richiesta 00001</strong> · <span th:text="${n.mode.label}">In presenza</span> · aggiornato dal Banco il <time th:text="${@dates.format(n.createdAt)}">07/12/2026 18:18</time></p>
+    <p th:if="${n.reason != null}" th:text="${'Motivazione dell’annullamento: ' + n.reason}"></p>
     <div class="notice-actions">
         <a class="button button-secondary" th:href="@{${n.detailPath}}" th:aria-label="${'Apri il dettaglio della ' + n.reference}"><svg th:replace="~{fragments/icone :: icona('eye')}"></svg> Apri il dettaglio</a>
         <form th:if="${n.unseen}" th:action="@{${appointmentSeenBase + n.id + '/seen'}}" method="post">

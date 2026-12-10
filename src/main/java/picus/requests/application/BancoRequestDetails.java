@@ -17,7 +17,8 @@ import picus.providers.api.ProviderView;
 public record BancoRequestDetails(RequestDetails request, Long number, List<ProposalDetails> proposals,
         ProposalDetails pendingProposal, List<ProviderView> candidates, UUID suggestedProviderId,
         Map<UUID, Long> acceptedByCandidate, UUID requestingOrganizationId, BancoActions actions,
-        AppointmentView appointment, Map<UUID, CandidateLoad> candidateLoads) {
+        AppointmentView appointment, Map<UUID, CandidateLoad> candidateLoads,
+        List<AppointmentHistoryView> appointmentHistory) {
     public BancoRequestDetails {
         proposals = List.copyOf(proposals);
         candidates = List.copyOf(candidates);

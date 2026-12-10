@@ -8,6 +8,7 @@ import org.springframework.validation.Errors;
 import picus.requests.domain.AppointmentDetails;
 import picus.requests.domain.AppointmentMode;
 import picus.requests.domain.InvalidAppointmentException;
+import java.time.format.DateTimeFormatter;
 
 /**
  * Campi dell'appuntamento come arrivano dalla pagina (US-36). Sono testo: un valore illeggibile diventa un errore
@@ -19,6 +20,13 @@ public record AppointmentForm(String date, String time, String mode, String plac
 
     static AppointmentForm empty() {
         return new AppointmentForm("", "", "", "", "", "");
+    }
+
+    static AppointmentForm from(AppointmentDetails details) {
+        java.time.ZonedDateTime when = details.startsAt().atZone(ROME);
+        return new AppointmentForm(DateTimeFormatter.ISO_LOCAL_DATE.format(when),
+            DateTimeFormatter.ofPattern("HH:mm").format(when), details.mode().name(),
+            details.place(), details.contactPerson(), details.videoLink());
     }
 
     /**

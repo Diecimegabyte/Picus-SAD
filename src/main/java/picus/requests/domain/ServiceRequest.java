@@ -2,6 +2,8 @@ package picus.requests.domain;
 
 import jakarta.persistence.CascadeType;
 import jakarta.persistence.Column;
+import jakarta.persistence.CollectionTable;
+import jakarta.persistence.ElementCollection;
 import jakarta.persistence.Embedded;
 import jakarta.persistence.Entity;
 import jakarta.persistence.EnumType;
@@ -14,6 +16,7 @@ import jakarta.persistence.OrderColumn;
 import jakarta.persistence.Index;
 import jakarta.persistence.Table;
 import jakarta.persistence.Version;
+import jakarta.persistence.JoinColumn;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -53,10 +56,14 @@ public class ServiceRequest {
     private List<RequestProposal> proposals = new ArrayList<>();
     @Column(length = 500) private String rejectionReason;
     // Al più un appuntamento (US-36): la lista lascia spazio a quelli annullati (US-38) e non svolti (US-41).
-    @OneToMany(cascade = CascadeType.ALL)
+    @OneToMany(cascade = CascadeType.ALL, orphanRemoval = true)
     @JoinColumn(name = "request_id", nullable = false)
     @Getter(AccessLevel.NONE)
     private List<Appointment> appointments = new ArrayList<>();
+    @ElementCollection
+    @CollectionTable(name = "request_appointment_changes", joinColumns = @JoinColumn(name = "request_id"))
+    @OrderColumn(name = "change_order")
+    private List<AppointmentChange> appointmentChanges = new ArrayList<>();
 
     public ServiceRequest(UUID organizationId, UUID measureId, RecipientType recipientType, String note) {
         this.organizationId = Objects.requireNonNull(organizationId, "Organizzazione obbligatoria");
@@ -133,6 +140,40 @@ public class ServiceRequest {
     /** L'appuntamento della richiesta, se è stato fissato. */
     public Optional<Appointment> getAppointment() {
         return appointments.stream().findFirst();
+    }
+
+    /** Sposta un appuntamento futuro, registrando tutti i dati precedenti nello storico. */
+    public void moveAppointment(AppointmentDetails details, UUID userId, String username, Instant now) {
+        requireStatus(RequestStatus.ACCETTATA);
+        Appointment appointment = getAppointment()
+            .orElseThrow(() -> new InvalidTransitionException("Non esiste un appuntamento da spostare."));
+        if (!appointment.getStartsAt().isAfter(now)) {
+            throw new InvalidTransitionException("Un appuntamento passato non può essere spostato.");
+        }
+        requireFuture(details, now);
+        appointmentChanges.add(new AppointmentChange(AppointmentChange.Action.SPOSTATO, now, userId, username,
+            appointment, details, null));
+        appointment.update(details);
+    }
+
+    /** Annulla un appuntamento futuro e rende di nuovo disponibile la fissazione da parte del Banco. */
+    public void cancelAppointment(String reason, UUID userId, String username, Instant now) {
+        requireStatus(RequestStatus.ACCETTATA);
+        Appointment appointment = getAppointment()
+            .orElseThrow(() -> new InvalidTransitionException("Non esiste un appuntamento da annullare."));
+        if (!appointment.getStartsAt().isAfter(now)) {
+            throw new InvalidTransitionException("Un appuntamento passato non può essere annullato.");
+        }
+        if (reason != null && reason.length() > 500) {
+            throw new IllegalArgumentException("La motivazione può avere al massimo 500 caratteri.");
+        }
+        appointmentChanges.add(new AppointmentChange(AppointmentChange.Action.ANNULLATO, now, userId, username,
+            appointment, null, reason));
+        appointments.clear();
+    }
+
+    public List<AppointmentChange> getAppointmentChanges() {
+        return List.copyOf(appointmentChanges);
     }
 
     /** Erogatore della proposta accettata; vuoto se la richiesta non è accettata. */

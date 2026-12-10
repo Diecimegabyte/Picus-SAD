@@ -14,6 +14,9 @@ public enum AuditEventType {
     RICHIESTA_ACCETTATA("Accettazione pratica", AuditScope.BANCO),
     RICHIESTA_RIFIUTATA_DA_EROGATORE("Rifiuto proposta da erogatore", AuditScope.BANCO),
     RICHIESTA_RIFIUTATA("Rifiuto definitivo pratica", AuditScope.BANCO),
+    APPUNTAMENTO_FISSATO("Appuntamento fissato", AuditScope.BANCO),
+    APPUNTAMENTO_SPOSTATO("Appuntamento spostato", AuditScope.BANCO),
+    APPUNTAMENTO_ANNULLATO("Appuntamento annullato", AuditScope.BANCO),
 
     // Ambito Amministratore Account (account e OPT)
     ACCOUNT_OPT_CREATO("Creazione account OPT", AuditScope.AMMINISTRATORE),
