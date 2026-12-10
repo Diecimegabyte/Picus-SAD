@@ -216,8 +216,7 @@ test.describe('confirm.js: pagine reali', () => {
     expect(decodeURIComponent(rifiuti[0].body.replace(/\+/g, ' '))).toContain(motivo);
   });
 
-  test('BUG: Invio nel campo di ricerca dei destinatari fa partire (o tenta) l\'invio della comunicazione', async ({ page }) => {
-    test.fail(true, 'BUG: la ricerca di elenchi.js sta dentro il form data-confirm delle comunicazioni: Invio è un invio implicito');
+  test('regressione #267: Invio nel campo di ricerca dei destinatari fa partire (o tenta) l\'invio della comunicazione', async ({ page }) => {
     await login(page, ACCOUNTS.banco);
     await page.goto('/banco/communications');
     await page.locator('input[data-audience][value="TUTTE_LE_OPT"]').check();
@@ -264,15 +263,13 @@ test.describe('elenchi.js: ricerca e ordinamento', () => {
     await expect(page.locator('.list-empty')).toBeHidden();
   });
 
-  test('BUG: la ricerca non normalizza gli a capo e gli spazi nel testo delle celle', async ({ page }) => {
-    test.fail(true, 'BUG: elenchi.js:96 cerca in row.textContent grezzo (cellText, che normalizza, serve solo all\'ordinamento)');
+  test('regressione #267: la ricerca non normalizza gli a capo e gli spazi nel testo delle celle', async ({ page }) => {
     await apriProva(page, tabella(['Nome', 'Nota'], [['Mario\n      Rossi', 'x'], ['Anna Verdi', 'y'], ['Luca Neri', 'z']]));
     await page.getByRole('searchbox').fill('mario rossi');
     await expect(page.locator('.list-count')).toHaveText('1 di 3', { timeout: 2000 });
   });
 
-  test('BUG: la ricerca trova anche le etichette dei pulsanti d\'azione', async ({ page }) => {
-    test.fail(true, 'BUG: elenchi.js:96 row.textContent include «Prendi in carico», «Revoca», «Modifica» delle azioni: cercare «revoca» mostra ogni riga');
+  test('regressione #267: la ricerca trova anche le etichette dei pulsanti d\'azione', async ({ page }) => {
     const azione = '<form method="post" action="/__post/x"><button>Prendi in carico</button></form>';
     await apriProva(page, tabella(['Nome', 'Azione'], [['Alfa', azione], ['Beta', azione], ['Gamma', azione]]));
     await page.getByRole('searchbox').fill('prendi');
@@ -307,8 +304,7 @@ test.describe('elenchi.js: ricerca e ordinamento', () => {
     expect(await colonna(page, 3)).toEqual(['d', 'c', 'b', 'B', 'a']);
   });
 
-  test('BUG: l\'ordinamento del testo non rispetta gli accenti italiani', async ({ page }) => {
-    test.fail(true, 'BUG: elenchi.js:105 confronta con < e > sulle stringhe: «Èrcole» e «Àncora» finiscono dopo «Zeta» (serve localeCompare(\'it\'))');
+  test('regressione #267: l\'ordinamento del testo non rispetta gli accenti italiani', async ({ page }) => {
     await apriProva(page, tabella(['Nome', 'Nota'], [['Zeta', '1'], ['Èrcole', '2'], ['Alfa', '3'], ['Àncora', '4']]));
     await page.locator('th .sort-btn[data-col="0"]').click();
     expect(await colonna(page, 1)).toEqual(['Alfa', 'Àncora', 'Èrcole', 'Zeta']);
@@ -328,8 +324,7 @@ test.describe('elenchi.js: ricerca e ordinamento', () => {
     await expect(page.locator('.list-reset')).toBeHidden();
   });
 
-  test('BUG: dopo Azzera filtri da tastiera il focus finisce sul body', async ({ page }) => {
-    test.fail(true, 'BUG: elenchi.js:121 nasconde .list-reset mentre ha il focus: chi usa la tastiera perde la posizione');
+  test('regressione #267: dopo Azzera filtri da tastiera il focus finisce sul body', async ({ page }) => {
     await apriProva(page, tabella(['Nome', 'Nota'], [['Zeta', '1'], ['Alfa', '2'], ['Beta', '3']]));
     await page.getByRole('searchbox').fill('a');
     await page.locator('.list-reset').focus();

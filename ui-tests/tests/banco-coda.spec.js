@@ -268,7 +268,6 @@ test.describe('coda del Banco: FIFO e presa in carico', () => {
   });
 
   test('la ricerca nella coda non trova le etichette dei pulsanti d\'azione', async () => {
-    test.fail(true, 'BUG: elenchi.js:96 la ricerca usa row.textContent: «prendi» o «in coda» mostrano righe per il testo dell\'azione, non per i dati');
     const { page } = banco;
     await page.goto('/banco/requests');
     await inviate(page).getByRole('searchbox').fill('prendi in carico');

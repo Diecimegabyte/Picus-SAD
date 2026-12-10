@@ -304,9 +304,8 @@ test.describe('scheda trimestrale operatore', () => {
     await page.goto(trimestre('2021-Q2'));
     await page.locator('#firstName').fill('Giulia');
     await page.locator('#lastName').fill("D'Amico <b>");
-    await page.locator('#birthPlace').fill('Napoli');
-    await page.locator('#birthDate').fill('1985-03-01');
-    await page.locator('#taxCode').fill('RSSMRA85M01F839K');
+    // Luogo e data di nascita non sono più campi: si ricavano dal codice fiscale (#174).
+    await page.locator('#taxCode').fill('RSSMRA85M01F839S');
     await page.locator('input[name="operatorType"]').first().check();
     await page.locator('#contractType').selectOption({ index: 1 });
     await page.locator('#contractLevel').selectOption({ index: 1 });
@@ -329,7 +328,7 @@ test.describe('scheda trimestrale operatore', () => {
     await expect(page.locator('[role="alert"] .error')).toHaveText(/Donne \+ Uomini \(6\) deve essere uguale al totale dei destinatari finali \(10\)/);
     // Nulla è andato perso e il testo ostile è mostrato come testo, non come HTML.
     await expect(page.locator('#lastName')).toHaveValue("D'Amico <b>");
-    await expect(page.locator('#birthDate')).toHaveValue('1985-03-01');
+    await expect(page.locator('#taxCode')).toHaveValue('RSSMRA85M01F839S');
     await expect(page.locator('#hourlyGrossCost')).toHaveValue('28.5');
     await expect(page.locator('#totalBeneficiariesCount')).toHaveValue('10');
     await expect(page.locator('input[name="count_DONNE"]')).toHaveValue('3');
@@ -673,7 +672,7 @@ test.describe('appuntamento-form.js', () => {
     await expect(form.locator('#date')).toHaveValue(fra(4));
 
     // 4) Codice fiscale nei campi: rifiutato con il messaggio sulla privacy, il form resta compilato.
-    await form.locator('#place').fill('Sede, assistito RSSMRA85M01F839K');
+    await form.locator('#place').fill('Sede, assistito RSSMRA85M01F839S');
     await form.locator('#contactPerson').fill('Referente 0810000000');
     await invia.click();
     await expect(form.locator('#place-error')).toContainText('codici fiscali');

@@ -1,5 +1,5 @@
-// Test nel browser dell'interfaccia (#237). Avviano il jar già compilato (mvn package) con i dati demo predefiniti,
-// senza il profilo demo: il suo SMTP locale usa una porta fissa e impedirebbe più server in parallelo.
+// Test nel browser dell'interfaccia (#237). Avviano il jar già compilato (mvn package) con il profilo demo, l'unico
+// che carica i dati demo (#254). L'SMTP locale della demo usa una porta propria, così non urta un'app demo già avviata.
 const { defineConfig, devices } = require('@playwright/test');
 
 const port = Number(process.env.UI_PORT || 8095);
@@ -22,7 +22,7 @@ module.exports = defineConfig({
   },
   projects: [{ name: 'chromium', use: { ...devices['Desktop Chrome'] } }],
   webServer: {
-    command: `java -jar ../target/picus-0.0.1-SNAPSHOT.jar --server.port=${port}`,
+    command: `java -jar ../target/picus-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo --server.port=${port} --spring.mail.port=${port + 1000}`,
     url: `${baseURL}/login`,
     reuseExistingServer: !process.env.CI,
     timeout: 120 * 1000,

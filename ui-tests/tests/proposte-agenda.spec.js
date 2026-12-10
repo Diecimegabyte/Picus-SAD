@@ -489,7 +489,6 @@ test.describe('rifiuto finale del Banco: motivazione', () => {
 });
 
 test('una motivazione di 500 caratteri senza spazi (un indirizzo, per esempio) non allarga le pagine a 375px', async ({ browser }) => {
-  test.fail(true, 'BUG: templates/requests/detail.html:39 (e notifications.html:22) la motivazione non va a capo: una parola lunga allarga la pagina e crea lo scroll orizzontale');
   const id = await richiestaProposta(browser);
   await come(browser, ACCOUNTS.banco, async (page) => {
     await page.goto(`/banco/requests/${id}`);
