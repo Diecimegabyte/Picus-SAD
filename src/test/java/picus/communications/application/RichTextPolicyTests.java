@@ -51,6 +51,24 @@ class RichTextPolicyTests {
     }
 
     @Test
+    void entitiesWrittenByTheSanitizerCountAsTheCharacterTheyStandFor() {
+        String smile = new String(Character.toChars(0x1F642));
+        String sanitized = RichTextPolicy.sanitize("<p>Ciao " + smile + " a@b = 1+1</p>");
+        // Il sanitizzatore scrive l'emoji come entità numerica: il testo semplice torna al carattere (#265).
+        assertThat(sanitized).contains("&#x1f642;");
+
+        String text = Communication.plainTextOf(sanitized, ContentFormat.HTML);
+
+        assertThat(text).isEqualTo("Ciao " + smile + " a@b = 1+1").hasSize(17);
+    }
+
+    @Test
+    void entitiesAreDecodedOnceLikeInTheBrowser() {
+        assertThat(Communication.plainTextOf("<p>&amp;#64; &amp;amp; &#38;lt; &#xD800; &#0;</p>", ContentFormat.HTML))
+            .isEqualTo("&#64; &amp; &lt; &#xD800; &#0;");
+    }
+
+    @Test
     void aFiscalCodeSplitByTagsIsStillVisibleInThePlainText() {
         String text = Communication.plainTextOf(RichTextPolicy.sanitize("<p>RSS<b>MRA</b>80A01F839X</p>"), ContentFormat.HTML);
 
