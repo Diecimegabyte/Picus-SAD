@@ -27,6 +27,10 @@ import picus.identity.domain.LoginAttempts;
  * <p>I contatori sono in memoria: valgono per una sola istanza, come previsto dal monolite a istanza singola
  * (ADR-001), e si azzerano al riavvio. La mappa ha una dimensione massima: quando è piena si tolgono le voci scadute,
  * e se resta piena la coppia nuova non viene contata, così molti IP diversi non esauriscono la memoria.
+ *
+ * <p>Fuori dal lock si aggiornano solo le coppie già presenti ({@code computeIfPresent}). Una coppia nuova entra solo
+ * dentro {@code admission}, dove controllo della capacità e inserimento sono una sola operazione: con accessi
+ * concorrenti la mappa non supera mai {@code maxTrackedPairs}.
  */
 @Slf4j
 @Service
@@ -39,6 +43,7 @@ public class LoginAttemptService implements LoginAttempts {
     private final Clock clock;
     private final Map<String, Attempts> attempts = new ConcurrentHashMap<>();
     private final AtomicBoolean fullWarningLogged = new AtomicBoolean();
+    private final Object admission = new Object();
 
     @Autowired
     public LoginAttemptService(
@@ -76,16 +81,11 @@ public class LoginAttemptService implements LoginAttempts {
     public void recordFailure(String identifier, String clientAddress) {
         String key = key(identifier, clientAddress);
         Instant now = clock.instant();
-        if (!attempts.containsKey(key) && !hasRoomForANewPair(now)) {
-            return;
-        }
         AtomicBoolean lockStarted = new AtomicBoolean();
-        attempts.compute(key, (ignored, current) -> {
-            Attempts updated = next(current, now);
-            lockStarted.set(updated.lockedUntil() != null && (current == null || current.lockedUntil() == null
-                    || current.isExpiredAt(now, window)));
-            return updated;
-        });
+        Attempts updated = attempts.computeIfPresent(key, (ignored, current) -> next(current, now, lockStarted));
+        if (updated == null) {
+            admitNewPair(key, now, lockStarted);
+        }
         if (lockStarted.get()) {
             // Né l'identificativo né l'IP nel log (QS-03): basta sapere che il blocco è scattato.
             log.warn("Accesso bloccato per {} dopo {} tentativi falliti", lockDuration, maxFailures);
@@ -95,6 +95,29 @@ public class LoginAttemptService implements LoginAttempts {
     @Override
     public void recordSuccess(String identifier, String clientAddress) {
         attempts.remove(key(identifier, clientAddress));
+    }
+
+    /** Numero di coppie seguite; serve ai test della capacità. */
+    int trackedPairs() {
+        return attempts.size();
+    }
+
+    /** Inserisce la coppia se c'è posto; se la mappa resta piena la coppia non viene contata. */
+    private void admitNewPair(String key, Instant now, AtomicBoolean lockStarted) {
+        synchronized (admission) {
+            if (attempts.computeIfPresent(key, (ignored, current) -> next(current, now, lockStarted)) != null
+                    || !hasRoomForANewPair(now)) {
+                return;
+            }
+            attempts.put(key, next(null, now, lockStarted));
+        }
+    }
+
+    private Attempts next(Attempts current, Instant now, AtomicBoolean lockStarted) {
+        Attempts updated = next(current, now);
+        lockStarted.set(updated.lockedUntil() != null && (current == null || current.lockedUntil() == null
+                || current.isExpiredAt(now, window)));
+        return updated;
     }
 
     private Attempts next(Attempts current, Instant now) {

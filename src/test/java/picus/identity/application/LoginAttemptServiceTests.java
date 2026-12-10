@@ -5,6 +5,13 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.function.IntConsumer;
 import org.junit.jupiter.api.Test;
 import picus.identity.infrastructure.AdjustableClock;
 
@@ -104,6 +111,24 @@ class LoginAttemptServiceTests {
     }
 
     @Test
+    void concurrentNewPairsNeverExceedTheCapacityAndExpiredPairsFreeIt() throws Exception {
+        for (int round = 0; round < 50; round++) {
+            LoginAttemptService onePlace = new LoginAttemptService(2, WINDOW, LOCK, 1, clock);
+            String prefix = "round-" + round + "-";
+            runTogether(32, i -> onePlace.recordFailure(prefix + i, IP));
+
+            assertThat(onePlace.trackedPairs()).isEqualTo(1);
+
+            // Finita la finestra, la voce scaduta lascia il posto a una coppia nuova.
+            clock.advance(WINDOW);
+            onePlace.recordFailure("nuova", IP);
+            onePlace.recordFailure("nuova", IP);
+            assertThat(onePlace.trackedPairs()).isEqualTo(1);
+            assertThat(onePlace.blockedFor("nuova", IP)).isPresent();
+        }
+    }
+
+    @Test
     void invalidThresholdsAreRejected() {
         assertThatThrownBy(() -> new LoginAttemptService(0, WINDOW, LOCK, 100, clock))
                 .isInstanceOf(IllegalArgumentException.class);
@@ -113,6 +138,32 @@ class LoginAttemptServiceTests {
                 .isInstanceOf(IllegalArgumentException.class);
         assertThatThrownBy(() -> new LoginAttemptService(3, WINDOW, LOCK, 0, clock))
                 .isInstanceOf(IllegalArgumentException.class);
+    }
+
+    /** Avvia {@code threads} chiamate insieme, così si contendono lo stesso posto libero. */
+    private static void runTogether(int threads, IntConsumer action) throws Exception {
+        ExecutorService executor = Executors.newFixedThreadPool(threads);
+        try {
+            CountDownLatch ready = new CountDownLatch(threads);
+            CountDownLatch start = new CountDownLatch(1);
+            List<Future<?>> calls = new ArrayList<>();
+            for (int i = 0; i < threads; i++) {
+                int index = i;
+                calls.add(executor.submit(() -> {
+                    ready.countDown();
+                    start.await();
+                    action.accept(index);
+                    return null;
+                }));
+            }
+            ready.await();
+            start.countDown();
+            for (Future<?> call : calls) {
+                call.get();
+            }
+        } finally {
+            executor.shutdownNow();
+        }
     }
 
     private void fail(int times, String identifier, String address) {

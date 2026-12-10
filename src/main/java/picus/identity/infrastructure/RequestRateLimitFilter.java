@@ -24,6 +24,10 @@ import org.springframework.web.filter.OncePerRequestFilter;
  * <p>L'IP è quello di {@code request.getRemoteAddr()}. Dietro un proxy fidato, con
  * {@code server.forward-headers-strategy: native}, Tomcat lo ricava da {@code X-Forwarded-For} solo se la richiesta
  * arriva da un indirizzo interno: un header scritto dal client non permette di aggirare il limite.
+ *
+ * <p>Con HTTPS obbligatorio le richieste HTTP non si contano: Spring Security le rimanda subito a HTTPS, senza
+ * eseguire nulla, e il redirect deve arrivare anche a quota esaurita. Il limite vale per le richieste HTTPS, sempre
+ * prima dell'autenticazione.
  */
 @Slf4j
 public class RequestRateLimitFilter extends OncePerRequestFilter {
@@ -35,13 +39,18 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
             "Troppe richieste da questo indirizzo in poco tempo. Attendi qualche secondo e riprova.";
 
     private final RequestRateLimiter limiter;
+    private final boolean requireHttps;
 
-    public RequestRateLimitFilter(RequestRateLimiter limiter) {
+    public RequestRateLimitFilter(RequestRateLimiter limiter, boolean requireHttps) {
         this.limiter = Objects.requireNonNull(limiter, "Limitatore obbligatorio");
+        this.requireHttps = requireHttps;
     }
 
     @Override
     protected boolean shouldNotFilter(HttpServletRequest request) {
+        if (requireHttps && !request.isSecure()) {
+            return true;
+        }
         String path = request.getRequestURI().substring(request.getContextPath().length());
         return path.equals(STATIC_FAVICON) || STATIC_PREFIXES.stream().anyMatch(path::startsWith);
     }
@@ -54,8 +63,9 @@ public class RequestRateLimitFilter extends OncePerRequestFilter {
             chain.doFilter(request, response);
             return;
         }
-        // Né l'IP né l'indirizzo completo nel log (QS-03): basta sapere che il limite è scattato e dove.
-        log.warn("Limite di richieste superato: {} {}", request.getMethod(), request.getRequestURI());
+        // Solo l'evento (QS-03): né IP né percorso, che può contenere dati. L'ID di correlazione è nel MDC
+        // (cid nel pattern di logback-spring.xml) e collega la riga alla richiesta.
+        log.warn("Limite di richieste superato: risposta 429");
         response.setStatus(HttpStatus.TOO_MANY_REQUESTS.value());
         response.setHeader(HttpHeaders.RETRY_AFTER, String.valueOf(Math.max(1, ceilSeconds(retryAfter.get()))));
         response.setContentType(MediaType.TEXT_PLAIN_VALUE);

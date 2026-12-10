@@ -5,6 +5,12 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.time.Duration;
 import java.time.Instant;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
 import org.junit.jupiter.api.Test;
 
 /** Limite generale di richieste per IP in finestre fisse (#157). */
@@ -52,6 +58,39 @@ class RequestRateLimiterTests {
         clock.advance(WINDOW);
         assertThat(small.tryAcquire("198.51.100.7")).isEmpty();
         assertThat(small.tryAcquire("198.51.100.7")).isPresent();
+    }
+
+    @Test
+    void concurrentNewAddressesNeverExceedTheCapacity() throws Exception {
+        for (int round = 0; round < 50; round++) {
+            RequestRateLimiter onePlace = new RequestRateLimiter(5, WINDOW, 1, clock);
+            String prefix = "10." + round + ".0.";
+            int threads = 32;
+            ExecutorService executor = Executors.newFixedThreadPool(threads);
+            try {
+                CountDownLatch ready = new CountDownLatch(threads);
+                CountDownLatch start = new CountDownLatch(1);
+                List<Future<?>> calls = new ArrayList<>();
+                for (int i = 0; i < threads; i++) {
+                    String address = prefix + i;
+                    calls.add(executor.submit(() -> {
+                        ready.countDown();
+                        start.await();
+                        return onePlace.tryAcquire(address);
+                    }));
+                }
+                ready.await();
+                start.countDown();
+                for (Future<?> call : calls) {
+                    call.get();
+                }
+            } finally {
+                executor.shutdownNow();
+            }
+
+            assertThat(onePlace.trackedAddresses()).isEqualTo(1);
+            clock.advance(WINDOW);
+        }
     }
 
     @Test

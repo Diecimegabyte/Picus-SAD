@@ -5,10 +5,14 @@ import static org.springframework.test.web.servlet.request.MockMvcRequestBuilder
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
+import ch.qos.logback.classic.Logger;
+import ch.qos.logback.classic.spi.ILoggingEvent;
+import ch.qos.logback.core.read.ListAppender;
 import java.nio.charset.StandardCharsets;
 import java.time.Duration;
 import java.time.Instant;
 import org.junit.jupiter.api.Test;
+import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
@@ -78,6 +82,34 @@ class RequestRateLimitFlowTests {
         // Anche chi non ha fatto l'accesso riceve 429: il filtro sta prima di Spring Security.
         request("/banco", ip).andExpect(status().isTooManyRequests());
         request("/login", "198.51.100.22").andExpect(status().isOk());
+    }
+
+    @Test
+    void theLogRecordsOnlyTheEventAndTheCorrelationIdNotThePath() throws Exception {
+        String ip = "203.0.113.24";
+        // Percorso senza rotta che contiene un dato: non deve finire nel log.
+        String path = "/RSSMRA80A01H501U/mario.rossi@example.org";
+        Logger logger = (Logger) LoggerFactory.getLogger(RequestRateLimitFilter.class);
+        ListAppender<ILoggingEvent> appender = new ListAppender<>();
+        appender.start();
+        logger.addAppender(appender);
+        try {
+            for (int i = 0; i < 3; i++) {
+                request(path, ip);
+            }
+            String correlationId = request(path, ip)
+                    .andExpect(status().isTooManyRequests())
+                    .andReturn().getResponse().getHeader("X-Correlation-Id");
+
+            assertThat(appender.list).singleElement().satisfies(event -> {
+                assertThat(event.getFormattedMessage())
+                        .isEqualTo("Limite di richieste superato: risposta 429")
+                        .doesNotContain("RSSMRA80A01H501U", "mario.rossi", ip);
+                assertThat(event.getMDCPropertyMap()).containsEntry("correlationId", correlationId);
+            });
+        } finally {
+            logger.detachAppender(appender);
+        }
     }
 
     @Test

@@ -16,6 +16,10 @@ import lombok.extern.slf4j.Slf4j;
  * <p>I contatori sono in memoria e valgono per una sola istanza (ADR-001). La mappa ha una dimensione massima: quando
  * è piena si tolgono le finestre finite, e se resta piena l'IP nuovo passa senza essere contato. Così un attacco da
  * molti IP non esaurisce la memoria; contro quell'attacco il limite per IP non servirebbe comunque.
+ *
+ * <p>Fuori dal lock si aggiornano solo le finestre già presenti ({@code computeIfPresent}). Un indirizzo nuovo entra
+ * solo dentro {@code admission}, dove controllo della capacità e inserimento sono una sola operazione: con accessi
+ * concorrenti la mappa non supera mai {@code maxTrackedAddresses}.
  */
 @Slf4j
 public class RequestRateLimiter {
@@ -26,6 +30,7 @@ public class RequestRateLimiter {
     private final Clock clock;
     private final Map<String, Window> windows = new ConcurrentHashMap<>();
     private final AtomicBoolean fullWarningLogged = new AtomicBoolean();
+    private final Object admission = new Object();
 
     public RequestRateLimiter(int maxRequests, Duration window, int maxTrackedAddresses, Clock clock) {
         if (maxRequests < 1 || maxTrackedAddresses < 1 || window.isNegative() || window.isZero()) {
@@ -45,16 +50,40 @@ public class RequestRateLimiter {
     public Optional<Duration> tryAcquire(String clientAddress) {
         String key = clientAddress == null ? "" : clientAddress;
         Instant now = clock.instant();
-        if (!windows.containsKey(key) && !hasRoomForANewAddress(now)) {
-            return Optional.empty();
+        Window current = windows.computeIfPresent(key, (ignored, existing) -> advance(existing, now));
+        if (current == null) {
+            current = admitNewAddress(key, now);
         }
-        Window current = windows.compute(key, (ignored, existing) ->
-                existing == null || !now.isBefore(existing.end()) ? new Window(now.plus(window), 1) : existing.next());
-        if (current.requests() <= maxRequests) {
+        if (current == null || current.requests() <= maxRequests) {
             return Optional.empty();
         }
         Duration remaining = Duration.between(now, current.end());
         return Optional.of(remaining.isNegative() ? Duration.ZERO : remaining);
+    }
+
+    /** Numero di indirizzi seguiti; serve ai test della capacità. */
+    int trackedAddresses() {
+        return windows.size();
+    }
+
+    private Window advance(Window existing, Instant now) {
+        return now.isBefore(existing.end()) ? existing.next() : new Window(now.plus(window), 1);
+    }
+
+    /** Inserisce l'indirizzo se c'è posto; {@code null} se la mappa resta piena e l'indirizzo non va contato. */
+    private Window admitNewAddress(String key, Instant now) {
+        synchronized (admission) {
+            Window existing = windows.computeIfPresent(key, (ignored, current) -> advance(current, now));
+            if (existing != null) {
+                return existing;
+            }
+            if (!hasRoomForANewAddress(now)) {
+                return null;
+            }
+            Window first = new Window(now.plus(window), 1);
+            windows.put(key, first);
+            return first;
+        }
     }
 
     private boolean hasRoomForANewAddress(Instant now) {

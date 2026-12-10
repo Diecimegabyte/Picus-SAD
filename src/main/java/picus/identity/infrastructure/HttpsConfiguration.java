@@ -84,11 +84,12 @@ public class HttpsConfiguration {
             @Value("${picus.rate-limit.max-requests:300}") int maxRequests,
             @Value("${picus.rate-limit.window:1m}") Duration window,
             @Value("${picus.rate-limit.max-tracked-addresses:10000}") int maxTrackedAddresses,
+            @Value("${picus.security.require-https:false}") boolean requireHttps,
             ObjectProvider<Clock> clock) {
         RequestRateLimiter limiter = new RequestRateLimiter(
                 maxRequests, window, maxTrackedAddresses, clock.getIfAvailable(Clock::systemUTC));
         FilterRegistrationBean<RequestRateLimitFilter> registration =
-                new FilterRegistrationBean<>(new RequestRateLimitFilter(limiter));
+                new FilterRegistrationBean<>(new RequestRateLimitFilter(limiter, requireHttps));
         registration.setOrder(RATE_LIMIT_FILTER_ORDER);
         registration.addUrlPatterns("/*");
         return registration;
