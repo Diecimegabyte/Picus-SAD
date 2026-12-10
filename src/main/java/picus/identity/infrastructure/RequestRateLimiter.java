@@ -61,6 +61,19 @@ public class RequestRateLimiter {
         return Optional.of(remaining.isNegative() ? Duration.ZERO : remaining);
     }
 
+    /**
+     * Toglie le finestre finite, anche di indirizzi che non tornano più: l'IP non resta in memoria oltre la finestra
+     * (QS-03). Lo chiama ogni minuto {@link ExpiredLimitsCleanup}.
+     */
+    public void removeExpired() {
+        Instant now = clock.instant();
+        windows.values().removeIf(entry -> !now.isBefore(entry.end()));
+        if (windows.size() < maxTrackedAddresses) {
+            // C'è di nuovo posto: se la mappa si riempie ancora, l'avviso torna nel log.
+            fullWarningLogged.set(false);
+        }
+    }
+
     /** Numero di indirizzi seguiti; serve ai test della capacità. */
     int trackedAddresses() {
         return windows.size();
@@ -77,7 +90,7 @@ public class RequestRateLimiter {
             if (existing != null) {
                 return existing;
             }
-            if (!hasRoomForANewAddress(now)) {
+            if (!hasRoomForANewAddress()) {
                 return null;
             }
             Window first = new Window(now.plus(window), 1);
@@ -86,11 +99,11 @@ public class RequestRateLimiter {
         }
     }
 
-    private boolean hasRoomForANewAddress(Instant now) {
+    private boolean hasRoomForANewAddress() {
         if (windows.size() < maxTrackedAddresses) {
             return true;
         }
-        windows.values().removeIf(entry -> !now.isBefore(entry.end()));
+        removeExpired();
         if (windows.size() < maxTrackedAddresses) {
             return true;
         }

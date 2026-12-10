@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.ResultActions;
@@ -41,6 +42,15 @@ class RequestRateLimitFlowTests {
 
     @Autowired
     private AdjustableClock clock;
+
+    @Autowired
+    private RequestRateLimiter limiter;
+
+    @Autowired
+    private ExpiredLimitsCleanup cleanup;
+
+    @Autowired
+    private ScheduledTaskHolder scheduledTasks;
 
     @TestConfiguration
     static class ClockConfiguration {
@@ -112,6 +122,20 @@ class RequestRateLimitFlowTests {
         } finally {
             logger.detachAppender(appender);
         }
+    }
+
+    @Test
+    void theCleanupRunsEveryMinuteAndEmptiesTheCountersOfAddressesThatDoNotReturn() throws Exception {
+        assertThat(scheduledTasks.getScheduledTasks())
+                .anySatisfy(task -> assertThat(task.toString()).contains("ExpiredLimitsCleanup.removeExpired"));
+
+        request("/login", "203.0.113.25").andExpect(status().isOk());
+        assertThat(limiter.trackedAddresses()).isPositive();
+
+        // Finite tutte le finestre, la pulizia (qui chiamata subito invece di attendere un minuto) svuota la mappa.
+        clock.advance(Duration.ofHours(1));
+        cleanup.removeExpired();
+        assertThat(limiter.trackedAddresses()).isZero();
     }
 
     @Test

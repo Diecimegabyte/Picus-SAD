@@ -129,6 +129,26 @@ class LoginAttemptServiceTests {
     }
 
     @Test
+    void expiredPairsLeaveMemoryEvenWhenTheMapIsNotFull() {
+        attempts.recordFailure("mario", IP);          // finestra di 15 minuti, senza blocco
+        fail(3, "anna", IP);                          // blocco di 10 minuti
+        clock.advance(LOCK);
+        attempts.recordFailure("luca", IP);           // ancora attiva
+
+        attempts.removeExpired();
+        assertThat(attempts.trackedPairs()).isEqualTo(2);
+
+        clock.advance(WINDOW.minus(LOCK));
+        attempts.removeExpired();
+
+        // Restano solo le coppie ancora attive, anche se la mappa (capacità 100) non è mai stata piena.
+        assertThat(attempts.trackedPairs()).isEqualTo(1);
+        clock.advance(LOCK);
+        attempts.removeExpired();
+        assertThat(attempts.trackedPairs()).isZero();
+    }
+
+    @Test
     void invalidThresholdsAreRejected() {
         assertThatThrownBy(() -> new LoginAttemptService(0, WINDOW, LOCK, 100, clock))
                 .isInstanceOf(IllegalArgumentException.class);

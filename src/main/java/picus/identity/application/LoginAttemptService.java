@@ -26,7 +26,10 @@ import picus.identity.domain.LoginAttempts;
  *
  * <p>I contatori sono in memoria: valgono per una sola istanza, come previsto dal monolite a istanza singola
  * (ADR-001), e si azzerano al riavvio. La mappa ha una dimensione massima: quando è piena si tolgono le voci scadute,
- * e se resta piena la coppia nuova non viene contata, così molti IP diversi non esauriscono la memoria.
+ * e se resta piena la coppia nuova non viene contata, così molti IP diversi non esauriscono la memoria. Le voci
+ * scadute si tolgono anche a mappa non piena con {@link #removeExpired()}, chiamato ogni minuto da
+ * {@code identity.infrastructure.ExpiredLimitsCleanup}: username e IP restano in memoria al più un minuto oltre la
+ * fine del blocco o della finestra.
  *
  * <p>Fuori dal lock si aggiornano solo le coppie già presenti ({@code computeIfPresent}). Una coppia nuova entra solo
  * dentro {@code admission}, dove controllo della capacità e inserimento sono una sola operazione: con accessi
@@ -97,6 +100,18 @@ public class LoginAttemptService implements LoginAttempts {
         attempts.remove(key(identifier, clientAddress));
     }
 
+    @Override
+    public void removeExpired() {
+        Instant now = clock.instant();
+        // removeIf di ConcurrentHashMap toglie la voce solo se è ancora quella controllata: un errore registrato
+        // nel frattempo non va perso.
+        attempts.values().removeIf(entry -> entry.isExpiredAt(now, window));
+        if (attempts.size() < maxTrackedPairs) {
+            // C'è di nuovo posto: se la mappa si riempie ancora, l'avviso torna nel log.
+            fullWarningLogged.set(false);
+        }
+    }
+
     /** Numero di coppie seguite; serve ai test della capacità. */
     int trackedPairs() {
         return attempts.size();
@@ -106,7 +121,7 @@ public class LoginAttemptService implements LoginAttempts {
     private void admitNewPair(String key, Instant now, AtomicBoolean lockStarted) {
         synchronized (admission) {
             if (attempts.computeIfPresent(key, (ignored, current) -> next(current, now, lockStarted)) != null
-                    || !hasRoomForANewPair(now)) {
+                    || !hasRoomForANewPair()) {
                 return;
             }
             attempts.put(key, next(null, now, lockStarted));
@@ -132,11 +147,11 @@ public class LoginAttemptService implements LoginAttempts {
         return new Attempts(failures, current.windowStart(), lockedUntil);
     }
 
-    private boolean hasRoomForANewPair(Instant now) {
+    private boolean hasRoomForANewPair() {
         if (attempts.size() < maxTrackedPairs) {
             return true;
         }
-        attempts.values().removeIf(entry -> entry.isExpiredAt(now, window));
+        removeExpired();
         if (attempts.size() < maxTrackedPairs) {
             return true;
         }

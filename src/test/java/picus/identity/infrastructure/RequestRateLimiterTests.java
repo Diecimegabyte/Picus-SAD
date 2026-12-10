@@ -94,6 +94,24 @@ class RequestRateLimiterTests {
     }
 
     @Test
+    void endedWindowsLeaveMemoryEvenWhenTheMapIsNotFull() {
+        limiter.tryAcquire(IP);
+        clock.advance(Duration.ofSeconds(30));
+        limiter.tryAcquire("198.51.100.7");
+
+        limiter.removeExpired();
+        assertThat(limiter.trackedAddresses()).isEqualTo(2);
+
+        clock.advance(Duration.ofSeconds(30));
+        limiter.removeExpired();
+        assertThat(limiter.trackedAddresses()).isEqualTo(1);
+
+        clock.advance(Duration.ofSeconds(30));
+        limiter.removeExpired();
+        assertThat(limiter.trackedAddresses()).isZero();
+    }
+
+    @Test
     void invalidThresholdsAreRejected() {
         assertThatThrownBy(() -> new RequestRateLimiter(0, WINDOW, 100, clock))
                 .isInstanceOf(IllegalArgumentException.class);

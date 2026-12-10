@@ -26,4 +26,10 @@ public interface LoginAttempts {
 
     /** Registra un accesso riuscito: azzera gli errori della coppia. */
     void recordSuccess(String identifier, String clientAddress);
+
+    /**
+     * Toglie dalla memoria le coppie scadute (blocco finito o finestra passata), anche se non tornano più: username e
+     * IP non restano oltre la durata dichiarata (QS-03). Va chiamato a intervalli regolari.
+     */
+    void removeExpired();
 }
