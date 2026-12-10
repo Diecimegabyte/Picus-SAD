@@ -43,7 +43,7 @@ Il badge del menu passa dal contratto `communications.api.CommunicationInboxQuer
 
 ```sh
 mvn --batch-mode --no-transfer-progress clean verify
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
 Con gli [account demo](01-ambiente-e-comandi.md):

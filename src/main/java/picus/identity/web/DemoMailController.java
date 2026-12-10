@@ -2,6 +2,7 @@ package picus.identity.web;
 
 import lombok.RequiredArgsConstructor;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -19,6 +20,7 @@ import picus.identity.domain.DemoMailbox;
 @Controller
 @RequestMapping("/demo/mail")
 @PreAuthorize("hasRole('AMMINISTRATORE_ACCOUNT')")
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.smtp", havingValue = "true")
 @RequiredArgsConstructor
 public class DemoMailController {

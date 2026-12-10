@@ -37,8 +37,6 @@ public class ReportingAccountPrivacyParticipant implements AccountPrivacyPartici
             fields.add(new Field("status", sheet.getStatus().name()));
             addIfPresent(fields, "firstName", sheet.getFirstName());
             addIfPresent(fields, "lastName", sheet.getLastName());
-            addIfPresent(fields, "birthPlace", sheet.getBirthPlace());
-            addIfPresent(fields, "birthDate", sheet.getBirthDate());
             addIfPresent(fields, "taxCode", sheet.getTaxCode());
             addIfPresent(fields, "operatorType", sheet.getOperatorType());
             addIfPresent(fields, "contractType", sheet.getContractType());

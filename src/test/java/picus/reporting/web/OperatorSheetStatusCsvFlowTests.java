@@ -57,8 +57,7 @@ class OperatorSheetStatusCsvFlowTests {
         mvc.perform(post("/operatore/reporting/sheet/submit").with(paid("operatore-pagato-dal-banco")).with(csrf())
                         .param("quarter", quarter)
                         .param("firstName", "Mario").param("lastName", "Rossi")
-                        .param("birthPlace", "Napoli").param("birthDate", "1985-08-01")
-                        .param("taxCode", "RSSMRA85M01F839K")
+                        .param("taxCode", "RSSMRA85M01F839S")
                         .param("operatorType", "ESTERNO_TERRITORIO")
                         .param("contractType", "CO_CO_CO")
                         .param("contractLevel", "D1")
@@ -101,7 +100,7 @@ class OperatorSheetStatusCsvFlowTests {
         // Il trimestre è chiuso: la bozza risulta «Scaduta», senza ore né destinatari.
         assertThat(draft).contains(";Scaduta;No;;;");
         assertThat(out).doesNotContain("33,50").doesNotContain("33.50").doesNotContain(";77;")
-                .doesNotContain("RSSMRA85M01F839K");
+                .doesNotContain("RSSMRA85M01F839S");
     }
 
     @Test

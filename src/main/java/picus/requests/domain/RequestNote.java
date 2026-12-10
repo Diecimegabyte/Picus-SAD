@@ -2,9 +2,10 @@ package picus.requests.domain;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Embeddable;
+import picus.shared.domain.EmailAddressDetector;
 import picus.shared.domain.ItalianTaxCodeDetector;
 
-/** Nota senza dati identificativi: rileva i possibili codici fiscali, non nomi o indirizzi (QS-03). */
+/** Nota senza dati identificativi: rileva i possibili codici fiscali e gli indirizzi email, non nomi o indirizzi postali (QS-03, #174). */
 @Embeddable
 public class RequestNote {
     public static final int MAX_LENGTH = 1000;
@@ -21,6 +22,9 @@ public class RequestNote {
         }
         if (ItalianTaxCodeDetector.containsPossibleFiscalCode(value)) {
             throw new InvalidNoteException("La nota non può contenere codici fiscali.");
+        }
+        if (EmailAddressDetector.containsEmailAddress(value)) {
+            throw new InvalidNoteException("La nota non può contenere indirizzi email.");
         }
         this.value = value;
     }

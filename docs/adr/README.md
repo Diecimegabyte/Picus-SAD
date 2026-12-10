@@ -56,6 +56,12 @@ ADR-006 è stata proposta con la [PR #71](https://github.com/SAD-2026-UNINA-Proj
 | --- | --- | --- | --- |
 | [ADR-013](ADR-013-aspetti-trasversali-sicurezza-e-persistenza.md) | Dove vivono gli aspetti trasversali: sicurezza HTTP, persistenza reale e dati demo | Proposto | [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158), [#176](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/176), #170; estende ADR-003, ADR-004 e ADR-005 |
 
+## Decisione AB-04 sull'ambiente di collaudo e produzione
+
+| ADR | Titolo | Stato | Collegamenti |
+| --- | --- | --- | --- |
+| [ADR-014](ADR-014-ambiente-di-collaudo-e-produzione.md) | Ambiente di collaudo e produzione: immagine Docker, dominio e TLS nel reverse proxy | Proposto | AB-04, [#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158), [#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169), QS-07; modifica ADR-013 §6 ([PR #248](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/248)) |
+
 ## Stato delle approvazioni (verifica S3 del 02/12/2026, #184)
 
 | ADR | Nel codice | Approvazione registrata |

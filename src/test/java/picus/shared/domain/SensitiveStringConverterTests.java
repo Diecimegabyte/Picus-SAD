@@ -18,7 +18,7 @@ class SensitiveStringConverterTests {
 
     @Test
     void encryptsAndDecryptsRoundTripWithRandomizedIv() {
-        String plain = "RSSMRA85M01F839K";
+        String plain = "RSSMRA85M01F839S";
 
         String cipher1 = converter.convertToDatabaseColumn(plain);
         String cipher2 = converter.convertToDatabaseColumn(plain);

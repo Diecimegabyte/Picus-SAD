@@ -5,7 +5,7 @@
 <h1>Nuova richiesta</h1>
 <div class="actions-row"><a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti<span class="badge" th:if="${unseenCount != null and unseenCount > 0}" th:text="${unseenCount == 1 ? '1 nuova' : unseenCount + ' nuove'}">2 nuove</span></a></div>
 
-<div class="privacy-alert" role="note"><strong>Privacy:</strong> Non inserire nomi, cognomi, codici fiscali o indirizzi degli assistiti. Il controllo automatico riconosce solo i codici fiscali.</div>
+<div class="privacy-alert" role="note"><strong>Privacy:</strong> Non inserire nomi, cognomi, codici fiscali, indirizzi o email degli assistiti. Il controllo automatico riconosce solo codici fiscali e indirizzi email.</div>
 <form th:action="@{/opt/requests}" method="post" th:object="${form}">
 <ul class="error" th:if="${#fields.hasGlobalErrors()}"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
 <label for="measureId">Misura</label><select id="measureId" th:field="*{measureId}" required th:aria-invalid="${#fields.hasErrors('measureId')}" th:aria-describedby="${#fields.hasErrors('measureId') ? 'measureId-error' : null}"><option value="">Seleziona</option><option th:each="measure : ${measures}" th:value="${measure.id}" th:text="${measure.name}"></option></select>

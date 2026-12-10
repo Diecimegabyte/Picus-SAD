@@ -87,7 +87,10 @@ class QuarterlySummaryFlowTests {
         mvc.perform(get("/banco/reporting/summary").param("quarter", QUARTER).with(banco()))
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/banco-quarterly-summary"))
-                .andExpect(model().attributeExists("summary"));
+                .andExpect(model().attributeExists("summary"))
+                // #174: i conteggi esatti sotto soglia sono provvisori e il rischio va detto accanto ai download.
+                .andExpect(content().string(containsString("id=\"conteggi-piccoli-privacy\"")))
+                .andExpect(content().string(containsString("scelta provvisoria per la demo")));
     }
 
     @Test
@@ -203,12 +206,14 @@ class QuarterlySummaryFlowTests {
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         // Controllo positivo: il cognome compare, altrimenti i negativi sarebbero vuoti.
         assertThat(page).contains("Rossi");
-        for (String personal : List.of("RSSMRA85M01F839K", "Napoli", "1985-08-01", "01/08/1985")) {
+        for (String personal : List.of("RSSMRA85M01F839S", "Napoli", "1985-08-01", "01/08/1985")) {
             assertThat(page).doesNotContain(personal);
             for (String slug : List.of("operatori", "opt", "sezione-1")) {
                 assertThat(csv(slug)).doesNotContain(personal);
             }
         }
+        // #174: codice fiscale e dati di nascita restano fuori dal CSV finché OQ-06 non conferma il tracciato
+        // del portale ministeriale.
         assertThat(csv("operatori")).contains("Rossi");
     }
 
@@ -224,9 +229,7 @@ class QuarterlySummaryFlowTests {
         return new OperatorSheetContent(
                 "Mario",
                 lastName,
-                "Napoli",
-                LocalDate.of(1985, 8, 1),
-                "RSSMRA85M01F839K",
+                "RSSMRA85M01F839S",
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.FULL_TIME_INDETERMINATO,
                 OperatorContractLevel.D1,

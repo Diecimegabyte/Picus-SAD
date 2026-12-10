@@ -20,6 +20,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.DefaultApplicationArguments;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.test.context.ActiveProfiles;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.UserRole;
@@ -37,6 +38,7 @@ import picus.reporting.domain.SubmissionStatus;
 /**
  * Verifica il seed demo dei trimestri precedenti ({@code picus.demo.reporting=true}), spento nei test ordinari.
  */
+@ActiveProfiles("demo")
 @SpringBootTest(properties = {"picus.demo.reporting=true", "spring.datasource.url=jdbc:h2:mem:demo-reporting"})
 @AutoConfigureMockMvc
 class DemoReportingInitializerTests {
@@ -236,8 +238,6 @@ class DemoReportingInitializerTests {
                 .param("quarter", q1.code())
                 .param("firstName", content.firstName())
                 .param("lastName", content.lastName())
-                .param("birthPlace", content.birthPlace())
-                .param("birthDate", content.birthDate().toString())
                 .param("taxCode", content.taxCode())
                 .param("operatorType", content.operatorType().name())
                 .param("contractType", content.contractType().name())

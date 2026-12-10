@@ -605,7 +605,8 @@ article.notice { margin-bottom: .875rem; }
 .notice-head .new { margin: 0; }
 .notice-meta { margin: 0 0 .5rem; color: var(--muted); }
 .notice-meta strong { color: var(--ink); }
-.notice-reason { padding: .625rem .875rem; background: var(--beige-soft); border-radius: var(--radius); }
+.notice-reason { padding: .625rem .875rem; background: var(--beige-soft); border-radius: var(--radius); overflow-wrap: anywhere; }
+.rejection-reason { overflow-wrap: anywhere; }
 .notice-actions { display: flex; flex-wrap: wrap; align-items: center; gap: .5rem; margin-top: .75rem; }
 .notice-actions form { margin: 0; }
 .notice-actions .button, .notice-actions button { margin: 0; }

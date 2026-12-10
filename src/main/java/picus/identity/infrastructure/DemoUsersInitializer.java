@@ -4,6 +4,7 @@ import java.util.UUID;
 import org.springframework.beans.factory.annotation.Value;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Component;
@@ -19,6 +20,7 @@ import picus.identity.domain.UserAccountRepository;
  * {@code @Order(1)}: deve precedere il seed delle richieste demo, che impersona questi account.
  */
 @Component
+@Profile("demo")
 @Order(1)
 class DemoUsersInitializer implements ApplicationRunner {
 
@@ -59,17 +61,21 @@ class DemoUsersInitializer implements ApplicationRunner {
      * Gli account demo partono senza obbligo di cambio password: il database in memoria si ricrea a ogni avvio.
      */
     private void createIfMissing(String username, Role role, UUID organizationId) {
+        String email = username.equals("operatore-opt") && !demoOptEmail.isBlank()
+                ? demoOptEmail : username + "@picus.example";
+        createIfMissing(username, role, organizationId, email);
+    }
+
+    private void createIfMissing(String username, Role role, UUID organizationId, String email) {
         if (userAccounts.existsByUsername(username)) {
             return;
         }
-        String email = username.equals("operatore-opt") && !demoOptEmail.isBlank()
-                ? demoOptEmail : username + "@picus.example";
         userAccounts.save(new UserAccount(
-            username,
-            email,
-            passwordEncoder.encode(demoPassword),
-            role,
-            organizationId,
-            false));
+                username,
+                email,
+                passwordEncoder.encode(demoPassword),
+                role,
+                organizationId,
+                false));
     }
 }

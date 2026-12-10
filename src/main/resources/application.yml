@@ -46,22 +46,17 @@ picus:
     # Mittente delle email di reset password e degli avvisi.
     from: noreply@picus.example
   security:
-    # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
-    # Username ed email degli account: docs/sviluppo/01-ambiente-e-comandi.md, sezione "Accesso all'applicazione".
-    demo-password: picus-demo
+    bootstrap-admin:
+      # Primo Amministratore Account su un database vuoto fuori dal profilo demo (#158).
+      # Valorizzare tutte e tre le variabili d'ambiente al primo avvio; se già esiste un amministratore è ignorato.
+      username: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME:}
+      email: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD:}
     encryption:
       # Chiave AES-256 (Base64) per la cifratura at-rest dei campi anagrafici (#176).
       # In ambiente reale impostare PICUS_DATA_ENCRYPTION_KEY e PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true.
       key: ${PICUS_DATA_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       require-configured-key: ${PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY:false}
-  demo:
-    # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
-    many-opts: true
-    # Solo demo locale: decine di richieste in tutti gli stati e comunicazioni con stato di lettura (#149).
-    many-requests: true
-    many-communications: true
-    # Solo demo locale: consegne fittizie di Sezione 1 e schede operatori su tre trimestri precedenti chiusi.
-    reporting: true
   logging:
     # Cartella dei file di log applicativi con rotazione giornaliera e per dimensione (AB-04, #159).
     path: logs

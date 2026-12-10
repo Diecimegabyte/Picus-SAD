@@ -7,6 +7,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -26,6 +27,7 @@ import picus.requests.domain.ServiceRequestRepository;
  * Il contesto di sicurezza impersona l'Operatore OPT e poi il Banco: i casi d'uso leggono da lì chi agisce.
  */
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.requests", havingValue = "true", matchIfMissing = true)
 @Order(3)
 @RequiredArgsConstructor
@@ -56,7 +58,7 @@ class DemoRequestsInitializer implements ApplicationRunner {
 
         // Una richiesta alla volta: ogni presa in carico è l'unica Inviata in coda, quindi la più vecchia.
         UUID accettata = submit(alimentare, RecipientType.NUCLEO,
-            "Nucleo con due minori, richiesta di supporto alimentare per tre mesi");
+                "Nucleo con due minori, richiesta di supporto alimentare per tre mesi");
         runAsBanco(() -> requests.takeCharge(accettata));
         UUID proposta = callAsBanco(() -> requests.proposeToProvider(accettata, candidate(alimentare), false));
         // L'OPT erogatrice accetta dal proprio account; poi il Banco fissa l'appuntamento (US-42): fra tre giorni
@@ -68,23 +70,23 @@ class DemoRequestsInitializer implements ApplicationRunner {
         runAsBanco(() -> appointments.scheduleForBanco(accettata, DemoAppointments.inPerson(3, 10)));
 
         UUID rifiutata = submit(lavoro, RecipientType.SINGOLO,
-            "Adulto disoccupato da un anno, richiesta di orientamento al lavoro");
+                "Adulto disoccupato da un anno, richiesta di orientamento al lavoro");
         runAsBanco(() -> requests.takeCharge(rifiutata));
         runAsBanco(() -> requests.rejectRequest(rifiutata, "Bisogno già seguito da un altro servizio del territorio"));
 
         UUID inLavorazione = submit(psicologico, RecipientType.SINGOLO,
-            "Persona sola over 65, richiesta di colloqui di sostegno psicologico");
+                "Persona sola over 65, richiesta di colloqui di sostegno psicologico");
         runAsBanco(() -> requests.takeCharge(inLavorazione));
         // Proposta aperta all'Operatore pagato dal Banco: la risposta si dà da /operatore/proposals.
         callAsBanco(() -> requests.proposeToProvider(inLavorazione, operatorCandidate(psicologico), false));
 
         submit(scolastico, RecipientType.SINGOLO,
-            "Studente delle superiori, richiesta di sostegno scolastico nel pomeriggio");
+                "Studente delle superiori, richiesta di sostegno scolastico nel pomeriggio");
     }
 
     private UUID measureId(String name) {
         return catalog.activeMeasures().stream().filter(measure -> measure.name().equals(name))
-            .findFirst().map(MeasureView::id).orElseThrow(() -> new IllegalStateException("Misura demo assente: " + name));
+                .findFirst().map(MeasureView::id).orElseThrow(() -> new IllegalStateException("Misura demo assente: " + name));
     }
 
     /**
@@ -93,17 +95,17 @@ class DemoRequestsInitializer implements ApplicationRunner {
      */
     private UUID candidate(UUID measureId) {
         return providers.findProvidersOffering(measureId, OPT_ALPHA_ID).stream()
-            .filter(provider -> OPT_BETA_ID.equals(provider.organizationId()))
-            .findFirst().orElseThrow(() -> new IllegalStateException("OPT Beta demo non candidata per la misura"))
-            .id();
+                .filter(provider -> OPT_BETA_ID.equals(provider.organizationId()))
+                .findFirst().orElseThrow(() -> new IllegalStateException("OPT Beta demo non candidata per la misura"))
+                .id();
     }
 
     /** Operatore pagato dal Banco che offre la misura, per la demo della risposta dall'area operatore. */
     private UUID operatorCandidate(UUID measureId) {
         return providers.findProvidersOffering(measureId).stream()
-            .filter(provider -> provider.type() == ProviderType.OPERATORE_PAGATO_DAL_BANCO)
-            .findFirst().orElseThrow(() -> new IllegalStateException("Operatore demo assente"))
-            .id();
+                .filter(provider -> provider.type() == ProviderType.OPERATORE_PAGATO_DAL_BANCO)
+                .findFirst().orElseThrow(() -> new IllegalStateException("Operatore demo assente"))
+                .id();
     }
 
     private UUID submit(UUID measureId, RecipientType recipientType, String note) {

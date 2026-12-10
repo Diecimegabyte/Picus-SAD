@@ -1,7 +1,6 @@
 package picus.reporting.web;
 
 import java.util.EnumMap;
-import java.util.HashMap;
 import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
@@ -9,8 +8,6 @@ import java.util.Map;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
-import org.springframework.dao.DataIntegrityViolationException;
-import org.springframework.dao.OptimisticLockingFailureException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +17,6 @@ import org.springframework.web.bind.annotation.RequestMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import picus.reporting.application.SaveSectionOneCommand;
-import picus.reporting.application.SectionOneDisplayStatus;
 import picus.reporting.application.SectionOneReportView;
 import picus.reporting.application.SectionOneService;
 import picus.reporting.application.SubmitSectionOneResult;
@@ -135,57 +131,11 @@ public class OptSectionOneController {
             }
             return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
         } catch (IllegalArgumentException | IllegalStateException ex) {
+            // Comprende i conflitti con un salvataggio concorrente: l'esito e il messaggio li decide il servizio (#213).
             SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
             populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(ex.getMessage()));
             return VIEW;
-        } catch (OptimisticLockingFailureException | DataIntegrityViolationException ex) {
-            SectionOneReportView report = sectionOneService.loadForCurrentOpt(selectedQuarter);
-            if (submitAction && report.status() == SectionOneDisplayStatus.SUBMITTED) {
-                if (matchesSavedCounts(counts, report)) {
-                    redirectAttributes.addFlashAttribute(
-                            "success", "Dati quantitativi del " + selectedQuarter.label() + " già inviati.");
-                    return "redirect:/opt/reporting/section-one?quarter=" + selectedQuarter.code();
-                }
-                populateModel(model, currentQuarter, selectedQuarter, report, rawValues, List.of(
-                        "La consegna dei dati quantitativi del " + selectedQuarter.label()
-                                + " è già stata inviata e non può essere modificata. "
-                                + "I nuovi conteggi non sono stati salvati."));
-                return VIEW;
-            }
-            populateModel(model, currentQuarter, selectedQuarter, report, rawValues,
-                    List.of("Aggiornamento simultaneo rilevato. Verifica i dati e riprova."));
-            return VIEW;
         }
-    }
-
-    private static boolean matchesSavedCounts(
-            Map<UUID, Map<RecipientCategory, Integer>> submitted,
-            SectionOneReportView report) {
-        Map<UUID, Map<RecipientCategory, Long>> savedByMeasure = new HashMap<>();
-        for (var row : report.rows()) {
-            Map<RecipientCategory, Long> positive = new EnumMap<>(RecipientCategory.class);
-            row.countsByCategory().forEach((cat, val) -> {
-                if (val != null && val > 0L) {
-                    positive.put(cat, val);
-                }
-            });
-            if (!positive.isEmpty()) {
-                savedByMeasure.put(row.measureId(), positive);
-            }
-        }
-        Map<UUID, Map<RecipientCategory, Long>> submittedPositive = new HashMap<>();
-        submitted.forEach((measureId, cats) -> {
-            Map<RecipientCategory, Long> positive = new EnumMap<>(RecipientCategory.class);
-            cats.forEach((cat, val) -> {
-                if (val != null && val > 0) {
-                    positive.put(cat, val.longValue());
-                }
-            });
-            if (!positive.isEmpty()) {
-                submittedPositive.put(measureId, positive);
-            }
-        });
-        return savedByMeasure.equals(submittedPositive);
     }
 
     private static Map<UUID, Map<RecipientCategory, Integer>> parseCounts(

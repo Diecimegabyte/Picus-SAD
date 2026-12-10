@@ -19,6 +19,7 @@ import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.context.SecurityContext;
@@ -37,8 +38,8 @@ import picus.reporting.domain.OperatorEmploymentType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
 import picus.reporting.domain.OperatorSheetContent;
-import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.RecipientCategory;
+import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SectionOneReport;
 import picus.reporting.domain.SectionOneReport.MeasureCategoryKey;
 import picus.reporting.domain.SectionOneReportRepository;
@@ -52,6 +53,7 @@ import picus.reporting.domain.ServiceNetworkNode;
  * È idempotente e contiene esclusivamente dati fittizi, senza dati personali di assistiti (QS-03).
  */
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.reporting", havingValue = "true", matchIfMissing = false)
 @Order(4)
 class DemoReportingInitializer implements ApplicationRunner {
@@ -351,8 +353,6 @@ class DemoReportingInitializer implements ApplicationRunner {
         return new OperatorSheetContent(
                 "Giulia",
                 "Esposito",
-                "Napoli",
-                LocalDate.of(1988, 5, 14),
                 DEMO_OPERATOR_CF,
                 OperatorEmploymentType.INTERNO,
                 OperatorContractType.CO_CO_CO,
