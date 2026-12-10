@@ -103,7 +103,7 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | `SPRING_PROFILES_ACTIVE` | `spring.profiles.active` | Profili Spring attivi; impostare `demo` per caricare utenti, dati e componenti della demo locale (`application-demo.yml`) |
 | `SERVER_PORT` | `server.port` | Porta HTTP, o HTTPS se è configurato il keystore; predefinita 8081 |
 | `SERVER_SSL_KEY_STORE`, `SERVER_SSL_KEY_STORE_PASSWORD`, `SERVER_SSL_KEY_STORE_TYPE` | `server.ssl.*` | Accendono il TLS in Spring Boot con un keystore PKCS12 fuori dal repository (#157). Procedura nella sezione *HTTPS* qui sotto |
-| `PICUS_REQUIRE_HTTPS` | `picus.security.require-https` | `true` nell'esercizio: ogni richiesta HTTP viene rimandata a HTTPS, il cookie di sessione diventa `Secure` e `PICUS_BASE_URL` deve iniziare con `https://`, altrimenti l'avvio si ferma. Predefinita `false` (#157) |
+| `PICUS_REQUIRE_HTTPS` | `picus.security.require-https` | `true` nell'esercizio: ogni richiesta HTTP viene rimandata a HTTPS, il cookie di sessione diventa `Secure` e `PICUS_BASE_URL` deve essere un indirizzo `https://` completo di host e senza barra finale (per esempio `https://picus.example`), altrimenti l'avvio si ferma. Predefinita `false` (#157) |
 | `PICUS_HTTP_REDIRECT_PORT` | `picus.security.http-redirect-port` | Porta HTTP aggiuntiva che rimanda alla porta HTTPS, solo con il TLS in Spring Boot. Predefinita `0`, nessuna porta aggiuntiva |
 | `SERVER_FORWARD_HEADERS_STRATEGY` | `server.forward-headers-strategy` | `native` solo dietro un reverse proxy fidato che termina il TLS: schema e IP del client arrivano da `X-Forwarded-*`, accettati solo da indirizzi interni |
 | `PICUS_SESSION_COOKIE_SECURE` | `server.servlet.session.cookie.secure` | Cookie di sessione `Secure`; predefinita uguale a `PICUS_REQUIRE_HTTPS` (#157, #176) |
@@ -161,7 +161,7 @@ Nella demo locale PICUS resta su `http://localhost:8081`. Nell'esercizio rispond
 * **TLS in Spring Boot**, come chiede la #157: si passa un keystore PKCS12 con le variabili `SERVER_SSL_*` e si imposta `PICUS_REQUIRE_HTTPS=true`. Con `PICUS_HTTP_REDIRECT_PORT` l'app apre anche una porta HTTP che rimanda alla porta HTTPS.
 * **Dietro un reverse proxy fidato** che termina il TLS (proposta di [ADR-014](../adr/ADR-014-ambiente-di-collaudo-e-produzione.md)): nessun keystore, `SERVER_FORWARD_HEADERS_STRATEGY=native` e `PICUS_REQUIRE_HTTPS=true`. Il proxy deve scrivere `X-Forwarded-For` e `X-Forwarded-Proto`; Tomcat li accetta solo da indirizzi interni (loopback e reti private), quindi un client non può falsificarli per aggirare i limiti.
 
-In entrambi i casi: le richieste HTTP vengono rimandate a HTTPS, le risposte HTTPS hanno `Strict-Transport-Security`, il cookie di sessione è `Secure` e `PICUS_BASE_URL` deve iniziare con `https://`. Il keystore e la sua password non vanno mai nel repository: `*.p12` è ignorato da Git.
+In entrambi i casi: le richieste HTTP vengono rimandate a HTTPS, le risposte HTTPS hanno `Strict-Transport-Security`, il cookie di sessione è `Secure` e `PICUS_BASE_URL` deve essere un indirizzo `https://` completo di host e senza barra finale (per esempio `https://picus.example`). Il keystore e la sua password non vanno mai nel repository: `*.p12` è ignorato da Git.
 
 **Certificato self-signed per la demo.** Il browser mostra un avviso, perché nessuna autorità lo garantisce: va bene solo per provare HTTPS in locale. In PowerShell, fuori dalla cartella del progetto:
 

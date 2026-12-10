@@ -24,6 +24,7 @@ import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
 import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
@@ -80,6 +81,7 @@ public class SecurityConfiguration {
             ObjectProvider<UserAccountRepository> userAccounts,
             ObjectProvider<LoginAttempts> loginAttemptsProvider,
             ObjectProvider<ServerProperties> serverProperties,
+            ObjectProvider<RequestRateLimiter> requestRateLimiter,
             @Value("${picus.security.require-https:false}") boolean requireHttps,
             @Value("${picus.security.http-redirect-port:0}") int httpRedirectPort) throws Exception {
         if (requireHttps) {
@@ -136,6 +138,11 @@ public class SecurityConfiguration {
                 .permissionsPolicyHeader(permissions -> permissions.policy(PERMISSIONS_POLICY)))
             .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
+
+        // Limite per IP (#157): dopo HeaderWriterFilter, così il 429 riceve HSTS e gli altri header di sicurezza, e
+        // prima di CSRF e autenticazione. Con HTTPS obbligatorio le richieste HTTP sono già state rimandate a HTTPS.
+        requestRateLimiter.ifAvailable(limiter ->
+                http.addFilterAfter(new RequestRateLimitFilter(limiter, requireHttps), HeaderWriterFilter.class));
 
         userAccounts.ifAvailable(repository ->
             http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));

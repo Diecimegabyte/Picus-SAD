@@ -1,5 +1,7 @@
 package picus.identity.infrastructure;
 
+import java.net.URI;
+import java.net.URISyntaxException;
 import java.time.Clock;
 import java.time.Duration;
 import org.apache.catalina.connector.Connector;
@@ -11,10 +13,8 @@ import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.web.embedded.tomcat.TomcatServletWebServerFactory;
 import org.springframework.boot.web.server.Ssl;
 import org.springframework.boot.web.server.WebServerFactoryCustomizer;
-import org.springframework.boot.web.servlet.FilterRegistrationBean;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
-import org.springframework.core.Ordered;
 
 /**
  * HTTPS e limite di richieste per IP (#157). Il TLS è configurazione di Spring Boot ({@code server.ssl.*} da variabili
@@ -24,10 +24,11 @@ import org.springframework.core.Ordered;
  *   <li>Un connettore HTTP in più sulla porta {@code picus.security.http-redirect-port}, quando il TLS è attivo:
  *       chi apre l'indirizzo {@code http://} viene rimandato a {@code https://} dalla catena di Spring Security
  *       ({@link SecurityConfiguration}).</li>
- *   <li>Il controllo all'avvio che, con {@code picus.security.require-https=true}, anche {@code picus.base-url} usi
- *       {@code https}: i link nelle email devono puntare all'indirizzo protetto.</li>
- *   <li>Il filtro {@link RequestRateLimitFilter}, subito dopo {@code CorrelationIdFilter} e prima di Spring
- *       Security.</li>
+ *   <li>Il controllo all'avvio che, con {@code picus.security.require-https=true}, {@code picus.base-url} sia un URI
+ *       {@code https} assoluto con host: i link nelle email devono puntare all'indirizzo protetto di PICUS.</li>
+ *   <li>Il {@link RequestRateLimiter} usato da {@link RequestRateLimitFilter}. Il filtro sta nella catena di Spring
+ *       Security subito dopo {@code HeaderWriterFilter} ({@link SecurityConfiguration}): il 429 riceve HSTS e gli
+ *       altri header di sicurezza, e il limite scatta comunque prima di CSRF e autenticazione.</li>
  * </ul>
  *
  * <p>Dietro un reverse proxy fidato (ADR-014, proposta) il TLS lo termina il proxy: non si passa nessun keystore, si
@@ -37,9 +38,6 @@ import org.springframework.core.Ordered;
 @Configuration
 public class HttpsConfiguration {
 
-    /** Subito dopo {@code CorrelationIdFilter}, così anche le risposte 429 hanno il riferimento nel log. */
-    static final int RATE_LIMIT_FILTER_ORDER = Ordered.HIGHEST_PRECEDENCE + 1;
-
     @Bean
     InitializingBean httpsBaseUrlCheck(
             @Value("${picus.security.require-https:false}") boolean requireHttps,
@@ -48,13 +46,36 @@ public class HttpsConfiguration {
     }
 
     /**
-     * Con HTTPS obbligatorio, {@code picus.base-url} deve iniziare con {@code https://}; altrimenti l'avvio si ferma.
+     * Con HTTPS obbligatorio, {@code picus.base-url} deve essere un URI assoluto {@code https} con host, senza
+     * credenziali, query, frammento o barra finale: i link si costruiscono aggiungendo un percorso (per esempio
+     * {@code /password-reset?token=...}). Altrimenti l'avvio si ferma.
      */
     static void requireHttpsBaseUrl(boolean requireHttps, String baseUrl) {
-        if (requireHttps && (baseUrl == null || !baseUrl.regionMatches(true, 0, "https://", 0, "https://".length()))) {
-            throw new IllegalStateException("Con PICUS_REQUIRE_HTTPS=true anche PICUS_BASE_URL deve iniziare con "
-                    + "https://, perché i link nelle email devono aprire l'indirizzo protetto.");
+        if (requireHttps && !isHttpsBaseUrl(baseUrl)) {
+            throw new IllegalStateException("Con PICUS_REQUIRE_HTTPS=true PICUS_BASE_URL deve essere l'indirizzo "
+                    + "pubblico di PICUS in https, con host e senza barra finale (per esempio https://picus.example), "
+                    + "perché i link nelle email devono aprire l'indirizzo protetto.");
         }
+    }
+
+    private static boolean isHttpsBaseUrl(String baseUrl) {
+        if (baseUrl == null || baseUrl.isBlank()) {
+            return false;
+        }
+        URI uri;
+        try {
+            uri = new URI(baseUrl);
+        } catch (URISyntaxException e) {
+            return false;
+        }
+        String path = uri.getRawPath();
+        return uri.isAbsolute()
+                && "https".equalsIgnoreCase(uri.getScheme())
+                && uri.getHost() != null && !uri.getHost().isBlank()
+                && uri.getRawUserInfo() == null
+                && uri.getRawQuery() == null
+                && uri.getRawFragment() == null
+                && (path == null || !path.endsWith("/"));
     }
 
     @Bean
@@ -78,20 +99,14 @@ public class HttpsConfiguration {
         return connector;
     }
 
+    /** Contatori del limite per IP; il filtro che li usa è aggiunto alla catena in {@link SecurityConfiguration}. */
     @Bean
     @ConditionalOnProperty(name = "picus.rate-limit.enabled", havingValue = "true", matchIfMissing = true)
-    FilterRegistrationBean<RequestRateLimitFilter> requestRateLimitFilter(
+    RequestRateLimiter requestRateLimiter(
             @Value("${picus.rate-limit.max-requests:300}") int maxRequests,
             @Value("${picus.rate-limit.window:1m}") Duration window,
             @Value("${picus.rate-limit.max-tracked-addresses:10000}") int maxTrackedAddresses,
-            @Value("${picus.security.require-https:false}") boolean requireHttps,
             ObjectProvider<Clock> clock) {
-        RequestRateLimiter limiter = new RequestRateLimiter(
-                maxRequests, window, maxTrackedAddresses, clock.getIfAvailable(Clock::systemUTC));
-        FilterRegistrationBean<RequestRateLimitFilter> registration =
-                new FilterRegistrationBean<>(new RequestRateLimitFilter(limiter, requireHttps));
-        registration.setOrder(RATE_LIMIT_FILTER_ORDER);
-        registration.addUrlPatterns("/*");
-        return registration;
+        return new RequestRateLimiter(maxRequests, window, maxTrackedAddresses, clock.getIfAvailable(Clock::systemUTC));
     }
 }

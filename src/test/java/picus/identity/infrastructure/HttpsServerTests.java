@@ -97,8 +97,12 @@ class HttpsServerTests {
             sent++;
         } while (response.statusCode() == 200 && sent <= MAX_REQUESTS);
 
+        // Il 429 passa dagli header di Spring Security: HSTS insieme a Retry-After.
         assertThat(response.statusCode()).isEqualTo(429);
         assertThat(response.headers().firstValue("Retry-After")).isPresent();
+        assertThat(response.headers().firstValue("Strict-Transport-Security")).hasValueSatisfying(
+                value -> assertThat(value).contains("max-age=31536000"));
+        assertThat(response.headers().firstValue("X-Content-Type-Options")).contains("nosniff");
         for (int i = 0; i <= MAX_REQUESTS; i++) {
             assertRedirectedToHttps();
         }

@@ -10,6 +10,9 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import org.junit.jupiter.api.Test;
+import org.junit.jupiter.params.ParameterizedTest;
+import org.junit.jupiter.params.provider.NullAndEmptySource;
+import org.junit.jupiter.params.provider.ValueSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -54,15 +57,36 @@ class HttpsRedirectFlowTests {
         assertThat(server.getServlet().getSession().getCookie().getSecure()).isTrue();
     }
 
-    @Test
-    void theBaseUrlMustUseHttpsWhenHttpsIsRequired() {
-        assertThatThrownBy(() -> HttpsConfiguration.requireHttpsBaseUrl(true, "http://picus.example"))
+    @ParameterizedTest
+    @NullAndEmptySource
+    @ValueSource(strings = {
+        "http://picus.example",          // non https
+        "https://",                      // senza host
+        "https:///password-reset",       // senza host
+        "https:picus.example",           // non assoluto con host (URI opaco)
+        "//picus.example",               // senza schema
+        "https://picus example",         // sintassi non valida
+        "https://[::1",                  // sintassi non valida
+        "https://utente:segreto@picus.example", // credenziali nell'URL
+        "https://picus.example?x=1",     // query: il percorso dei link finirebbe dopo
+        "https://picus.example#ancora",  // frammento
+        "https://picus.example/"         // barra finale: i link avrebbero //password-reset
+    })
+    void anInvalidBaseUrlStopsTheStartWhenHttpsIsRequired(String baseUrl) {
+        assertThatThrownBy(() -> HttpsConfiguration.requireHttpsBaseUrl(true, baseUrl))
                 .isInstanceOf(IllegalStateException.class)
                 .hasMessageContaining("PICUS_BASE_URL");
-        assertThatThrownBy(() -> HttpsConfiguration.requireHttpsBaseUrl(true, null))
-                .isInstanceOf(IllegalStateException.class);
-        assertThatCode(() -> HttpsConfiguration.requireHttpsBaseUrl(true, "HTTPS://picus.example"))
-                .doesNotThrowAnyException();
+    }
+
+    @ParameterizedTest
+    @ValueSource(strings = {"https://picus.example", "HTTPS://picus.example", "https://picus.example:8443",
+        "https://127.0.0.1:8443", "https://picus.example/picus"})
+    void aValidHttpsBaseUrlIsAccepted(String baseUrl) {
+        assertThatCode(() -> HttpsConfiguration.requireHttpsBaseUrl(true, baseUrl)).doesNotThrowAnyException();
+    }
+
+    @Test
+    void anyBaseUrlIsAcceptedWhenHttpsIsNotRequired() {
         assertThatCode(() -> HttpsConfiguration.requireHttpsBaseUrl(false, "http://localhost:8081"))
                 .doesNotThrowAnyException();
     }

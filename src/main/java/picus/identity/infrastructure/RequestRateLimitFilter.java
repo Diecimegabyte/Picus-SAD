@@ -18,8 +18,9 @@ import org.springframework.web.filter.OncePerRequestFilter;
 
 /**
  * Limite generale di richieste per indirizzo IP (#157): oltre la soglia risponde {@code 429 Too Many Requests} con
- * {@code Retry-After}, prima di Spring Security e dei controller. I file statici non si contano: una pagina ne carica
- * diversi, e sono gli stessi per tutti.
+ * {@code Retry-After}. Sta nella catena di Spring Security dopo {@code HeaderWriterFilter}, così il 429 ha HSTS e gli
+ * altri header di sicurezza, e prima di CSRF, autenticazione e controller. I file statici non si contano: una pagina
+ * ne carica diversi, e sono gli stessi per tutti.
  *
  * <p>L'IP è quello di {@code request.getRemoteAddr()}. Dietro un proxy fidato, con
  * {@code server.forward-headers-strategy: native}, Tomcat lo ricava da {@code X-Forwarded-For} solo se la richiesta

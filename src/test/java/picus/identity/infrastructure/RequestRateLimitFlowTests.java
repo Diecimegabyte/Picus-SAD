@@ -61,6 +61,8 @@ class RequestRateLimitFlowTests {
         String body = request("/login", ip)
                 .andExpect(status().isTooManyRequests())
                 .andExpect(header().string("Retry-After", "60"))
+                .andExpect(header().string("X-Frame-Options", "DENY"))
+                .andExpect(header().string("X-Content-Type-Options", "nosniff"))
                 .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
         assertThat(body).isEqualTo(RequestRateLimitFilter.TOO_MANY_REQUESTS_MESSAGE);
 
@@ -79,7 +81,7 @@ class RequestRateLimitFlowTests {
             request("/banco", ip).andExpect(status().is3xxRedirection());
         }
 
-        // Anche chi non ha fatto l'accesso riceve 429: il filtro sta prima di Spring Security.
+        // Anche chi non ha fatto l'accesso riceve 429: il filtro sta prima dell'autenticazione.
         request("/banco", ip).andExpect(status().isTooManyRequests());
         request("/login", "198.51.100.22").andExpect(status().isOk());
     }
