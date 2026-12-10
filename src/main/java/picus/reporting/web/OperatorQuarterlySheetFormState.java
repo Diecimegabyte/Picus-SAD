@@ -7,8 +7,8 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
-import java.util.regex.Pattern;
 import org.springframework.util.MultiValueMap;
 import picus.reporting.domain.OperatorContractLevel;
 import picus.reporting.domain.OperatorContractType;
@@ -41,7 +41,6 @@ public record OperatorQuarterlySheetFormState(
         String signatureName) {
 
     static final String COUNT_PREFIX = "count_";
-    private static final Pattern DECIMAL_PATTERN = Pattern.compile("^\\d{1,6}(\\.\\d{1,2})?$");
 
     static OperatorQuarterlySheetFormState fromContent(OperatorSheetContent content) {
         Map<String, String> counts = new LinkedHashMap<>();
@@ -215,34 +214,31 @@ public record OperatorQuarterlySheetFormState(
         if (raw.isEmpty()) {
             return null;
         }
-        String normalized = raw.replace(',', '.');
-        if (!DECIMAL_PATTERN.matcher(normalized).matches()) {
-            errors.add(label + " deve essere un numero valido con al massimo due cifre decimali (es. 25.50).");
-            return null;
-        }
-        try {
-            return new BigDecimal(normalized);
-        } catch (NumberFormatException ex) {
+        // Ogni numero valido per il browser (anche 25.500 o 1e3, #264): intervallo e due cifre decimali li controlla
+        // OperatorSheetContent sul valore. La virgola resta ammessa per chi scrive senza il campo numerico.
+        Optional<BigDecimal> parsed = HtmlNumberInput.parse(raw.replace(',', '.'));
+        if (parsed.isEmpty()) {
             errors.add(label + " deve essere un numero valido (es. 25.50).");
             return null;
         }
+        return parsed.get();
     }
 
     private static Integer parseCount(String raw, String label, Set<String> errors) {
         if (raw.isEmpty()) {
             return null;
         }
-        try {
-            int parsed = Integer.parseInt(raw);
-            if (parsed < 0 || parsed > SectionOneEntry.MAX_COUNT) {
-                errors.add(label + " deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
-                return null;
-            }
-            return parsed;
-        } catch (NumberFormatException ex) {
+        // Come il browser con step="1": anche 5.0 e 1e3 sono interi (#264).
+        Optional<Integer> parsed = HtmlNumberInput.parseWhole(raw);
+        if (parsed.isEmpty()) {
             errors.add(label + " deve essere un numero intero valido.");
             return null;
         }
+        if (parsed.get() < 0 || parsed.get() > SectionOneEntry.MAX_COUNT) {
+            errors.add(label + " deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
+            return null;
+        }
+        return parsed.get();
     }
 
     record ParseResult(

@@ -5,6 +5,7 @@ import java.util.LinkedHashMap;
 import java.util.LinkedHashSet;
 import java.util.List;
 import java.util.Map;
+import java.util.Optional;
 import java.util.Set;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -169,16 +170,15 @@ public class OptSectionOneController {
             if (rawValue.isEmpty()) {
                 continue;
             }
-            try {
-                int parsed = Integer.parseInt(rawValue);
-                if (parsed < 0 || parsed > SectionOneEntry.MAX_COUNT) {
-                    errors.add("Ogni conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
-                } else {
-                    counts.computeIfAbsent(measureId, ignored -> new EnumMap<>(RecipientCategory.class))
-                            .put(category, parsed);
-                }
-            } catch (NumberFormatException ex) {
+            // Come il browser con step="1": anche 5.0 e 1e3 sono interi (#264).
+            Optional<Integer> parsed = HtmlNumberInput.parseWhole(rawValue);
+            if (parsed.isEmpty()) {
                 errors.add("Inserisci solo numeri interi validi nei conteggi.");
+            } else if (parsed.get() < 0 || parsed.get() > SectionOneEntry.MAX_COUNT) {
+                errors.add("Ogni conteggio deve essere compreso tra 0 e " + SectionOneEntry.MAX_COUNT + ".");
+            } else {
+                counts.computeIfAbsent(measureId, ignored -> new EnumMap<>(RecipientCategory.class))
+                        .put(category, parsed.get());
             }
         }
         return counts;
