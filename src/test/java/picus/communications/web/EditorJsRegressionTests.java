@@ -49,23 +49,10 @@ class EditorJsRegressionTests {
     void theCounterMatchesTheServerAndColorsReachTheServer() throws Exception {
         authenticate("operatore-banco", UserRole.OPERATORE_BANCO);
         try (WebClient client = buildWebClient()) {
-            HtmlPage page = client.getPage("http://localhost/banco/communications");
-            client.waitForBackgroundJavaScript(500);
+            HtmlPage page = openEditor(client, EDITOR_HTML);
+            String counter = counterOf(page);
 
-            page.executeJavaScript("var area = document.querySelector('.rte-area');"
-                    + "area.innerHTML = '" + EDITOR_HTML.replace("'", "\\'") + "';"
-                    + "area.dispatchEvent(new Event('input'));");
-            String counter = page.querySelector("[data-chars]").getTextContent();
-
-            ((HtmlInput) page.getHtmlElementById("title")).type("Editor 265");
-            page.<HtmlRadioButtonInput>querySelector("input[data-audience][value='TUTTE_LE_OPT']").setChecked(true);
-            // HtmlUnit raccoglie i campi prima dei listener "submit" in cattura: si lancia l'evento (lo stesso codice
-            // dell'editor che in Chrome gira all'invio) e poi si invia il form.
-            page.executeJavaScript("var form = document.querySelector('form.communication-form');"
-                    + "form.dispatchEvent(new Event('submit', {cancelable: true}));"
-                    + "form.submit();");
-            client.waitForBackgroundJavaScript(1000);
-            HtmlPage after = (HtmlPage) client.getCurrentWindow().getEnclosedPage();
+            HtmlPage after = submit(client, page, "Editor 265");
             assertThat(after.querySelectorAll("p.error")).isEmpty();
 
             String stored = storedContent("Editor 265");
@@ -85,6 +72,88 @@ class EditorJsRegressionTests {
         } finally {
             TestSecurityContextHolder.clearContext();
         }
+    }
+
+    @Test
+    void atTheLimitWithEmojiTheCounterAndTheServerAgree() throws Exception {
+        String smile = new String(Character.toChars(0x1F642));
+        // 9.998 lettere e un'emoji (2 unità UTF-16, come String.length in Java): esattamente 10.000 caratteri.
+        String atLimit = "<p>" + "a".repeat(9_998) + smile + "</p>";
+        String overLimit = "<p>" + "a".repeat(9_999) + smile + "</p>";
+        authenticate("operatore-banco", UserRole.OPERATORE_BANCO);
+        try (WebClient client = buildWebClient()) {
+            HtmlPage page = openEditor(client, atLimit);
+            assertThat(counterOf(page)).isEqualTo("10000 caratteri");
+            assertThat(submit(client, page, "Limite 265").querySelectorAll("p.error")).isEmpty();
+            String stored = storedContent("Limite 265");
+            assertThat(stored).contains("&#x1f642;");
+            assertThat(Communication.plainTextOf(stored, ContentFormat.HTML)).hasSize(10_000);
+
+            page = openEditor(client, overLimit);
+            assertThat(counterOf(page)).isEqualTo("10001 caratteri");
+            HtmlPage rejected = submit(client, page, "Oltre 265");
+            assertThat(rejected.querySelector("p.error").getTextContent()).contains("troppo lungo");
+        } finally {
+            TestSecurityContextHolder.clearContext();
+        }
+    }
+
+    @Test
+    void colorStylesInTheAreaBecomePaletteClassesInBothBranchesThatMoveNodes() throws Exception {
+        authenticate("operatore-banco", UserRole.OPERATORE_BANCO);
+        try (WebClient client = buildWebClient()) {
+            // I due rami che spostano i nodi: span con colore ed evidenziato insieme, e font legacy. HtmlUnit non
+            // applica ai Range le regole DOM sui nodi spostati: il ripristino della selezione è provato in Chromium.
+            assertThat(convertedArea(client, "<p>A <span style=\"color: rgb(166, 33, 26); "
+                    + "background-color: rgb(255, 241, 184);\">parola importante</span> qui</p>", "span"))
+                    .isEqualTo("<p>A <span class=\"c-rosso\"><span class=\"evidenziato\">parola importante</span></span> qui</p>");
+            assertThat(convertedArea(client, "<p>A <font color=\"#1f5c8a\">altro testo</font> qui</p>", "font"))
+                    .isEqualTo("<p>A <span class=\"c-blu\">altro testo</span> qui</p>");
+        } finally {
+            TestSecurityContextHolder.clearContext();
+        }
+    }
+
+    /**
+     * Seleziona il testo dentro {@code tag} e clicca «Evidenzia», che fa girare la conversione su tutta l'area (in
+     * HtmlUnit execCommand non cambia il DOM). Restituisce l'HTML dell'area.
+     */
+    private String convertedArea(WebClient client, String html, String tag) throws Exception {
+        HtmlPage page = openEditor(client, html);
+        page.executeJavaScript("(function () {"
+                + "var node = document.querySelector('.rte-area ' + '" + tag + "').firstChild;"
+                + "var range = document.createRange(); range.setStart(node, 0); range.setEnd(node, node.length);"
+                + "getSelection().removeAllRanges(); getSelection().addRange(range);"
+                + "document.querySelector('.rte-bar [data-cmd=hiliteColor]').click();"
+                + "})()");
+        return page.executeJavaScript("document.querySelector('.rte-area').innerHTML").getJavaScriptResult().toString();
+    }
+
+    private HtmlPage openEditor(WebClient client, String html) throws Exception {
+        HtmlPage page = client.getPage("http://localhost/banco/communications");
+        client.waitForBackgroundJavaScript(500);
+        page.executeJavaScript("var area = document.querySelector('.rte-area');"
+                + "area.innerHTML = '" + html.replace("'", "\\'") + "';"
+                + "area.dispatchEvent(new Event('input'));");
+        return page;
+    }
+
+    private static String counterOf(HtmlPage page) {
+        return page.querySelector("[data-chars]").getTextContent();
+    }
+
+    /**
+     * HtmlUnit raccoglie i campi prima dei listener "submit" in cattura: si lancia l'evento (lo stesso codice
+     * dell'editor che in Chrome gira all'invio) e poi si invia il form.
+     */
+    private static HtmlPage submit(WebClient client, HtmlPage page, String title) throws Exception {
+        ((HtmlInput) page.getHtmlElementById("title")).type(title);
+        page.<HtmlRadioButtonInput>querySelector("input[data-audience][value='TUTTE_LE_OPT']").setChecked(true);
+        page.executeJavaScript("var form = document.querySelector('form.communication-form');"
+                + "form.dispatchEvent(new Event('submit', {cancelable: true}));"
+                + "form.submit();");
+        client.waitForBackgroundJavaScript(1000);
+        return (HtmlPage) client.getCurrentWindow().getEnclosedPage();
     }
 
     private String storedContent(String title) {

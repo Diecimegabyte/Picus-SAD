@@ -50,6 +50,7 @@
     }
 
     // Uno span per classe, annidati: il server ammette una sola classe della tavolozza per span (RichTextPolicy).
+    // Restituisce [span esterno, span più interno, che contiene il contenuto].
     function wrapWithClasses(doc, classes, content) {
         var outer = null;
         var innermost = null;
@@ -60,7 +61,7 @@
             innermost = span;
         });
         innermost.appendChild(content);
-        return outer;
+        return [outer, innermost];
     }
 
     // Copia pulita di un nodo: solo tag ammessi, colori come classi della tavolozza, link solo https.
@@ -73,7 +74,7 @@
             var inner = clean(child, doc);
             if (tag === 'SPAN' || tag === 'FONT') {
                 var classes = paletteClasses(child);
-                out.appendChild(classes.length ? wrapWithClasses(doc, classes, inner) : inner);
+                out.appendChild(classes.length ? wrapWithClasses(doc, classes, inner)[0] : inner);
                 return;
             }
             if (!ALLOWED[tag]) { out.appendChild(inner); return; }
@@ -91,24 +92,75 @@
 
     // Nell'area modificabile, subito dopo un comando di colore: gli style inline scritti da execCommand diventano
     // classi della tavolozza, che il CSS del sito mostra (la CSP blocca lo style inline) e che si sommano (colore ed
-    // evidenziato insieme). Lo span si modifica sul posto, così la selezione resta (#265).
+    // evidenziato insieme). Spostare un nodo fa collassare la selezione che lo contiene (regole DOM dei Range):
+    // gli estremi si salvano prima e si ripristinano dopo, riportandoli nel nuovo contenitore (#265).
+    // Un nuovo colore sullo stesso testo sostituisce il precedente: lo span esterno con lo stesso testo e una classe
+    // dello stesso tipo (colore o evidenziato) perde la classe. Nessun nodo si sposta, quindi la selezione resta;
+    // lo span senza classe sparisce poi nella pulizia all'invio.
+    function dropOverriddenClasses(area) {
+        function kind(c) { return c === 'evidenziato' ? 'evidenziato' : (/^c-[a-z]+$/.test(c) ? 'colore' : null); }
+        area.querySelectorAll('span[class]').forEach(function (span) {
+            var own = kind(span.className);
+            if (!own) { return; }
+            for (var up = span.parentElement; up && up !== area; up = up.parentElement) {
+                if (up.tagName.toUpperCase() === 'SPAN' && kind(up.className) === own && up.textContent === span.textContent) {
+                    up.removeAttribute('class');
+                }
+            }
+        });
+    }
+
     function applyPaletteClasses(area) {
+        var selection = window.getSelection();
+        var saved = null;
+        if (selection.rangeCount && area.contains(selection.getRangeAt(0).commonAncestorContainer)) {
+            var range = selection.getRangeAt(0);
+            saved = [range.startContainer, range.startOffset, range.endContainer, range.endOffset];
+        }
+        // Contenitori spostati: [vecchio, nuovo, scostamento dell'offset].
+        var moves = [];
         Array.prototype.slice.call(area.querySelectorAll('span[style], font')).reverse().forEach(function (el) {
             var classes = paletteClasses(el);
+            var content = document.createDocumentFragment();
             if (el.tagName.toUpperCase() === 'SPAN' && classes.length) {
                 el.removeAttribute('style');
                 el.className = classes[0];
                 if (classes.length > 1) {
-                    var content = document.createDocumentFragment();
                     while (el.firstChild) { content.appendChild(el.firstChild); }
-                    el.appendChild(wrapWithClasses(document, classes.slice(1), content));
+                    var nested = wrapWithClasses(document, classes.slice(1), content);
+                    el.appendChild(nested[0]);
+                    moves.push([el, nested[1], 0]);
                 }
                 return;
             }
-            var replacement = document.createDocumentFragment();
-            while (el.firstChild) { replacement.appendChild(el.firstChild); }
-            el.parentNode.replaceChild(classes.length ? wrapWithClasses(document, classes, replacement) : replacement, el);
+            var parent = el.parentNode;
+            var index = Array.prototype.indexOf.call(parent.childNodes, el);
+            while (el.firstChild) { content.appendChild(el.firstChild); }
+            if (classes.length) {
+                var wrapped = wrapWithClasses(document, classes, content);
+                parent.replaceChild(wrapped[0], el);
+                moves.push([el, wrapped[1], 0]);
+            } else {
+                parent.replaceChild(content, el);
+                moves.push([el, parent, index]);
+            }
         });
+        dropOverriddenClasses(area);
+        if (!saved) { return; }
+        // I nodi di testo spostati restano gli stessi: basta rimettere gli estremi dove erano.
+        function relocate(container, offset) {
+            moves.forEach(function (m) {
+                if (container === m[0]) { container = m[1]; offset += m[2]; }
+            });
+            return [container, offset];
+        }
+        var start = relocate(saved[0], saved[1]);
+        var end = relocate(saved[2], saved[3]);
+        var restored = document.createRange();
+        restored.setStart(start[0], start[1]);
+        restored.setEnd(end[0], end[1]);
+        selection.removeAllRanges();
+        selection.addRange(restored);
     }
 
     function cleanHtml(html) {
