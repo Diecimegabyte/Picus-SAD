@@ -20,9 +20,10 @@ import picus.identity.domain.ResetLinkSender;
  * <p>Il {@link JavaMailSender} esiste solo se è configurato {@code spring.mail.host}. Senza SMTP il
  * ripristino via email resta disattivato. Per le prove locali si può usare il profilo demo.
  *
- * <p>L'invio avviene dopo il commit del token, sull'executor degli avvisi email: la risposta HTTP non aspetta
- * il server SMTP, quindi il suo tempo non rivela se l'account esiste (#229, QS-02). Se la transazione
- * fallisce, l'email non parte.
+ * <p>L'invio avviene dopo il commit del token, su un executor riservato ai reset e separato da quello degli
+ * avvisi: la risposta HTTP non aspetta il server SMTP (#229). Resta il salvataggio del token, che avviene
+ * solo per gli account attivi, quindi i tempi non sono del tutto uguali. Se la transazione fallisce,
+ * l'email non parte.
  */
 @Slf4j
 @Component
@@ -33,7 +34,7 @@ class MailResetLinkSender implements ResetLinkSender {
     private final String from;
 
     MailResetLinkSender(Optional<JavaMailSender> mailSender,
-            @Qualifier("notificationMailExecutor") TaskExecutor executor,
+            @Qualifier("resetMailExecutor") TaskExecutor executor,
             @Value("${picus.mail.from}") String from) {
         this.mailSender = mailSender;
         this.executor = executor;
