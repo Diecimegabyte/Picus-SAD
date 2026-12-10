@@ -47,7 +47,18 @@ L'accesso ai percorsi `/history` per tutti i quattro ruoli è verificato in `Rol
 
 La consultazione tramite `requests.api.RequestQueryService` applica lo stesso filtro dell'OPT corrente. I casi d'uso Banco hanno metodi distinti e non passano da una lettura OPT senza filtro.
 
-Gli account demo, BCrypt, CSRF, gli header di sicurezza e il cambio/reset password approvati in US-02 sono riusati da main. Nessun blocco dopo tentativi, scadenza periodica delle password, rate limit o durata di conservazione dell'audit viene introdotto.
+Gli account demo, BCrypt, CSRF, gli header di sicurezza e il cambio/reset password approvati in US-02 sono riusati da main. Nessun blocco dopo tentativi, scadenza periodica delle password, rate limit o durata di conservazione dell'audit viene introdotto. Il blocco dopo i tentativi falliti e il limite di richieste sono arrivati dopo, con la #157 (sezione seguente).
+
+## Limiti contro le richieste abusive (#157)
+
+Valgono per tutti i ruoli e anche prima dell'accesso. Le soglie sono **ipotesi da validare** con il Banco e con l'uso reale: si cambiano con variabili d'ambiente, senza rilasciare un nuovo `picus.jar` ([01-ambiente-e-comandi.md](01-ambiente-e-comandi.md)).
+
+| Limite | Soglia predefinita | Perché questa soglia | Dove | Test |
+| --- | --- | --- | --- | --- |
+| Accessi falliti per coppia username e IP | 5 errori in 15 minuti, poi blocco di 15 minuti. Durante il blocco anche la password giusta è respinta e la pagina di accesso lo spiega. Un accesso riuscito azzera gli errori | Chi sbaglia una password la riprova 2 o 3 volte; 5 lascia margine. 15 minuti rallentano molto chi prova le password a ripetizione e non fermano a lungo chi ha sbagliato, che può anche usare «Password dimenticata?». Il conteggio è per coppia: colleghi della stessa sede dietro lo stesso IP non si bloccano a vicenda, e gli username inesistenti si contano come gli altri | `LoginAttempts` (porta in `identity.domain`), `LoginAttemptService` (`identity.application`), `LoginAttemptsFilter` nella catena di Spring Security | `LoginAttemptServiceTests`, `LoginLockoutFlowTests` |
+| Richieste per IP | 300 al minuto, poi `429 Too Many Requests` con `Retry-After` fino alla fine del minuto. I file statici (`/css`, `/js`, `/fonts`, `/img`) non si contano. Con HTTPS obbligatorio non si contano nemmeno le richieste HTTP, che ricevono sempre il redirect a HTTPS | Una persona apre poche pagine al minuto, ognuna una sola richiesta contata. 300 lasciano spazio a una sede con molti operatori dietro lo stesso IP e fermano chi scarica pagine a raffica | `RequestRateLimitFilter`, nella catena di Spring Security dopo gli header (il 429 ha HSTS) e prima di CSRF e autenticazione | `RequestRateLimiterTests`, `RequestRateLimitFlowTests`, `HttpsServerTests` |
+
+I contatori sono in memoria: valgono per una sola istanza, come previsto dal monolite a istanza singola ([ADR-001](../adr/ADR-001-monolite-modulare.md)), e si azzerano al riavvio. Con più istanze servirà un archivio condiviso. La pulizia periodica `ExpiredLimitsCleanup` toglie le voci scadute al primo passaggio utile, anche a mappa non piena. Ogni passaggio è pianificato 60 secondi dopo la fine del precedente (`fixedDelay`): username e IP restano in memoria circa un minuto più la durata del passaggio dopo la fine del blocco o della finestra, senza un massimo garantito. Le mappe hanno anche una dimensione massima, rispettata con richieste concorrenti, così un attacco da molti IP non esaurisce la memoria. Nel log restano solo l'evento e l'ID di correlazione: né username, né IP, né percorso (QS-03).
 
 ## Notifiche dell'esito (US-11)
 

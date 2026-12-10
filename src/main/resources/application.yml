@@ -1,5 +1,8 @@
 server:
   port: 8081
+  # HTTPS (#157): il TLS si accende passando il keystore come variabili d'ambiente, mai nel repository
+  # (SERVER_SSL_KEY_STORE, SERVER_SSL_KEY_STORE_PASSWORD, SERVER_SSL_KEY_STORE_TYPE=PKCS12).
+  # Procedura del certificato: docs/sviluppo/01-ambiente-e-comandi.md, sezione "HTTPS".
   servlet:
     session:
       timeout: ${PICUS_SESSION_TIMEOUT:30m}
@@ -7,7 +10,8 @@ server:
       cookie:
         http-only: true
         same-site: lax
-        secure: ${PICUS_SESSION_COOKIE_SECURE:false}
+        # Con HTTPS obbligatorio il cookie di sessione è Secure, salvo scelta esplicita (#157, #176).
+        secure: ${PICUS_SESSION_COOKIE_SECURE:${PICUS_REQUIRE_HTTPS:false}}
 spring:
   application:
     name: picus
@@ -41,11 +45,24 @@ spring:
       "[mail.smtp.writetimeout]": 5000
 picus:
   # Indirizzo pubblico dell'app, usato nei link delle email (mai l'header Host della richiesta).
-  base-url: http://localhost:8081
+  # Con PICUS_REQUIRE_HTTPS=true deve iniziare con https://, altrimenti l'avvio si ferma (#157).
+  base-url: ${PICUS_BASE_URL:http://localhost:8081}
   mail:
     # Mittente delle email di reset password e degli avvisi.
     from: noreply@picus.example
   security:
+    # HTTPS obbligatorio (#157): rimanda ogni richiesta HTTP a HTTPS. Da attivare nell'esercizio, con il TLS in
+    # Spring Boot o dietro un reverse proxy fidato (SERVER_FORWARD_HEADERS_STRATEGY=native).
+    require-https: ${PICUS_REQUIRE_HTTPS:false}
+    # Porta HTTP aggiuntiva che rimanda alla porta HTTPS, solo con il TLS in Spring Boot (0 = nessuna).
+    http-redirect-port: ${PICUS_HTTP_REDIRECT_PORT:0}
+    # Blocco dopo troppi accessi falliti per coppia username e IP (#157). Ipotesi da validare:
+    # docs/sviluppo/05-matrice-ruolo-funzione.md.
+    login-attempts:
+      max-failures: ${PICUS_LOGIN_MAX_FAILURES:5}
+      window: ${PICUS_LOGIN_WINDOW:15m}
+      lock-duration: ${PICUS_LOGIN_LOCK_DURATION:15m}
+      max-tracked-pairs: 10000
     bootstrap-admin:
       # Primo Amministratore Account su un database vuoto fuori dal profilo demo (#158).
       # Valorizzare tutte e tre le variabili d'ambiente al primo avvio; se già esiste un amministratore è ignorato.
@@ -57,6 +74,12 @@ picus:
       # In ambiente reale impostare PICUS_DATA_ENCRYPTION_KEY e PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true.
       key: ${PICUS_DATA_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       require-configured-key: ${PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY:false}
+  # Limite generale di richieste per IP, con risposta 429 (#157). Non conta i file statici. Ipotesi da validare.
+  rate-limit:
+    enabled: ${PICUS_RATE_LIMIT_ENABLED:true}
+    max-requests: ${PICUS_RATE_LIMIT_MAX_REQUESTS:300}
+    window: ${PICUS_RATE_LIMIT_WINDOW:1m}
+    max-tracked-addresses: 10000
   logging:
     # Cartella dei file di log applicativi con rotazione giornaliera e per dimensione (AB-04, #159).
     path: logs

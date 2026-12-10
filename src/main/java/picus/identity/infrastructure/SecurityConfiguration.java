@@ -1,9 +1,12 @@
 package picus.identity.infrastructure;
 
 import java.security.Principal;
+import java.util.Map;
 import java.util.stream.Stream;
 import lombok.extern.slf4j.Slf4j;
 import org.springframework.beans.factory.ObjectProvider;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.boot.autoconfigure.web.ServerProperties;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
@@ -15,10 +18,13 @@ import org.springframework.security.config.annotation.web.configurers.HeadersCon
 import org.springframework.security.config.annotation.web.configurers.SessionManagementConfigurer;
 import org.springframework.security.crypto.factory.PasswordEncoderFactories;
 import org.springframework.security.crypto.password.PasswordEncoder;
+import org.springframework.security.web.PortMapperImpl;
 import org.springframework.security.web.SecurityFilterChain;
 import org.springframework.security.web.access.AccessDeniedHandler;
 import org.springframework.security.web.access.AccessDeniedHandlerImpl;
 import org.springframework.security.web.access.intercept.AuthorizationFilter;
+import org.springframework.security.web.authentication.UsernamePasswordAuthenticationFilter;
+import org.springframework.security.web.header.HeaderWriterFilter;
 import org.springframework.security.web.header.writers.ReferrerPolicyHeaderWriter;
 import org.springframework.security.web.savedrequest.HttpSessionRequestCache;
 import org.springframework.security.web.savedrequest.RequestCache;
@@ -26,6 +32,7 @@ import org.springframework.security.web.servlet.util.matcher.PathPatternRequestM
 import org.springframework.security.web.session.HttpSessionEventPublisher;
 import org.springframework.security.web.util.matcher.OrRequestMatcher;
 import org.springframework.security.web.util.matcher.RequestMatcher;
+import picus.identity.domain.LoginAttempts;
 import picus.identity.domain.UserAccountRepository;
 
 /**
@@ -42,6 +49,10 @@ import picus.identity.domain.UserAccountRepository;
  * <p>Include hardening di sessione (migrazione ID al login, limite sessioni concorrenti, cookie HttpOnly/SameSite)
  * e header HTTP di sicurezza ({@code Content-Security-Policy}, {@code X-Frame-Options: DENY},
  * {@code Referrer-Policy}, {@code Permissions-Policy}) (#176).
+ *
+ * <p>Contro le richieste abusive (#157): dopo troppi accessi falliti per la stessa coppia username e IP l'accesso è
+ * bloccato per un po' ({@link LoginAttemptsFilter}); il limite generale per IP sta in {@link RequestRateLimitFilter}.
+ * Con {@code picus.security.require-https=true} ogni richiesta HTTP viene rimandata a HTTPS ({@link HttpsConfiguration}).
  *
  * <p>I servizi della gestione account ripetono il controllo del ruolo con {@code @PreAuthorize} (US-01,
  * QS-02). Ogni accesso negato viene registrato nel log con il riferimento tecnico dell'account e
@@ -67,7 +78,23 @@ public class SecurityConfiguration {
     @Bean
     SecurityFilterChain securityFilterChain(
             HttpSecurity http,
-            ObjectProvider<UserAccountRepository> userAccounts) throws Exception {
+            ObjectProvider<UserAccountRepository> userAccounts,
+            ObjectProvider<LoginAttempts> loginAttemptsProvider,
+            ObjectProvider<ServerProperties> serverProperties,
+            ObjectProvider<RequestRateLimiter> requestRateLimiter,
+            @Value("${picus.security.require-https:false}") boolean requireHttps,
+            @Value("${picus.security.http-redirect-port:0}") int httpRedirectPort) throws Exception {
+        if (requireHttps) {
+            // HTTP -> HTTPS (#157). Con il TLS in Spring Boot la porta HTTP aggiuntiva rimanda a server.port;
+            // dietro un proxy fidato vale X-Forwarded-Proto (server.forward-headers-strategy: native).
+            http.redirectToHttps(Customizer.withDefaults());
+            ServerProperties server = serverProperties.getIfAvailable();
+            if (httpRedirectPort > 0 && server != null && server.getPort() != null && server.getPort() > 0) {
+                PortMapperImpl ports = new PortMapperImpl();
+                ports.setPortMappings(Map.of(String.valueOf(httpRedirectPort), String.valueOf(server.getPort())));
+                http.portMapper(mapper -> mapper.portMapper(ports));
+            }
+        }
         http
             .authorizeHttpRequests(authorize -> authorize
                 .requestMatchers("/login", "/password-reset", "/password-reset/**").permitAll()
@@ -87,8 +114,17 @@ public class SecurityConfiguration {
                 // Area comunicazioni dei destinatari (ADR-010 §4): solo OPT e operatori.
                 .requestMatchers("/communications", "/communications/**").hasAnyRole("OPERATORE_OPT", "OPERATORE_PAGATO_DAL_BANCO")
                 .anyRequest().authenticated())
-            .formLogin(form -> form.loginPage("/login")
-                .successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll())
+            .formLogin(form -> {
+                form.loginPage("/login").successHandler(new RoleHomeAuthenticationSuccessHandler()).permitAll();
+                // Blocco dopo troppi accessi falliti per username e IP, prima del controllo della password (#157).
+                // Assente solo nei test a fette (@WebMvcTest), che non caricano gli application service.
+                loginAttemptsProvider.ifAvailable(loginAttempts -> {
+                    form.successHandler(LoginAttemptsRecorder.recordingSuccess(
+                            loginAttempts, new RoleHomeAuthenticationSuccessHandler()))
+                        .failureHandler(LoginAttemptsRecorder.recordingFailures(loginAttempts));
+                    http.addFilterBefore(new LoginAttemptsFilter(loginAttempts), UsernamePasswordAuthenticationFilter.class);
+                });
+            })
             .requestCache(cache -> cache.requestCache(areaPagesOnly()))
             .logout(Customizer.withDefaults())
             .sessionManagement(session -> session
@@ -102,6 +138,11 @@ public class SecurityConfiguration {
                 .permissionsPolicyHeader(permissions -> permissions.policy(PERMISSIONS_POLICY)))
             .exceptionHandling(exceptions -> exceptions.accessDeniedHandler(loggingAccessDeniedHandler(userAccounts)))
             .addFilterAfter(new PasswordChangeRequiredFilter(), AuthorizationFilter.class);
+
+        // Limite per IP (#157): dopo HeaderWriterFilter, così il 429 riceve HSTS e gli altri header di sicurezza, e
+        // prima di CSRF e autenticazione. Con HTTPS obbligatorio le richieste HTTP sono già state rimandate a HTTPS.
+        requestRateLimiter.ifAvailable(limiter ->
+                http.addFilterAfter(new RequestRateLimitFilter(limiter, requireHttps), HeaderWriterFilter.class));
 
         userAccounts.ifAvailable(repository ->
             http.addFilterBefore(new ActiveAccountFilter(repository), AuthorizationFilter.class));
