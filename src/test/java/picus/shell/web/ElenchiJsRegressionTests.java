@@ -23,7 +23,6 @@ import org.htmlunit.html.HtmlPage;
 import org.htmlunit.html.HtmlRadioButtonInput;
 import org.htmlunit.html.HtmlTable;
 import org.htmlunit.html.HtmlTableRow;
-import org.htmlunit.javascript.host.event.KeyboardEvent;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
@@ -49,7 +48,7 @@ import picus.reporting.domain.ReportingQuarter;
  * - normalizzazione degli spazi nella ricerca;
  * - ordinamento alfabetico italiano con localeCompare('it');
  * - ritorno del focus sul campo di ricerca quando 'Azzera filtri' scompare;
- * - blocco dell'invio implicito del form con Invio nella ricerca su form attivo e valido.
+ * - annullamento del keydown cancellabile con key: 'Enter' sul campo di ricerca (invio implicito coperto da Playwright in #261).
  */
 @SpringBootTest(properties = {
         "spring.datasource.url=jdbc:h2:mem:elenchi-regression",
@@ -295,7 +294,7 @@ class ElenchiJsRegressionTests {
     }
 
 @Test
-    void enterKeyInVisibleValidFormSearchInputDoesNotSubmitContainerForm() throws Exception {
+    void cancelsCancelableEnterKeydownInVisibleValidFormSearchInput() throws Exception {
         for (int i = 1; i <= 3; i++) {
             userAccounts.save(new UserAccount(
                     "op-invio-" + i,
@@ -342,28 +341,16 @@ class ElenchiJsRegressionTests {
             String checkJs = "(function () {"
                     + " var fs = document.querySelector(\"fieldset[data-choice='OPERATORI_SCELTI']\");"
                     + " var s = fs.querySelector(\".list-tools input[type='search']\");"
-                    + " return Boolean(s && s.form && s.form.checkValidity() && !s.disabled && !fs.hidden);"
+                    + " var title = document.querySelector('#title');"
+                    + " if (!s || !s.form || !s.form.checkValidity() || s.disabled || fs.hidden) { return false; }"
+                    + " var onSearch = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });"
+                    + " var searchNotCanceled = s.dispatchEvent(onSearch);"
+                    + " var onTitle = new KeyboardEvent('keydown', { key: 'Enter', cancelable: true, bubbles: true });"
+                    + " var titleNotCanceled = title.dispatchEvent(onTitle);"
+                    + " return !searchNotCanceled && onSearch.defaultPrevented"
+                    + " && titleNotCanceled && !onTitle.defaultPrevented;"
                     + " })()";
             assertThat(commPage.executeJavaScript(checkJs).getJavaScriptResult()).isEqualTo(Boolean.TRUE);
-
-            String hookJs = "window.__submitCount = 0;"
-                    + " window.addEventListener('submit', function (e) {"
-                    + " window.__submitCount++;"
-                    + " e.stopImmediatePropagation();"
-                    + " e.preventDefault();"
-                    + " }, true);";
-            commPage.executeJavaScript(hookJs);
-
-            search.type(KeyboardEvent.DOM_VK_RETURN);
-            client.waitForBackgroundJavaScript(200);
-            int afterSearch = ((Number) commPage.executeJavaScript("window.__submitCount").getJavaScriptResult()).intValue();
-            assertThat(afterSearch).isEqualTo(0);
-            assertThat(commPage.getUrl().getPath()).isEqualTo("/banco/communications");
-
-            titleInput.type('\n');
-            client.waitForBackgroundJavaScript(200);
-            int afterTitle = ((Number) commPage.executeJavaScript("window.__submitCount").getJavaScriptResult()).intValue();
-            assertThat(afterTitle).isEqualTo(1);
         } finally {
             TestSecurityContextHolder.clearContext();
         }

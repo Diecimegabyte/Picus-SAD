@@ -56,7 +56,7 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 * `picus/identity/infrastructure/PasswordResetFlowTests.java`: 7 casi, reset completo dalla pagina di login.
 * `picus/shell/web/HomeControllerTests.java`: `@WebMvcTest` con 3 casi (rimando alla propria area e login richiesto).
 * `picus/providers/web/OfferedMeasureControllerTests.java`: `@WebMvcTest` con 15 casi.
-- `picus/shell/web/ElenchiJsRegressionTests.java`: 4 casi con HtmlUnit (`MockMvcWebClientBuilder`) che eseguono `static/js/elenchi.js` sulle pagine renderizzate dal server: esclusione delle colonne d'azione (`data-action-col`, incluso il caso in cui la colonna Azioni contiene soli link senza form/pulsanti), ricerca con spazi multipli, ordinamento alfabetico italiano (`localeCompare('it')`), ritorno del focus al campo di ricerca quando Azzera filtri scompare e blocco dell'invio con `Invio` nella ricerca su form attivo e valido.
+- `picus/shell/web/ElenchiJsRegressionTests.java`: 4 casi con HtmlUnit (`MockMvcWebClientBuilder`) che eseguono `static/js/elenchi.js` sulle pagine renderizzate dal server: esclusione delle colonne d'azione (`data-action-col`, incluso il caso in cui la colonna Azioni contiene soli link senza form/pulsanti), ricerca con spazi multipli, ordinamento alfabetico italiano (`localeCompare('it')`), ritorno del focus al campo di ricerca quando Azzera filtri scompare e annullamento del `keydown` cancellabile con `key: 'Enter'` sul campo di ricerca.
 
 **Esecuzione.** Inclusi in `mvn verify`. Per una classe: `mvn -Dtest=RequestFlowTests test`.
 
