@@ -1,6 +1,6 @@
 # Burndown Sprint S4
 
-> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 9 dicembre 2026 · unità: story point
+> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 10 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S4](burndown-S4.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **123 punti** su 36 issue.
 * Issue senza stima (contate 1 punto): 10.
-* Lavoro rimasto a oggi: **72 punti**.
+* Lavoro rimasto a oggi: **62 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -19,8 +19,8 @@
 | 06/12 | 97 | 104.08 |
 | 07/12 | 82 | 94.62 |
 | 08/12 | 72 | 85.15 |
-| 09/12 | 72 | 75.69 |
-| 10/12 | - | 66.23 |
+| 09/12 | 62 | 75.69 |
+| 10/12 | 62 | 66.23 |
 | 11/12 | - | 56.77 |
 | 12/12 | - | 47.31 |
 | 13/12 | - | 37.85 |
@@ -34,7 +34,7 @@
 | Issue | Titolo | Punti | Stato | Chiusa il |
 | --- | --- | --- | --- | --- |
 | #157 | [TECHNICAL TASK] HTTPS e rate limiting in Spring Boot | 5 | Todo (Ready) | - |
-| #158 | [TECHNICAL TASK] Migrazione a PostgreSQL ed eliminazione dei dati demo | 8 | In Progress | - |
+| #158 | [TECHNICAL TASK] Migrazione a PostgreSQL ed eliminazione dei dati demo | 8 | Done | 09/12 |
 | #159 | [TECHNICAL TASK] Log applicativo per il fault tracking | 3 | Done | 05/12 |
 | #166 | [TECHNICAL TASK] Confermare gli aggregati per categoria del portale ministeriale (US-17) | 2 | Done | 06/12 |
 | #169 | [TECHNICAL TASK] Email reale per l'invio dal sito e account demo con email del team | 3 | In Progress | - |
@@ -45,14 +45,14 @@
 | #174 | [TECHNICAL TASK] Minimizzazione dei dati della scheda operatore e degli aggregati (OQ-06) | 5 | Done | 08/12 |
 | #175 | [TECHNICAL TASK] Diritti degli interessati: export e cancellazione dei dati di un account | 5 | Done | 07/12 |
 | #176 | [TECHNICAL TASK] Hardening di sessione, header HTTP e log per la protezione dei dati | 3 | Done | 07/12 |
-| #191 | [USER STORY] US-29 Promemoria per le proposte senza risposta | 3 | Todo (Ready) | - |
+| #191 | [USER STORY] US-29 Promemoria per le proposte senza risposta | 3 | In Progress | - |
 | #192 | [USER STORY] US-30 Notifiche email per nuove proposte e comunicazioni | 5 | Done | 06/12 |
 | #193 | [USER STORY] US-31 Capacità e carico dei candidati nella scelta dell’erogatore | 2 | Done | 08/12 |
 | #194 | [USER STORY] US-32 Verifica in due passaggi per Banco e Amministratore | 8 | In Progress | - |
 | #195 | [USER STORY] US-33 Export CSV degli elenchi del Banco | 3 | Done | 05/12 |
-| #196 | [USER STORY] US-34 Modifica dell’anagrafica proposta dall’OPT con approvazione | 8 | Todo (Ready) | - |
+| #196 | [USER STORY] US-34 Modifica dell’anagrafica proposta dall’OPT con approvazione | 8 | In Progress | - |
 | #197 | [USER STORY] US-35 Pagina delle attività recenti per Banco e Amministratore | 5 | Done | 06/12 |
-| #213 | [TECHNICAL TASK] Spostare dal controller al service il confronto sugli invii concorrenti della Sezione 1 | 2 | Todo (Ready) | - |
+| #213 | [TECHNICAL TASK] Spostare dal controller al service il confronto sugli invii concorrenti della Sezione 1 | 2 | Done | 09/12 |
 | #215 | [USER STORY] US-36 Appuntamento fissato all'accettazione della proposta | 8 | Done | 06/12 |
 | #216 | [USER STORY] US-37 Dettagli dell'appuntamento per l'OPT richiedente | 3 | In Review | - |
 | #217 | [USER STORY] US-38 Spostamento e annullamento di un appuntamento | 5 | Todo (Ready) | - |
