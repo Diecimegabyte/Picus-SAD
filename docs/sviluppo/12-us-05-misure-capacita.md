@@ -26,7 +26,7 @@ Java 21, Maven e configurazione H2 ordinaria, senza profili Spring:
 
 ```sh
 mvn --batch-mode --no-transfer-progress clean verify
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
 Con gli [account demo](01-ambiente-e-comandi.md): Alpha dichiara una misura lunedì 08:00–13:00; Beta la stessa misura martedì 14:00–18:00. Banco apre Offerta delle OPT e vede entrambe. Alpha modifica in mercoledì 08:00–13:00: alla successiva consultazione Banco vede il nuovo dato. Alpha può rimuovere la propria dichiarazione; Beta resta presente. Le OPT non accedono alla pagina globale.

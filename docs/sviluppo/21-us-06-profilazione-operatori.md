@@ -92,7 +92,7 @@ Prova nell'app del 24/11/2026 (H2 in memoria): suite completa con 679 test super
 
 ```sh
 mvn --batch-mode --no-transfer-progress clean verify
-mvn spring-boot:run
+mvn spring-boot:run "-Dspring-boot.run.profiles=demo"
 ```
 
 Con gli [account demo](01-ambiente-e-comandi.md):

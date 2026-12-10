@@ -4,6 +4,17 @@ spring:
     host: 127.0.0.1
     port: 3025
 picus:
+  security:
+    # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
+    # Username ed email degli account: docs/sviluppo/01-ambiente-e-comandi.md, sezione "Accesso all'applicazione".
+    demo-password: picus-demo
   demo:
     # Avvia DemoSmtpServer su 127.0.0.1:3025 e abilita la pagina di ispezione /demo/mail (#159).
     smtp: true
+    # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
+    many-opts: true
+    # Solo demo locale: decine di richieste in tutti gli stati e comunicazioni con stato di lettura (#149).
+    many-requests: true
+    many-communications: true
+    # Solo demo locale: consegne fittizie di Sezione 1 e schede operatori su tre trimestri precedenti chiusi.
+    reporting: true

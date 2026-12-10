@@ -14,8 +14,8 @@ La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, 
 | Protocollo dal browser | **HTTP**, porta **8081**, nessun TLS | **HTTPS** ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)) |
 | Database | **H2 in memoria**, dentro la stessa JVM | **PostgreSQL** su un nodo separato ([ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) |
 | Schema | Ricreato a ogni avvio (`ddl-auto: create-drop`) | Migrazioni Flyway (K5, AB-08) |
-| Dati | Solo fittizi, dai seed. **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04) |
-| Email di reset e avvisi | Nel profilo predefinito, senza SMTP configurato, la consegna è disattivata e i link di reset non finiscono nei log. Il profilo `demo` attiva il server SMTP locale in memoria (`127.0.0.1:3025`) e consegna alla casella `/demo/mail` anche senza relay esterno | Server SMTP esterno configurato con variabili d'ambiente ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)) |
+| Dati | Solo fittizi, dai seed (attivi solo con profilo `demo`). **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04). Nessun seed demo attivo |
+| Email di reset e avvisi | Con profilo `demo`, server SMTP locale in memoria (`127.0.0.1:3025`) e casella `/demo/mail`. Senza profilo `demo` e senza SMTP esterno, gli invii vengono saltati | Server SMTP esterno ([#169](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/169)); `/demo/mail` non registrato |
 | Stato | **In uso e verificato** | **Non realizzato**: decisione rimandata al primo rilascio reale |
 
 ## 2. Ambiente reale: la demo
@@ -40,9 +40,9 @@ flowchart LR
 | Browser | Pagine Thymeleaf servite dalla stessa applicazione, script statici locali. Nessun frontend separato e nessuna risorsa da altri siti | `src/main/resources/templates`, `static` |
 | JVM con `picus.jar` | Tutti e sette i moduli funzionali attivi, più `shell`, in un solo processo | `target/picus-0.0.1-SNAPSHOT.jar` |
 | H2 in memoria | 27 tabelle, tutte nello stesso schema; ogni tabella ha un solo modulo proprietario ([module view §1](03-module-view.md#1-moduli)). Console disattivata | `application.yml`, `spring.datasource.url` |
-| Seed demo | 12 inizializzatori ricreano a ogni avvio account, organizzazioni, misure, erogatori, richieste, gruppi, comunicazioni e tre trimestri di rendicontazione. Sette si spengono con le proprietà `picus.demo.*`; gli altri cinque (account, organizzazioni, misure, erogatori, gruppi) partono sempre | classi `Demo*Initializer` |
+| Catalogo base e seed demo | `CatalogMeasuresInitializer` carica sempre le 11 misure ministeriali e *«Altro da definire»*. Con profilo `demo`, 11 seed ricreano a ogni avvio account, organizzazioni, erogatori, gruppi e — se abilitati dalle proprietà `picus.demo.*` — offerte, richieste, comunicazioni e tre trimestri di rendicontazione | `CatalogMeasuresInitializer`; classi `Demo*` con `@Profile("demo")` |
 
-Avvio: `java -jar target/picus-0.0.1-SNAPSHOT.jar`, poi `http://localhost:8081`. Il server ascolta su tutte le interfacce: per accettare solo connessioni dallo stesso computer si aggiunge `--server.address=127.0.0.1`.
+Avvio in modalità demo: `java -jar target/picus-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo`, poi `http://localhost:8081` (senza profilo `demo` l'applicazione si avvia a database pulito con le sole misure ministeriali). Il server ascolta su tutte le interfacce: per accettare solo connessioni dallo stesso computer si aggiunge `--server.address=127.0.0.1`.
 
 **Conseguenza da ricordare in demo:** chiudere il processo cancella tutto quello che è stato fatto. Al riavvio si torna ai soli dati dei seed.
 
@@ -67,9 +67,9 @@ flowchart LR
   JAR -->|"SMTP per reset e avvisi US-30"| SMTP
 ```
 
-**Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico, mittente, email demo e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `PICUS_MAIL_FROM`, `PICUS_DEMO_OPT_EMAIL`, `SPRING_MAIL_*`), senza profili Spring (ADR-004).
+**Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `SPRING_MAIL_*`), senza profili infrastrutturali Spring (ADR-004): non attivando il profilo `demo`, i seed fittizi, il server SMTP in memoria e l'endpoint `/demo/mail` restano disabilitati nel binario.
 
-**Che cosa manca nel codice.** Non tutto è solo configurazione: cinque seed demo partono sempre e creano account con una password nota, e non ci sono migrazioni. Vanno tolti prima di usare dati reali ([#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)).
+**Che cosa manca nel codice.** Isolati i seed demo dietro `@Profile("demo")` e introdotta la creazione del primo `AMMINISTRATORE_ACCOUNT` tramite variabili d'ambiente (`PICUS_SECURITY_BOOTSTRAP_ADMIN_*`), per l'uso con dati reali mancano ancora le migrazioni Flyway in sostituzione di `ddl-auto` ([#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) e la terminazione HTTPS ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)).
 
 **Che cosa è già provato su PostgreSQL.** Lo spike di persistenza in CI crea lo schema su PostgreSQL 18.7 e prova richieste, proposte, notifiche ed erogatori ([11-spike-persistenza.md](11-spike-persistenza.md)). Per `communications` e `reporting` non c'è ancora una prova di scrittura e rilettura (#180, piano finale S3). Non è quindi corretto dire che PICUS «gira su PostgreSQL».
 

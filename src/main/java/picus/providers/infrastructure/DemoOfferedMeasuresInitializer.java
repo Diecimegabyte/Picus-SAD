@@ -8,6 +8,7 @@ import lombok.RequiredArgsConstructor;
 import org.springframework.boot.ApplicationArguments;
 import org.springframework.boot.ApplicationRunner;
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
+import org.springframework.context.annotation.Profile;
 import org.springframework.core.annotation.Order;
 import org.springframework.stereotype.Component;
 import picus.catalog.api.CatalogQueryService;
@@ -22,6 +23,7 @@ import picus.providers.domain.WeeklySlot;
  * {@code picus.demo.offered-measures}. Gira dopo catalogo e organizzazioni ({@code @Order}).
  */
 @Component
+@Profile("demo")
 @ConditionalOnProperty(name = "picus.demo.offered-measures", havingValue = "true", matchIfMissing = true)
 @Order(2)
 @RequiredArgsConstructor
@@ -35,24 +37,24 @@ class DemoOfferedMeasuresInitializer implements ApplicationRunner {
     @Override
     public void run(ApplicationArguments args) {
         declare(OPT_ALPHA_ID, "Accoglienza e ascolto",
-            slot(DayOfWeek.MONDAY, "09:00", "13:00"),
-            slot(DayOfWeek.WEDNESDAY, "09:00", "13:00"),
-            slot(DayOfWeek.WEDNESDAY, "14:00", "17:00"));
+                slot(DayOfWeek.MONDAY, "09:00", "13:00"),
+                slot(DayOfWeek.WEDNESDAY, "09:00", "13:00"),
+                slot(DayOfWeek.WEDNESDAY, "14:00", "17:00"));
         declare(OPT_ALPHA_ID, "Educativa alimentare", slot(DayOfWeek.THURSDAY, "15:00", "18:00"));
         declare(OPT_BETA_ID, "Accoglienza e ascolto", slot(DayOfWeek.MONDAY, "09:00", "13:00"));
         declare(OPT_BETA_ID, "Educativa alimentare", slot(DayOfWeek.TUESDAY, "09:00", "12:00"));
         declare(OPT_BETA_ID, "Altro da definire", slot(DayOfWeek.FRIDAY, "09:00", "12:00"));
         declare(OPT_BETA_ID, "Sostegno scolastico",
-            slot(DayOfWeek.TUESDAY, "14:00", "18:00"),
-            slot(DayOfWeek.FRIDAY, "14:00", "18:00"));
+                slot(DayOfWeek.TUESDAY, "14:00", "18:00"),
+                slot(DayOfWeek.FRIDAY, "14:00", "18:00"));
     }
 
     private void declare(UUID organizationId, String measureName, WeeklySlot... slots) {
         UUID measureId = catalog.activeMeasures().stream()
-            .filter(m -> m.name().equals(measureName))
-            .findFirst()
-            .orElseThrow(() -> new IllegalStateException("Misura demo assente: " + measureName))
-            .id();
+                .filter(m -> m.name().equals(measureName))
+                .findFirst()
+                .orElseThrow(() -> new IllegalStateException("Misura demo assente: " + measureName))
+                .id();
         if (offeredMeasures.findByOrganizationIdAndMeasureId(organizationId, measureId).isEmpty()) {
             offeredMeasures.save(new OfferedMeasure(organizationId, measureId, List.of(slots)));
         }

@@ -24,7 +24,7 @@ Per rieseguire soltanto il percorso, durante lo sviluppo:
 mvn --batch-mode --no-transfer-progress -Dtest=WalkingMvpFlowTests test
 ```
 
-Il comando mirato non sostituisce `verify` prima della PR. H2 e i caricamenti demo non richiedono profili Spring. Gli account/password sono quelli della [guida di avvio](01-ambiente-e-comandi.md); sono dati fittizi per sviluppo.
+Il comando mirato non sostituisce `verify` prima della PR. I caricamenti dei dati e degli utenti fittizi richiedono l'attivazione esplicita del profilo Spring `demo` (che nei test viene attivato da `src/test/resources/config/application.properties`). Gli account/password sono quelli della [guida di avvio](01-ambiente-e-comandi.md); sono dati fittizi per sviluppo.
 
 `WalkingMvpFlowTests` usa `formLogin` di Spring Security e sessioni distinte di OPT Alpha, OPT Beta e Banco, non un'identità simulata tramite `@WithMockUser`. MockMvc attraversa la catena HTTP e rende i template; non avvia un browser o verifica l'aspetto grafico. Due esecuzioni coprono accettazione e rifiuto definitivo:
 
@@ -53,7 +53,7 @@ La prova browser documentata verifica il percorso sequenziale; non si dichiarano
 
 ## Copione per ripetere la demo manuale
 
-1. Avviare con `mvn spring-boot:run`, senza profili, e usare finestre/sessioni distinte per Alpha, Beta e Banco. Al riavvio i dati H2 sono ricreati.
+1. Avviare con `mvn spring-boot:run "-Dspring-boot.run.profiles=demo"` per caricare gli utenti e i dati fittizi, e usare finestre/sessioni distinte per Alpha, Beta e Banco. Al riavvio i dati H2 sono ricreati.
 2. Alpha: login → Area OPT → nuova richiesta «Altro», destinatario Singolo, nota fittizia. Conservare il collegamento della pratica.
 3. Beta: aprire il collegamento di Alpha e verificare 404; la propria lista non contiene quella pratica.
 4. Banco: aprire l'elenco → prendere in carico la pratica → proporre Centro PICUS → registrare il rifiuto → proporre OPT erogatrice demo.

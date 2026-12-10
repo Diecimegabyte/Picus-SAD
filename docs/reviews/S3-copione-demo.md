@@ -6,18 +6,18 @@ Copione per [#179](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD
 
 ## 0. Preparazione (circa 1 minuto, dopo la build)
 
-1. Avvia l'applicazione da un processo nuovo, come indicato nel [README](../../README.md#avvio-rapido):
+1. Avvia l'applicazione da un processo nuovo con il profilo `demo`, come indicato nel [README](../../README.md#avvio-rapido):
 
    ```bash
    mvn --batch-mode --no-transfer-progress clean verify
-   java -jar target/picus-0.0.1-SNAPSHOT.jar
+   java -jar target/picus-0.0.1-SNAPSHOT.jar --spring.profiles.active=demo
    ```
 
-   Se `java -version` non mostra Java 21, usa `mvn spring-boot:run` al posto della seconda riga.
+   Se `java -version` non mostra Java 21, usa `mvn spring-boot:run "-Dspring-boot.run.profiles=demo"` al posto della seconda riga.
 
 2. Apri <http://localhost:8081/login>. La password di tutti gli account demo è `picus-demo`.
-3. **Nessun dato da inserire a mano.** `DemoReportingInitializer` crea a ogni avvio la bozza della scheda di `operatore-pagato-dal-banco` per l'ultimo trimestre chiuso. A dicembre 2026 è il **3° trimestre 2026** (`2026-Q3`), con scadenza indicativa 07/10/2026 già passata, quindi la scheda è **Scaduta**.
-4. **Il database H2 si svuota a ogni riavvio** e i seed ricreano la situazione di partenza. Dopo una prova completa la scheda resta inviata: per ripetere lo scenario, ferma l'applicazione con `Ctrl+C` e riavviala.
+3. **Nessun dato da inserire a mano.** `DemoReportingInitializer` (attivo nel profilo `demo`) crea a ogni avvio la bozza della scheda di `operatore-pagato-dal-banco` per l'ultimo trimestre chiuso. A dicembre 2026 è il **3° trimestre 2026** (`2026-Q3`), con scadenza indicativa 07/10/2026 già passata, quindi la scheda è **Scaduta**.
+4. **Il database H2 si svuota a ogni riavvio** e i seed del profilo `demo` ricreano la situazione di partenza. Dopo una prova completa la scheda resta inviata: per ripetere lo scenario, ferma l'applicazione con `Ctrl+C` e riavviala.
 
 Dati della bozza creata dal seed (tutti fittizi):
 
@@ -57,7 +57,7 @@ Isolamento (facoltativo, 30 secondi): come `operatore-opt`, l'indirizzo della co
 ## 2. Cosa è reale, cosa è predisposto
 
 - **Funzionamento reale:** login, sollecito preparato dal Banco e inviato solo su conferma esplicita, badge e lettura, conferma distinta dall'apertura, invio definitivo della scheda, aggregati, riepilogo e CSV. Tutto è salvato su H2 e riletto con nuove richieste HTTP.
-- **Predisposto dai seed:** gli account, l'unico operatore pagato dal Banco, la bozza 2026-Q3 e gli altri trimestri, le nove comunicazioni già inviate e i dati quantitativi delle OPT. Sono creati a ogni avvio da codice (`DemoReportingInitializer`, `DemoManyCommunicationsInitializer`…), non inseriti a mano. Tutti i dati sono fittizi.
+- **Predisposto dai seed (profilo `demo`):** gli account, l'unico operatore pagato dal Banco, la bozza 2026-Q3 e gli altri trimestri, le nove comunicazioni già inviate e i dati quantitativi delle OPT. Sono creati a ogni avvio nel profilo `demo` da codice (`DemoReportingInitializer`, `DemoManyCommunicationsInitializer`…), non inseriti a mano. Tutti i dati sono fittizi.
 - **Non dimostrato qui:** il flusso OPT dei dati quantitativi (US-21) e gli allegati (US-13), che sono approfondimenti facoltativi; l'invio al portale ministeriale, perché il CSV serve alla compilazione manuale; email o SMS, perché le comunicazioni sono solo nella Web App (OQ-04).
 
 ## 3. Ripiego

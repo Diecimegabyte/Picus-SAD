@@ -31,41 +31,32 @@ spring:
     console:
       enabled: false
   mail:
-    port: ${SPRING_MAIL_PORT:25}
-    username: ${SPRING_MAIL_USERNAME:}
-    password: ${SPRING_MAIL_PASSWORD:}
     properties:
-      "[mail.smtp.auth]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH:${PICUS_SMTP_AUTH:false}}
-      "[mail.smtp.starttls.enable]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_ENABLE:${PICUS_SMTP_STARTTLS:false}}
-      "[mail.smtp.starttls.required]": ${SPRING_MAIL_PROPERTIES_MAIL_SMTP_STARTTLS_REQUIRED:${PICUS_SMTP_STARTTLS:false}}
+      "[mail.smtp.auth]": ${PICUS_SMTP_AUTH:false}
+      "[mail.smtp.starttls.enable]": ${PICUS_SMTP_STARTTLS:false}
+      "[mail.smtp.starttls.required]": ${PICUS_SMTP_STARTTLS:false}
       "[mail.smtp.ssl.checkserveridentity]": true
       "[mail.smtp.connectiontimeout]": 5000
       "[mail.smtp.timeout]": 5000
       "[mail.smtp.writetimeout]": 5000
 picus:
   # Indirizzo pubblico dell'app, usato nei link delle email (mai l'header Host della richiesta).
-  base-url: ${PICUS_BASE_URL:http://localhost:8081}
+  base-url: http://localhost:8081
   mail:
     # Mittente delle email di reset password e degli avvisi.
-    from: ${PICUS_MAIL_FROM:noreply@picus.example}
+    from: noreply@picus.example
   security:
-    # Solo per la demo locale: password degli account demo creati nel database da DemoUsersInitializer (ADR-005).
-    # Username ed email degli account: docs/sviluppo/01-ambiente-e-comandi.md, sezione "Accesso all'applicazione".
-    demo-password: picus-demo
+    bootstrap-admin:
+      # Primo Amministratore Account su un database vuoto fuori dal profilo demo (#158).
+      # Valorizzare tutte e tre le variabili d'ambiente al primo avvio; se già esiste un amministratore è ignorato.
+      username: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME:}
+      email: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL:}
+      password: ${PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD:}
     encryption:
       # Chiave AES-256 (Base64) per la cifratura at-rest dei campi anagrafici (#176).
       # In ambiente reale impostare PICUS_DATA_ENCRYPTION_KEY e PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY=true.
       key: ${PICUS_DATA_ENCRYPTION_KEY:MDEyMzQ1Njc4OWFiY2RlZjAxMjM0NTY3ODlhYmNkZWY=}
       require-configured-key: ${PICUS_REQUIRE_CONFIGURED_ENCRYPTION_KEY:false}
-  demo:
-    opt-email: ${PICUS_DEMO_OPT_EMAIL:}
-    # Solo demo locale: circa 60 OPT fittizie sui comuni reali della Campania, per la mappa del Banco.
-    many-opts: true
-    # Solo demo locale: decine di richieste in tutti gli stati e comunicazioni con stato di lettura (#149).
-    many-requests: true
-    many-communications: true
-    # Solo demo locale: consegne fittizie di Sezione 1 e schede operatori su tre trimestri precedenti chiusi.
-    reporting: true
   logging:
     # Cartella dei file di log applicativi con rotazione giornaliera e per dimensione (AB-04, #159).
     path: logs
