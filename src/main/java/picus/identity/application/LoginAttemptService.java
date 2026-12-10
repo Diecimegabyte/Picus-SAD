@@ -27,9 +27,10 @@ import picus.identity.domain.LoginAttempts;
  * <p>I contatori sono in memoria: valgono per una sola istanza, come previsto dal monolite a istanza singola
  * (ADR-001), e si azzerano al riavvio. La mappa ha una dimensione massima: quando è piena si tolgono le voci scadute,
  * e se resta piena la coppia nuova non viene contata, così molti IP diversi non esauriscono la memoria. Le voci
- * scadute si tolgono anche a mappa non piena con {@link #removeExpired()}, chiamato ogni minuto da
- * {@code identity.infrastructure.ExpiredLimitsCleanup}: username e IP restano in memoria al più un minuto oltre la
- * fine del blocco o della finestra.
+ * scadute si tolgono anche a mappa non piena con {@link #removeExpired()}, al primo passaggio utile della pulizia
+ * periodica ({@code identity.infrastructure.ExpiredLimitsCleanup}). Ogni passaggio è pianificato 60 secondi dopo la
+ * fine del precedente: una voce scaduta resta in memoria circa un minuto più la durata del passaggio, senza un
+ * massimo garantito.
  *
  * <p>Fuori dal lock si aggiornano solo le coppie già presenti ({@code computeIfPresent}). Una coppia nuova entra solo
  * dentro {@code admission}, dove controllo della capacità e inserimento sono una sola operazione: con accessi

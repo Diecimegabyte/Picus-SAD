@@ -19,6 +19,7 @@ import org.springframework.boot.test.context.SpringBootTest;
 import org.springframework.boot.test.context.TestConfiguration;
 import org.springframework.context.annotation.Bean;
 import org.springframework.context.annotation.Primary;
+import org.springframework.scheduling.config.FixedDelayTask;
 import org.springframework.scheduling.config.ScheduledTaskHolder;
 import org.springframework.test.context.TestPropertySource;
 import org.springframework.test.web.servlet.MockMvc;
@@ -125,9 +126,17 @@ class RequestRateLimitFlowTests {
     }
 
     @Test
-    void theCleanupRunsEveryMinuteAndEmptiesTheCountersOfAddressesThatDoNotReturn() throws Exception {
+    void theCleanupIsScheduledWithAFixedDelayAndEmptiesTheCountersOfAddressesThatDoNotReturn() throws Exception {
+        // Passaggi con fixedDelay di 60 secondi, come descritto in 13-protezione-dati.md: il successivo parte 60
+        // secondi dopo la fine del precedente.
         assertThat(scheduledTasks.getScheduledTasks())
-                .anySatisfy(task -> assertThat(task.toString()).contains("ExpiredLimitsCleanup.removeExpired"));
+                .filteredOn(task -> task.toString().contains("ExpiredLimitsCleanup.removeExpired"))
+                .singleElement()
+                .satisfies(task -> assertThat(task.getTask()).isInstanceOfSatisfying(FixedDelayTask.class,
+                        fixedDelay -> {
+                            assertThat(fixedDelay.getIntervalDuration()).isEqualTo(Duration.ofMinutes(1));
+                            assertThat(fixedDelay.getInitialDelayDuration()).isEqualTo(Duration.ofMinutes(1));
+                        }));
 
         request("/login", "203.0.113.25").andExpect(status().isOk());
         assertThat(limiter.trackedAddresses()).isPositive();

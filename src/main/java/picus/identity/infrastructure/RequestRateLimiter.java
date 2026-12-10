@@ -62,8 +62,8 @@ public class RequestRateLimiter {
     }
 
     /**
-     * Toglie le finestre finite, anche di indirizzi che non tornano più: l'IP non resta in memoria oltre la finestra
-     * (QS-03). Lo chiama ogni minuto {@link ExpiredLimitsCleanup}.
+     * Toglie le finestre finite, anche di indirizzi che non tornano più (QS-03). Lo chiama {@link ExpiredLimitsCleanup}
+     * a ogni passaggio, pianificato 60 secondi dopo la fine del precedente.
      */
     public void removeExpired() {
         Instant now = clock.instant();
