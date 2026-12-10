@@ -299,7 +299,8 @@ class SectionOneFlowTests {
                         .param("count_" + measureId + "_DONNE", "5.0")
                         .param("count_" + measureId + "_UOMINI", "1e3")
                         .param("count_" + measureId + "_ETA_UNDER_18", "2.50e1")
-                        .param("count_" + measureId + "_ETA_18_29", "-0"))
+                        .param("count_" + measureId + "_ETA_18_29", "-0")
+                        .param("count_" + measureId + "_ETA_30_64", "0".repeat(64) + "5"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter));
 
@@ -310,6 +311,7 @@ class SectionOneFlowTests {
         assertThat(draft.countFor(measureId, RecipientCategory.UOMINI)).isEqualTo(1000);
         assertThat(draft.countFor(measureId, RecipientCategory.ETA_UNDER_18)).isEqualTo(25);
         assertThat(draft.countFor(measureId, RecipientCategory.ETA_18_29)).isZero();
+        assertThat(draft.countFor(measureId, RecipientCategory.ETA_30_64)).isEqualTo(5);
 
         // I decimali veri restano rifiutati, e un esponente enorme è fuori intervallo senza errori del server.
         mvc.perform(post("/opt/reporting/section-one/draft")

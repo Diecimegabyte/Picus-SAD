@@ -173,6 +173,7 @@ class OperatorQuarterlySheetFlowTests {
                         .param("hourlyGrossCost", "25.500")
                         .param("hoursWorked", "1e1")
                         .param("assistedHouseholdsCount", "8.0")
+                        .param("totalBeneficiariesCount", "0".repeat(64) + "12")
                         .param("count_DONNE", "1e1"))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrl("/operatore/reporting/sheet?quarter=" + quarter));
@@ -184,6 +185,7 @@ class OperatorQuarterlySheetFlowTests {
         assertThat(saved.hourlyGrossCost()).isEqualByComparingTo("25.50");
         assertThat(saved.hoursWorked()).isEqualByComparingTo("10");
         assertThat(saved.assistedHouseholdsCount()).isEqualTo(8);
+        assertThat(saved.totalBeneficiariesCount()).isEqualTo(12);
         assertThat(saved.categoryCounts()).containsEntry(RecipientCategory.DONNE, 10);
 
         // Restano rifiutati i valori che il browser blocca: tre cifre decimali significative e conteggi non interi.
