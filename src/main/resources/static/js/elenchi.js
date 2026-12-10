@@ -48,8 +48,9 @@
         });
         if (rows.length < 3) { return; }
 
-        // Colonne di dati: esclude intestazioni nascoste (solo azioni) e colonne con pulsanti/form o vuote.
+        // Colonne di dati: esclude colonne marcate data-action-col, intestazioni nascoste e colonne con pulsanti/form o vuote.
         var dataCols = headers.map(function (th, c) {
+            if (th.hasAttribute('data-action-col')) { return false; }
             var name = cellText(th);
             if (!name || th.querySelector('.visually-hidden') && th.textContent.trim() === th.querySelector('.visually-hidden').textContent.trim()) { return false; }
             if (rows.every(function (r) { var cell = r.cells[c]; return !cell || !cellText(cell); })) { return false; }
