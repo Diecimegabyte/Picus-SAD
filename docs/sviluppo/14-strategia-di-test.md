@@ -11,7 +11,7 @@ Questa guida dice quali test esistono, con quali strumenti, che cosa verificano 
 | Livello | Strumenti | Che cosa verifica | Classi (eseguite) | Casi di test | Esecuzione |
 | --- | --- | --- | --- | --- | --- |
 | 1. Unitari | JUnit 5, AssertJ, Mockito | Regole del dominio, logica degli application service e classi isolate, senza avviare l'applicazione | 50 | 377 | `mvn verify` |
-| 2. Web e sicurezza | MockMvc, `spring-security-test`, `@WebMvcTest` e `@SpringBootTest` con `@AutoConfigureMockMvc` | Pagine, form, ruoli, isolamento tra OPT, flusso HTTP | 36 | 366 | `mvn verify` |
+| 2. Web e sicurezza | MockMvc, `spring-security-test`, HtmlUnit (4.11.1) con `MockMvcWebClientBuilder`, `@WebMvcTest` e `@SpringBootTest` | Pagine, form, ruoli, isolamento tra OPT, flusso HTTP, esecuzione DOM + JS di `static/js/elenchi.js` | 36 (+1 dal 10/12) | 366 (+4 dal 10/12) | `mvn verify` |
 | 3. Integrazione Spring | `@SpringBootTest` senza MockMvc, H2 in memoria | Repository JPA, transazioni, concorrenza, avvio del contesto | 24 | 81 | `mvn verify` |
 | 4. Architettura | ArchUnit 1.4.1 con JUnit 5 | Dependency rules tra moduli e livelli, contratti `api` | 3 | 31 | `mvn verify` |
 | 5. Persistenza su due database | Failsafe con il profilo `persistence-spike`, H2 e PostgreSQL | Stessi risultati su H2 e PostgreSQL: schema, commit, rollback, conflitti, FIFO | 3 (`*IT`) | 16 | `mvn -Ppersistence-spike verify`, non nel `verify` ordinario |
@@ -45,17 +45,18 @@ File per livello (conteggio con ricerca testuale su `src/test/java`, escluso il 
 
 ## 2. Test web e sicurezza
 
-**Strumenti.** MockMvc, `spring-security-test` (utenti e post-processor di sicurezza, token CSRF), `@WebMvcTest` per un solo controller (con `@Import` della configurazione di sicurezza quando serve), e `@SpringBootTest` con `@AutoConfigureMockMvc` per i flussi completi con H2.
+**Strumenti.** MockMvc, `spring-security-test` (utenti e post-processor di sicurezza, token CSRF), HtmlUnit (4.11.1, gestito dal parent Spring Boot, licenza Apache 2.0) collegato a MockMvc tramite `MockMvcWebClientBuilder` per eseguire JavaScript sul DOM senza avviare un browser esterno, `@WebMvcTest` per un solo controller (con `@Import` della configurazione di sicurezza quando serve), e `@SpringBootTest` con `@AutoConfigureMockMvc` per i flussi completi con H2.
 
 **Cosa verificano.** La matrice ruolo-funzione (quale ruolo può aprire quale area), il rimando al cambio password obbligatorio, la risposta 404 uniforme per una pratica di un'altra OPT (QS-01), i form con i limiti dichiarati (QS-03) e i flussi di login, reset e cambio password.
 
 **Esempi reali.**
 
-- `picus/identity/infrastructure/RoleAccessMatrixTests.java`: 87 casi, matrice ruolo-area con test parametrizzati. È la fonte della [matrice ruolo-funzione](05-matrice-ruolo-funzione.md).
-- `picus/requests/web/RequestFlowTests.java`: 56 casi. Due OPT diverse non vedono le pratiche l'una dell'altra; i 404 sono uniformi.
-- `picus/identity/infrastructure/PasswordResetFlowTests.java`: 7 casi, reset completo dalla pagina di login.
-- `picus/shell/web/HomeControllerTests.java`: `@WebMvcTest` con 3 casi (rimando alla propria area e login richiesto).
-- `picus/providers/web/OfferedMeasureControllerTests.java`: `@WebMvcTest` con 15 casi.
+* `picus/identity/infrastructure/RoleAccessMatrixTests.java`: 87 casi, matrice ruolo-area con test parametrizzati. È la fonte della [matrice ruolo-funzione](05-matrice-ruolo-funzione.md).
+* `picus/requests/web/RequestFlowTests.java`: 56 casi. Due OPT diverse non vedono le pratiche l'una dell'altra; i 404 sono uniformi.
+* `picus/identity/infrastructure/PasswordResetFlowTests.java`: 7 casi, reset completo dalla pagina di login.
+* `picus/shell/web/HomeControllerTests.java`: `@WebMvcTest` con 3 casi (rimando alla propria area e login richiesto).
+* `picus/providers/web/OfferedMeasureControllerTests.java`: `@WebMvcTest` con 15 casi.
+- `picus/shell/web/ElenchiJsRegressionTests.java`: 4 casi con HtmlUnit (`MockMvcWebClientBuilder`) che eseguono `static/js/elenchi.js` sulle pagine renderizzate dal server: esclusione delle colonne d'azione (`data-action-col`, incluso il caso in cui la colonna Azioni contiene soli link senza form/pulsanti), ricerca con spazi multipli, ordinamento alfabetico italiano (`localeCompare('it')`), ritorno del focus al campo di ricerca quando Azzera filtri scompare e annullamento del `keydown` cancellabile con `key: 'Enter'` sul campo di ricerca.
 
 **Esecuzione.** Inclusi in `mvn verify`. Per una classe: `mvn -Dtest=RequestFlowTests test`.
 
@@ -144,7 +145,7 @@ Rilevate il 01/12/2026 su `main` al commit `4cb0677`. Priorità e obiettivi sono
 | Priorità | Lacuna | Tipo di test | Prima prova utile |
 | --- | --- | --- | --- |
 | 1 | `JpaCommunicationAttachmentRepositoryTests` è instabile: l'ordine atteso non è garantito quando `uploadedAt` coincide. In locale è fallito in 2 esecuzioni complete su 3 | Integrazione | Timestamp identici e UUID fissi (correzione proposta nella [PR #189](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/pull/189)) |
-| 2 | Nessun test automatico nel browser; nessun test per i 9 file JavaScript in `static/js` (413 righe) | Pochi test end-to-end | Menu dell'account a 390 px, conferma della presa in carico, form della scheda |
+| 2 | Copertura parziale di `static/js`: dal 10/12/2026 `static/js/elenchi.js` è verificato in CI tramite HtmlUnit (`ElenchiJsRegressionTests`, #267), mentre gli altri script e le verifiche in browser reale non girano ancora in `mvn verify` | HtmlUnit (in `verify`) + Playwright (suite dedicata, PR #261) | Restano affidati a Playwright in browser reale: layout responsive a 390 px, finestre modali `HTMLDialogElement.showModal()` (`confirm.js`, `pannello.js`), editor rich-text (`editor.js`), mappa SVG (`mappa-candidati.js`) e invio con `Invio` su form valido in browser reale |
 | 3 | Nessuno strumento di carico per [QS-06](../quality-scenarios/QS-06-carico-trimestrale.md) | Carico | Invio contemporaneo delle schede alla scadenza |
 | 4 | `OptSectionOneController`: 25 rami su 42 non coperti | Web con MockMvc | Valori negativi o non numerici, doppio invio, conflitto di versione |
 | 5 | `AccountCsvImportService`: 37 rami su 116 non coperti | Unitari | Righe incomplete, duplicati, intestazione errata |

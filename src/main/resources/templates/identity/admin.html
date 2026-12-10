@@ -18,7 +18,7 @@
 
     <div class="table-scroll">
         <table>
-            <thead><tr><th>Username</th><th>Tipo</th><th>Nome</th><th>Dettagli</th><th>Email</th><th>Stato</th><th>Azioni</th></tr></thead>
+            <thead><tr><th>Username</th><th>Tipo</th><th>Nome</th><th>Dettagli</th><th>Email</th><th>Stato</th><th data-action-col>Azioni</th></tr></thead>
             <tbody>
             <tr th:each="account : ${accounts}" th:classappend="${account.active} ? '' : 'revoked'">
                 <td th:text="${account.username}"></td>
