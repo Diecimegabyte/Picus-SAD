@@ -11,7 +11,7 @@ La vista risponde alla domanda "dove viene eseguito il software?": mostra nodi, 
 | Aspetto | Reale: demo locale (K7) | Previsto: produzione |
 | --- | --- | --- |
 | Artefatto | `picus-0.0.1-SNAPSHOT.jar`, unico | Lo stesso |
-| Protocollo dal browser | **HTTP**, porta **8081**, nessun TLS | **HTTPS** ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)) |
+| Protocollo dal browser | **HTTP**, porta **8081**, nessun TLS | **HTTPS** ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)): TLS in Spring Boot con keystore passato da fuori, oppure dietro un reverse proxy fidato. HTTP rimandato a HTTPS, HSTS e cookie `Secure` |
 | Database | **H2 in memoria**, dentro la stessa JVM | **PostgreSQL** su un nodo separato ([ADR-004](../adr/ADR-004-strategia-di-persistenza.md), [#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) |
 | Schema | Ricreato a ogni avvio (`ddl-auto: create-drop`) | Migrazioni Flyway (K5, AB-08) |
 | Dati | Solo fittizi, dai seed (attivi solo con profilo `demo`). **Persi al riavvio** | Persistenti, con backup e prova di ripristino (AB-04). Nessun seed demo attivo |
@@ -69,7 +69,9 @@ flowchart LR
 
 **Fonte** (slide): in produzione il database può stare su un server separato; in sviluppo applicazione e database possono stare sulla stessa macchina, ma la relazione logica di deployment non cambia. PICUS la rispetta. Indirizzo del database, porta, indirizzo pubblico e SMTP si passano da fuori (`SPRING_DATASOURCE_URL`, `SERVER_PORT`, `PICUS_BASE_URL`, `SPRING_MAIL_*`), senza profili infrastrutturali Spring (ADR-004): non attivando il profilo `demo`, i seed fittizi, il server SMTP in memoria e l'endpoint `/demo/mail` restano disabilitati nel binario.
 
-**Che cosa manca nel codice.** Isolati i seed demo dietro `@Profile("demo")` e introdotta la creazione del primo `AMMINISTRATORE_ACCOUNT` tramite variabili d'ambiente (`PICUS_SECURITY_BOOTSTRAP_ADMIN_*`), per l'uso con dati reali mancano ancora le migrazioni Flyway in sostituzione di `ddl-auto` ([#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)) e la terminazione HTTPS ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)).
+**Che cosa manca nel codice.** Isolati i seed demo dietro `@Profile("demo")` e introdotta la creazione del primo `AMMINISTRATORE_ACCOUNT` tramite variabili d'ambiente (`PICUS_SECURITY_BOOTSTRAP_ADMIN_*`), per l'uso con dati reali mancano ancora le migrazioni Flyway in sostituzione di `ddl-auto` ([#158](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/158)).
+
+**HTTPS e limiti ([#157](https://github.com/SAD-2026-UNINA-Projects/picus-G04-NotSoSAD/issues/157)).** Il codice è pronto per i due modi di terminare il TLS. Con il TLS in Spring Boot si passa un keystore PKCS12 con le variabili `SERVER_SSL_*`, mai nel repository, e una porta HTTP aggiuntiva rimanda a HTTPS. Dietro un reverse proxy fidato, come propone [ADR-014](../adr/ADR-014-ambiente-di-collaudo-e-produzione.md), si imposta `SERVER_FORWARD_HEADERS_STRATEGY=native`. In entrambi i casi `PICUS_REQUIRE_HTTPS=true` rimanda HTTP a HTTPS, rende `Secure` il cookie di sessione e richiede un `PICUS_BASE_URL` in `https`. Restano da decidere dominio e certificato reale, che dipendono dall'hosting (procedura in [01-ambiente-e-comandi.md](../sviluppo/01-ambiente-e-comandi.md), sezione HTTPS). L'app limita anche le richieste abusive: blocco dopo 5 accessi falliti per username e IP e 300 richieste al minuto per IP, con contatori in memoria validi per l'unica istanza (ADR-001).
 
 **Che cosa è già provato su PostgreSQL.** Lo spike di persistenza in CI crea lo schema su PostgreSQL 18.7 e prova richieste, proposte, notifiche ed erogatori ([11-spike-persistenza.md](11-spike-persistenza.md)). Per `communications` e `reporting` non c'è ancora una prova di scrittura e rilettura (#180, piano finale S3). Non è quindi corretto dire che PICUS «gira su PostgreSQL».
 
@@ -89,12 +91,13 @@ Le comunicazioni del Banco, l'apertura e la conferma di lettura sono **reali**: 
 ## 5. Legame con gli scenari di qualità
 
 * **Un solo artefatto e una sola JVM** semplificano il rilascio (driver "Two-week iterations") ma sono un punto singolo di guasto per QS-07. Il committente tollera fermi di alcune ore o, eccezionalmente, di un paio di giorni (PDF 01 §7, C9); la soglia di ripristino sotto i 15 minuti resta un'ipotesi. Con H2 in memoria il ripristino dei dati **non è dimostrabile**.
-* **HTTPS** protegge credenziali e dati in transito (QS-01). Nella demo manca: è accettabile perché il traffico resta sul computer e i dati sono fittizi. È un blocco per qualunque uso reale.
+* **HTTPS** protegge credenziali e dati in transito (QS-01). Nella demo locale resta spento: è accettabile perché il traffico resta sul computer e i dati sono fittizi. Per l'uso reale si accende con la configurazione (#157): senza `PICUS_REQUIRE_HTTPS=true` e un certificato non si va in esercizio.
+* **Blocco dei login falliti e limite per IP** rallentano chi prova le password a ripetizione o inonda l'app di richieste (QS-01, QS-07). Le soglie sono ipotesi ([05-matrice-ruolo-funzione.md](../sviluppo/05-matrice-ruolo-funzione.md)).
 * **QS-08** non richiede deployment: il catalogo sta nel database e si modifica senza rilasciare un nuovo `picus.jar`.
 
 ## 6. Non deciso
 
-Restano nell'[architecture backlog](07-architecture-backlog.md) (AB-04, AB-08): dove ospitare `picus.jar` e il database, backup e ripristino, certificati e dominio, più ambienti (test, collaudo), monitoraggio della disponibilità ed eventuale ridondanza. Le issue aperte sono #157, #158, #159 e #169.
+Restano nell'[architecture backlog](07-architecture-backlog.md) (AB-04, AB-08): dove ospitare `picus.jar` e il database, backup e ripristino, certificati e dominio, più ambienti (test, collaudo), monitoraggio della disponibilità ed eventuale ridondanza. Dominio e certificato reale dipendono dalla scelta dell'hosting; il codice per HTTPS è pronto (#157). La issue aperta è #169.
 
 ## 7. Versioni distribuite
 

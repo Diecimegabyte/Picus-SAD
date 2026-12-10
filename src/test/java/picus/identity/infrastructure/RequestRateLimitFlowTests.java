@@ -1,0 +1,99 @@
+package picus.identity.infrastructure;
+
+import static org.assertj.core.api.Assertions.assertThat;
+import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+
+import java.nio.charset.StandardCharsets;
+import java.time.Duration;
+import java.time.Instant;
+import org.junit.jupiter.api.Test;
+import org.springframework.beans.factory.annotation.Autowired;
+import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
+import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.boot.test.context.TestConfiguration;
+import org.springframework.context.annotation.Bean;
+import org.springframework.context.annotation.Primary;
+import org.springframework.test.context.TestPropertySource;
+import org.springframework.test.web.servlet.MockMvc;
+import org.springframework.test.web.servlet.ResultActions;
+
+/**
+ * Limite generale di richieste per IP con risposta 429 (#157). Ogni test usa un IP diverso, così i conteggi di un
+ * test non toccano gli altri.
+ */
+@SpringBootTest
+@AutoConfigureMockMvc
+@TestPropertySource(properties = {
+    "picus.rate-limit.enabled=true",
+    "picus.rate-limit.max-requests=3",
+    "picus.rate-limit.window=1m"
+})
+class RequestRateLimitFlowTests {
+
+    @Autowired
+    private MockMvc mvc;
+
+    @Autowired
+    private AdjustableClock clock;
+
+    @TestConfiguration
+    static class ClockConfiguration {
+        @Bean
+        @Primary
+        AdjustableClock adjustableClock() {
+            return new AdjustableClock(Instant.parse("2026-12-10T09:00:00Z"));
+        }
+    }
+
+    @Test
+    void overTheLimitTheAnswerIs429UntilTheWindowEnds() throws Exception {
+        String ip = "203.0.113.21";
+        for (int i = 0; i < 3; i++) {
+            request("/login", ip).andExpect(status().isOk());
+        }
+
+        String body = request("/login", ip)
+                .andExpect(status().isTooManyRequests())
+                .andExpect(header().string("Retry-After", "60"))
+                .andReturn().getResponse().getContentAsString(StandardCharsets.UTF_8);
+        assertThat(body).isEqualTo(RequestRateLimitFilter.TOO_MANY_REQUESTS_MESSAGE);
+
+        clock.advance(Duration.ofSeconds(45));
+        request("/login", ip).andExpect(header().string("Retry-After", "15"));
+
+        // Finita la finestra le richieste passano di nuovo.
+        clock.advance(Duration.ofSeconds(15));
+        request("/login", ip).andExpect(status().isOk());
+    }
+
+    @Test
+    void theLimitAppliesBeforeAuthenticationAndPerAddress() throws Exception {
+        String ip = "203.0.113.22";
+        for (int i = 0; i < 3; i++) {
+            request("/banco", ip).andExpect(status().is3xxRedirection());
+        }
+
+        // Anche chi non ha fatto l'accesso riceve 429: il filtro sta prima di Spring Security.
+        request("/banco", ip).andExpect(status().isTooManyRequests());
+        request("/login", "198.51.100.22").andExpect(status().isOk());
+    }
+
+    @Test
+    void staticFilesAreNotCounted() throws Exception {
+        String ip = "203.0.113.23";
+        for (int i = 0; i < 10; i++) {
+            request("/css/picus.css", ip).andExpect(status().isOk());
+        }
+
+        request("/login", ip).andExpect(status().isOk());
+    }
+
+    private ResultActions request(String path, String ip) throws Exception {
+        return mvc.perform(get(path).with(request -> {
+            request.setRemoteAddr(ip);
+            return request;
+        }));
+    }
+}

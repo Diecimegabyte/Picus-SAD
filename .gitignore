@@ -14,3 +14,10 @@ logs/
 # Cartelle locali di tool/plugin
 .impeccable/
 .claude/
+
+# Keystore e certificati TLS: mai nel repository (#157)
+*.p12
+*.pfx
+*.jks
+*.pem
+*.key

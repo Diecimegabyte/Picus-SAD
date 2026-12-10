@@ -15,6 +15,7 @@
 
 <!-- Il focus va sul messaggio (autofocus + tabindex): chi usa lettore di schermo o tastiera sente subito cosa fare. -->
 <p class="error" role="alert" id="login-error" tabindex="-1" autofocus th:if="${param.error}">Username, email o password non corretti. Controlla maiuscole e spazi, oppure usa «Password dimenticata?» qui sotto.</p>
+<p class="error" role="alert" id="login-blocked" tabindex="-1" autofocus th:if="${param.blocked}">Troppi tentativi non riusciti con questo username da questo dispositivo: l'accesso è sospeso per qualche minuto. Attendi e riprova, oppure usa «Password dimenticata?» qui sotto.</p>
 <p role="status" th:if="${param.logout}">Sei uscito da PICUS.</p>
 <p role="status" th:if="${param.passwordChanged}">Password cambiata: accedi con la nuova password.</p>
 <p role="status" th:if="${param.reset}">Password reimpostata: accedi con la nuova password.</p>

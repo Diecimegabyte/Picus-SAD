@@ -200,13 +200,19 @@ Per ridurlo, la pagina del riepilogo mostra accanto ai download un avviso (`cont
 
 Fino ad allora la #174 resta aperta solo per queste conferme.
 
+## HTTPS e limiti contro le richieste abusive (#157)
+
+Nell'esercizio PICUS risponde solo in HTTPS (`PICUS_REQUIRE_HTTPS=true`): le richieste HTTP vengono rimandate a HTTPS, con HSTS e cookie di sessione `Secure`. Credenziali, schede e note non viaggiano in chiaro (QS-01). Il TLS si termina in Spring Boot oppure in un reverse proxy sullo stesso host e gestito dal team; un servizio esterno che termina il TLS vedrebbe i dati in chiaro e andrebbe valutato come responsabile del trattamento (ADR-013 §6, proposta).
+
+Il blocco dopo 5 accessi falliti per username e IP e il limite di 300 richieste al minuto per IP usano l'indirizzo IP e lo username solo in memoria, per il tempo del blocco o della finestra, e non li scrivono nei log: il log registra solo che il blocco o il limite è scattato. Le soglie e i dettagli sono in [05-matrice-ruolo-funzione.md](../sviluppo/05-matrice-ruolo-funzione.md).
+
 ## Hardening tecnico di sessione, header HTTP, log e cifratura at-rest (#176)
 
 Per preparare la base tecnica a un eventuale esercizio con dati reali (mantenendo invariata l'esecuzione locale su H2), sono state implementate e verificate le seguenti misure di sicurezza trasversali:
 
 1. **Hardening della sessione HTTP (`application.yml`, `SecurityConfiguration`):**
    - Tracciamento esclusivamente tramite cookie (`server.servlet.session.tracking-modes: cookie`), evitando l'esposizione di `jsessionid` negli URL o nei log di accesso.
-   - Cookie di sessione configurato con `HttpOnly=true`, `SameSite=Lax`, timeout di inattività di `30m` (configurabile tramite `PICUS_SESSION_TIMEOUT`) e flag `Secure` attivabile via variabile d'ambiente `PICUS_SESSION_COOKIE_SECURE=true` in presenza di terminazione TLS/HTTPS (`#157`).
+   - Cookie di sessione configurato con `HttpOnly=true`, `SameSite=Lax`, timeout di inattività di `30m` (configurabile tramite `PICUS_SESSION_TIMEOUT`) e flag `Secure`. Con `PICUS_REQUIRE_HTTPS=true` il flag `Secure` è attivo in automatico, e `PICUS_SESSION_COOKIE_SECURE` resta per una scelta esplicita (#157).
    - Rotazione automatica dell'identificativo di sessione all'autenticazione (`changeSessionId()`) per prevenire attacchi di *Session Fixation* e limite massimo di 2 sessioni concorrenti per utente (`maximumSessions(2)` con `HttpSessionEventPublisher`).
 
 2. **Header HTTP di sicurezza (`SecurityConfiguration`):**

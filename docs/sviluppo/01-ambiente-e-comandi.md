@@ -101,12 +101,19 @@ Spring Boot legge le variabili del processo, che prevalgono sui valori di `appli
 | Variabile | Proprietà | Uso |
 | --- | --- | --- |
 | `SPRING_PROFILES_ACTIVE` | `spring.profiles.active` | Profili Spring attivi; impostare `demo` per caricare utenti, dati e componenti della demo locale (`application-demo.yml`) |
-| `SERVER_PORT` | `server.port` | Porta HTTP; predefinita 8081 |
+| `SERVER_PORT` | `server.port` | Porta HTTP, o HTTPS se è configurato il keystore; predefinita 8081 |
+| `SERVER_SSL_KEY_STORE`, `SERVER_SSL_KEY_STORE_PASSWORD`, `SERVER_SSL_KEY_STORE_TYPE` | `server.ssl.*` | Accendono il TLS in Spring Boot con un keystore PKCS12 fuori dal repository (#157). Procedura nella sezione *HTTPS* qui sotto |
+| `PICUS_REQUIRE_HTTPS` | `picus.security.require-https` | `true` nell'esercizio: ogni richiesta HTTP viene rimandata a HTTPS, il cookie di sessione diventa `Secure` e `PICUS_BASE_URL` deve iniziare con `https://`, altrimenti l'avvio si ferma. Predefinita `false` (#157) |
+| `PICUS_HTTP_REDIRECT_PORT` | `picus.security.http-redirect-port` | Porta HTTP aggiuntiva che rimanda alla porta HTTPS, solo con il TLS in Spring Boot. Predefinita `0`, nessuna porta aggiuntiva |
+| `SERVER_FORWARD_HEADERS_STRATEGY` | `server.forward-headers-strategy` | `native` solo dietro un reverse proxy fidato che termina il TLS: schema e IP del client arrivano da `X-Forwarded-*`, accettati solo da indirizzi interni |
+| `PICUS_SESSION_COOKIE_SECURE` | `server.servlet.session.cookie.secure` | Cookie di sessione `Secure`; predefinita uguale a `PICUS_REQUIRE_HTTPS` (#157, #176) |
+| `PICUS_LOGIN_MAX_FAILURES`, `PICUS_LOGIN_WINDOW`, `PICUS_LOGIN_LOCK_DURATION` | `picus.security.login-attempts.*` | Blocco dopo troppi accessi falliti per coppia username e IP; predefiniti 5 errori in 15 minuti, blocco di 15 minuti (#157) |
+| `PICUS_RATE_LIMIT_ENABLED`, `PICUS_RATE_LIMIT_MAX_REQUESTS`, `PICUS_RATE_LIMIT_WINDOW` | `picus.rate-limit.*` | Limite generale di richieste per IP con risposta 429; predefiniti attivo, 300 richieste al minuto, file statici esclusi (#157) |
 | `SERVER_ADDRESS` | `server.address` | Indirizzo di ascolto; per una prova locale usare `127.0.0.1` |
 | `SPRING_DATASOURCE_URL` | `spring.datasource.url` | URL JDBC; la demo usa H2 in memoria |
 | `PICUS_SECURITY_BOOTSTRAP_ADMIN_USERNAME`, `PICUS_SECURITY_BOOTSTRAP_ADMIN_EMAIL`, `PICUS_SECURITY_BOOTSTRAP_ADMIN_PASSWORD` | `picus.security.bootstrap-admin.*` | Creano il primo `AMMINISTRATORE_ACCOUNT` su un database vuoto fuori dal profilo `demo` (`BootstrapAdminInitializer`); ignorate se esiste già un amministratore |
 | `PICUS_SECURITY_DEMO_PASSWORD` | `picus.security.demo-password` | Password del seed nel nuovo database demo (`application-demo.yml`); valore predefinito fittizio `picus-demo` |
-| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo usato nei link delle email. Predefinito `http://localhost:8081` |
+| `PICUS_BASE_URL` | `picus.base-url` | Indirizzo usato nei link delle email. Predefinito `http://localhost:8081`; nell'esercizio l'URL pubblico `https://` |
 | `PICUS_MAIL_FROM` | `picus.mail.from` | Mittente del reset e degli avvisi. Predefinito fittizio `noreply@picus.example` |
 | `SPRING_MAIL_HOST`, `SPRING_MAIL_PORT`, `SPRING_MAIL_USERNAME`, `SPRING_MAIL_PASSWORD` | `spring.mail.*` | SMTP per reset e avvisi. Il profilo `demo` punta al server di test `127.0.0.1:3025` |
 | `SPRING_MAIL_PROPERTIES_MAIL_SMTP_AUTH` | `spring.mail.properties.mail.smtp.auth` | Abilita autenticazione SMTP; `PICUS_SMTP_AUTH` resta supportata come alias |
@@ -146,6 +153,40 @@ java -jar target/picus-0.0.1-SNAPSHOT.jar
 Aprire `http://127.0.0.1:8081/login` e fermare il processo con `Ctrl+C`. I test ordinari usano configurazione e password demo predefinite: eseguire `mvn verify` in un terminale senza override personalizzati. La variabile della password riguarda il seed; non modifica la password di account già presenti.
 
 La [verifica S2-15](15-verifica-base-tecnica-s2-15.md) registra il commit provato, i test e l'avvio effettivo del jar con configurazione esterna. H2 in memoria e `create-drop` restano adatti ai dati fittizi della demo; un database da conservare richiede la strategia di ADR-004.
+
+### HTTPS (#157)
+
+Nella demo locale PICUS resta su `http://localhost:8081`. Nell'esercizio risponde solo in HTTPS, in uno di due modi:
+
+* **TLS in Spring Boot**, come chiede la #157: si passa un keystore PKCS12 con le variabili `SERVER_SSL_*` e si imposta `PICUS_REQUIRE_HTTPS=true`. Con `PICUS_HTTP_REDIRECT_PORT` l'app apre anche una porta HTTP che rimanda alla porta HTTPS.
+* **Dietro un reverse proxy fidato** che termina il TLS (proposta di [ADR-014](../adr/ADR-014-ambiente-di-collaudo-e-produzione.md)): nessun keystore, `SERVER_FORWARD_HEADERS_STRATEGY=native` e `PICUS_REQUIRE_HTTPS=true`. Il proxy deve scrivere `X-Forwarded-For` e `X-Forwarded-Proto`; Tomcat li accetta solo da indirizzi interni (loopback e reti private), quindi un client non può falsificarli per aggirare i limiti.
+
+In entrambi i casi: le richieste HTTP vengono rimandate a HTTPS, le risposte HTTPS hanno `Strict-Transport-Security`, il cookie di sessione è `Secure` e `PICUS_BASE_URL` deve iniziare con `https://`. Il keystore e la sua password non vanno mai nel repository: `*.p12` è ignorato da Git.
+
+**Certificato self-signed per la demo.** Il browser mostra un avviso, perché nessuna autorità lo garantisce: va bene solo per provare HTTPS in locale. In PowerShell, fuori dalla cartella del progetto:
+
+```powershell
+$env:PICUS_KEYSTORE_PASSWORD = [System.Net.NetworkCredential]::new('', (Read-Host 'Password del keystore' -AsSecureString)).Password
+keytool -genkeypair -alias picus -keyalg RSA -keysize 2048 -storetype PKCS12 -keystore "$HOME\picus-demo.p12" -storepass $env:PICUS_KEYSTORE_PASSWORD -dname "CN=localhost" -ext "SAN=dns:localhost,ip:127.0.0.1" -validity 365
+```
+
+Poi, nello stesso terminale, dopo `mvn clean verify`:
+
+```powershell
+$env:SERVER_PORT = "8443"
+$env:SERVER_SSL_KEY_STORE = "$HOME\picus-demo.p12"
+$env:SERVER_SSL_KEY_STORE_PASSWORD = $env:PICUS_KEYSTORE_PASSWORD
+$env:SERVER_SSL_KEY_STORE_TYPE = "PKCS12"
+$env:PICUS_REQUIRE_HTTPS = "true"
+$env:PICUS_HTTP_REDIRECT_PORT = "8081"
+$env:PICUS_BASE_URL = "https://localhost:8443"
+$env:SPRING_PROFILES_ACTIVE = "demo"
+java -jar target/picus-0.0.1-SNAPSHOT.jar
+```
+
+Aprire `http://localhost:8081/login`: il browser viene portato su `https://localhost:8443/login`. `HttpsServerTests` fa la stessa prova in automatico, con un keystore generato da `keytool` durante il test.
+
+**Certificato di una CA, quando ci sarà un dominio.** Serve un nome di dominio che punti al server (dipende dall'hosting, AB-04). Con [Let's Encrypt](https://letsencrypt.org/) e `certbot certonly --standalone -d <dominio>` si ottengono `fullchain.pem` e `privkey.pem`. Spring Boot li legge direttamente, senza convertirli: `SERVER_SSL_CERTIFICATE=file:/etc/letsencrypt/live/<dominio>/fullchain.pem` e `SERVER_SSL_CERTIFICATE_PRIVATE_KEY=file:/etc/letsencrypt/live/<dominio>/privkey.pem`, al posto delle variabili del keystore. In alternativa si converte in PKCS12 con `openssl pkcs12 -export -in fullchain.pem -inkey privkey.pem -out picus.p12 -name picus`. Il certificato dura 90 giorni: dopo il rinnovo automatico di certbot va riavviata l'app, oppure si usa un bundle SSL di Spring Boot con `reload-on-update`. `PICUS_BASE_URL` diventa `https://<dominio>`.
 
 ### Primo accesso senza profilo `demo` (database vuoto)
 
@@ -226,6 +267,10 @@ Se la CI è rossa, apri il log del workflow *Build and test* e cerca la prima ri
 - Non scrivere SQL nativo: si usa JPA con Spring Data (ADR-004).
 
 ## 6. Problemi comuni
+
+### «Troppi tentativi non riusciti» o risposta 429
+
+Dopo 5 password sbagliate per lo stesso username dallo stesso computer, l'accesso è sospeso per 15 minuti, anche con la password giusta. Oltre 300 richieste al minuto dallo stesso indirizzo, PICUS risponde `429 Too Many Requests` fino alla fine del minuto. I contatori sono in memoria: in locale basta riavviare l'applicazione. Le soglie si cambiano con le variabili `PICUS_LOGIN_*` e `PICUS_RATE_LIMIT_*` (#157).
 
 ### La porta 8081 è occupata
 
