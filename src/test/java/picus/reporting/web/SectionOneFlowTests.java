@@ -288,6 +288,47 @@ class SectionOneFlowTests {
     }
 
     @Test
+    void countsWrittenAsTheBrowserAcceptsThemAreSavedAsWholeNumbers() throws Exception {
+        // Con step="1" il browser accetta 5.0 e 1e3 come interi: il server deve salvarli, non rifiutarli (#264).
+        UUID measureId = catalog.activeMeasures().get(0).id();
+        String quarter = ReportingQuarter.current().previous().code();
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "5.0")
+                        .param("count_" + measureId + "_UOMINI", "1e3")
+                        .param("count_" + measureId + "_ETA_UNDER_18", "2.50e1")
+                        .param("count_" + measureId + "_ETA_18_29", "-0"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/opt/reporting/section-one?quarter=" + quarter));
+
+        SectionOneReport draft = repository
+                .findByOrganizationIdAndQuarter(OPT_ALPHA, ReportingQuarter.parse(quarter))
+                .orElseThrow();
+        assertThat(draft.countFor(measureId, RecipientCategory.DONNE)).isEqualTo(5);
+        assertThat(draft.countFor(measureId, RecipientCategory.UOMINI)).isEqualTo(1000);
+        assertThat(draft.countFor(measureId, RecipientCategory.ETA_UNDER_18)).isEqualTo(25);
+        assertThat(draft.countFor(measureId, RecipientCategory.ETA_18_29)).isZero();
+
+        // I decimali veri restano rifiutati, e un esponente enorme è fuori intervallo senza errori del server.
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "5.5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("numeri interi validi")));
+        mvc.perform(post("/opt/reporting/section-one/draft")
+                        .with(optAlpha())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("count_" + measureId + "_DONNE", "1e999999999"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("compreso tra 0 e")));
+    }
+
+    @Test
     void submitRejectsMismatchedGenderAndAgeTotalsWithInlineErrorAndSucceedsOnceBalanced() throws Exception {
         var measure = catalog.activeMeasures().get(0);
         UUID measureId = measure.id();

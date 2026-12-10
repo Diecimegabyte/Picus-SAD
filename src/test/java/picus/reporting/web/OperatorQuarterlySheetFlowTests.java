@@ -34,6 +34,8 @@ import picus.reporting.domain.OperatorContractLevel;
 import picus.reporting.domain.OperatorContractType;
 import picus.reporting.domain.OperatorQuarterlySheet;
 import picus.reporting.domain.OperatorQuarterlySheetRepository;
+import picus.reporting.domain.OperatorSheetContent;
+import picus.reporting.domain.RecipientCategory;
 import picus.reporting.domain.ReportingQuarter;
 import picus.reporting.domain.SubmissionStatus;
 
@@ -156,6 +158,49 @@ class OperatorQuarterlySheetFlowTests {
         mvc.perform(get("/banco/reporting/sheets/" + UUID.randomUUID()))
                 .andExpect(status().is3xxRedirection())
                 .andExpect(redirectedUrlPattern("**/login"));
+    }
+
+    @Test
+    void numbersWrittenAsTheBrowserAcceptsThemAreSaved() throws Exception {
+        // Il browser accetta 25.500 con step="0.01" e 8.0 o 1e1 con step="1": il server li salva (#264).
+        String quarter = ReportingQuarter.current().previous().code();
+        UUID operatorId = userAccounts.findByUsernameOrEmail("operatore-pagato-dal-banco").orElseThrow().getId();
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("firstName", "Mario")
+                        .param("hourlyGrossCost", "25.500")
+                        .param("hoursWorked", "1e1")
+                        .param("assistedHouseholdsCount", "8.0")
+                        .param("count_DONNE", "1e1"))
+                .andExpect(status().is3xxRedirection())
+                .andExpect(redirectedUrl("/operatore/reporting/sheet?quarter=" + quarter));
+
+        OperatorSheetContent saved = repository
+                .findByOperatorAccountIdAndQuarter(operatorId, ReportingQuarter.parse(quarter))
+                .orElseThrow()
+                .toContent();
+        assertThat(saved.hourlyGrossCost()).isEqualByComparingTo("25.50");
+        assertThat(saved.hoursWorked()).isEqualByComparingTo("10");
+        assertThat(saved.assistedHouseholdsCount()).isEqualTo(8);
+        assertThat(saved.categoryCounts()).containsEntry(RecipientCategory.DONNE, 10);
+
+        // Restano rifiutati i valori che il browser blocca: tre cifre decimali significative e conteggi non interi.
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("hourlyGrossCost", "25.555"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("al massimo due cifre decimali")));
+        mvc.perform(post("/operatore/reporting/sheet/draft")
+                        .with(paidOperator())
+                        .with(csrf())
+                        .param("quarter", quarter)
+                        .param("assistedHouseholdsCount", "8.5"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("numero intero valido")));
     }
 
     @Test
@@ -318,7 +363,8 @@ class OperatorQuarterlySheetFlowTests {
                 .andExpect(content().string(containsString("compreso tra 0 e")))
                 .andExpect(content().string(containsString("value=\"Mario\"")));
 
-        // Notazione esponenziale / overflow su decimali -> rifiutato dal parser senza OOM (mai HTTP 500)
+        // Notazione esponenziale enorme su decimali: valida per il browser (#264), fuori intervallo per il dominio,
+        // senza calcolare il numero (niente OOM, mai HTTP 500)
         mvc.perform(post("/operatore/reporting/sheet/draft")
                         .with(paidOperator())
                         .with(csrf())
@@ -326,7 +372,7 @@ class OperatorQuarterlySheetFlowTests {
                         .param("hourlyGrossCost", "1E999999999"))
                 .andExpect(status().isOk())
                 .andExpect(view().name("reporting/operatore-quarterly-sheet"))
-                .andExpect(content().string(containsString("numero valido")));
+                .andExpect(content().string(containsString("compreso tra 0 e")));
 
         // QS-03: codice fiscale fittizio o recapito email nelle note sulla rete dei servizi -> rifiutato in bozza
         // e all'invio (#174: anche parte locale tra virgolette e indirizzo IP letterale)
