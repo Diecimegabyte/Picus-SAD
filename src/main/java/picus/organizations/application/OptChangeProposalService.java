@@ -156,7 +156,7 @@ public class OptChangeProposalService {
 
     /**
      * Approva la proposta applicando i soli campi modificati, verificando eventuali conflitti
-     * sull'anagrafica e registrando nell'audit i campi effettivamente cambiati con riferimento alla proposta (Criteri 2, 3, 4).
+     * sull'anagrafica e registrando nell'audit i campi effettivamente cambiati con riferimento strutturato alla proposta (Criteri 2, 3, 4).
      */
     @Transactional
     @PreAuthorize("hasAnyRole('OPERATORE_BANCO', 'AMMINISTRATORE_ACCOUNT')")
@@ -195,7 +195,14 @@ public class OptChangeProposalService {
                 ? "nessuna variazione effettiva"
                 : "campi aggiornati: " + String.join(", ", appliedFields);
         String summary = formatAuditTargetLabel(org.getName(), detailText, proposal.getId());
-        auditEvents.recordAt(eventType, reviewer, now, AuditTargetType.OPT, org.getId().toString(), summary);
+        auditEvents.recordAt(
+                eventType,
+                reviewer,
+                now,
+                AuditTargetType.OPT,
+                org.getId().toString(),
+                summary,
+                proposal.getId().toString());
         log.info("Proposta anagrafica {} approvata per OPT {}", proposalId, org.getId());
     }
 
@@ -225,7 +232,14 @@ public class OptChangeProposalService {
                 : AuditEventType.OPT_MODIFICA_RIFIUTATA;
         String detailText = "modifica rifiutata (" + String.join(", ", proposal.changedFieldNames()) + ")";
         String summary = formatAuditTargetLabel(org.getName(), detailText, proposal.getId());
-        auditEvents.recordAt(eventType, reviewer, now, AuditTargetType.OPT, org.getId().toString(), summary);
+        auditEvents.recordAt(
+                eventType,
+                reviewer,
+                now,
+                AuditTargetType.OPT,
+                org.getId().toString(),
+                summary,
+                proposal.getId().toString());
         log.info("Proposta anagrafica {} rifiutata per OPT {}", proposalId, org.getId());
     }
 

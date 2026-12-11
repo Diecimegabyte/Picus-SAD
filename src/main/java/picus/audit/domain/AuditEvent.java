@@ -65,6 +65,9 @@ public class AuditEvent {
     @Column(length = 255)
     private String targetLabel;
 
+    @Column(length = 100)
+    private String referenceId;
+
     public AuditEvent(
             AuditEventKind eventType,
             String actor,
@@ -72,6 +75,17 @@ public class AuditEvent {
             AuditTargetKind targetType,
             String targetId,
             String targetLabel) {
+        this(eventType, actor, occurredAt, targetType, targetId, targetLabel, null);
+    }
+
+    public AuditEvent(
+            AuditEventKind eventType,
+            String actor,
+            Instant occurredAt,
+            AuditTargetKind targetType,
+            String targetId,
+            String targetLabel,
+            String referenceId) {
         this.eventType = Objects.requireNonNull(eventType, "Il tipo di evento è obbligatorio");
         this.scope = eventType.getScope();
         this.actor = sanitizeActor(actor);
@@ -81,6 +95,9 @@ public class AuditEvent {
         this.targetLabel = targetLabel == null || targetLabel.isBlank()
                 ? null
                 : sanitizeIdentifier(targetLabel, "", 255);
+        this.referenceId = referenceId == null || referenceId.isBlank()
+                ? null
+                : sanitizeIdentifier(referenceId, "", 100);
     }
 
     private static String sanitizeActor(String actor) {

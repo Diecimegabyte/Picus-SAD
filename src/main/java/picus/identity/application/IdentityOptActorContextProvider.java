@@ -1,5 +1,7 @@
 package picus.identity.application;
 
+import jakarta.persistence.EntityManager;
+import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
@@ -10,6 +12,9 @@ import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
+import picus.identity.domain.Role;
+import picus.identity.domain.UserAccount;
+import picus.identity.domain.UserAccountRepository;
 import picus.organizations.api.OptActorContextProvider;
 
 /**
@@ -21,6 +26,8 @@ import picus.organizations.api.OptActorContextProvider;
 class IdentityOptActorContextProvider implements OptActorContextProvider {
 
     private final IdentityQueryService identity;
+    private final UserAccountRepository userAccounts;
+    private final EntityManager entityManager;
 
     @Override
     public Optional<UUID> currentOptOrganizationId() {
@@ -52,23 +59,29 @@ class IdentityOptActorContextProvider implements OptActorContextProvider {
     @Override
     @Transactional(propagation = Propagation.MANDATORY)
     public Optional<LockedOptActor> lockCurrentOptActorIfActive() {
-        CurrentUser snapshot = resolveUserInIsolatedReadTx();
-        if (snapshot == null || snapshot.role() != UserRole.OPERATORE_OPT
+        CurrentUser snapshot;
+        try {
+            snapshot = identity.currentUser();
+        } catch (AuthenticationCredentialsNotFoundException e) {
+            return Optional.empty();
+        }
+        if (snapshot.role() != UserRole.OPERATORE_OPT
                 || snapshot.userId() == null || snapshot.organizationId() == null) {
             return Optional.empty();
         }
         if (!identity.lockIfActive(snapshot.userId())) {
             return Optional.empty();
         }
-        return Optional.of(new LockedOptActor(snapshot.userId(), snapshot.organizationId()));
-    }
-
-    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
-    CurrentUser resolveUserInIsolatedReadTx() {
-        try {
-            return identity.currentUser();
-        } catch (AuthenticationCredentialsNotFoundException e) {
-            return null;
+        UserAccount locked = userAccounts.findById(snapshot.userId()).orElse(null);
+        if (locked == null) {
+            return Optional.empty();
         }
+        entityManager.refresh(locked);
+        if (!locked.isActive()
+                || locked.getRole() != Role.OPERATORE_OPT
+                || !Objects.equals(locked.getOrganizationId(), snapshot.organizationId())) {
+            return Optional.empty();
+        }
+        return Optional.of(new LockedOptActor(locked.getId(), locked.getOrganizationId()));
     }
 }

@@ -102,6 +102,7 @@ public class AuditQueryService {
                 event.getOccurredAt(),
                 AuditTargetType.valueOf(event.getTargetType().name()),
                 event.getTargetId(),
-                event.getTargetLabel());
+                event.getTargetLabel(),
+                event.getReferenceId());
     }
 }
