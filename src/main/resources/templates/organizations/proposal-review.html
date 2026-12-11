@@ -38,7 +38,7 @@
         <tr>
             <td>Contatti</td>
             <td th:text="${proposal.currentContacts != null ? proposal.currentContacts : '—'}">—</td>
-            <td><strong th:text="${proposal.proposedContacts}">Nuovi contatti</strong></td>
+            <td><strong th:text="${proposal.proposedContacts != null ? proposal.proposedContacts : '—'}">—</strong></td>
             <td th:text="${proposal.contactsChanged ? 'Modificato' : 'Invariato'}">Modificato</td>
         </tr>
         </tbody>

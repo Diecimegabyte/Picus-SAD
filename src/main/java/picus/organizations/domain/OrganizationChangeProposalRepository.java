@@ -11,6 +11,8 @@ public interface OrganizationChangeProposalRepository {
 
     OrganizationChangeProposal save(OrganizationChangeProposal proposal);
 
+    OrganizationChangeProposal saveAndFlush(OrganizationChangeProposal proposal);
+
     Optional<OrganizationChangeProposal> findById(UUID id);
 
     Optional<OrganizationChangeProposal> findFirstByOrganizationIdAndStatusOrderByRequestedAtDesc(

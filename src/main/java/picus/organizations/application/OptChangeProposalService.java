@@ -1,12 +1,15 @@
 package picus.organizations.application;
 
+import jakarta.persistence.OptimisticLockException;
 import java.time.Instant;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import lombok.extern.slf4j.Slf4j;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.access.prepost.PreAuthorize;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
@@ -34,6 +37,9 @@ import picus.organizations.domain.ProposalStatus;
 @Service
 @RequiredArgsConstructor
 public class OptChangeProposalService {
+
+    private static final String CONCURRENT_DECISION_MESSAGE =
+            "La proposta è già stata valutata da un altro revisore.";
 
     private final OrganizationRepository organizations;
     private final OrganizationChangeProposalRepository proposals;
@@ -74,7 +80,7 @@ public class OptChangeProposalService {
     @Transactional
     @PreAuthorize("hasRole('OPERATORE_OPT')")
     public UUID proposeUpdate(String address, String contactPerson, String contacts) {
-        Organization org = requireCurrentOptOrganization();
+        Organization org = requireCurrentOptOrganizationForUpdate();
         return submitProposal(org, address, contactPerson, contacts);
     }
 
@@ -85,7 +91,7 @@ public class OptChangeProposalService {
     @Transactional
     @PreAuthorize("hasRole('OPERATORE_OPT')")
     public UUID proposeUpdateFor(UUID targetOrganizationId, String address, String contactPerson, String contacts) {
-        Organization org = requireCurrentOptOrganization();
+        Organization org = requireCurrentOptOrganizationForUpdate();
         if (!Objects.equals(org.getId(), targetOrganizationId)) {
             throw new AccessDeniedException("Non puoi proporre modifiche per un'altra organizzazione.");
         }
@@ -106,7 +112,7 @@ public class OptChangeProposalService {
                 username,
                 accountId,
                 Instant.now());
-        proposals.save(proposal);
+        proposals.saveAndFlush(proposal);
         log.info("Proposta di modifica anagrafica {} creata per OPT {}", proposal.getId(), org.getId());
         return proposal.getId();
     }
@@ -145,7 +151,8 @@ public class OptChangeProposalService {
     }
 
     /**
-     * Approva la proposta, aggiorna l'anagrafica dell'OPT e registra l'audit (Criteri 2, 3, 4).
+     * Approva la proposta applicando i soli campi modificati, verificando eventuali conflitti
+     * sull'anagrafica e registrando nell'audit i valori realmente cambiati (Criteri 2, 3, 4).
      */
     @Transactional
     @PreAuthorize("hasAnyRole('OPERATORE_BANCO', 'AMMINISTRATORE_ACCOUNT')")
@@ -153,24 +160,37 @@ public class OptChangeProposalService {
         Authentication auth = currentAuthentication();
         String reviewer = auth.getName();
         OrganizationChangeProposal proposal = findProposal(proposalId);
-        Organization org = requireOpt(proposal.getOrganizationId());
+        Organization org = requireOptForUpdate(proposal.getOrganizationId());
         Instant now = Instant.now();
 
-        proposal.approve(reviewer, now);
-        org.updateSelfServiceDetails(
-                proposal.getProposedAddress(),
-                proposal.getProposedContactPerson(),
+        verifyNoFieldConflicts(proposal, org);
+        List<String> appliedChanges = collectAppliedChanges(proposal, org);
+
+        try {
+            proposal.approve(reviewer, now);
+            proposals.saveAndFlush(proposal);
+        } catch (IllegalStateException e) {
+            throw new ProposalConflictException(CONCURRENT_DECISION_MESSAGE, e);
+        } catch (ObjectOptimisticLockingFailureException | OptimisticLockException e) {
+            throw new ProposalConflictException(CONCURRENT_DECISION_MESSAGE, e);
+        }
+
+        org.applyApprovedProposal(
+                proposal.isAddressChanged() ? proposal.getProposedAddress() : null,
+                proposal.isContactPersonChanged() ? proposal.getProposedContactPerson() : null,
+                proposal.isContactsChanged(),
                 proposal.getProposedContacts(),
                 reviewer,
                 now);
-
         organizations.save(org);
-        proposals.save(proposal);
 
         AuditEventType eventType = hasRole(auth, "ROLE_AMMINISTRATORE_ACCOUNT")
                 ? AuditEventType.OPT_MODIFICA_APPROVATA_ADMIN
                 : AuditEventType.OPT_MODIFICA_APPROVATA;
-        String summary = org.getName() + " — campi aggiornati: " + String.join(", ", proposal.changedFieldNames());
+        String detailText = appliedChanges.isEmpty()
+                ? "nessuna variazione effettiva"
+                : String.join("; ", appliedChanges);
+        String summary = abbreviate(org.getName() + " — " + detailText, 500);
         auditEvents.recordAt(eventType, reviewer, now, AuditTargetType.OPT, org.getId().toString(), summary);
         log.info("Proposta anagrafica {} approvata per OPT {}", proposalId, org.getId());
     }
@@ -187,15 +207,66 @@ public class OptChangeProposalService {
         Organization org = requireOpt(proposal.getOrganizationId());
         Instant now = Instant.now();
 
-        proposal.reject(reviewer, now, reason);
-        proposals.save(proposal);
+        try {
+            proposal.reject(reviewer, now, reason);
+            proposals.saveAndFlush(proposal);
+        } catch (IllegalStateException e) {
+            throw new ProposalConflictException(CONCURRENT_DECISION_MESSAGE, e);
+        } catch (ObjectOptimisticLockingFailureException | OptimisticLockException e) {
+            throw new ProposalConflictException(CONCURRENT_DECISION_MESSAGE, e);
+        }
 
         AuditEventType eventType = hasRole(auth, "ROLE_AMMINISTRATORE_ACCOUNT")
                 ? AuditEventType.OPT_MODIFICA_RIFIUTATA_ADMIN
                 : AuditEventType.OPT_MODIFICA_RIFIUTATA;
-        String summary = org.getName() + " — modifica rifiutata (" + String.join(", ", proposal.changedFieldNames()) + ")";
+        String summary = abbreviate(
+                org.getName() + " — modifica rifiutata (" + String.join(", ", proposal.changedFieldNames()) + ")",
+                500);
         auditEvents.recordAt(eventType, reviewer, now, AuditTargetType.OPT, org.getId().toString(), summary);
         log.info("Proposta anagrafica {} rifiutata per OPT {}", proposalId, org.getId());
+    }
+
+    private static void verifyNoFieldConflicts(OrganizationChangeProposal proposal, Organization org) {
+        List<String> conflicted = new ArrayList<>();
+        if (proposal.isAddressChanged() && !Objects.equals(org.getAddress(), proposal.getPreviousAddress())) {
+            conflicted.add("indirizzo");
+        }
+        if (proposal.isContactPersonChanged() && !Objects.equals(org.getContactPerson(), proposal.getPreviousContactPerson())) {
+            conflicted.add("referente");
+        }
+        if (proposal.isContactsChanged() && !Objects.equals(org.getContacts(), proposal.getPreviousContacts())) {
+            conflicted.add("contatti");
+        }
+        if (!conflicted.isEmpty()) {
+            throw new ProposalConflictException(
+                    "Impossibile approvare: i seguenti campi sono stati aggiornati nel frattempo sull'anagrafica: "
+                            + String.join(", ", conflicted) + ".");
+        }
+    }
+
+    private static List<String> collectAppliedChanges(OrganizationChangeProposal proposal, Organization org) {
+        List<String> changes = new ArrayList<>();
+        if (proposal.isAddressChanged() && !Objects.equals(org.getAddress(), proposal.getProposedAddress())) {
+            changes.add("indirizzo: " + formatAuditValue(org.getAddress()) + " -> " + formatAuditValue(proposal.getProposedAddress()));
+        }
+        if (proposal.isContactPersonChanged() && !Objects.equals(org.getContactPerson(), proposal.getProposedContactPerson())) {
+            changes.add("referente: " + formatAuditValue(org.getContactPerson()) + " -> " + formatAuditValue(proposal.getProposedContactPerson()));
+        }
+        if (proposal.isContactsChanged() && !Objects.equals(org.getContacts(), proposal.getProposedContacts())) {
+            changes.add("contatti: " + formatAuditValue(org.getContacts()) + " -> " + formatAuditValue(proposal.getProposedContacts()));
+        }
+        return List.copyOf(changes);
+    }
+
+    private static String formatAuditValue(String value) {
+        return value == null ? "—" : "«" + value + "»";
+    }
+
+    private static String abbreviate(String text, int maxLength) {
+        if (text.length() <= maxLength) {
+            return text;
+        }
+        return text.substring(0, maxLength - 3) + "...";
     }
 
     private Organization requireCurrentOptOrganization() {
@@ -205,8 +276,21 @@ public class OptChangeProposalService {
         return requireOpt(orgId);
     }
 
+    private Organization requireCurrentOptOrganizationForUpdate() {
+        UUID orgId = actorContext.currentOptOrganizationId()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Operazione riservata a un account OPT associato a un'organizzazione."));
+        return requireOptForUpdate(orgId);
+    }
+
     private Organization requireOpt(UUID organizationId) {
         return organizations.findById(organizationId)
+                .filter(org -> org.getType() == OrganizationKind.OPT)
+                .orElseThrow(OrganizationNotFoundException::new);
+    }
+
+    private Organization requireOptForUpdate(UUID organizationId) {
+        return organizations.findByIdForUpdate(organizationId)
                 .filter(org -> org.getType() == OrganizationKind.OPT)
                 .orElseThrow(OrganizationNotFoundException::new);
     }
@@ -238,8 +322,13 @@ public class OptChangeProposalService {
     private static OrganizationChangeProposalView toView(OrganizationChangeProposal p, Organization org) {
         boolean pending = p.getStatus() == ProposalStatus.IN_ATTESA;
         String currentAddress = pending ? org.getAddress() : p.getPreviousAddress();
+        String proposedAddress = pending && !p.isAddressChanged() ? org.getAddress() : p.getProposedAddress();
         String currentContactPerson = pending ? org.getContactPerson() : p.getPreviousContactPerson();
+        String proposedContactPerson = pending && !p.isContactPersonChanged()
+                ? org.getContactPerson()
+                : p.getProposedContactPerson();
         String currentContacts = pending ? org.getContacts() : p.getPreviousContacts();
+        String proposedContacts = pending && !p.isContactsChanged() ? org.getContacts() : p.getProposedContacts();
         return new OrganizationChangeProposalView(
                 p.getId(),
                 org.getId(),
@@ -248,14 +337,14 @@ public class OptChangeProposalService {
                 org.getTaxCode(),
                 p.getStatus(),
                 currentAddress,
-                p.getProposedAddress(),
-                !Objects.equals(currentAddress, p.getProposedAddress()),
+                proposedAddress,
+                pending ? p.isAddressChanged() : !Objects.equals(currentAddress, proposedAddress),
                 currentContactPerson,
-                p.getProposedContactPerson(),
-                !Objects.equals(currentContactPerson, p.getProposedContactPerson()),
+                proposedContactPerson,
+                pending ? p.isContactPersonChanged() : !Objects.equals(currentContactPerson, proposedContactPerson),
                 currentContacts,
-                p.getProposedContacts(),
-                !Objects.equals(currentContacts, p.getProposedContacts()),
+                proposedContacts,
+                pending ? p.isContactsChanged() : !Objects.equals(currentContacts, proposedContacts),
                 p.changedFieldNames(),
                 p.getRequestedBy(),
                 p.getRequestedAt(),

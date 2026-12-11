@@ -6,6 +6,7 @@ import java.util.Map;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.http.HttpStatus;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.validation.BindingResult;
@@ -18,6 +19,7 @@ import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.bind.annotation.ResponseStatus;
 import picus.organizations.application.OptChangeProposalService;
 import picus.organizations.application.OrganizationNotFoundException;
+import picus.organizations.application.ProposalConflictException;
 
 /**
  * Revisione (confronto prima/dopo, approvazione o rifiuto motivato) delle proposte di modifica
@@ -75,6 +77,13 @@ class OptChangeProposalReviewController {
         }
         proposalService.reject(id, rejectForm.reason());
         return "redirect:" + basePath + "?rejected";
+    }
+
+    @ExceptionHandler({ProposalConflictException.class, ObjectOptimisticLockingFailureException.class})
+    String conflict(HttpServletRequest request) {
+        String uri = request.getRequestURI().substring(request.getContextPath().length());
+        String base = uri.startsWith("/admin") ? "/admin/organizations/proposals" : "/banco/organizations/proposals";
+        return "redirect:" + base + "?conflict";
     }
 
     @ExceptionHandler({OrganizationNotFoundException.class, IllegalArgumentException.class})

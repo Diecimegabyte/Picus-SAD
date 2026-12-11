@@ -283,3 +283,17 @@ L'accesso dei quattro ruoli ai tre percorsi è in `RoleAccessMatrixTests`; i con
 | Badge «Schede operatori» (contatore nel menu) | — | Sì | — | — |
 
 Verifiche: `HomeControllerTests`, `RichTextCommunicationFlowTests`, `ReadReceiptCsvFlowTests`, `OutcomeNotificationFlowTests`, `ShellUserTests`, `RecipientGroupFlowTests`. Guida: [27-149-nuova-interfaccia.md](27-149-nuova-interfaccia.md).
+
+## Modifica anagrafica OPT self-service e approvazione (US-34, #196)
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Consultazione anagrafica e stato proposta (`GET /opt/profile`) | Sì, solo propria organizzazione (`QS-01`) | No (403) | No (403) | No (403) |
+| Invio proposta modifica indirizzo, referente e contatti (`POST /opt/profile`) | Sì, con CSRF, solo propria organizzazione (una proposta in attesa per volta) | No (403) | No (403) | No (403) |
+| Elenco proposte in attesa e confronto prima/dopo (`GET /banco/organizations/proposals`, `/{id}`) | No (403) | Sì | No (403) | No (403) |
+| Approvazione selettiva o rifiuto motivato (`POST /banco/organizations/proposals/{id}/approve`, `/reject`) | No (403) | Sì, con CSRF | No (403) | No (403) |
+| Elenco proposte in attesa e confronto prima/dopo (`GET /admin/organizations/proposals`, `/{id}`) | No (403) | No (403) | No (403) | Sì |
+| Approvazione selettiva o rifiuto motivato (`POST /admin/organizations/proposals/{id}/approve`, `/reject`) | No (403) | No (403) | No (403) | Sì, con CSRF |
+| Badge «Modifiche anagrafiche» (contatore proposte in attesa nel menu) | — | Sì | — | Sì |
+
+Ragione sociale, codice fiscale e comune restano modificabili esclusivamente dall'Amministratore Account (`/admin/organizations/{id}/edit`). L'approvazione applica i soli campi modificati dalla proposta, rifiuta con conflitto eventuali modifiche concorrenti sugli stessi campi e registra nell'audit (`QS-02`) autore e valori variati. Lo storico delle proposte è integrato con l'export e l'anonimizzazione GDPR (`AccountPrivacyService`, `#175`).

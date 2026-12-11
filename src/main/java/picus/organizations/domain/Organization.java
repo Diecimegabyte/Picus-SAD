@@ -249,8 +249,7 @@ public class Organization {
     }
 
     /**
-     * Aggiorna i soli campi modificabili dall'OPT (indirizzo, referente, contatti) dopo
-     * approvazione da parte del Banco o dell'Amministratore Account (US-34).
+     * Aggiorna tutti i campi self-service dell'OPT (indirizzo, referente, contatti).
      *
      * @return {@code true} se almeno un campo è effettivamente cambiato
      */
@@ -260,19 +259,54 @@ public class Organization {
             String contacts,
             String actor,
             Instant at) {
+        return applyApprovedProposal(address, contactPerson, true, contacts, actor, at);
+    }
+
+    /**
+     * Applica in modo selettivo i soli campi modificati da una proposta approvata (US-34),
+     * lasciando intatti i campi non toccati dalla proposta.
+     *
+     * @param newAddressIfChanged nuovo indirizzo, oppure {@code null} se non modificato dalla proposta
+     * @param newContactPersonIfChanged nuovo referente, oppure {@code null} se non modificato dalla proposta
+     * @param updateContacts {@code true} se la proposta modifica i contatti
+     * @param newContacts nuovi contatti (può essere {@code null} se rimossi o assenti)
+     * @param actor revisore che approva
+     * @param at istante di approvazione
+     * @return {@code true} se almeno un campo è stato effettivamente aggiornato
+     */
+    public boolean applyApprovedProposal(
+            String newAddressIfChanged,
+            String newContactPersonIfChanged,
+            boolean updateContacts,
+            String newContacts,
+            String actor,
+            Instant at) {
         String author = requiredText(actor, "Autore della modifica");
         Instant when = Objects.requireNonNull(at, "Data della modifica obbligatoria");
-        String checkedAddress = requiredText(address, "Indirizzo");
-        String checkedContact = requiredText(contactPerson, "Referente");
-        String checkedContacts = normalizeOptionalText(contacts, 255, "Contatti");
 
-        boolean changed = !Objects.equals(this.address, checkedAddress)
-                || !Objects.equals(this.contactPerson, checkedContact)
-                || !Objects.equals(this.contacts, checkedContacts);
+        boolean changed = false;
+        if (newAddressIfChanged != null) {
+            String checkedAddress = requiredText(newAddressIfChanged, "Indirizzo");
+            if (!Objects.equals(this.address, checkedAddress)) {
+                this.address = checkedAddress;
+                changed = true;
+            }
+        }
+        if (newContactPersonIfChanged != null) {
+            String checkedContact = requiredText(newContactPersonIfChanged, "Referente");
+            if (!Objects.equals(this.contactPerson, checkedContact)) {
+                this.contactPerson = checkedContact;
+                changed = true;
+            }
+        }
+        if (updateContacts) {
+            String checkedContacts = normalizeOptionalText(newContacts, 255, "Contatti");
+            if (!Objects.equals(this.contacts, checkedContacts)) {
+                this.contacts = checkedContacts;
+                changed = true;
+            }
+        }
         if (changed) {
-            this.address = checkedAddress;
-            this.contactPerson = checkedContact;
-            this.contacts = checkedContacts;
             this.updatedBy = author;
             this.updatedAt = when;
         }

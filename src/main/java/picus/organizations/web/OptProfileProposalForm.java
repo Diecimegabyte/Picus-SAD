@@ -8,10 +8,10 @@ import jakarta.validation.constraints.Size;
  *
  * @param address nuovo indirizzo
  * @param contactPerson nuovo referente
- * @param contacts nuovi contatti (telefono, email o PEC)
+ * @param contacts nuovi contatti (telefono, email o PEC), facoltativi
  */
 public record OptProfileProposalForm(
         @NotBlank(message = "Inserisci l'indirizzo") @Size(max = 255) String address,
         @NotBlank(message = "Inserisci il referente") @Size(max = 255) String contactPerson,
-        @NotBlank(message = "Inserisci i contatti") @Size(max = 255) String contacts) {
+        @Size(max = 255, message = "I contatti non possono superare 255 caratteri") String contacts) {
 }

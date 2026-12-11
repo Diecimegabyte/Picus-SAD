@@ -7,6 +7,7 @@
     <h1>Proposte di modifica anagrafica OPT</h1>
     <p th:if="${param.approved != null}"><strong>Modifica anagrafica approvata e applicata.</strong></p>
     <p th:if="${param.rejected != null}"><strong>Proposta di modifica rifiutata.</strong></p>
+    <p th:if="${param.conflict != null}" class="error"><strong>La proposta non può essere applicata perché è già stata valutata o i dati dell'OPT sono stati modificati nel frattempo.</strong></p>
     <p class="empty" th:if="${#lists.isEmpty(proposals)}">Nessuna proposta di modifica in attesa di valutazione.</p>
 
     <table th:unless="${#lists.isEmpty(proposals)}">

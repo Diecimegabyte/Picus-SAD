@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.List;
@@ -27,6 +28,9 @@ public class OrganizationChangeProposal {
 
     @Id
     private UUID id;
+
+    @Version
+    private Long version;
 
     @Column(nullable = false)
     private UUID organizationId;
@@ -50,7 +54,7 @@ public class OrganizationChangeProposal {
     @Column(nullable = false)
     private String proposedContactPerson;
 
-    @Column(nullable = false, length = 255)
+    @Column(length = 255)
     private String proposedContacts;
 
     @Column(nullable = false, length = 100)
@@ -86,10 +90,10 @@ public class OrganizationChangeProposal {
         this.status = ProposalStatus.IN_ATTESA;
         this.previousAddress = requiredText(previousAddress, "Indirizzo attuale", 255);
         this.previousContactPerson = requiredText(previousContactPerson, "Referente attuale", 255);
-        this.previousContacts = trimToNull(previousContacts);
+        this.previousContacts = normalizeOptionalText(previousContacts, 255, "Contatti attuali");
         this.proposedAddress = requiredText(proposedAddress, "Nuovo indirizzo", 255);
         this.proposedContactPerson = requiredText(proposedContactPerson, "Nuovo referente", 255);
-        this.proposedContacts = requiredText(proposedContacts, "Nuovi contatti", 255);
+        this.proposedContacts = normalizeOptionalText(proposedContacts, 255, "Nuovi contatti");
         this.requestedBy = requiredText(requestedBy, "Autore proposta", 100);
         this.requestedByAccountId = Objects.requireNonNull(requestedByAccountId, "Account richiedente obbligatorio");
         this.requestedAt = Objects.requireNonNull(requestedAt, "Data richiesta obbligatoria");
@@ -193,10 +197,17 @@ public class OrganizationChangeProposal {
         return trimmed;
     }
 
-    private static String trimToNull(String value) {
-        if (value == null || value.isBlank()) {
+    private static String normalizeOptionalText(String value, int maxLength, String fieldName) {
+        if (value == null) {
             return null;
         }
-        return value.trim();
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.length() > maxLength) {
+            throw new IllegalArgumentException(fieldName + " troppo lungo (massimo " + maxLength + " caratteri).");
+        }
+        return trimmed;
     }
 }
