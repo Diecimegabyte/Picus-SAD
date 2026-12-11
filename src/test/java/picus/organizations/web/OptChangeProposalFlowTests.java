@@ -48,8 +48,8 @@ import picus.organizations.domain.ProposalStatus;
 
 /**
  * Verifica end-to-end dei percorsi HTTP di US-34 (#196) con MockMvc, Spring Security e H2 reali:
- * proposta OPT, approvazione/rifiuto Banco e Admin, conflitto su form obsoleto, registro audit,
- * matrice ruoli e anonimizzazione GDPR (#175).
+ * proposta OPT, approvazione/rifiuto Banco e Admin, conflitto su form obsoleto o privo di versione,
+ * registro audit con link al dettaglio storico, matrice ruoli e anonimizzazione GDPR (#175).
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:opt-proposal-flow")
 @AutoConfigureMockMvc
@@ -91,7 +91,7 @@ class OptChangeProposalFlowTests {
     }
 
     @Test
-    void optSubmitsProposalAndBancoApprovesViaHttpWithAuditTrail() throws Exception {
+    void optSubmitsProposalAndBancoApprovesViaHttpWithAuditTrailAndHistoricalLink() throws Exception {
         UserAccount optAccount = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
 
         mvc.perform(get("/opt/profile").with(optAlpha()))
@@ -147,10 +147,53 @@ class OptChangeProposalFlowTests {
                 .andExpect(content().string(containsString("Via Nuova HTTP 42")))
                 .andExpect(content().string(containsString("Approvata")));
 
-        // Il registro attività del Banco riporta la modifica approvata e il riferimento alla proposta
+        // Il registro attività del Banco riporta la modifica approvata e il link diretto al dettaglio storico
+        String expectedDetailUrl = "/banco/organizations/proposals/" + pending.getId();
         mvc.perform(get("/banco/activity").with(banco()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString(pending.getId().toString())));
+                .andExpect(content().string(containsString(expectedDetailUrl)));
+
+        mvc.perform(get(expectedDetailUrl).with(banco()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Via Nuova HTTP 42")))
+                .andExpect(content().string(containsString("Giulia Bianchi")));
+    }
+
+    @Test
+    void adminDirectSaveWithoutVersionIsRejectedAndLeavesOrganizationUnchanged() throws Exception {
+        UserAccount optAccount = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+        UUID orgId = optAccount.getOrganizationId();
+
+        OptDetails current;
+        try {
+            authenticateAdmin();
+            current = optRegistry.details(orgId);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+
+        // POST senza campo version: respinto, ricarica il modulo senza alterare l'anagrafica
+        mvc.perform(post("/admin/organizations/{id}", orgId)
+                        .param("name", current.name())
+                        .param("municipalityCode", current.municipalityCode())
+                        .param("address", "Via Senza Versione 99")
+                        .param("taxCode", current.taxCode())
+                        .param("contactPerson", "Referente Non Salvato")
+                        .with(csrf())
+                        .with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Modifica anagrafica OPT")))
+                .andExpect(content().string(containsString(current.address())));
+
+        OptDetails after;
+        try {
+            authenticateAdmin();
+            after = optRegistry.details(orgId);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+        assertThat(after.address()).isEqualTo(current.address());
+        assertThat(after.contactPerson()).isEqualTo(current.contactPerson());
     }
 
     @Test
@@ -158,7 +201,6 @@ class OptChangeProposalFlowTests {
         UserAccount optAccount = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
         UUID orgId = optAccount.getOrganizationId();
 
-        // L'Amministratore apre la pagina di modifica dell'anagrafica OPT
         mvc.perform(get("/admin/organizations/{id}/edit", orgId).with(admin()))
                 .andExpect(status().isOk());
 
@@ -170,7 +212,6 @@ class OptChangeProposalFlowTests {
             SecurityContextHolder.clearContext();
         }
 
-        // Nel frattempo l'OPT propone un nuovo indirizzo e il Banco lo approva
         mvc.perform(post("/opt/profile")
                         .param("address", "Via Approvata Dal Banco 77")
                         .param("contactPerson", initialDetails.contactPerson())
@@ -188,7 +229,6 @@ class OptChangeProposalFlowTests {
                         .with(banco()))
                 .andExpect(redirectedUrl("/banco/organizations/proposals?approved"));
 
-        // L'Amministratore invia il form obsoleto con la vecchia versione e il vecchio indirizzo
         mvc.perform(post("/admin/organizations/{id}", orgId)
                         .param("version", String.valueOf(initialDetails.version()))
                         .param("name", initialDetails.name())
@@ -204,7 +244,7 @@ class OptChangeProposalFlowTests {
     }
 
     @Test
-    void adminRejectsProposalWithReasonAndOptSeesRejectionReason() throws Exception {
+    void adminRejectsProposalWithReasonAndOptSeesRejectionReasonAndHistoricalLink() throws Exception {
         UserAccount optAccount = userAccounts.findByUsernameOrEmail("operatore-opt-2").orElseThrow();
 
         mvc.perform(post("/opt/profile")
@@ -219,7 +259,6 @@ class OptChangeProposalFlowTests {
                 .findFirstByOrganizationIdAndStatusOrderByRequestedAtDesc(optAccount.getOrganizationId(), ProposalStatus.IN_ATTESA)
                 .orElseThrow();
 
-        // Rifiuto senza motivo mostra errore di validazione
         mvc.perform(post("/admin/organizations/proposals/{id}/reject", pending.getId())
                         .param("reason", "   ")
                         .with(csrf())
@@ -227,28 +266,32 @@ class OptChangeProposalFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Inserisci il motivo del rifiuto")));
 
-        // Rifiuto con motivo valido
         mvc.perform(post("/admin/organizations/proposals/{id}/reject", pending.getId())
                         .param("reason", "Civico non verificabile")
                         .with(csrf())
                         .with(admin()))
                 .andExpect(redirectedUrl("/admin/organizations/proposals?rejected"));
 
-        // L'OPT vede il rifiuto con motivazione
         mvc.perform(get("/opt/profile").with(optBeta()))
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("Rifiutata")))
                 .andExpect(content().string(containsString("Civico non verificabile")));
 
-        // Il registro attività dell'Amministratore riporta il rifiuto
+        // Il registro attività dell'Amministratore riporta il rifiuto e il link al dettaglio storico
+        String expectedDetailUrl = "/admin/organizations/proposals/" + pending.getId();
         mvc.perform(get("/admin/activity").with(admin()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("modifica rifiutata")));
+                .andExpect(content().string(containsString("modifica rifiutata")))
+                .andExpect(content().string(containsString(expectedDetailUrl)));
+
+        mvc.perform(get(expectedDetailUrl).with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Via Errata 999")))
+                .andExpect(content().string(containsString("Referente Beta")));
     }
 
     @Test
     void gdprExportAndAnonymizationIncludeAndMaskProposalRequester() throws Exception {
-        // Crea un nuovo account OPT dedicato
         mvc.perform(post("/admin/accounts/opt")
                         .param("username", "opt-gdpr-test")
                         .param("email", "opt-gdpr@example.org")
@@ -283,7 +326,6 @@ class OptChangeProposalFlowTests {
                         .with(admin()))
                 .andExpect(redirectedUrl("/admin/organizations/proposals?rejected"));
 
-        // Export GDPR include la sezione organization_change_proposals
         String jsonExport;
         try {
             authenticateAdmin();
@@ -296,7 +338,6 @@ class OptChangeProposalFlowTests {
                 .contains("opt-gdpr-test")
                 .contains("Via GDPR 2");
 
-        // Revoca e anonimizzazione GDPR oscurano lo username nella vista di revisione mantenendo esito e motivo
         mvc.perform(post("/admin/accounts/{id}/revoke", gdprAccount.getId())
                         .with(csrf())
                         .with(admin()))
