@@ -5,6 +5,11 @@ import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -20,7 +25,6 @@ import picus.identity.application.AccountAdministrationService;
 import picus.identity.application.NewOptAccount;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
-import picus.organizations.api.OptActorContextProvider;
 import picus.organizations.domain.OrganizationChangeProposalRepository;
 import picus.organizations.domain.ProposalStatus;
 
@@ -29,9 +33,6 @@ class OptActorRevocationIsolationIT {
 
     @Autowired
     private OptChangeProposalService proposalService;
-
-    @Autowired
-    private OptActorContextProvider realActorContext;
 
     @Autowired
     private AccountAdministrationService accountAdmin;
@@ -65,7 +66,7 @@ class OptActorRevocationIsolationIT {
     }
 
     @Test
-    void revocaCompletataTraPrimaLetturaELockBloccaPropostaConAdattatoreReale() {
+    void revocaCompletataTraPrimaLetturaNellaTransazioneDiInvioELockBloccaProposta() throws Exception {
         String username = "opt-real-race-" + UUID.randomUUID().toString().substring(0, 8);
         asUser("amministratore-account", "AMMINISTRATORE_ACCOUNT");
         UUID accountId = newTx().execute(status -> accountAdmin.createOptAccount(new NewOptAccount(
@@ -80,24 +81,56 @@ class OptActorRevocationIsolationIT {
         UserAccount created = userAccounts.findById(accountId).orElseThrow();
         UUID orgId = created.getOrganizationId();
 
-        // 1. Prima lettura come operatore OPT (simula la lettura precedente alla revoca)
-        asUser(username, "OPERATORE_OPT");
-        assertThat(realActorContext.currentAccountId()).contains(accountId);
-        assertThat(realActorContext.currentOptOrganizationId()).contains(orgId);
+        CountDownLatch revokeLockedAccount = new CountDownLatch(1);
+        CountDownLatch commitRevoke = new CountDownLatch(1);
 
-        // 2. Un amministratore revoca l'account prima che la transazione di proposta acquisisca il lock
-        newTx().executeWithoutResult(status -> {
-            asUser("amministratore-account", "AMMINISTRATORE_ACCOUNT");
-            try {
-                accountAdmin.revoke(accountId);
-            } finally {
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            // Thread 1 (Amministratore): esegue revoke (acquisendo il lock pessimistico su UserAccount)
+            // ma attende prima del commit, così la prima lettura dell'OPT vede ancora l'account attivo
+            // mentre l'acquisizione del lock dell'OPT resta in attesa del commit della revoca.
+            Future<?> revokeFuture = pool.submit(() -> {
+                asUser("amministratore-account", "AMMINISTRATORE_ACCOUNT");
+                try {
+                    newTx().executeWithoutResult(status -> {
+                        accountAdmin.revoke(accountId);
+                        revokeLockedAccount.countDown();
+                        try {
+                            assertThat(commitRevoke.await(10, TimeUnit.SECONDS)).isTrue();
+                        } catch (InterruptedException e) {
+                            Thread.currentThread().interrupt();
+                            throw new IllegalStateException(e);
+                        }
+                    });
+                } finally {
+                    SecurityContextHolder.clearContext();
+                }
+            });
+
+            assertThat(revokeLockedAccount.await(5, TimeUnit.SECONDS)).isTrue();
+
+            // Thread 2 (OPT): avvia la transazione di invio, esegue la prima lettura (vede active=true)
+            // e si blocca in attesa del lock pessimistico su UserAccount.
+            Future<Throwable> submitErrorFuture = pool.submit(() -> {
                 asUser(username, "OPERATORE_OPT");
-            }
-        });
+                try {
+                    proposalService.proposeUpdate("Via Nuova 99", "Giulia Bianchi", null);
+                    return null;
+                } catch (Throwable t) {
+                    return t;
+                } finally {
+                    SecurityContextHolder.clearContext();
+                }
+            });
 
-        // 3. L'invio della proposta usa il bean reale con REQUIRES_NEW + lock pessimistico e viene respinto
-        assertThatThrownBy(() -> proposalService.proposeUpdate("Via Nuova 99", "Giulia Bianchi", null))
-                .isInstanceOf(AccessDeniedException.class);
+            // Attende che il thread OPT abbia superato la prima lettura e sia in attesa sul lock DB
+            Thread.sleep(200);
+            commitRevoke.countDown();
+
+            revokeFuture.get(10, TimeUnit.SECONDS);
+            Throwable submitError = submitErrorFuture.get(10, TimeUnit.SECONDS);
+            assertThat(submitError).isInstanceOf(AccessDeniedException.class);
+        }
+
         assertThat(proposals.findFirstByOrganizationIdAndStatusOrderByRequestedAtDesc(orgId, ProposalStatus.IN_ATTESA))
                 .isEmpty();
     }
