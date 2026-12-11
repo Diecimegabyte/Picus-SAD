@@ -1,0 +1,66 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Valuta modifica anagrafica — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Valuta modifica anagrafica')}"></header>
+<main id="contenuto">
+    <h1 th:text="${'Modifica anagrafica: ' + proposal.organizationName}">Modifica anagrafica</h1>
+    <p>
+        Comune: <strong th:text="${proposal.municipality}">Napoli</strong> —
+        Codice fiscale: <strong th:text="${proposal.taxCode}">00000000000</strong><br>
+        Proposta da <strong th:text="${proposal.requestedBy}">opt.alpha</strong> il
+        <span th:text="${@dates.format(proposal.requestedAt)}"></span>.
+    </p>
+
+    <h2>Confronto modifiche</h2>
+    <table>
+        <thead>
+        <tr>
+            <th>Campo</th>
+            <th>Valore attuale</th>
+            <th>Valore proposto</th>
+            <th>Stato</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr>
+            <td>Indirizzo</td>
+            <td th:text="${proposal.currentAddress}">Via attuale</td>
+            <td><strong th:text="${proposal.proposedAddress}">Via nuova</strong></td>
+            <td th:text="${proposal.addressChanged ? 'Modificato' : 'Invariato'}">Modificato</td>
+        </tr>
+        <tr>
+            <td>Referente</td>
+            <td th:text="${proposal.currentContactPerson}">Referente attuale</td>
+            <td><strong th:text="${proposal.proposedContactPerson}">Referente nuovo</strong></td>
+            <td th:text="${proposal.contactPersonChanged ? 'Modificato' : 'Invariato'}">Modificato</td>
+        </tr>
+        <tr>
+            <td>Contatti</td>
+            <td th:text="${proposal.currentContacts != null ? proposal.currentContacts : '—'}">—</td>
+            <td><strong th:text="${proposal.proposedContacts != null ? proposal.proposedContacts : '—'}">—</strong></td>
+            <td th:text="${proposal.contactsChanged ? 'Modificato' : 'Invariato'}">Modificato</td>
+        </tr>
+        </tbody>
+    </table>
+
+    <section th:if="${proposal.status.name() == 'IN_ATTESA'}" aria-labelledby="decisione-title">
+        <h2 id="decisione-title">Decisione</h2>
+        <form th:action="@{${basePath + '/' + proposal.id + '/approve'}}" method="post"
+              data-confirm="I nuovi dati sostituiranno immediatamente quelli attuali dell'OPT." data-confirm-ok="Approva">
+            <p><button type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> Approva modifica</button></p>
+        </form>
+
+        <form th:action="@{${basePath + '/' + proposal.id + '/reject'}}" method="post" th:object="${rejectForm}">
+            <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+            <label for="reason">Motivo del rifiuto (obbligatorio per respingere)</label>
+            <textarea id="reason" th:field="*{reason}" rows="3" maxlength="500" required></textarea>
+            <p><button type="submit" class="button-secondary"><svg th:replace="~{fragments/icone :: icona('x')}"></svg> Rifiuta proposta</button></p>
+        </form>
+    </section>
+
+    <a class="button button-ghost" th:href="@{${basePath}}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna all'elenco</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

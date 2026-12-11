@@ -50,16 +50,16 @@ class AccountAdministrationFlowTests {
 
     private static MockHttpServletRequestBuilder newOptRequest(String username) {
         return post("/admin/accounts/opt")
-            .param("username", username)
-            .param("email", username + "@example.org")
-            .param("initialPassword", PASSWORD)
-            .param("confirmPassword", PASSWORD)
-            .param("name", "Cooperativa " + username)
-            .param("municipalityCode", "063049")
-            .param("address", "Via Roma 10")
-            .param("taxCode", "DEMO123")
-            .param("contactPerson", "Mario Rossi")
-            .with(csrf());
+                .param("username", username)
+                .param("email", username + "@example.org")
+                .param("initialPassword", PASSWORD)
+                .param("confirmPassword", PASSWORD)
+                .param("name", "Cooperativa " + username)
+                .param("municipalityCode", "063049")
+                .param("address", "Via Roma 10")
+                .param("taxCode", "DEMO123")
+                .param("contactPerson", "Mario Rossi")
+                .with(csrf());
     }
 
     private UserAccount account(String username) {
@@ -69,43 +69,43 @@ class AccountAdministrationFlowTests {
     @Test
     void adminCreatesOptAccountAndUserMustChangePasswordAtFirstLogin() throws Exception {
         mvc.perform(newOptRequest("coop-alfa").with(admin()))
-            .andExpect(redirectedUrl("/admin"));
+                .andExpect(redirectedUrl("/admin"));
 
         mvc.perform(get("/admin").with(admin()))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString("coop-alfa")))
-            .andExpect(content().string(containsString("Cooperativa coop-alfa")));
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("coop-alfa")))
+                .andExpect(content().string(containsString("Cooperativa coop-alfa")));
 
         MockHttpSession session = (MockHttpSession) mvc.perform(formLogin().user("coop-alfa").password(PASSWORD))
-            .andExpect(authenticated())
-            .andReturn().getRequest().getSession();
+                .andExpect(authenticated())
+                .andReturn().getRequest().getSession();
         mvc.perform(get("/opt").session(session))
-            .andExpect(redirectedUrl("/account/password"));
+                .andExpect(redirectedUrl("/account/password"));
     }
 
     @Test
     void adminCreatesOperatorAccount() throws Exception {
         mvc.perform(post("/admin/accounts/operator")
-                .param("username", "anna-bianchi")
-                .param("email", "anna@example.org")
-                .param("initialPassword", PASSWORD)
-                .param("confirmPassword", PASSWORD)
-                .param("type", "INTERNO")
-                .param("fullName", "Anna Bianchi")
-                .param("phone", "081 000")
-                .with(csrf()).with(admin()))
-            .andExpect(redirectedUrl("/admin"));
+                        .param("username", "anna-bianchi")
+                        .param("email", "anna@example.org")
+                        .param("initialPassword", PASSWORD)
+                        .param("confirmPassword", PASSWORD)
+                        .param("type", "INTERNO")
+                        .param("fullName", "Anna Bianchi")
+                        .param("phone", "081 000")
+                        .with(csrf()).with(admin()))
+                .andExpect(redirectedUrl("/admin"));
 
         assertThat(account("anna-bianchi").getRole()).isEqualTo(Role.OPERATORE_PAGATO_DAL_BANCO);
         mvc.perform(get("/admin").with(admin()))
-            .andExpect(content().string(containsString("Anna Bianchi")));
+                .andExpect(content().string(containsString("Anna Bianchi")));
     }
 
     @Test
     void mismatchedPasswordsShowAnErrorAndCreateNothing() throws Exception {
         mvc.perform(newOptRequest("coop-errata").param("confirmPassword", "altra-password-lunga").with(admin()))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Le due password non coincidono")));
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("Le due password non coincidono")));
 
         assertThat(userAccounts.existsByUsername("coop-errata")).isFalse();
     }
@@ -113,8 +113,8 @@ class AccountAdministrationFlowTests {
     @Test
     void duplicateUsernameShowsAnError() throws Exception {
         mvc.perform(newOptRequest("operatore-opt").with(admin()))
-            .andExpect(status().isOk())
-            .andExpect(content().string(containsString("già in uso")));
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("già in uso")));
     }
 
     @Test
@@ -123,28 +123,29 @@ class AccountAdministrationFlowTests {
         UserAccount created = account("coop-beta");
 
         mvc.perform(post("/admin/accounts/{id}", created.getId())
-                .param("email", "nuova@example.org").with(csrf()).with(admin()))
-            .andExpect(redirectedUrl("/admin"));
+                        .param("email", "nuova@example.org").with(csrf()).with(admin()))
+                .andExpect(redirectedUrl("/admin"));
         mvc.perform(post("/admin/organizations/{id}", created.getOrganizationId())
-                .param("name", "Cooperativa Beta Rinominata")
-                .param("municipalityCode", "061022")
-                .param("address", "Via Verdi 1")
-                .param("taxCode", "NUOVO456")
-                .param("contactPerson", "Lucia Neri")
-                .param("category", " Protezione Civile ")
-                .with(csrf()).with(admin()))
-            .andExpect(redirectedUrl("/admin?optUpdated"));
+                        .param("version", "0")
+                        .param("name", "Cooperativa Beta Rinominata")
+                        .param("municipalityCode", "061022")
+                        .param("address", "Via Verdi 1")
+                        .param("taxCode", "NUOVO456")
+                        .param("contactPerson", "Lucia Neri")
+                        .param("category", " Protezione Civile ")
+                        .with(csrf()).with(admin()))
+                .andExpect(redirectedUrl("/admin?optUpdated"));
 
         assertThat(account("coop-beta").getEmail()).isEqualTo("nuova@example.org");
         assertThat(organizationQueries.findAllOpts())
-            .filteredOn(opt -> opt.id().equals(created.getOrganizationId()))
-            .extracting(opt -> opt.category())
-            .containsExactly("Protezione Civile");
+                .filteredOn(opt -> opt.id().equals(created.getOrganizationId()))
+                .extracting(opt -> opt.category())
+                .containsExactly("Protezione Civile");
         mvc.perform(get("/admin").with(admin()))
-            .andExpect(content().string(containsString("Cooperativa Beta Rinominata")))
-            .andExpect(content().string(containsString("Modificato da amministratore-account")));
+                .andExpect(content().string(containsString("Cooperativa Beta Rinominata")))
+                .andExpect(content().string(containsString("Modificato da amministratore-account")));
         mvc.perform(get("/admin/organizations/{id}/edit", created.getOrganizationId()).with(admin()))
-            .andExpect(content().string(containsString("Ultima modifica: <span>amministratore-account</span>")));
+                .andExpect(content().string(containsString("Ultima modifica: <span>amministratore-account</span>")));
     }
 
     @Test
@@ -152,18 +153,18 @@ class AccountAdministrationFlowTests {
         mvc.perform(newOptRequest("coop-gamma").with(admin()));
         UserAccount created = account("coop-gamma");
         MockHttpSession session = (MockHttpSession) mvc.perform(formLogin().user("coop-gamma").password(PASSWORD))
-            .andExpect(authenticated())
-            .andReturn().getRequest().getSession();
+                .andExpect(authenticated())
+                .andReturn().getRequest().getSession();
 
         mvc.perform(post("/admin/accounts/{id}/revoke", created.getId()).with(csrf()).with(admin()))
-            .andExpect(redirectedUrl("/admin"));
+                .andExpect(redirectedUrl("/admin"));
 
         mvc.perform(get("/account/password").session(session))
-            .andExpect(redirectedUrl("/login?revoked"));
+                .andExpect(redirectedUrl("/login?revoked"));
         mvc.perform(formLogin().user("coop-gamma").password(PASSWORD))
-            .andExpect(unauthenticated());
+                .andExpect(unauthenticated());
         mvc.perform(get("/admin").with(admin()))
-            .andExpect(content().string(containsString("Revocato da amministratore-account")));
+                .andExpect(content().string(containsString("Revocato da amministratore-account")));
     }
 
     @Test
@@ -172,24 +173,24 @@ class AccountAdministrationFlowTests {
         UserAccount opt = account("operatore-opt");
 
         mvc.perform(get("/admin/accounts/new-opt").with(admin()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Ragione sociale")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Ragione sociale")));
         mvc.perform(get("/admin/accounts/new-operator").with(admin()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Esterno sul territorio")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Esterno sul territorio")));
         mvc.perform(get("/admin/accounts/{id}/edit", operator).with(admin()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Telefono")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Telefono")));
         mvc.perform(get("/admin/accounts/{id}/edit", opt.getId()).with(admin()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Modifica l'anagrafica dell'OPT")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Modifica l'anagrafica dell'OPT")));
         mvc.perform(get("/admin/organizations/{id}/edit", opt.getOrganizationId()).with(admin()))
-            .andExpect(status().isOk()).andExpect(content().string(containsString("Codice fiscale")));
+                .andExpect(status().isOk()).andExpect(content().string(containsString("Codice fiscale")));
     }
 
     @Test
     void unknownAccountIsNotFound() throws Exception {
         mvc.perform(get("/admin/accounts/{id}/edit", UUID.randomUUID()).with(admin()))
-            .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound());
         UUID banco = account("operatore-banco").getId();
         mvc.perform(post("/admin/accounts/{id}/revoke", banco).with(csrf()).with(admin()))
-            .andExpect(status().isNotFound());
+                .andExpect(status().isNotFound());
         assertThat(account("operatore-banco").isActive()).isTrue();
     }
 
@@ -202,14 +203,14 @@ class AccountAdministrationFlowTests {
         mvc.perform(get("/admin/accounts/new-opt").with(other)).andExpect(status().isForbidden());
         mvc.perform(newOptRequest("intruso").with(other)).andExpect(status().isForbidden());
         mvc.perform(post("/admin/accounts/{id}", target.getId())
-                .param("email", "intruso@example.org").with(csrf()).with(other))
-            .andExpect(status().isForbidden());
+                        .param("email", "intruso@example.org").with(csrf()).with(other))
+                .andExpect(status().isForbidden());
         mvc.perform(post("/admin/organizations/{id}", target.getOrganizationId())
-                .param("name", "X").param("municipalityCode", "063049").param("address", "X")
-                .param("taxCode", "X").param("contactPerson", "X").with(csrf()).with(other))
-            .andExpect(status().isForbidden());
+                        .param("name", "X").param("municipalityCode", "063049").param("address", "X")
+                        .param("taxCode", "X").param("contactPerson", "X").with(csrf()).with(other))
+                .andExpect(status().isForbidden());
         mvc.perform(post("/admin/accounts/{id}/revoke", target.getId()).with(csrf()).with(other))
-            .andExpect(status().isForbidden());
+                .andExpect(status().isForbidden());
 
         assertThat(userAccounts.existsByUsername("intruso")).isFalse();
         assertThat(account("operatore-opt").isActive()).isTrue();

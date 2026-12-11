@@ -303,4 +303,36 @@ class AuditActivityIntegrationTest {
                 .contains("Recente OPT")
                 .doesNotContain("Vecchia OPT");
     }
+
+    @Test
+    @WithMockUser(username = "amministratore-account", roles = "AMMINISTRATORE_ACCOUNT")
+    void linkStoricoPropostaUsaSoloRiferimentoStrutturatoSuEventiDiDecisioneUs34() throws Exception {
+        UUID fakeProposalIdInName = UUID.randomUUID();
+        UUID realProposalId = UUID.randomUUID();
+
+        // Evento preesistente (non decisione US-34) con testo simile a un riferimento nella ragione sociale
+        recorder.record(
+                AuditEventType.OPT_REGISTRATA,
+                "amministratore-account",
+                AuditTargetType.OPT,
+                UUID.randomUUID().toString(),
+                "Coop (proposta " + fakeProposalIdInName + ")");
+
+        // Evento decisione US-34 con ragione sociale ambigua e riferimento strutturato distinto
+        recorder.record(
+                AuditEventType.OPT_MODIFICA_APPROVATA_ADMIN,
+                "amministratore-account",
+                AuditTargetType.OPT,
+                UUID.randomUUID().toString(),
+                "Coop (proposta " + fakeProposalIdInName + ") — campi aggiornati: indirizzo",
+                realProposalId.toString());
+
+        var registered = auditQueries.findAdminEvents(AuditEventType.OPT_REGISTRATA, null, null, 0).getContent();
+        assertThat(registered).allSatisfy(event -> assertThat(event.proposalId()).isNull());
+
+        mockMvc.perform(get("/admin/activity"))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("/admin/organizations/proposals/" + realProposalId)))
+                .andExpect(content().string(not(containsString("/admin/organizations/proposals/" + fakeProposalIdInName))));
+    }
 }

@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('Modifiche anagrafiche OPT — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('Modifiche anagrafiche')}"></header>
+<main id="contenuto">
+    <h1>Proposte di modifica anagrafica OPT</h1>
+    <p th:if="${param.approved != null}"><strong>Modifica anagrafica approvata e applicata.</strong></p>
+    <p th:if="${param.rejected != null}"><strong>Proposta di modifica rifiutata.</strong></p>
+    <p th:if="${param.conflict != null}" class="error"><strong>La proposta non può essere applicata perché è già stata valutata o i dati dell'OPT sono stati modificati nel frattempo.</strong></p>
+    <p class="empty" th:if="${#lists.isEmpty(proposals)}">Nessuna proposta di modifica in attesa di valutazione.</p>
+
+    <table th:unless="${#lists.isEmpty(proposals)}">
+        <thead>
+        <tr>
+            <th>OPT</th>
+            <th>Comune</th>
+            <th>Campi modificati</th>
+            <th>Proposta da</th>
+            <th>Data</th>
+            <th>Azione</th>
+        </tr>
+        </thead>
+        <tbody>
+        <tr th:each="p : ${proposals}">
+            <td th:text="${p.organizationName}">OPT Alpha</td>
+            <td th:text="${p.municipality}">Napoli</td>
+            <td th:text="${#strings.listJoin(p.changedFieldNames, ', ')}">indirizzo, referente</td>
+            <td th:text="${p.requestedBy}">opt.alpha</td>
+            <td th:text="${@dates.format(p.requestedAt)}">01/01/2026 10:00</td>
+            <td><a class="button button-secondary" th:href="@{${basePath + '/' + p.id}}">Esamina</a></td>
+        </tr>
+        </tbody>
+    </table>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

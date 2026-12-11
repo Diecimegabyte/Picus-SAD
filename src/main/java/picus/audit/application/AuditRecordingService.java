@@ -30,10 +30,11 @@ class AuditRecordingService implements AuditEventRecorder, AuditRetentionService
             Instant occurredAt,
             AuditTargetType targetType,
             String targetId,
-            String targetLabel) {
+            String targetLabel,
+            String referenceId) {
         AuditEventKind kind = type == null ? null : AuditEventKind.valueOf(type.name());
         AuditTargetKind target = targetType == null ? null : AuditTargetKind.valueOf(targetType.name());
-        repository.save(new AuditEvent(kind, actor, occurredAt, target, targetId, targetLabel));
+        repository.save(new AuditEvent(kind, actor, occurredAt, target, targetId, targetLabel, referenceId));
     }
 
     @Override
