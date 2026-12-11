@@ -4,38 +4,38 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Home')}"></header>
 <main id="contenuto">
-<h1>La mia area</h1>
-<p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>
+    <h1>La mia area</h1>
+    <p class="desk-greeting" th:if="${shellUser != null}" th:text="${shellUser.greeting + ', ' + shellUser.name + '.'}"></p>
 
-<section class="desk-todo" aria-labelledby="todo-title">
-<h2 id="todo-title">Da fare</h2>
-<ul class="todo" th:unless="${#lists.isEmpty(pendingProposals) and unseenCount == 0}">
-    <li th:unless="${#lists.isEmpty(pendingProposals)}">
-        <span class="todo-text"><strong th:text="${#lists.size(pendingProposals)}">1</strong> <span th:text="${#lists.size(pendingProposals) == 1 ? 'proposta da valutare' : 'proposte da valutare'}">proposte da valutare</span></span>
-        <a class="todo-action" th:href="@{/opt/proposals}">Valuta</a>
-    </li>
-    <li th:if="${unseenCount > 0}">
-        <span class="todo-text"><strong th:text="${unseenCount}">1</strong> <span th:text="${unseenCount == 1 ? 'esito non letto' : 'esiti non letti'}">esiti non letti</span></span>
-        <a class="todo-action" th:href="@{/opt/notifications}">Notifiche degli esiti</a>
-    </li>
-</ul>
-<p class="empty" th:if="${#lists.isEmpty(pendingProposals) and unseenCount == 0}">Niente in sospeso. Quando il Banco ti propone una richiesta o risponde alle tue, lo trovi qui.</p>
-</section>
+    <section class="desk-todo" aria-labelledby="todo-title">
+        <h2 id="todo-title">Da fare</h2>
+        <ul class="todo" th:unless="${#lists.isEmpty(pendingProposals) and unseenCount == 0}">
+            <li th:unless="${#lists.isEmpty(pendingProposals)}">
+                <span class="todo-text"><strong th:text="${#lists.size(pendingProposals)}">1</strong> <span th:text="${#lists.size(pendingProposals) == 1 ? 'proposta da valutare' : 'proposte da valutare'}">proposte da valutare</span></span>
+                <a class="todo-action" th:href="@{/opt/proposals}">Valuta</a>
+            </li>
+            <li th:if="${unseenCount > 0}">
+                <span class="todo-text"><strong th:text="${unseenCount}">1</strong> <span th:text="${unseenCount == 1 ? 'esito non letto' : 'esiti non letti'}">esiti non letti</span></span>
+                <a class="todo-action" th:href="@{/opt/notifications}">Notifiche degli esiti</a>
+            </li>
+        </ul>
+        <p class="empty" th:if="${#lists.isEmpty(pendingProposals) and unseenCount == 0}">Niente in sospeso. Quando il Banco ti propone una richiesta o risponde alle tue, lo trovi qui.</p>
+    </section>
 
-<section aria-labelledby="mine-title">
-<h2 id="mine-title">Le tue richieste</h2>
-<ul class="tally">
-    <li th:each="s : ${statusCounts}"><a th:href="@{'/opt/requests#sez-' + ${s.key.name()}}"><strong th:text="${s.value}">0</strong><span th:text="${s.key.label}">Inviata</span></a></li>
-</ul>
-<a class="button" th:href="@{/opt/requests/new}">Nuova richiesta</a>
-</section>
+    <section aria-labelledby="mine-title">
+        <h2 id="mine-title">Le tue richieste</h2>
+        <ul class="tally">
+            <li th:each="s : ${statusCounts}"><a th:href="@{'/opt/requests#sez-' + ${s.key.name()}}"><strong th:text="${s.value}">0</strong><span th:text="${s.key.label}">Inviata</span></a></li>
+        </ul>
+        <a class="button" th:href="@{/opt/requests/new}">Nuova richiesta</a>
+    </section>
 
-<section aria-labelledby="shortcuts-title">
-<h2 id="shortcuts-title">Scorciatoie</h2>
-<nav aria-labelledby="shortcuts-title">
-    <div class="actions-row"><a class="button button-secondary" th:href="@{/opt/measures}"><svg th:replace="~{fragments/icone :: icona('apple')}"></svg> Misure e capacità</a> <a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti</a></div>
-</nav>
-</section>
+    <section aria-labelledby="shortcuts-title">
+        <h2 id="shortcuts-title">Scorciatoie</h2>
+        <nav aria-labelledby="shortcuts-title">
+            <div class="actions-row"><a class="button button-secondary" th:href="@{/opt/profile}"><svg th:replace="~{fragments/icone :: icona('info')}"></svg> La mia anagrafica</a> <a class="button button-secondary" th:href="@{/opt/measures}"><svg th:replace="~{fragments/icone :: icona('apple')}"></svg> Misure e capacità</a> <a class="button button-secondary" th:href="@{/opt/notifications}"><svg th:replace="~{fragments/icone :: icona('bell')}"></svg> Notifiche degli esiti</a></div>
+        </nav>
+    </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>

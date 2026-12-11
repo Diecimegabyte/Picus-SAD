@@ -51,15 +51,15 @@ public class ShellModelAdvice {
      */
     @Autowired
     ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
-            ObjectProvider<CommunicationInboxQueryService> inbox,
-            @Value("${picus.demo.smtp:false}") boolean demoSmtpEnabled) {
+                     ObjectProvider<CommunicationInboxQueryService> inbox,
+                     @Value("${picus.demo.smtp:false}") boolean demoSmtpEnabled) {
         this.pendingWork = pendingWork;
         this.inbox = inbox;
         this.demoSmtpEnabled = demoSmtpEnabled;
     }
 
     ShellModelAdvice(ObjectProvider<PendingWorkQueryService> pendingWork,
-            ObjectProvider<CommunicationInboxQueryService> inbox) {
+                     ObjectProvider<CommunicationInboxQueryService> inbox) {
         this(pendingWork, inbox, false);
     }
 
@@ -75,7 +75,7 @@ public class ShellModelAdvice {
      * @param also altri percorsi che accendono questa voce (es. le liste di destinatari dentro Comunicazioni)
      */
     public record Link(String path, String label, String icon, String shortLabel, String section, boolean tab,
-            List<String> also) {
+                       List<String> also) {
 
         /**
          * Voce semplice, senza icona né sezione.
@@ -95,8 +95,8 @@ public class ShellModelAdvice {
          */
         int matchLength(String requestPath) {
             return Stream.concat(Stream.of(path), also.stream())
-                .filter(p -> requestPath.equals(p) || requestPath.startsWith(p + "/"))
-                .mapToInt(String::length).max().orElse(-1);
+                    .filter(p -> requestPath.equals(p) || requestPath.startsWith(p + "/"))
+                    .mapToInt(String::length).max().orElse(-1);
         }
     }
 
@@ -169,8 +169,8 @@ public class ShellModelAdvice {
         public Map<String, Long> badges(Map<String, Long> shellBadges, Map<String, Long> menuBadges) {
             Set<String> paths = links.stream().map(Link::path).collect(Collectors.toSet());
             return Stream.of(shellBadges, menuBadges).filter(Objects::nonNull).flatMap(m -> m.entrySet().stream())
-                .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))
-                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, Long::sum));
+                    .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))
+                    .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue, Long::sum));
         }
 
         /**
@@ -190,8 +190,8 @@ public class ShellModelAdvice {
          */
         public String noticesPath() {
             return links.stream().map(Link::path)
-                .filter(p -> p.equals("/opt/notifications") || p.equals("/communications"))
-                .findFirst().orElse(null);
+                    .filter(p -> p.equals("/opt/notifications") || p.equals("/communications"))
+                    .findFirst().orElse(null);
         }
     }
 
@@ -212,56 +212,59 @@ public class ShellModelAdvice {
     }
 
     private static Link link(String path, String label, String icon, String shortLabel, String section, boolean tab,
-            String... also) {
+                             String... also) {
         return new Link(path, label, icon, shortLabel, section, tab, List.of(also));
     }
 
     private static final Map<String, Area> AREAS = Map.of(
-        "ROLE_OPERATORE_OPT", new Area("/opt", "Home", List.of(
-            link("/opt", "Home", "home", "Home", "", true),
-            link("/opt/requests/new", "Nuova richiesta", "plus", "Nuova", "", true),
-            link("/opt/requests", "Le mie richieste", "file", "Richieste", "", true),
-            link("/opt/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
-            link("/opt/appointments", "Appuntamenti", "calendar", "Agenda", "", false, "/opt/assigned"),
-            link("/opt/history", "Storico", "clock", "Storico", "", false),
-            link("/opt/measures", "Misure e capacità", "apple", "Misure", "La mia organizzazione", false),
-            link("/opt/reporting/section-one", "Dati quantitativi", "scale", "Dati", "La mia organizzazione", false),
-            link("/opt/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
-            link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
-        "ROLE_OPERATORE_BANCO", new Area("/banco", "Scrivania", List.of(
-            link("/banco", "Scrivania", "home", "Scrivania", "", true),
-            link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
-            link("/banco/appointments", "Appuntamenti da fissare", "calendar", "Da fissare", "", false),
-            link("/banco/history", "Storico", "clock", "Storico", "", false),
-            link("/banco/activity", "Registro attività", "activity", "Attività", "", false),
-            link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
-            link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
-            link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
-            link("/banco/reporting/sheets", "Schede operatori", "file", "Schede", "Rendicontazione", true),
-            link("/banco/reporting/section-one", "Dati quantitativi OPT", "scale", "Dati", "Rendicontazione", false),
-            link("/banco/reporting/summary", "Riepilogo per il portale", "arrowDown", "Riepilogo", "Rendicontazione", false),
-            link("/banco/communications", "Comunicazioni", "send", "Invia", "Comunicazioni", true,
-                "/banco/recipient-groups")), null),
-        "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
-            link("/operatore", "La mia area", "home", "Home", "", true),
-            link("/operatore/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
-            link("/operatore/appointments", "Appuntamenti", "calendar", "Agenda", "", true, "/operatore/assigned"),
-            link("/operatore/history", "Storico", "clock", "Storico", "", false),
-            link("/operatore/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
-            link("/operatore/reporting/sheet", "Scheda trimestrale", "file", "Scheda", "Rendicontazione", true),
-            link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
-        "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Account e accessi", List.of(
-            link("/admin", "Account e accessi", "users", "Account", "", true),
-            link("/admin/accounts/new-opt", "Nuovo account OPT", "heart", "OPT", "Nuovo account", true),
-            link("/admin/accounts/new-operator", "Nuovo account operatore", "briefcase", "Operatore", "Nuovo account", true),
-            link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true),
-            link("/admin/activity", "Registro attività", "activity", "Attività", "Controllo", true)), null));
+            "ROLE_OPERATORE_OPT", new Area("/opt", "Home", List.of(
+                    link("/opt", "Home", "home", "Home", "", true),
+                    link("/opt/requests/new", "Nuova richiesta", "plus", "Nuova", "", true),
+                    link("/opt/requests", "Le mie richieste", "file", "Richieste", "", true),
+                    link("/opt/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+                    link("/opt/appointments", "Appuntamenti", "calendar", "Agenda", "", false, "/opt/assigned"),
+                    link("/opt/history", "Storico", "clock", "Storico", "", false),
+                    link("/opt/profile", "La mia anagrafica", "info", "Anagrafica", "La mia organizzazione", false),
+                    link("/opt/measures", "Misure e capacità", "apple", "Misure", "La mia organizzazione", false),
+                    link("/opt/reporting/section-one", "Dati quantitativi", "scale", "Dati", "La mia organizzazione", false),
+                    link("/opt/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
+                    link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
+            "ROLE_OPERATORE_BANCO", new Area("/banco", "Scrivania", List.of(
+                    link("/banco", "Scrivania", "home", "Scrivania", "", true),
+                    link("/banco/requests", "Coda richieste", "queue", "Coda", "", true),
+                    link("/banco/appointments", "Appuntamenti da fissare", "calendar", "Da fissare", "", false),
+                    link("/banco/history", "Storico", "clock", "Storico", "", false),
+                    link("/banco/activity", "Registro attività", "activity", "Attività", "", false),
+                    link("/banco/offered-measures", "Offerta delle OPT", "map", "Mappa", "Rete", true),
+                    link("/banco/organizations/proposals", "Modifiche anagrafiche", "check", "Anagrafiche", "Rete", false),
+                    link("/banco/operators", "Operatori", "briefcase", "Operatori", "Rete", false),
+                    link("/banco/catalog", "Catalogo misure", "book", "Catalogo", "Rete", false),
+                    link("/banco/reporting/sheets", "Schede operatori", "file", "Schede", "Rendicontazione", true),
+                    link("/banco/reporting/section-one", "Dati quantitativi OPT", "scale", "Dati", "Rendicontazione", false),
+                    link("/banco/reporting/summary", "Riepilogo per il portale", "arrowDown", "Riepilogo", "Rendicontazione", false),
+                    link("/banco/communications", "Comunicazioni", "send", "Invia", "Comunicazioni", true,
+                            "/banco/recipient-groups")), null),
+            "ROLE_OPERATORE_PAGATO_DAL_BANCO", new Area("/operatore", "La mia area", List.of(
+                    link("/operatore", "La mia area", "home", "Home", "", true),
+                    link("/operatore/proposals", "Proposte ricevute", "hand", "Proposte", "", true),
+                    link("/operatore/appointments", "Appuntamenti", "calendar", "Agenda", "", true, "/operatore/assigned"),
+                    link("/operatore/history", "Storico", "clock", "Storico", "", false),
+                    link("/operatore/notifications", "Notifiche", "bell", "Notifiche", "Avvisi", false),
+                    link("/operatore/reporting/sheet", "Scheda trimestrale", "file", "Scheda", "Rendicontazione", true),
+                    link("/communications", "Comunicazioni", "chat", "Avvisi", "Avvisi", true)), null),
+            "ROLE_AMMINISTRATORE_ACCOUNT", new Area("/admin", "Account e accessi", List.of(
+                    link("/admin", "Account e accessi", "users", "Account", "", true),
+                    link("/admin/accounts/new-opt", "Nuovo account OPT", "heart", "OPT", "Nuovo account", true),
+                    link("/admin/accounts/new-operator", "Nuovo account operatore", "briefcase", "Operatore", "Nuovo account", true),
+                    link("/admin/accounts/import", "Importa da CSV", "arrowUp", "Importa", "Nuovo account", true),
+                    link("/admin/activity", "Registro attività", "activity", "Attività", "Controllo", true),
+                    link("/admin/organizations/proposals", "Modifiche anagrafiche", "check", "Anagrafiche", "Controllo", false)), null));
 
     private static final Map<String, String> ROLE_LABELS = Map.of(
-        "ROLE_OPERATORE_OPT", "OPT",
-        "ROLE_OPERATORE_BANCO", "Banco",
-        "ROLE_OPERATORE_PAGATO_DAL_BANCO", "Operatore",
-        "ROLE_AMMINISTRATORE_ACCOUNT", "Amministrazione account");
+            "ROLE_OPERATORE_OPT", "OPT",
+            "ROLE_OPERATORE_BANCO", "Banco",
+            "ROLE_OPERATORE_PAGATO_DAL_BANCO", "Operatore",
+            "ROLE_AMMINISTRATORE_ACCOUNT", "Amministrazione account");
 
     /**
      * Area del ruolo dell'utente autenticato, o {@code null} per chi non ha fatto l'accesso.
@@ -274,7 +277,7 @@ public class ShellModelAdvice {
             return null;
         }
         return authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
-            .filter(AREAS::containsKey).findFirst().map(AREAS::get).orElse(null);
+                .filter(AREAS::containsKey).findFirst().map(AREAS::get).orElse(null);
     }
 
     private Area areaFor(Authentication authentication) {
@@ -297,8 +300,8 @@ public class ShellModelAdvice {
     static String initialsOf(String name) {
         List<String> parts = Arrays.stream(name.split("[._-]")).filter(p -> !p.isEmpty()).toList();
         String initials = parts.size() >= 2
-            ? parts.get(0).substring(0, 1) + parts.get(1).substring(0, 1)
-            : parts.isEmpty() ? "" : parts.get(0).substring(0, Math.min(2, parts.get(0).length()));
+                ? parts.get(0).substring(0, 1) + parts.get(1).substring(0, 1)
+                : parts.isEmpty() ? "" : parts.get(0).substring(0, Math.min(2, parts.get(0).length()));
         return initials.toUpperCase(Locale.ROOT);
     }
 
@@ -317,7 +320,7 @@ public class ShellModelAdvice {
         }
         String path = request.getRequestURI().substring(request.getContextPath().length());
         String current = area.links().stream().filter(l -> l.matchLength(path) >= 0)
-            .max(Comparator.comparingInt(l -> l.matchLength(path))).map(Link::path).orElse(null);
+                .max(Comparator.comparingInt(l -> l.matchLength(path))).map(Link::path).orElse(null);
         return new Area(area.path(), area.label(), area.links(), current);
     }
 
@@ -349,17 +352,17 @@ public class ShellModelAdvice {
             unreadCommunications = 0;
         }
         Map<String, Long> counts = Map.of(
-            "/banco/requests", work.submittedInQueue(),
-            "/banco/appointments", work.appointmentsToSchedule(),
-            "/operatore/notifications", work.unseenAppointments(),
-            "/opt/proposals", work.pendingProposals(),
-            "/operatore/proposals", work.pendingProposals(),
-            "/opt/notifications", work.unseenOutcomes() + work.unseenAppointments(),
-            "/communications", unreadCommunications);
+                "/banco/requests", work.submittedInQueue(),
+                "/banco/appointments", work.appointmentsToSchedule(),
+                "/operatore/notifications", work.unseenAppointments(),
+                "/opt/proposals", work.pendingProposals(),
+                "/operatore/proposals", work.pendingProposals(),
+                "/opt/notifications", work.unseenOutcomes() + work.unseenAppointments(),
+                "/communications", unreadCommunications);
         Set<String> paths = area.links().stream().map(Link::path).collect(Collectors.toSet());
         return counts.entrySet().stream()
-            .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))
-            .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
+                .filter(e -> e.getValue() > 0 && paths.contains(e.getKey()))
+                .collect(Collectors.toUnmodifiableMap(Map.Entry::getKey, Map.Entry::getValue));
     }
 
     /**
@@ -374,7 +377,7 @@ public class ShellModelAdvice {
             return null;
         }
         String role = authentication.getAuthorities().stream().map(GrantedAuthority::getAuthority)
-            .filter(ROLE_LABELS::containsKey).findFirst().orElse(null);
+                .filter(ROLE_LABELS::containsKey).findFirst().orElse(null);
         if (role == null) {
             return null;
         }

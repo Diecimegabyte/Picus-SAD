@@ -18,7 +18,8 @@ import lombok.NoArgsConstructor;
  * Anagrafica di un'organizzazione del sistema PICUS.
  *
  * <p>Per le OPT contiene i dati richiesti da US-01 (criterio 1): ragione sociale, comune, indirizzo,
- * codice fiscale e referente. Ogni modifica registra autore e data (QS-02).
+ * codice fiscale e referente, oltre ai contatti aggiornabili su proposta dell'OPT (US-34).
+ * Ogni modifica registra autore e data (QS-02).
  */
 @Entity
 @Table(name = "organizations")
@@ -46,6 +47,9 @@ public class Organization {
 
     @Column(nullable = false)
     private String contactPerson;
+
+    @Column(length = 255)
+    private String contacts;
 
     @Enumerated(EnumType.STRING)
     @Column(nullable = false, length = 40)
@@ -216,6 +220,66 @@ public class Organization {
     }
 
     /**
+     * Aggiorna anagrafica, contatti e tipologia registrando autore e data solo se almeno un campo è cambiato.
+     *
+     * @return {@code true} se l'anagrafica è stata effettivamente modificata
+     */
+    public boolean updateDetails(
+            String name,
+            String municipalityCode,
+            String municipality,
+            String address,
+            String taxCode,
+            String contactPerson,
+            String contacts,
+            String category,
+            String actor,
+            Instant at) {
+        String prevContacts = this.contacts;
+        String nextContacts = normalizeOptionalText(contacts, 255, "Contatti");
+        boolean baseChanged = updateDetails(
+                name, municipalityCode, municipality, address, taxCode, contactPerson, category, actor, at);
+        if (!Objects.equals(prevContacts, nextContacts)) {
+            this.contacts = nextContacts;
+            this.updatedBy = requiredText(actor, "Autore della modifica");
+            this.updatedAt = Objects.requireNonNull(at, "Data della modifica obbligatoria");
+            return true;
+        }
+        return baseChanged;
+    }
+
+    /**
+     * Aggiorna i soli campi modificabili dall'OPT (indirizzo, referente, contatti) dopo
+     * approvazione da parte del Banco o dell'Amministratore Account (US-34).
+     *
+     * @return {@code true} se almeno un campo è effettivamente cambiato
+     */
+    public boolean updateSelfServiceDetails(
+            String address,
+            String contactPerson,
+            String contacts,
+            String actor,
+            Instant at) {
+        String author = requiredText(actor, "Autore della modifica");
+        Instant when = Objects.requireNonNull(at, "Data della modifica obbligatoria");
+        String checkedAddress = requiredText(address, "Indirizzo");
+        String checkedContact = requiredText(contactPerson, "Referente");
+        String checkedContacts = normalizeOptionalText(contacts, 255, "Contatti");
+
+        boolean changed = !Objects.equals(this.address, checkedAddress)
+                || !Objects.equals(this.contactPerson, checkedContact)
+                || !Objects.equals(this.contacts, checkedContacts);
+        if (changed) {
+            this.address = checkedAddress;
+            this.contactPerson = checkedContact;
+            this.contacts = checkedContacts;
+            this.updatedBy = author;
+            this.updatedAt = when;
+        }
+        return changed;
+    }
+
+    /**
      * Imposta la tipologia dell'OPT usata per comporre i gruppi di destinatari (US-24, AC 2).
      *
      * @param category tipologia (es. Parrocchia, Comune, Protezione Civile); vuota o {@code null} la toglie
@@ -229,7 +293,7 @@ public class Organization {
     }
 
     private void apply(String name, String municipalityCode, String municipality, String address, String taxCode,
-            String contactPerson) {
+                       String contactPerson) {
         String checkedName = requiredText(name, "Ragione sociale");
         String checkedMunicipalityCode = requiredText(municipalityCode, "Codice ISTAT del comune");
         String checkedMunicipality = requiredText(municipality, "Comune");
@@ -249,5 +313,19 @@ public class Organization {
             throw new IllegalArgumentException(fieldName + " obbligatorio.");
         }
         return value.trim();
+    }
+
+    private static String normalizeOptionalText(String value, int maxLength, String fieldName) {
+        if (value == null) {
+            return null;
+        }
+        String trimmed = value.trim();
+        if (trimmed.isEmpty()) {
+            return null;
+        }
+        if (trimmed.length() > maxLength) {
+            throw new IllegalArgumentException(fieldName + " troppo lungo (massimo " + maxLength + " caratteri)");
+        }
+        return trimmed;
     }
 }

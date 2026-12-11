@@ -1,0 +1,84 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<head th:replace="~{fragments/layout :: head('La mia anagrafica — PICUS')}"></head>
+<body>
+<header th:replace="~{fragments/layout :: header('La mia anagrafica')}"></header>
+<main id="contenuto">
+    <h1>La mia anagrafica</h1>
+    <p th:if="${param.proposed != null}"><strong>Proposta di modifica inviata.</strong> Resterà in attesa fino all'approvazione del Banco o dell'Amministratore.</p>
+    <p th:if="${profile.updatedAt != null}">Ultimo aggiornamento confermato: <span th:text="${@dates.format(profile.updatedAt)}"></span>.</p>
+
+    <section aria-labelledby="dati-fissi-title">
+        <h2 id="dati-fissi-title">Dati istituzionali</h2>
+        <p class="field-hint">Ragione sociale, codice fiscale e comune possono essere modificati solo dall'Amministratore Account.</p>
+        <dl>
+            <dt>Ragione sociale</dt><dd th:text="${profile.name}">OPT</dd>
+            <dt>Codice fiscale</dt><dd th:text="${profile.taxCode}">00000000000</dd>
+            <dt>Comune</dt><dd th:text="${profile.municipality}">Napoli</dd>
+            <dt th:if="${profile.category != null}">Tipologia</dt><dd th:if="${profile.category != null}" th:text="${profile.category}">Parrocchia</dd>
+        </dl>
+    </section>
+
+    <section th:if="${profile.pendingProposal.isPresent()}" th:with="p=${profile.pendingProposal.get()}" aria-labelledby="pending-title">
+        <h2 id="pending-title">Modifica in attesa di approvazione</h2>
+        <p>Hai inviato una proposta il <strong th:text="${@dates.format(p.requestedAt)}"></strong>. I dati ufficiali restano invariati finché il Banco o l'Amministratore non la approva.</p>
+        <table>
+            <thead>
+            <tr>
+                <th>Campo</th>
+                <th>Valore attuale</th>
+                <th>Valore proposto (in attesa)</th>
+            </tr>
+            </thead>
+            <tbody>
+            <tr>
+                <td>Indirizzo</td>
+                <td th:text="${p.currentAddress}">Via attuale</td>
+                <td><strong th:text="${p.proposedAddress}">Via proposta</strong></td>
+            </tr>
+            <tr>
+                <td>Referente</td>
+                <td th:text="${p.currentContactPerson}">Referente attuale</td>
+                <td><strong th:text="${p.proposedContactPerson}">Referente proposto</strong></td>
+            </tr>
+            <tr>
+                <td>Contatti</td>
+                <td th:text="${p.currentContacts != null ? p.currentContacts : '—'}">—</td>
+                <td><strong th:text="${p.proposedContacts}">Nuovi contatti</strong></td>
+            </tr>
+            </tbody>
+        </table>
+    </section>
+
+    <section th:if="${profile.pendingProposal.isEmpty()}" aria-labelledby="proposta-title">
+        <h2 id="proposta-title">Proponi una modifica</h2>
+        <p>Puoi aggiornare indirizzo, referente e contatti. La modifica diventerà effettiva dopo l'approvazione del Banco o dell'Amministratore.</p>
+        <form th:action="@{/opt/profile}" method="post" th:object="${form}">
+            <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+            <label for="address">Indirizzo</label>
+            <input id="address" th:field="*{address}" maxlength="255" required>
+
+            <label for="contactPerson">Referente</label>
+            <input id="contactPerson" th:field="*{contactPerson}" maxlength="255" required>
+
+            <label for="contacts">Contatti (telefono, email o PEC)</label>
+            <input id="contacts" th:field="*{contacts}" maxlength="255" required>
+
+            <p><button type="submit">Invia proposta di modifica</button></p>
+        </form>
+    </section>
+
+    <section th:if="${profile.lastReviewedProposal.isPresent()}" th:with="last=${profile.lastReviewedProposal.get()}" aria-labelledby="esito-precedente-title">
+        <h2 id="esito-precedente-title">Esito ultima proposta valutata</h2>
+        <p>
+            Stato: <strong th:text="${last.status.label}">Approvata</strong>
+            (<span th:text="${@dates.format(last.reviewedAt)}"></span>).
+            <span th:if="${last.rejectionReason != null}">Motivo del rifiuto: <em th:text="${last.rejectionReason}"></em></span>
+        </p>
+    </section>
+
+    <a class="button button-ghost" th:href="@{/opt}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna alla home</a>
+</main>
+<footer th:replace="~{fragments/layout :: footer}"></footer>
+</body>
+</html>

@@ -4,22 +4,27 @@
 <body>
 <header th:replace="~{fragments/layout :: header('Anagrafica OPT')}"></header>
 <main id="contenuto">
-<h1>Modifica anagrafica OPT</h1>
-<p th:if="${details.updatedBy != null}">Ultima modifica: <span th:text="${details.updatedBy}"></span>,
-    <span th:text="${@dates.format(details.updatedAt)}"></span></p>
-<form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}" data-confirm="I dati dell'organizzazione saranno aggiornati." data-confirm-ok="Salva">
-    <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
-    <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
-    <th:block th:replace="~{fragments/comune :: select('Comune')}"></th:block>
-    <label for="address">Indirizzo</label><input id="address" th:field="*{address}" required>
-    <label for="taxCode">Codice fiscale</label><input id="taxCode" th:field="*{taxCode}" required>
-    <label for="contactPerson">Referente</label><input id="contactPerson" th:field="*{contactPerson}" required>
-    <label for="category">Tipologia</label><input id="category" th:field="*{category}" list="category-options" maxlength="100" aria-describedby="category-hint">
-    <datalist id="category-options"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
-    <p class="field-hint" id="category-hint">Facoltativa. Il Banco la usa per comporre i gruppi di destinatari, per esempio Parrocchia, Comune o Protezione Civile.</p>
-    <p><button type="submit">Salva</button></p>
-</form>
-<a class="button button-ghost" th:href="@{/admin}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna agli account</a>
+    <h1>Modifica anagrafica OPT</h1>
+    <p th:if="${details.updatedBy != null}">Ultima modifica: <span th:text="${details.updatedBy}"></span>,
+        <span th:text="${@dates.format(details.updatedAt)}"></span></p>
+    <p th:if="${pendingProposal != null}">
+        È presente una proposta di modifica inviata dall'OPT in attesa di valutazione:
+        <a th:href="@{/admin/organizations/proposals/{id}(id=${pendingProposal.id})}">esamina la proposta</a>.
+    </p>
+    <form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}" data-confirm="I dati dell'organizzazione saranno aggiornati." data-confirm-ok="Salva">
+        <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
+        <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
+        <th:block th:replace="~{fragments/comune :: select('Comune')}"></th:block>
+        <label for="address">Indirizzo</label><input id="address" th:field="*{address}" required>
+        <label for="taxCode">Codice fiscale</label><input id="taxCode" th:field="*{taxCode}" required>
+        <label for="contactPerson">Referente</label><input id="contactPerson" th:field="*{contactPerson}" required>
+        <label for="contacts">Contatti</label><input id="contacts" th:field="*{contacts}" maxlength="255">
+        <label for="category">Tipologia</label><input id="category" th:field="*{category}" list="category-options" maxlength="100" aria-describedby="category-hint">
+        <datalist id="category-options"><option th:each="c : ${categories}" th:value="${c}"></option></datalist>
+        <p class="field-hint" id="category-hint">Facoltativa. Il Banco la usa per comporre i gruppi di destinatari, per esempio Parrocchia, Comune o Protezione Civile.</p>
+        <p><button type="submit">Salva</button></p>
+    </form>
+    <a class="button button-ghost" th:href="@{/admin}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna agli account</a>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 </body>
