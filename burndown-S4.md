@@ -1,39 +1,39 @@
 # Burndown Sprint S4
 
-> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 10 dicembre 2026 · unità: story point
+> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 11 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S4](burndown-S4.png)
 
 ## Riepilogo
 
-* Totale: **123 punti** su 36 issue.
-* Issue senza stima (contate 1 punto): 10.
-* Lavoro rimasto a oggi: **62 punti**.
+* Totale: **125 punti** su 38 issue.
+* Issue senza stima (contate 1 punto): 12.
+* Lavoro rimasto a oggi: **57 punti**.
 
 ## Lavoro rimasto per giorno
 
 | Data | Rimanente | Ideale |
 | --- | --- | --- |
-| 04/12 | 123 | 123 |
-| 05/12 | 117 | 113.54 |
-| 06/12 | 97 | 104.08 |
-| 07/12 | 82 | 94.62 |
-| 08/12 | 72 | 85.15 |
-| 09/12 | 62 | 75.69 |
-| 10/12 | 62 | 66.23 |
-| 11/12 | - | 56.77 |
-| 12/12 | - | 47.31 |
-| 13/12 | - | 37.85 |
-| 14/12 | - | 28.38 |
-| 15/12 | - | 18.92 |
-| 16/12 | - | 9.46 |
+| 04/12 | 125 | 125 |
+| 05/12 | 119 | 115.38 |
+| 06/12 | 99 | 105.77 |
+| 07/12 | 84 | 96.15 |
+| 08/12 | 74 | 86.54 |
+| 09/12 | 64 | 76.92 |
+| 10/12 | 57 | 67.31 |
+| 11/12 | 57 | 57.69 |
+| 12/12 | - | 48.08 |
+| 13/12 | - | 38.46 |
+| 14/12 | - | 28.85 |
+| 15/12 | - | 19.23 |
+| 16/12 | - | 9.62 |
 | 17/12 | - | 0 |
 
 ## Issue dello Sprint
 
 | Issue | Titolo | Punti | Stato | Chiusa il |
 | --- | --- | --- | --- | --- |
-| #157 | [TECHNICAL TASK] HTTPS e rate limiting in Spring Boot | 5 | Todo (Ready) | - |
+| #157 | [TECHNICAL TASK] HTTPS e rate limiting in Spring Boot | 5 | Done | 10/12 |
 | #158 | [TECHNICAL TASK] Migrazione a PostgreSQL ed eliminazione dei dati demo | 8 | Done | 09/12 |
 | #159 | [TECHNICAL TASK] Log applicativo per il fault tracking | 3 | Done | 05/12 |
 | #166 | [TECHNICAL TASK] Confermare gli aggregati per categoria del portale ministeriale (US-17) | 2 | Done | 06/12 |
@@ -69,6 +69,8 @@
 | #242 | [TECHNICAL TASK] Dipendenze Python bloccate e solo binarie nel workflow del burndown (SonarCloud) | 1 (senza stima) | Done | 08/12 |
 | #243 | [TECHNICAL TASK] Prima analisi SonarCloud: esito e falsi positivi | 1 (senza stima) | In Review | - |
 | #249 | [USER STORY] US-42 Appuntamento fissato dal Banco dopo l'accettazione | 1 (senza stima) | Done | 07/12 |
+| #264 | [BUG] Numeri come 5.0 e 1e3 accettati dal browser ma rifiutati dal server (Sezione 1, scheda operatore) | 1 (senza stima) | Done | 10/12 |
+| #265 | [BUG] Editor: contatore diverso dal server e colori persi all'invio | 1 (senza stima) | Done | 10/12 |
 
 ## Note e limiti
 
