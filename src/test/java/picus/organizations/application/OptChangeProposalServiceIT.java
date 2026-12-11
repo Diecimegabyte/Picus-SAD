@@ -4,7 +4,6 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.assertj.core.api.Assertions.assertThatThrownBy;
 import static org.mockito.Mockito.when;
 
-import java.nio.charset.StandardCharsets;
 import java.time.Instant;
 import java.util.ArrayList;
 import java.util.Collections;
@@ -13,7 +12,6 @@ import java.util.Optional;
 import java.util.UUID;
 import java.util.concurrent.Callable;
 import java.util.concurrent.CountDownLatch;
-import java.util.concurrent.ExecutionException;
 import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
@@ -48,6 +46,9 @@ class OptChangeProposalServiceIT {
 
     @Autowired
     private OptChangeProposalService proposalService;
+
+    @Autowired
+    private OptRegistryService registryService;
 
     @Autowired
     private OrganizationRepository organizations;
@@ -90,17 +91,28 @@ class OptChangeProposalServiceIT {
     }
 
     private void asUser(String username, String role, UUID organizationId) {
-        asUser(username, role, organizationId, UUID.randomUUID());
+        asUser(username, role, organizationId, UUID.randomUUID(), true);
     }
 
     private void asUser(String username, String role, UUID organizationId, UUID accountId) {
+        asUser(username, role, organizationId, accountId, true);
+    }
+
+    private void asUser(String username, String role, UUID organizationId, UUID accountId, boolean activeAccount) {
+        setAuth(username, role);
+        when(actorContext.currentOptOrganizationId()).thenReturn(Optional.ofNullable(organizationId));
+        when(actorContext.currentAccountId()).thenReturn(Optional.ofNullable(accountId));
+        if (accountId != null) {
+            when(actorContext.lockAccountIfActive(accountId)).thenReturn(activeAccount);
+        }
+    }
+
+    private static void setAuth(String username, String role) {
         var auth = new UsernamePasswordAuthenticationToken(
                 username,
                 "password",
                 List.of(new SimpleGrantedAuthority("ROLE_" + role)));
         SecurityContextHolder.getContext().setAuthentication(auth);
-        when(actorContext.currentOptOrganizationId()).thenReturn(Optional.ofNullable(organizationId));
-        when(actorContext.currentAccountId()).thenReturn(Optional.ofNullable(accountId));
     }
 
     @Test
@@ -143,10 +155,8 @@ class OptChangeProposalServiceIT {
         Organization alpha = saveOptInNewTx("OPT Selettiva", "Via Vecchia 1", "Mario Rossi", "081000000");
         asUser("opt.alpha", "OPERATORE_OPT", alpha.getId());
 
-        // L'OPT propone solo la modifica dell'indirizzo
         UUID proposalId = proposalService.proposeUpdate("Via Nuova 99", "Mario Rossi", "081000000");
 
-        // Nel frattempo l'amministratore aggiorna il referente sull'anagrafica
         newTx().executeWithoutResult(status -> {
             Organization current = organizations.findById(alpha.getId()).orElseThrow();
             current.update(
@@ -175,9 +185,77 @@ class OptChangeProposalServiceIT {
                 .filteredOn(e -> e.targetId().equals(alpha.getId().toString()))
                 .singleElement()
                 .satisfies(event -> {
-                    assertThat(event.targetLabel()).contains("indirizzo: «Via Vecchia 1» -> «Via Nuova 99»");
+                    assertThat(event.targetLabel()).contains("campi aggiornati: indirizzo");
+                    assertThat(event.targetLabel()).contains(proposalId.toString());
                     assertThat(event.targetLabel()).doesNotContain("referente");
                 });
+    }
+
+    @Test
+    void approvazioneConValoriAlLimite255CaratteriNonTroncaCampiERiferimentoProposta() {
+        String oldAddress = "A".repeat(255);
+        String oldContact = "B".repeat(255);
+        String oldContacts = "C".repeat(255);
+        String newAddress = "X".repeat(255);
+        String newContact = "Y".repeat(255);
+        String newContacts = "Z".repeat(255);
+
+        Organization alpha = saveOptInNewTx("OPT Valori Lunghi " + "N".repeat(80), oldAddress, oldContact, oldContacts);
+        asUser("opt.alpha", "OPERATORE_OPT", alpha.getId());
+        UUID proposalId = proposalService.proposeUpdate(newAddress, newContact, newContacts);
+
+        asUser("banco.op", "OPERATORE_BANCO", null);
+        proposalService.approve(proposalId);
+
+        List<AuditEventView> events = auditQueries.findBancoEvents(AuditEventType.OPT_MODIFICA_APPROVATA, null, null, 0)
+                .getContent();
+        assertThat(events)
+                .filteredOn(e -> e.targetId().equals(alpha.getId().toString()))
+                .singleElement()
+                .satisfies(event -> {
+                    assertThat(event.targetLabel().length()).isLessThanOrEqualTo(255);
+                    assertThat(event.targetLabel()).contains("indirizzo, referente, contatti");
+                    assertThat(event.targetLabel()).contains(proposalId.toString());
+                });
+
+        OrganizationChangeProposalView details = proposalService.proposalDetails(proposalId);
+        assertThat(details.currentAddress()).isEqualTo(oldAddress);
+        assertThat(details.proposedAddress()).isEqualTo(newAddress);
+        assertThat(details.currentContactPerson()).isEqualTo(oldContact);
+        assertThat(details.proposedContactPerson()).isEqualTo(newContact);
+        assertThat(details.currentContacts()).isEqualTo(oldContacts);
+        assertThat(details.proposedContacts()).isEqualTo(newContacts);
+    }
+
+    @Test
+    void salvataggioDirettoDaFormObsoletoDopoApprovazioneSollevaConflitto() {
+        Organization alpha = saveOptInNewTx("OPT Conflitto Admin", "Via Vecchia 1", "Mario Rossi", "081111");
+
+        asUser("admin.op", "AMMINISTRATORE_ACCOUNT", null);
+        OptDetails staleFormSnapshot = registryService.details(alpha.getId());
+
+        asUser("opt.alpha", "OPERATORE_OPT", alpha.getId());
+        UUID proposalId = proposalService.proposeUpdate("Via Approvata 2", "Mario Rossi", "081111");
+
+        asUser("banco.op", "OPERATORE_BANCO", null);
+        proposalService.approve(proposalId);
+
+        asUser("admin.op", "AMMINISTRATORE_ACCOUNT", null);
+        assertThatThrownBy(() -> registryService.update(
+                alpha.getId(),
+                staleFormSnapshot.version(),
+                staleFormSnapshot.name(),
+                staleFormSnapshot.municipalityCode(),
+                "Via Vecchia 1",
+                staleFormSnapshot.taxCode(),
+                "Elena Neri",
+                staleFormSnapshot.contacts(),
+                staleFormSnapshot.category()))
+                .isInstanceOf(OrganizationConflictException.class);
+
+        Organization reloaded = organizations.findById(alpha.getId()).orElseThrow();
+        assertThat(reloaded.getAddress()).isEqualTo("Via Approvata 2");
+        assertThat(reloaded.getContactPerson()).isEqualTo("Mario Rossi");
     }
 
     @Test
@@ -187,7 +265,6 @@ class OptChangeProposalServiceIT {
 
         UUID proposalId = proposalService.proposeUpdate("Via Proposta 10", "Mario Rossi", null);
 
-        // Nel frattempo l'amministratore aggiorna proprio l'indirizzo
         newTx().executeWithoutResult(status -> {
             Organization current = organizations.findById(alpha.getId()).orElseThrow();
             current.update(
@@ -256,6 +333,17 @@ class OptChangeProposalServiceIT {
     }
 
     @Test
+    void invioConAccountRevocatoVieneRifiutato() {
+        Organization alpha = saveOptInNewTx("OPT Revocato", "Via Alpha", "Mario Rossi", null);
+        UUID revokedAccountId = UUID.randomUUID();
+        asUser("opt.revoked", "OPERATORE_OPT", alpha.getId(), revokedAccountId, false);
+
+        assertThatThrownBy(() ->
+                proposalService.proposeUpdate("Via Nuova", "Mario Rossi", null))
+                .isInstanceOf(AccessDeniedException.class);
+    }
+
+    @Test
     void decisioniOpposteConcorrentiInTransazioniSeparateGestisconoIlConflitto() throws Exception {
         Organization alpha = saveOptInNewTx("OPT Race Decision", "Via Iniziale 1", "Mario Rossi", null);
         asUser("opt.alpha", "OPERATORE_OPT", alpha.getId());
@@ -267,7 +355,7 @@ class OptChangeProposalServiceIT {
 
         try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
             Callable<Void> approveTask = () -> {
-                asUser("banco.op", "OPERATORE_BANCO", null);
+                setAuth("banco.op", "OPERATORE_BANCO");
                 ready.countDown();
                 start.await(5, TimeUnit.SECONDS);
                 try {
@@ -280,7 +368,7 @@ class OptChangeProposalServiceIT {
                 return null;
             };
             Callable<Void> rejectTask = () -> {
-                asUser("admin.op", "AMMINISTRATORE_ACCOUNT", null);
+                setAuth("admin.op", "AMMINISTRATORE_ACCOUNT");
                 ready.countDown();
                 start.await(5, TimeUnit.SECONDS);
                 try {
@@ -305,10 +393,10 @@ class OptChangeProposalServiceIT {
 
         OrganizationChangeProposal finalProposal = proposals.findById(proposalId).orElseThrow();
         Organization finalOrg = organizations.findById(alpha.getId()).orElseThrow();
-        asUser("banco.op", "OPERATORE_BANCO", null);
+        setAuth("banco.op", "OPERATORE_BANCO");
         long approvedAuditCount = auditQueries.findBancoEvents(AuditEventType.OPT_MODIFICA_APPROVATA, null, null, 0)
                 .getContent().stream().filter(e -> e.targetId().equals(alpha.getId().toString())).count();
-        asUser("admin.op", "AMMINISTRATORE_ACCOUNT", null);
+        setAuth("admin.op", "AMMINISTRATORE_ACCOUNT");
         long rejectedAuditCount = auditQueries.findAdminEvents(AuditEventType.OPT_MODIFICA_RIFIUTATA_ADMIN, null, null, 0)
                 .getContent().stream().filter(e -> e.targetId().equals(alpha.getId().toString())).count();
 
@@ -327,6 +415,11 @@ class OptChangeProposalServiceIT {
     @Test
     void dueInviiConcorrentiCreanoUnaSolaPropostaInAttesa() throws Exception {
         Organization alpha = saveOptInNewTx("OPT Double Submit", "Via Base 1", "Mario Rossi", null);
+        UUID sharedAccountId = UUID.randomUUID();
+        when(actorContext.currentOptOrganizationId()).thenReturn(Optional.of(alpha.getId()));
+        when(actorContext.currentAccountId()).thenReturn(Optional.of(sharedAccountId));
+        when(actorContext.lockAccountIfActive(sharedAccountId)).thenReturn(true);
+
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);
         List<UUID> createdIds = Collections.synchronizedList(new ArrayList<>());
@@ -334,7 +427,7 @@ class OptChangeProposalServiceIT {
 
         try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
             Callable<Void> submit1 = () -> {
-                asUser("opt.alpha", "OPERATORE_OPT", alpha.getId());
+                setAuth("opt.alpha", "OPERATORE_OPT");
                 ready.countDown();
                 start.await(5, TimeUnit.SECONDS);
                 try {
@@ -347,7 +440,7 @@ class OptChangeProposalServiceIT {
                 return null;
             };
             Callable<Void> submit2 = () -> {
-                asUser("opt.alpha", "OPERATORE_OPT", alpha.getId());
+                setAuth("opt.alpha", "OPERATORE_OPT");
                 ready.countDown();
                 start.await(5, TimeUnit.SECONDS);
                 try {

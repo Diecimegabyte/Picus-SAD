@@ -11,31 +11,45 @@ import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
 
 import java.nio.charset.StandardCharsets;
+import java.util.ArrayList;
+import java.util.Collections;
 import java.util.List;
 import java.util.UUID;
+import java.util.concurrent.Callable;
+import java.util.concurrent.CountDownLatch;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
+import java.util.concurrent.Future;
+import java.util.concurrent.TimeUnit;
 import org.junit.jupiter.api.Test;
 import org.junit.jupiter.params.ParameterizedTest;
 import org.junit.jupiter.params.provider.EnumSource;
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.test.autoconfigure.web.servlet.AutoConfigureMockMvc;
 import org.springframework.boot.test.context.SpringBootTest;
+import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
 import org.springframework.security.core.authority.SimpleGrantedAuthority;
 import org.springframework.security.core.context.SecurityContextHolder;
 import org.springframework.test.web.servlet.MockMvc;
 import org.springframework.test.web.servlet.request.RequestPostProcessor;
+import org.springframework.transaction.annotation.Propagation;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.UserRole;
 import picus.identity.application.AccountPrivacyService;
 import picus.identity.domain.UserAccount;
 import picus.identity.domain.UserAccountRepository;
+import picus.organizations.application.OptChangeProposalService;
+import picus.organizations.application.OptDetails;
+import picus.organizations.application.OptRegistryService;
 import picus.organizations.domain.OrganizationChangeProposal;
 import picus.organizations.domain.OrganizationChangeProposalRepository;
 import picus.organizations.domain.ProposalStatus;
 
 /**
  * Verifica end-to-end dei percorsi HTTP di US-34 (#196) con MockMvc, Spring Security e H2 reali:
- * proposta OPT, approvazione/rifiuto Banco e Admin, registro audit, matrice ruoli e anonimizzazione GDPR (#175).
+ * proposta OPT, approvazione/rifiuto Banco e Admin, conflitto su form obsoleto, registro audit,
+ * matrice ruoli e anonimizzazione GDPR (#175).
  */
 @SpringBootTest(properties = "spring.datasource.url=jdbc:h2:mem:opt-proposal-flow")
 @AutoConfigureMockMvc
@@ -50,6 +64,12 @@ class OptChangeProposalFlowTests {
 
     @Autowired
     private OrganizationChangeProposalRepository proposals;
+
+    @Autowired
+    private OptChangeProposalService proposalService;
+
+    @Autowired
+    private OptRegistryService optRegistry;
 
     @Autowired
     private AccountPrivacyService privacyService;
@@ -127,10 +147,60 @@ class OptChangeProposalFlowTests {
                 .andExpect(content().string(containsString("Via Nuova HTTP 42")))
                 .andExpect(content().string(containsString("Approvata")));
 
-        // Il registro attività del Banco riporta la modifica approvata
+        // Il registro attività del Banco riporta la modifica approvata e il riferimento alla proposta
         mvc.perform(get("/banco/activity").with(banco()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Via Nuova HTTP 42")));
+                .andExpect(content().string(containsString(pending.getId().toString())));
+    }
+
+    @Test
+    void adminDirectSaveWithStaleVersionAfterProposalApprovalShowsConflict() throws Exception {
+        UserAccount optAccount = userAccounts.findByUsernameOrEmail("operatore-opt").orElseThrow();
+        UUID orgId = optAccount.getOrganizationId();
+
+        // L'Amministratore apre la pagina di modifica dell'anagrafica OPT
+        mvc.perform(get("/admin/organizations/{id}/edit", orgId).with(admin()))
+                .andExpect(status().isOk());
+
+        OptDetails initialDetails;
+        try {
+            authenticateAdmin();
+            initialDetails = optRegistry.details(orgId);
+        } finally {
+            SecurityContextHolder.clearContext();
+        }
+
+        // Nel frattempo l'OPT propone un nuovo indirizzo e il Banco lo approva
+        mvc.perform(post("/opt/profile")
+                        .param("address", "Via Approvata Dal Banco 77")
+                        .param("contactPerson", initialDetails.contactPerson())
+                        .param("contacts", "")
+                        .with(csrf())
+                        .with(optAlpha()))
+                .andExpect(redirectedUrl("/opt/profile?proposed"));
+
+        OrganizationChangeProposal pending = proposals
+                .findFirstByOrganizationIdAndStatusOrderByRequestedAtDesc(orgId, ProposalStatus.IN_ATTESA)
+                .orElseThrow();
+
+        mvc.perform(post("/banco/organizations/proposals/{id}/approve", pending.getId())
+                        .with(csrf())
+                        .with(banco()))
+                .andExpect(redirectedUrl("/banco/organizations/proposals?approved"));
+
+        // L'Amministratore invia il form obsoleto con la vecchia versione e il vecchio indirizzo
+        mvc.perform(post("/admin/organizations/{id}", orgId)
+                        .param("version", String.valueOf(initialDetails.version()))
+                        .param("name", initialDetails.name())
+                        .param("municipalityCode", initialDetails.municipalityCode())
+                        .param("address", initialDetails.address())
+                        .param("taxCode", initialDetails.taxCode())
+                        .param("contactPerson", "Referente Sovrascritto")
+                        .with(csrf())
+                        .with(admin()))
+                .andExpect(status().isOk())
+                .andExpect(content().string(containsString("aggiornata nel frattempo")))
+                .andExpect(content().string(containsString("Via Approvata Dal Banco 77")));
     }
 
     @Test
@@ -243,6 +313,84 @@ class OptChangeProposalFlowTests {
                 .andExpect(status().isOk())
                 .andExpect(content().string(containsString("account-anonimizzato")))
                 .andExpect(content().string(containsString("Via GDPR 2")));
+    }
+
+    @Test
+    @Transactional(propagation = Propagation.NOT_SUPPORTED)
+    void concurrentProposalSubmissionAndAccountRevocationAnonymizationAreSerialized() throws Exception {
+        String username = "opt-race-" + UUID.randomUUID().toString().substring(0, 8);
+        mvc.perform(post("/admin/accounts/opt")
+                        .param("username", username)
+                        .param("email", username + "@example.org")
+                        .param("initialPassword", "password-lunga-sicura")
+                        .param("confirmPassword", "password-lunga-sicura")
+                        .param("name", "OPT Race Revoke " + username)
+                        .param("municipalityCode", "063049")
+                        .param("address", "Via Race 1")
+                        .param("taxCode", "CFRACE01")
+                        .param("contactPerson", "Marco Neri")
+                        .with(csrf())
+                        .with(admin()))
+                .andExpect(redirectedUrl("/admin"));
+
+        UserAccount raceAccount = userAccounts.findByUsernameOrEmail(username).orElseThrow();
+        UUID orgId = raceAccount.getOrganizationId();
+
+        CountDownLatch ready = new CountDownLatch(2);
+        CountDownLatch start = new CountDownLatch(1);
+        List<UUID> createdProposals = Collections.synchronizedList(new ArrayList<>());
+        List<Throwable> submissionErrors = Collections.synchronizedList(new ArrayList<>());
+
+        try (ExecutorService pool = Executors.newFixedThreadPool(2)) {
+            Callable<Void> submitTask = () -> {
+                SecurityContextHolder.getContext().setAuthentication(
+                        new UsernamePasswordAuthenticationToken(
+                                username,
+                                "password",
+                                List.of(new SimpleGrantedAuthority("ROLE_OPERATORE_OPT"))));
+                ready.countDown();
+                start.await(5, TimeUnit.SECONDS);
+                try {
+                    createdProposals.add(proposalService.proposeUpdate("Via Race 2", "Marco Neri", "081333444"));
+                } catch (Throwable t) {
+                    submissionErrors.add(t);
+                } finally {
+                    SecurityContextHolder.clearContext();
+                }
+                return null;
+            };
+            Callable<Void> revokeAndAnonymizeTask = () -> {
+                ready.countDown();
+                start.await(5, TimeUnit.SECONDS);
+                mvc.perform(post("/admin/accounts/{id}/revoke", raceAccount.getId())
+                                .with(csrf())
+                                .with(admin()))
+                        .andExpect(redirectedUrl("/admin"));
+                try {
+                    authenticateAdmin();
+                    privacyService.anonymizeAccount(raceAccount.getId());
+                } finally {
+                    SecurityContextHolder.clearContext();
+                }
+                return null;
+            };
+
+            Future<Void> f1 = pool.submit(submitTask);
+            Future<Void> f2 = pool.submit(revokeAndAnonymizeTask);
+            assertThat(ready.await(5, TimeUnit.SECONDS)).isTrue();
+            start.countDown();
+            f1.get(10, TimeUnit.SECONDS);
+            f2.get(10, TimeUnit.SECONDS);
+        }
+
+        if (createdProposals.isEmpty()) {
+            assertThat(submissionErrors).singleElement().isInstanceOf(AccessDeniedException.class);
+        } else {
+            assertThat(createdProposals).hasSize(1);
+            OrganizationChangeProposal saved = proposals.findById(createdProposals.getFirst()).orElseThrow();
+            assertThat(saved.getOrganizationId()).isEqualTo(orgId);
+            assertThat(saved.getRequestedBy()).isEqualTo("account-anonimizzato");
+        }
     }
 
     @Test

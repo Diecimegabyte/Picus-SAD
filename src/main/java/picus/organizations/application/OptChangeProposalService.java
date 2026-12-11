@@ -38,6 +38,8 @@ import picus.organizations.domain.ProposalStatus;
 @RequiredArgsConstructor
 public class OptChangeProposalService {
 
+    private static final int AUDIT_TARGET_LABEL_MAX_LENGTH = 255;
+
     private static final String CONCURRENT_DECISION_MESSAGE =
             "La proposta è già stata valutata da un altro revisore.";
 
@@ -80,8 +82,9 @@ public class OptChangeProposalService {
     @Transactional
     @PreAuthorize("hasRole('OPERATORE_OPT')")
     public UUID proposeUpdate(String address, String contactPerson, String contacts) {
+        UUID accountId = requireActiveAccountLocked();
         Organization org = requireCurrentOptOrganizationForUpdate();
-        return submitProposal(org, address, contactPerson, contacts);
+        return submitProposal(org, accountId, address, contactPerson, contacts);
     }
 
     /**
@@ -91,19 +94,19 @@ public class OptChangeProposalService {
     @Transactional
     @PreAuthorize("hasRole('OPERATORE_OPT')")
     public UUID proposeUpdateFor(UUID targetOrganizationId, String address, String contactPerson, String contacts) {
+        UUID accountId = requireActiveAccountLocked();
         Organization org = requireCurrentOptOrganizationForUpdate();
         if (!Objects.equals(org.getId(), targetOrganizationId)) {
             throw new AccessDeniedException("Non puoi proporre modifiche per un'altra organizzazione.");
         }
-        return submitProposal(org, address, contactPerson, contacts);
+        return submitProposal(org, accountId, address, contactPerson, contacts);
     }
 
-    private UUID submitProposal(Organization org, String address, String contactPerson, String contacts) {
+    private UUID submitProposal(Organization org, UUID accountId, String address, String contactPerson, String contacts) {
         if (proposals.findFirstByOrganizationIdAndStatusOrderByRequestedAtDesc(org.getId(), ProposalStatus.IN_ATTESA).isPresent()) {
             throw new IllegalArgumentException("Hai già una proposta di modifica in attesa di approvazione.");
         }
         String username = currentAuthentication().getName();
-        UUID accountId = actorContext.currentAccountId().orElseGet(org::getId);
         OrganizationChangeProposal proposal = OrganizationChangeProposal.create(
                 org,
                 address,
@@ -142,7 +145,7 @@ public class OptChangeProposalService {
                 .map(p -> toView(p, org));
     }
 
-    /** Dettaglio della singola proposta per il confronto prima/dopo (Criterio 3). */
+    /** Dettaglio della singola proposta per il confronto prima/dopo (Criterio 3) e consultazione storico. */
     @Transactional(readOnly = true)
     @PreAuthorize("hasAnyRole('OPERATORE_BANCO', 'AMMINISTRATORE_ACCOUNT')")
     public OrganizationChangeProposalView proposalDetails(UUID proposalId) {
@@ -152,7 +155,7 @@ public class OptChangeProposalService {
 
     /**
      * Approva la proposta applicando i soli campi modificati, verificando eventuali conflitti
-     * sull'anagrafica e registrando nell'audit i valori realmente cambiati (Criteri 2, 3, 4).
+     * sull'anagrafica e registrando nell'audit i campi effettivamente cambiati con riferimento alla proposta (Criteri 2, 3, 4).
      */
     @Transactional
     @PreAuthorize("hasAnyRole('OPERATORE_BANCO', 'AMMINISTRATORE_ACCOUNT')")
@@ -164,7 +167,7 @@ public class OptChangeProposalService {
         Instant now = Instant.now();
 
         verifyNoFieldConflicts(proposal, org);
-        List<String> appliedChanges = collectAppliedChanges(proposal, org);
+        List<String> appliedFields = collectAppliedFieldNames(proposal, org);
 
         try {
             proposal.approve(reviewer, now);
@@ -187,10 +190,10 @@ public class OptChangeProposalService {
         AuditEventType eventType = hasRole(auth, "ROLE_AMMINISTRATORE_ACCOUNT")
                 ? AuditEventType.OPT_MODIFICA_APPROVATA_ADMIN
                 : AuditEventType.OPT_MODIFICA_APPROVATA;
-        String detailText = appliedChanges.isEmpty()
+        String detailText = appliedFields.isEmpty()
                 ? "nessuna variazione effettiva"
-                : String.join("; ", appliedChanges);
-        String summary = abbreviate(org.getName() + " — " + detailText, 500);
+                : "campi aggiornati: " + String.join(", ", appliedFields);
+        String summary = formatAuditTargetLabel(org.getName(), detailText, proposal.getId());
         auditEvents.recordAt(eventType, reviewer, now, AuditTargetType.OPT, org.getId().toString(), summary);
         log.info("Proposta anagrafica {} approvata per OPT {}", proposalId, org.getId());
     }
@@ -219,11 +222,20 @@ public class OptChangeProposalService {
         AuditEventType eventType = hasRole(auth, "ROLE_AMMINISTRATORE_ACCOUNT")
                 ? AuditEventType.OPT_MODIFICA_RIFIUTATA_ADMIN
                 : AuditEventType.OPT_MODIFICA_RIFIUTATA;
-        String summary = abbreviate(
-                org.getName() + " — modifica rifiutata (" + String.join(", ", proposal.changedFieldNames()) + ")",
-                500);
+        String detailText = "modifica rifiutata (" + String.join(", ", proposal.changedFieldNames()) + ")";
+        String summary = formatAuditTargetLabel(org.getName(), detailText, proposal.getId());
         auditEvents.recordAt(eventType, reviewer, now, AuditTargetType.OPT, org.getId().toString(), summary);
         log.info("Proposta anagrafica {} rifiutata per OPT {}", proposalId, org.getId());
+    }
+
+    private UUID requireActiveAccountLocked() {
+        UUID accountId = actorContext.currentAccountId()
+                .orElseThrow(() -> new AccessDeniedException(
+                        "Operazione riservata a un account operatore identificato."));
+        if (!actorContext.lockAccountIfActive(accountId)) {
+            throw new AccessDeniedException("L'account non è più attivo o è stato revocato.");
+        }
+        return accountId;
     }
 
     private static void verifyNoFieldConflicts(OrganizationChangeProposal proposal, Organization org) {
@@ -244,29 +256,27 @@ public class OptChangeProposalService {
         }
     }
 
-    private static List<String> collectAppliedChanges(OrganizationChangeProposal proposal, Organization org) {
-        List<String> changes = new ArrayList<>();
+    private static List<String> collectAppliedFieldNames(OrganizationChangeProposal proposal, Organization org) {
+        List<String> fields = new ArrayList<>();
         if (proposal.isAddressChanged() && !Objects.equals(org.getAddress(), proposal.getProposedAddress())) {
-            changes.add("indirizzo: " + formatAuditValue(org.getAddress()) + " -> " + formatAuditValue(proposal.getProposedAddress()));
+            fields.add("indirizzo");
         }
         if (proposal.isContactPersonChanged() && !Objects.equals(org.getContactPerson(), proposal.getProposedContactPerson())) {
-            changes.add("referente: " + formatAuditValue(org.getContactPerson()) + " -> " + formatAuditValue(proposal.getProposedContactPerson()));
+            fields.add("referente");
         }
         if (proposal.isContactsChanged() && !Objects.equals(org.getContacts(), proposal.getProposedContacts())) {
-            changes.add("contatti: " + formatAuditValue(org.getContacts()) + " -> " + formatAuditValue(proposal.getProposedContacts()));
+            fields.add("contatti");
         }
-        return List.copyOf(changes);
+        return List.copyOf(fields);
     }
 
-    private static String formatAuditValue(String value) {
-        return value == null ? "—" : "«" + value + "»";
-    }
-
-    private static String abbreviate(String text, int maxLength) {
-        if (text.length() <= maxLength) {
-            return text;
-        }
-        return text.substring(0, maxLength - 3) + "...";
+    private static String formatAuditTargetLabel(String orgName, String detailText, UUID proposalId) {
+        String suffix = " — " + detailText + " (proposta " + proposalId + ")";
+        int maxOrgNameLength = Math.max(10, AUDIT_TARGET_LABEL_MAX_LENGTH - suffix.length());
+        String safeOrgName = orgName.length() <= maxOrgNameLength
+                ? orgName
+                : orgName.substring(0, maxOrgNameLength - 3) + "...";
+        return safeOrgName + suffix;
     }
 
     private Organization requireCurrentOptOrganization() {

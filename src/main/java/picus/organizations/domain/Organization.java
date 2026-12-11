@@ -6,6 +6,7 @@ import jakarta.persistence.EnumType;
 import jakarta.persistence.Enumerated;
 import jakarta.persistence.Id;
 import jakarta.persistence.Table;
+import jakarta.persistence.Version;
 import java.time.Instant;
 import java.util.Locale;
 import java.util.Objects;
@@ -29,6 +30,9 @@ public class Organization {
 
     @Id
     private UUID id;
+
+    @Version
+    private Long version;
 
     @Column(nullable = false)
     private String name;
@@ -63,17 +67,6 @@ public class Organization {
 
     private Instant updatedAt;
 
-    /**
-     * Crea un'organizzazione con un nuovo identificativo.
-     *
-     * @param name ragione sociale
-     * @param municipalityCode codice ISTAT del comune
-     * @param municipality nome del comune
-     * @param address indirizzo
-     * @param taxCode codice fiscale, salvato in maiuscolo
-     * @param contactPerson referente
-     * @param type tipologia
-     */
     public Organization(
             String name,
             String municipalityCode,
@@ -97,19 +90,6 @@ public class Organization {
         this(UUID.randomUUID(), name, municipalityCode, municipality, address, taxCode, contactPerson, type, category);
     }
 
-    /**
-     * Crea un'organizzazione con un identificativo dato, per i dati demo che altri moduli
-     * referenziano per UUID.
-     *
-     * @param id identificativo
-     * @param name ragione sociale
-     * @param municipalityCode codice ISTAT del comune
-     * @param municipality nome del comune
-     * @param address indirizzo
-     * @param taxCode codice fiscale, salvato in maiuscolo
-     * @param contactPerson referente
-     * @param type tipologia
-     */
     public Organization(
             UUID id,
             String name,
@@ -122,19 +102,6 @@ public class Organization {
         this(id, name, municipalityCode, municipality, address, taxCode, contactPerson, type, null);
     }
 
-    /**
-     * Crea un'organizzazione con un identificativo dato e categoria.
-     *
-     * @param id identificativo
-     * @param name ragione sociale
-     * @param municipalityCode codice ISTAT del comune
-     * @param municipality comune
-     * @param address indirizzo
-     * @param taxCode codice fiscale, salvato in maiuscolo
-     * @param contactPerson referente
-     * @param type tipologia
-     * @param category tipologia/categoria specifica (es. Parrocchia, Comune, Protezione Civile)
-     */
     public Organization(
             UUID id,
             String name,
@@ -151,18 +118,6 @@ public class Organization {
         apply(name, municipalityCode, municipality, address, taxCode, contactPerson);
     }
 
-    /**
-     * Aggiorna l'anagrafica e registra chi l'ha modificata e quando (QS-02).
-     *
-     * @param name ragione sociale
-     * @param municipalityCode codice ISTAT del comune
-     * @param municipality nome del comune
-     * @param address indirizzo
-     * @param taxCode codice fiscale, salvato in maiuscolo
-     * @param contactPerson referente
-     * @param actor username di chi modifica
-     * @param at istante della modifica
-     */
     public void update(
             String name,
             String municipalityCode,
@@ -179,11 +134,6 @@ public class Organization {
         this.updatedAt = when;
     }
 
-    /**
-     * Aggiorna anagrafica e tipologia registrando autore e data solo se almeno un campo è cambiato.
-     *
-     * @return {@code true} se l'anagrafica è stata effettivamente modificata
-     */
     public boolean updateDetails(
             String name,
             String municipalityCode,
@@ -219,11 +169,6 @@ public class Organization {
         return changed;
     }
 
-    /**
-     * Aggiorna anagrafica, contatti e tipologia registrando autore e data solo se almeno un campo è cambiato.
-     *
-     * @return {@code true} se l'anagrafica è stata effettivamente modificata
-     */
     public boolean updateDetails(
             String name,
             String municipalityCode,
@@ -248,11 +193,6 @@ public class Organization {
         return baseChanged;
     }
 
-    /**
-     * Aggiorna tutti i campi self-service dell'OPT (indirizzo, referente, contatti).
-     *
-     * @return {@code true} se almeno un campo è effettivamente cambiato
-     */
     public boolean updateSelfServiceDetails(
             String address,
             String contactPerson,
@@ -262,18 +202,6 @@ public class Organization {
         return applyApprovedProposal(address, contactPerson, true, contacts, actor, at);
     }
 
-    /**
-     * Applica in modo selettivo i soli campi modificati da una proposta approvata (US-34),
-     * lasciando intatti i campi non toccati dalla proposta.
-     *
-     * @param newAddressIfChanged nuovo indirizzo, oppure {@code null} se non modificato dalla proposta
-     * @param newContactPersonIfChanged nuovo referente, oppure {@code null} se non modificato dalla proposta
-     * @param updateContacts {@code true} se la proposta modifica i contatti
-     * @param newContacts nuovi contatti (può essere {@code null} se rimossi o assenti)
-     * @param actor revisore che approva
-     * @param at istante di approvazione
-     * @return {@code true} se almeno un campo è stato effettivamente aggiornato
-     */
     public boolean applyApprovedProposal(
             String newAddressIfChanged,
             String newContactPersonIfChanged,
@@ -313,11 +241,6 @@ public class Organization {
         return changed;
     }
 
-    /**
-     * Imposta la tipologia dell'OPT usata per comporre i gruppi di destinatari (US-24, AC 2).
-     *
-     * @param category tipologia (es. Parrocchia, Comune, Protezione Civile); vuota o {@code null} la toglie
-     */
     public void changeCategory(String category) {
         String trimmed = category == null ? null : category.trim();
         if (trimmed != null && trimmed.length() > 100) {

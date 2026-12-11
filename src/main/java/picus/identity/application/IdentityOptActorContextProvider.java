@@ -12,7 +12,7 @@ import picus.organizations.api.OptActorContextProvider;
 
 /**
  * Adattatore che espone al modulo {@code organizations} l'identificativo dell'OPT e dell'account
- * dell'utente autenticato tramite {@link IdentityQueryService} (US-34).
+ * dell'utente autenticato e il blocco transazionale {@link IdentityQueryService#lockIfActive(UUID)} (US-34, #175).
  */
 @Component
 @RequiredArgsConstructor
@@ -40,5 +40,10 @@ class IdentityOptActorContextProvider implements OptActorContextProvider {
         } catch (AuthenticationCredentialsNotFoundException e) {
             return Optional.empty();
         }
+    }
+
+    @Override
+    public boolean lockAccountIfActive(UUID accountId) {
+        return identity.lockIfActive(accountId);
     }
 }

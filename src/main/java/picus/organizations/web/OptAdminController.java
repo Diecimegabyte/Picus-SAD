@@ -18,13 +18,11 @@ import picus.organizations.api.MunicipalityDirectory;
 import picus.organizations.application.OptChangeProposalService;
 import picus.organizations.application.OptDetails;
 import picus.organizations.application.OptRegistryService;
+import picus.organizations.application.OrganizationConflictException;
 import picus.organizations.application.OrganizationNotFoundException;
 
 /**
  * Modifica dell'anagrafica di una OPT da parte dell'Amministratore Account (US-01, US-34).
- *
- * <p>La pagina è sotto {@code /admin/**}, riservata all'Amministratore Account (ADR-005). La creazione
- * dell'OPT avviene insieme al suo account, nell'area account del modulo {@code identity}.
  */
 @Controller
 @RequiredArgsConstructor
@@ -36,43 +34,38 @@ class OptAdminController {
     private final OptChangeProposalService proposalService;
     private final MunicipalityDirectory directory;
 
-    /**
-     * Mostra il form con l'anagrafica attuale e l'eventuale proposta pendente dell'OPT.
-     *
-     * @param id identificativo dell'OPT
-     * @param model modello della vista
-     * @return la vista di modifica
-     */
     @GetMapping("/admin/organizations/{id}/edit")
     String showForm(@PathVariable UUID id, Model model) {
         OptDetails details = optRegistry.details(id);
         model.addAttribute("details", details);
         model.addAttribute("pendingProposal", proposalService.pendingProposalForOrganization(id).orElse(null));
         model.addAttribute("form", new OptForm(
-                details.name(), details.municipalityCode(), details.address(), details.taxCode(),
-                details.contactPerson(), details.contacts(), details.category()));
+                details.version(), details.name(), details.municipalityCode(), details.address(),
+                details.taxCode(), details.contactPerson(), details.contacts(), details.category()));
         model.addAttribute("categories", OptForm.SUGGESTED_CATEGORIES);
         model.addAttribute("comuniPerProvincia", directory.byProvince());
         return VIEW;
     }
 
-    /**
-     * Salva l'anagrafica modificata.
-     *
-     * @param id identificativo dell'OPT
-     * @param form dati del form
-     * @param result esito della validazione
-     * @param model modello della vista
-     * @return la vista in caso di errore, altrimenti il ritorno all'elenco degli account
-     */
     @PostMapping("/admin/organizations/{id}")
     String update(@PathVariable UUID id, @Valid @ModelAttribute("form") OptForm form, BindingResult result,
                   Model model) {
         if (!result.hasErrors()) {
             try {
-                optRegistry.update(id, form.name(), form.municipalityCode(), form.address(), form.taxCode(),
-                        form.contactPerson(), form.contacts(), form.category());
+                optRegistry.update(id, form.version(), form.name(), form.municipalityCode(), form.address(),
+                        form.taxCode(), form.contactPerson(), form.contacts(), form.category());
                 return "redirect:/admin?optUpdated";
+            } catch (OrganizationConflictException e) {
+                OptDetails fresh = optRegistry.details(id);
+                model.addAttribute("conflictError", e.getMessage());
+                model.addAttribute("details", fresh);
+                model.addAttribute("form", new OptForm(
+                        fresh.version(), fresh.name(), fresh.municipalityCode(), fresh.address(),
+                        fresh.taxCode(), fresh.contactPerson(), fresh.contacts(), fresh.category()));
+                model.addAttribute("pendingProposal", proposalService.pendingProposalForOrganization(id).orElse(null));
+                model.addAttribute("categories", OptForm.SUGGESTED_CATEGORIES);
+                model.addAttribute("comuniPerProvincia", directory.byProvince());
+                return VIEW;
             } catch (IllegalArgumentException e) {
                 result.reject("invalid", e.getMessage());
             }

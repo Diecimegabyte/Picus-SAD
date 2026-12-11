@@ -79,7 +79,7 @@ class OptRegistryServiceTests {
         Organization existing = new Organization(
                 id, "Associazione Sole", "063049", "Napoli", "Via Roma 1", "CF123456789", "Anna Bianchi",
                 OrganizationKind.OPT);
-        when(organizations.findById(id)).thenReturn(Optional.of(existing));
+        when(organizations.findByIdForUpdate(id)).thenReturn(Optional.of(existing));
         when(municipalities.find("063060"))
                 .thenReturn(Optional.of(new Municipality("063060", "Pozzuoli", "063", "NA")));
         when(organizations.save(any(Organization.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -103,7 +103,7 @@ class OptRegistryServiceTests {
         Organization existing = new Organization(
                 id, "Associazione Sole", "063049", "Napoli Centro", "Via Roma 1", "CF123456789", "Anna Bianchi",
                 OrganizationKind.OPT, "Parrocchia");
-        when(organizations.findById(id)).thenReturn(Optional.of(existing));
+        when(organizations.findByIdForUpdate(id)).thenReturn(Optional.of(existing));
         when(municipalities.find("063049"))
                 .thenReturn(Optional.of(new Municipality("063049", "Napoli", "063", "NA")));
         when(organizations.save(any(Organization.class))).thenAnswer(invocation -> invocation.getArgument(0));
@@ -125,7 +125,7 @@ class OptRegistryServiceTests {
         Organization existing = new Organization(
                 id, "Associazione Sole", "063049", "Napoli", "Via Roma 1", "CF123456789", "Anna Bianchi",
                 OrganizationKind.OPT, "Parrocchia");
-        when(organizations.findById(id)).thenReturn(Optional.of(existing));
+        when(organizations.findByIdForUpdate(id)).thenReturn(Optional.of(existing));
         when(municipalities.find("063049"))
                 .thenReturn(Optional.of(new Municipality("063049", "Napoli", "063", "NA")));
 

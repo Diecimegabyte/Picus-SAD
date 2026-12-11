@@ -11,7 +11,9 @@
         È presente una proposta di modifica inviata dall'OPT in attesa di valutazione:
         <a th:href="@{/admin/organizations/proposals/{id}(id=${pendingProposal.id})}">esamina la proposta</a>.
     </p>
+    <p class="error" role="alert" th:if="${conflictError != null}" th:text="${conflictError}"></p>
     <form th:action="@{/admin/organizations/{id}(id=${details.id})}" method="post" th:object="${form}" data-confirm="I dati dell'organizzazione saranno aggiornati." data-confirm-ok="Salva">
+        <input type="hidden" th:field="*{version}">
         <ul class="error" th:if="${#fields.hasAnyErrors()}"><li th:each="error : ${#fields.allErrors()}" th:text="${error}"></li></ul>
         <label for="name">Ragione sociale</label><input id="name" th:field="*{name}" required>
         <th:block th:replace="~{fragments/comune :: select('Comune')}"></th:block>
