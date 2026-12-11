@@ -7,7 +7,7 @@ import java.time.temporal.ChronoUnit;
 import java.util.UUID;
 import org.junit.jupiter.api.Test;
 
-/** Regole dell'esito dell'appuntamento (US-41): orario passato, motivi, testo per «Altro», nuovo appuntamento. */
+/** Regole dell'esito dell'appuntamento (US-41): orario passato, motivi incluso «Altro», nuovo appuntamento. */
 class AppointmentOutcomeTests {
     static final Instant NOW = Instant.parse("2026-12-11T10:00:00Z");
     static final Instant FUTURE = NOW.plus(2, ChronoUnit.HOURS);
@@ -27,38 +27,27 @@ class AppointmentOutcomeTests {
         return catchThrowableOfType(InvalidAppointmentException.class, action::run);
     }
 
-    @Test void outcomeDetailsValidateChoiceAndPrivacyForAltro() {
+    @Test void outcomeDetailsValidateChoiceAndReasons() {
         var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "ignorato");
+            AppointmentNotHeldReason.ALTRO);
         assertThat(held.notHeldReason()).isNull();
-        assertThat(held.otherReasonDetail()).isNull();
 
         var standard = new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.PERSONA_NON_PRESENTATA, "ignorato");
+            AppointmentNotHeldReason.PERSONA_NON_PRESENTATA);
         assertThat(standard.notHeldReason()).isEqualTo(AppointmentNotHeldReason.PERSONA_NON_PRESENTATA);
-        assertThat(standard.otherReasonDetail()).isNull();
 
         var other = new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "  Sede temporaneamente chiusa per guasto  ");
-        assertThat(other.otherReasonDetail()).isEqualTo("Sede temporaneamente chiusa per guasto");
+            AppointmentNotHeldReason.ALTRO);
+        assertThat(other.notHeldReason()).isEqualTo(AppointmentNotHeldReason.ALTRO);
 
-        assertThat(invalid(() -> new AppointmentOutcomeDetails(null, null, null)).getField()).isEqualTo("outcome");
-        assertThat(invalid(() -> new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO, null, null)).getField())
+        assertThat(invalid(() -> new AppointmentOutcomeDetails(null, null)).getField()).isEqualTo("outcome");
+        assertThat(invalid(() -> new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO, null)).getField())
             .isEqualTo("notHeldReason");
-        assertThat(invalid(() -> new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "   ")).getField()).isEqualTo("otherReasonDetail");
-        assertThat(invalid(() -> new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "x".repeat(AppointmentOutcomeDetails.OTHER_REASON_MAX + 1))).getField())
-            .isEqualTo("otherReasonDetail");
-        assertThat(invalid(() -> new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "Assente RSSMRA85T10A562S")).getMessage()).contains("codici fiscali");
-        assertThat(invalid(() -> new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "Contattare mario@example.org")).getMessage()).contains("indirizzi email");
     }
 
     @Test void cannotRecordOutcomeBeforeOrAtAppointmentTime() {
         var request = scheduledRequest();
-        var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null, null);
+        var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null);
 
         assertThatThrownBy(() -> request.recordAppointmentOutcome(held, USER, NOW))
             .isInstanceOf(InvalidTransitionException.class);
@@ -69,7 +58,7 @@ class AppointmentOutcomeTests {
 
     @Test void heldAppointmentLocksFurtherOutcomesAndRescheduling() {
         var request = scheduledRequest();
-        var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null, null);
+        var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null);
 
         request.recordAppointmentOutcome(held, USER, AFTER);
 
@@ -88,7 +77,7 @@ class AppointmentOutcomeTests {
     @Test void notHeldAppointmentReturnsRequestToScheduleAndKeepsHistory() {
         var request = scheduledRequest();
         var firstNotHeld = new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.PERSONA_NON_PRESENTATA, null);
+            AppointmentNotHeldReason.PERSONA_NON_PRESENTATA);
 
         request.recordAppointmentOutcome(firstNotHeld, USER, AFTER);
 
@@ -108,7 +97,7 @@ class AppointmentOutcomeTests {
 
         Instant afterSecond = secondTime.plus(1, ChronoUnit.HOURS);
         request.recordAppointmentOutcome(new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-            AppointmentNotHeldReason.ALTRO, "Imprevisto della sede"), USER, afterSecond);
+            AppointmentNotHeldReason.ALTRO), USER, afterSecond);
         assertThat(request.getAppointment()).isEmpty();
         assertThat(request.getNotHeldAppointments()).hasSize(2)
             .extracting(Appointment::getStartsAt, Appointment::getNotHeldReason)
@@ -118,7 +107,7 @@ class AppointmentOutcomeTests {
 
         Instant thirdTime = afterSecond.plus(2, ChronoUnit.DAYS);
         request.scheduleAppointment(AppointmentTests.inPerson(thirdTime), USER, afterSecond);
-        request.recordAppointmentOutcome(new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null, null),
+        request.recordAppointmentOutcome(new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null),
             USER, thirdTime.plus(1, ChronoUnit.HOURS));
         assertThat(request.getAppointment()).hasValueSatisfying(a -> assertThat(a.isHeld()).isTrue());
         assertThat(request.getNotHeldAppointments()).hasSize(2);

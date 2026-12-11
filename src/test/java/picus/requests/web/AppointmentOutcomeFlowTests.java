@@ -32,7 +32,7 @@ import picus.requests.application.RequestReference;
 import picus.requests.domain.*;
 
 /**
- * US-41: registrazione dell'esito dell'appuntamento (Svolto / Non svolto con motivo e dettaglio per Altro) dopo
+ * US-41: registrazione dell'esito dell'appuntamento (Svolto / Non svolto con motivo incluso Altro) dopo
  * l'orario previsto, lato erogatore (o Banco per il Centro PICUS), visibilità per OPT richiedente e Banco, ritorno a
  * «Appuntamento da fissare» su Non svolto e notifica all'OPT richiedente solo su Svolto.
  */
@@ -203,8 +203,7 @@ class AppointmentOutcomeFlowTests {
         // Primo appuntamento: Non svolto (Persona non presentata).
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
                 .param("outcome", "NON_SVOLTO")
-                .param("notHeldReason", "PERSONA_NON_PRESENTATA")
-                .param("otherReasonDetail", "testo ignorato"))
+                .param("notHeldReason", "PERSONA_NON_PRESENTATA"))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/opt/assigned/" + id));
         flushAndClear();
@@ -212,10 +211,8 @@ class AppointmentOutcomeFlowTests {
         var afterFirst = reload(id);
         assertThat(afterFirst.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         assertThat(afterFirst.getAppointment()).isEmpty();
-        assertThat(afterFirst.getNotHeldAppointments()).singleElement().satisfies(a -> {
-            assertThat(a.getNotHeldReason()).isEqualTo(AppointmentNotHeldReason.PERSONA_NON_PRESENTATA);
-            assertThat(a.getOtherReasonDetail()).isNull();
-        });
+        assertThat(afterFirst.getNotHeldAppointments()).singleElement().satisfies(a ->
+            assertThat(a.getNotHeldReason()).isEqualTo(AppointmentNotHeldReason.PERSONA_NON_PRESENTATA));
         // Nessuna notifica all'OPT richiedente in caso di Non svolto.
         assertThat(appointmentNotifications.findByOrganizationId(ALPHA)).isEmpty();
 
@@ -261,8 +258,7 @@ class AppointmentOutcomeFlowTests {
 
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
                 .param("outcome", "NON_SVOLTO")
-                .param("notHeldReason", "ALTRO")
-                .param("otherReasonDetail", "Sede chiusa per guasto elettrico"))
+                .param("notHeldReason", "ALTRO"))
             .andExpect(status().isFound());
         flushAndClear();
 
@@ -289,41 +285,35 @@ class AppointmentOutcomeFlowTests {
             .andExpect(content().string(containsString("Prestazione svolta")))
             .andExpect(content().string(containsString("https://meet.example.org/terzo")))
             .andExpect(content().string(containsString("Appuntamenti precedenti non svolti")))
-            .andExpect(content().string(containsString("Altro: Sede chiusa per guasto elettrico")))
-            .andExpect(content().string(containsString("Persona non presentata")));
+            .andExpect(content().string(containsString("Motivo: Altro")))
+            .andExpect(content().string(containsString("Motivo: Persona non presentata")));
         assertThat(appointmentNotifications.findByOrganizationId(ALPHA))
             .filteredOn(n -> n.getKind() == AppointmentNotification.Kind.SVOLTO)
             .hasSize(1);
     }
 
-    @Test void altroRequiresDetailAndRejectsPersonalData() throws Exception {
+    @Test void nonSvoltoRequiresReasonAndAltroIsAcceptedWithoutFreeText() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-1, 10, 0));
 
-        // Non svolto senza motivo -> errori accanto ai campi e nulla salvato.
+        // Non svolto senza motivo -> errore accanto al campo e nulla salvato.
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
                 .param("outcome", "NON_SVOLTO"))
             .andExpect(status().isOk())
             .andExpect(model().attributeHasFieldErrors("outcomeForm", "notHeldReason"));
+        flushAndClear();
+        assertThat(reload(id).getAppointment()).hasValueSatisfying(a -> assertThat(a.hasOutcome()).isFalse());
 
-        // Altro senza testo -> errore accanto al campo.
+        // Altro viene accettato direttamente senza campo di testo libero (US-41, criterio 2).
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
                 .param("outcome", "NON_SVOLTO")
-                .param("notHeldReason", "ALTRO")
-                .param("otherReasonDetail", "  "))
-            .andExpect(status().isOk())
-            .andExpect(model().attributeHasFieldErrors("outcomeForm", "otherReasonDetail"));
-
-        // Altro con codice fiscale -> rifiutato per QS-03.
-        mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
-                .param("outcome", "NON_SVOLTO")
-                .param("notHeldReason", "ALTRO")
-                .param("otherReasonDetail", "Utente RSSMRA85T10A562S assente"))
-            .andExpect(status().isOk())
-            .andExpect(model().attributeHasFieldErrors("outcomeForm", "otherReasonDetail"))
-            .andExpect(content().string(containsString("codici fiscali")));
+                .param("notHeldReason", "ALTRO"))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("/opt/assigned/" + id));
         flushAndClear();
 
-        assertThat(reload(id).getAppointment()).hasValueSatisfying(a -> assertThat(a.hasOutcome()).isFalse());
+        assertThat(reload(id).getAppointment()).isEmpty();
+        assertThat(reload(id).getNotHeldAppointments()).singleElement().satisfies(a ->
+            assertThat(a.getNotHeldReason()).isEqualTo(AppointmentNotHeldReason.ALTRO));
     }
 
     @Test void centroPicusOutcomeIsRecordedByBancoOnlyAfterTimeAndNotForOtherProviders() throws Exception {

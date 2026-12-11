@@ -42,7 +42,6 @@ public class Appointment {
     @Column(nullable = false, updatable = false) private UUID createdBy;
     @Enumerated(EnumType.STRING) @Column(length = 20) private AppointmentOutcome outcome;
     @Enumerated(EnumType.STRING) @Column(name = "not_held_reason", length = 40) private AppointmentNotHeldReason notHeldReason;
-    @Column(name = "other_reason_detail", length = AppointmentOutcomeDetails.OTHER_REASON_MAX) private String otherReasonDetail;
     @Column(name = "outcome_recorded_at") private Instant outcomeRecordedAt;
     @Column(name = "outcome_recorded_by") private UUID outcomeRecordedBy;
 
@@ -79,7 +78,6 @@ public class Appointment {
         }
         this.outcome = details.outcome();
         this.notHeldReason = details.notHeldReason();
-        this.otherReasonDetail = details.otherReasonDetail();
         this.outcomeRecordedAt = now;
         this.outcomeRecordedBy = recordedBy;
     }

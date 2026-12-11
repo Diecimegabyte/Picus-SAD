@@ -11,10 +11,10 @@ import picus.requests.domain.InvalidAppointmentException;
  * Campi dell'esito dell'appuntamento come arrivano dalla pagina (US-41).
  * Un valore mancante o non valido produce un errore accanto al campo, senza pagine d'errore.
  */
-public record AppointmentOutcomeForm(String outcome, String notHeldReason, String otherReasonDetail) {
+public record AppointmentOutcomeForm(String outcome, String notHeldReason) {
 
     static AppointmentOutcomeForm empty() {
-        return new AppointmentOutcomeForm("", "", "");
+        return new AppointmentOutcomeForm("", "");
     }
 
     static void prepareModel(Model model, AppointmentOutcomeForm form, String action) {
@@ -35,16 +35,13 @@ public record AppointmentOutcomeForm(String outcome, String notHeldReason, Strin
             if (chosenReason == null) {
                 errors.rejectValue("notHeldReason", "outcome.reason",
                         "Scegliere il motivo per cui l'appuntamento non si è svolto.");
-            } else if (chosenReason == AppointmentNotHeldReason.ALTRO
-                    && (otherReasonDetail == null || otherReasonDetail.isBlank())) {
-                errors.rejectValue("otherReasonDetail", "outcome.otherReasonDetail", "Specificare il motivo.");
             }
         }
         if (errors.hasErrors()) {
             return null;
         }
         try {
-            return new AppointmentOutcomeDetails(chosenOutcome, chosenReason, otherReasonDetail);
+            return new AppointmentOutcomeDetails(chosenOutcome, chosenReason);
         } catch (InvalidAppointmentException e) {
             errors.rejectValue(e.getField(), "outcome.invalid", e.getMessage());
             return null;

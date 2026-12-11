@@ -204,7 +204,7 @@ Richieste anonime: redirect a `/login`. [Guida US-36](29-us-36-appuntamento-acce
 
 ## Appuntamento fissato dal Banco (US-42, #249)
 
-Verificata per i quattro ruoli da `RoleAccessMatrixTests` e nel merito da `AppointmentAcceptanceFlowTests`.
+Verificata per i quattro ruoli da `RoleAccessMatrixTests` e nel merito da `AppointmentAcceptanceFlowTests`. Il **Centro PICUS** (`ProviderType.CENTRO_PICUS`) non ha un `UserRole` né un account di sistema (`organizationId == null` e `accountUserId == null`, verificato da `RequestService.isWithoutAccount`): le azioni di accettazione, fissazione e registrazione esito che lo riguardano sono eseguite dall'Operatore del Banco (`ROLE_OPERATORE_BANCO`) sotto `/banco/requests/{id}/...`.
 
 | Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
 | --- | --- | --- | --- | --- |
@@ -212,12 +212,25 @@ Verificata per i quattro ruoli da `RoleAccessMatrixTests` e nel merito da `Appoi
 | Accetta la proposta, senza appuntamento (`POST /operatore/proposals/{id}/{proposta}/accept`) | No (403) | No (403) | Solo le proprie proposte; per le altre 404 | No (403) |
 | Fissa dall'erogatore (`/opt/assigned/{id}/appointment`, `/operatore/assigned/{id}/appointment`) | Non esiste più (404) | No (403) | Non esiste più (404) | No (403) |
 | Appuntamenti da fissare (`GET /banco/appointments`) | No (403) | Sì: tutte le accettate senza appuntamento | No (403) | No (403) |
-| Fissa l'appuntamento (`GET`/`POST /banco/requests/{id}/appointment`) | No (403) | Sì, per qualunque erogatore, una volta sola | No (403) | No (403) |
-| Accetta e fissa per il Centro PICUS (`GET`/`POST /banco/requests/{id}/accept`) | No (403) | Solo per erogatori senza account | No (403) | No (403) |
+| Fissa l'appuntamento (`GET`/`POST /banco/requests/{id}/appointment`) | No (403) | Sì, per qualunque erogatore, una volta sola (e di nuovo dopo «Non svolto») | No (403) | No (403) |
+| Accetta e fissa per il Centro PICUS (`GET`/`POST /banco/requests/{id}/accept`) | No (403) | Solo per erogatori senza account (`CENTRO_PICUS`) | No (403) | No (403) |
 | Notifiche degli appuntamenti (`GET /opt/notifications`, `POST /opt/notifications/appointments/{notifica}/seen`) | Solo quelle della propria OPT; per le altre 404 | No (403) | No (403) | No (403) |
 | Notifiche (`GET /operatore/notifications`, `POST .../seen`, `POST .../appointments/{notifica}/seen`) | No (403) | No (403) | Solo le proprie; per le altre 404 | No (403) |
 
 Richieste anonime: redirect a `/login`. [Guida US-42](31-us-42-appuntamento-dal-banco.md).
+
+## Esito dell'appuntamento (US-41, #220)
+
+Verificata per i quattro ruoli da `RoleAccessMatrixTests` e nel merito da `AppointmentOutcomeFlowTests` (MockMvc, Spring Security e H2 reali).
+
+| Funzione | OPT | Banco | Operatore pagato dal Banco | Amministratore Account |
+| --- | --- | --- | --- | --- |
+| Registra esito OPT erogatrice (`POST /opt/assigned/{id}/outcome`) | Solo se accettata da un proprio erogatore dopo l'orario previsto; altrimenti 404 (o redirect con errore se prima dell'orario) | No (403) | No (403) | No (403) |
+| Registra esito operatore (`POST /operatore/assigned/{id}/outcome`) | No (403) | No (403) | Solo se accettata dal proprio erogatore dopo l'orario previsto; altrimenti 404 | No (403) |
+| Registra esito per il Centro PICUS (`POST /banco/requests/{id}/appointment/outcome`) | No (403) | Solo per erogatori senza account (`CENTRO_PICUS`) dopo l'orario previsto; per altri erogatori o prima dell'orario rifiuta con avviso | No (403) | No (403) |
+| Notifica «Appuntamento svolto» (`GET /opt/notifications`) | Solo all'OPT richiedente quando l'esito è «Svolto»; nessun invio su «Non svolto» | No (403) | No (403) | No (403) |
+
+Richieste anonime: redirect a `/login`. [Guida US-41](32-us-41-esito-appuntamento.md).
 
 ## Agenda degli appuntamenti (US-39, #218)
 

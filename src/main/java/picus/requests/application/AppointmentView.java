@@ -20,7 +20,6 @@ public record AppointmentView(
         String videoLink,
         AppointmentOutcome outcome,
         AppointmentNotHeldReason notHeldReason,
-        String otherReasonDetail,
         Instant outcomeRecordedAt) {
 
     public static AppointmentView of(Appointment appointment) {
@@ -33,7 +32,6 @@ public record AppointmentView(
                 appointment.getVideoLink(),
                 appointment.getOutcome(),
                 appointment.getNotHeldReason(),
-                appointment.getOtherReasonDetail(),
                 appointment.getOutcomeRecordedAt());
     }
 
@@ -46,12 +44,6 @@ public record AppointmentView(
     public boolean isAwaitingOutcomeAt(Instant now) { return outcome == null && startsAt.isBefore(now); }
 
     public String reasonText() {
-        if (notHeldReason == null) {
-            return null;
-        }
-        if (notHeldReason == AppointmentNotHeldReason.ALTRO && otherReasonDetail != null) {
-            return notHeldReason.getLabel() + ": " + otherReasonDetail;
-        }
-        return notHeldReason.getLabel();
+        return notHeldReason == null ? null : notHeldReason.getLabel();
     }
 }

@@ -164,12 +164,12 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
                 if (appointment.details() != null && !appointment.details().startsAt().isAfter(java.time.Instant.now())) {
                     if (slot == 3) {
                         history.recordOutcome(requestId,
-                            new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null, null),
+                            new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null),
                             java.time.Instant.now());
                     } else if (slot == 7) {
                         history.recordOutcome(requestId,
                             new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
-                                AppointmentNotHeldReason.PERSONA_NON_PRESENTATA, null),
+                                AppointmentNotHeldReason.PERSONA_NON_PRESENTATA),
                             java.time.Instant.now());
                     }
                 }
