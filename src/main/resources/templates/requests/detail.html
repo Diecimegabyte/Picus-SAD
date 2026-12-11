@@ -27,14 +27,33 @@
     </dl>
     <p th:if="${request.acceptedProvider == null}">Dati dell'erogatore non disponibili. Contatta il Banco per le indicazioni.</p>
 </section>
-<section th:if="${banco and request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
+<section th:if="${request.status.name() == 'ACCETTATA'}" aria-labelledby="appointment-title">
     <h2 id="appointment-title">Appuntamento</h2>
-    <th:block th:if="${appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl></th:block>
-    <th:block th:if="${appointment == null}">
+    <th:block th:if="${appointment != null}">
+        <dl th:replace="~{requests/appuntamento-dati :: dati(${appointment})}"></dl>
+        <p th:if="${!banco and appointment.held}">
+            <span class="status-badge status-badge--submitted">Prestazione svolta</span>
+            L'erogatore ha confermato che l'appuntamento si è svolto.
+        </p>
+        <p th:if="${!banco and appointment.pendingOutcome}">Appuntamento fissato: dopo l'orario previsto l'erogatore registrerà l'esito.</p>
+        <th:block th:if="${banco and actions.canRecordCentroOutcome}">
+            <th:block th:replace="~{requests/esito-appuntamento-form :: form}"></th:block>
+        </th:block>
+        <p th:if="${banco and appointment.pendingOutcome and !actions.canRecordCentroOutcome and actions.waitingCentroAppointmentTime}">L'esito dell'appuntamento del Centro PICUS potrà essere registrato dopo l'orario previsto.</p>
+        <p th:if="${banco and appointment.pendingOutcome and !actions.canRecordCentroOutcome and !actions.waitingCentroAppointmentTime}">L'esito dell'appuntamento viene registrato dall'erogatore dal proprio account.</p>
+    </th:block>
+    <th:block th:if="${appointment == null and !banco}">
+        <p><span class="status-badge status-badge--draft">Da fissare</span></p>
+        <p th:if="${#lists.isEmpty(request.pastNotHeldAppointments)}">Appuntamento da fissare a cura del Banco: quando lo fissa ricevi una notifica con data e ora.</p>
+        <p th:unless="${#lists.isEmpty(request.pastNotHeldAppointments)}">L'appuntamento precedente non si è svolto. Appuntamento da fissare a cura del Banco: quando fissa il nuovo appuntamento ricevi una notifica con data e ora.</p>
+    </th:block>
+    <th:block th:if="${appointment == null and banco}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
-        <p>Lo fissa il Banco: l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
+        <p th:if="${#lists.isEmpty(request.pastNotHeldAppointments)}">Lo fissa il Banco: l'OPT richiedente e l'erogatore ricevono una notifica con data e ora.</p>
+        <p th:unless="${#lists.isEmpty(request.pastNotHeldAppointments)}">L'appuntamento precedente non si è svolto: fissa un nuovo appuntamento per questa richiesta.</p>
         <a th:if="${actions.canScheduleAppointment}" class="button" th:href="@{/banco/requests/{id}/appointment(id=${request.id})}"><svg th:replace="~{fragments/icone :: icona('clock')}"></svg> Fissa l'appuntamento</a>
     </th:block>
+    <th:block th:replace="~{requests/appuntamento-dati :: nonSvolti(${request.pastNotHeldAppointments})}"></th:block>
 </section>
 <p class="rejection-reason" th:if="${request.rejectionReason}" th:text="${request.rejectionReason}"></p>
 <section th:if="${banco}">
@@ -170,5 +189,6 @@
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
 <script th:if="${banco}" defer th:src="@{/js/mappa-candidati.js}"></script>
+<script th:if="${banco and actions.canRecordCentroOutcome}" defer th:src="@{/js/esito-appuntamento-form.js}"></script>
 </body>
 </html>

@@ -41,6 +41,7 @@ public class RequestsAppointmentPrivacyParticipant implements AccountPrivacyPart
                 fields.add(new Field("requestNumber", notification.getRequestNumber().toString()));
             }
             fields.add(new Field("recipient", notification.isAddressedTo(accountId) ? "ACCOUNT" : "ORGANIZATION"));
+            fields.add(new Field("kind", notification.getKind().name()));
             fields.add(new Field("startsAt", notification.getStartsAt().toString()));
             fields.add(new Field("mode", notification.getMode().name()));
             fields.add(new Field("createdAt", notification.getCreatedAt().toString()));

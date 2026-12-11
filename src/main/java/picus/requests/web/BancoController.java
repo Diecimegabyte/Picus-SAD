@@ -12,6 +12,8 @@ import org.springframework.web.bind.annotation.*;
 import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.validation.BindingResult;
 import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.AppointmentOutcome;
+import picus.requests.domain.AppointmentOutcomeDetails;
 import picus.requests.domain.InvalidAppointmentException;
 import picus.requests.domain.InvalidTransitionException;
 import picus.organizations.api.Municipality;
@@ -85,12 +87,18 @@ public class BancoController {
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
                   @RequestParam(required = false) String tipo, @RequestParam(required = false) String comune, Model model, RedirectAttributes redirect) {
-        var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
+        var details = populateDetailModel(id, q, tipo, comune, model, null);
         if (details.actions().waitingInQueue()) {
             // Una Inviata in coda non mostra il dettaglio: si apre solo quando è la prima.
             redirect.addFlashAttribute("error", "Si apre solo la prima richiesta in coda.");
             return "redirect:/banco/requests";
         }
+        return "requests/detail";
+    }
+
+    private picus.requests.application.BancoRequestDetails populateDetailModel(UUID id, String q, String tipo,
+            String comune, Model model, AppointmentOutcomeForm outcomeForm) {
+        var details = requests.findForBanco(id).orElseThrow(RequestNotFoundException::new);
         model.addAttribute("request", details.request());
         model.addAttribute("number", details.number());
         model.addAttribute("proposals", details.proposals());
@@ -116,7 +124,10 @@ public class BancoController {
         model.addAttribute("comune", comune == null || comune.isBlank() ? null : comune.trim());
         model.addAttribute("actions", details.actions());
         model.addAttribute("appointment", details.appointment());
-        return "requests/detail";
+        AppointmentOutcomeForm initialForm = outcomeForm != null ? outcomeForm
+            : AppointmentOutcomeForm.empty(details.appointment() != null ? details.appointment().id() : null);
+        AppointmentOutcomeForm.prepareModel(model, initialForm, "/banco/requests/" + id + "/appointment/outcome");
+        return details;
     }
 
     /**
@@ -252,6 +263,37 @@ public class BancoController {
             redirect.addFlashAttribute("error", e.getMessage());
             return redirect(id);
         }
+    }
+
+    /** Per il Centro PICUS (senza account), il Banco registra l'esito dell'appuntamento dopo il suo orario (US-41). */
+    @PostMapping("/requests/{id}/appointment/outcome")
+    String recordCentroOutcome(@PathVariable UUID id, @ModelAttribute("outcomeForm") AppointmentOutcomeForm form,
+                               BindingResult errors, Model model, RedirectAttributes redirect) {
+        try {
+            AppointmentOutcomeDetails details = form.toDetails(errors);
+            if (details != null) {
+                appointments.recordOutcomeForCentro(id, form.appointmentId(), details);
+                redirect.addFlashAttribute("success", details.outcome() == AppointmentOutcome.SVOLTO
+                    ? "Esito registrato: appuntamento svolto. L'OPT richiedente riceve una notifica."
+                    : "Esito registrato: appuntamento non svolto. La richiesta torna tra gli appuntamenti da fissare.");
+                return redirect(id);
+            }
+        } catch (InvalidAppointmentException e) {
+            errors.rejectValue(e.getField(), "outcome.invalid", e.getMessage());
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return redirect(id);
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error",
+                "L'esito di questo appuntamento è già stato registrato. Aggiornare la pagina.");
+            return redirect(id);
+        }
+        var details = populateDetailModel(id, null, null, null, model, form);
+        if (details.actions().waitingInQueue()) {
+            redirect.addFlashAttribute("error", "Si apre solo la prima richiesta in coda.");
+            return "redirect:/banco/requests";
+        }
+        return "requests/detail";
     }
 
     @PostMapping("/requests/{id}/reject")

@@ -43,7 +43,10 @@
                     <a th:href="@{${e.side.name() == 'EROGO' ? base + '/assigned/' + e.requestId : '/opt/requests/' + e.requestId}}"><strong th:text="${e.measureName}">Misura</strong></a>
                     <span th:text="${e.reference + ' · ' + e.appointment.mode.label}">Richiesta 00001 · In presenza</span>
                     <span th:text="${e.side.counterpartLabel + ': ' + e.counterpart}">OPT richiedente: OPT Alfa</span>
+                    <span th:if="${e.appointment.reasonText != null}" th:text="${'Motivo: ' + e.appointment.reasonText}">Motivo: Persona non presentata</span>
                 </div>
+                <span th:if="${past and e.appointment.outcome != null}" class="status-badge" th:classappend="${e.appointment.held ? 'status-badge--submitted' : 'status-badge--late'}" th:text="${e.appointment.outcome.label}">Svolto</span>
+                <span th:if="${past and e.appointment.outcome == null and e.side.name() == 'EROGO'}" class="status-badge status-badge--draft">Esito da registrare</span>
                 <span th:if="${agenda.bothSides}" class="state" th:classappend="${e.side.name() == 'EROGO' ? 'state-accettata' : ''}" th:text="${e.side.label}">Lo eroghi tu</span>
             </li>
         </ul>

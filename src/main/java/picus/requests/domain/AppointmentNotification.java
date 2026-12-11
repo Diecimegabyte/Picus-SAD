@@ -37,10 +37,14 @@ public class AppointmentNotification {
     /** Chi riceve la notifica: decide il dettaglio a cui porta. */
     public enum Audience { RICHIEDENTE, EROGATORE }
 
+    /** Tipo di evento notificato: appuntamento fissato (US-42) oppure svolto (US-41). */
+    public enum Kind { FISSATO, SVOLTO }
+
     @Id private UUID id;
     @Column(nullable = false, updatable = false) private UUID requestId;
     @Column(updatable = false) private Long requestNumber;
     @Enumerated(EnumType.STRING) @Column(nullable = false, updatable = false, length = 20) private Audience audience;
+    @Enumerated(EnumType.STRING) @Column(nullable = false, updatable = false, length = 20) private Kind kind = Kind.FISSATO;
     /** OPT destinataria; {@code null} se la notifica è per un operatore. */
     @Column(name = "organization_id", updatable = false) private UUID organizationId;
     /** Operatore destinatario; {@code null} se la notifica è per un'OPT. */
@@ -58,7 +62,9 @@ public class AppointmentNotification {
 
     /** Per l'OPT che ha fatto la richiesta. */
     public static AppointmentNotification forRequester(ServiceRequest request, Instant now) {
-        return create(request, Audience.RICHIEDENTE, request.getOrganizationId(), null, now);
+        Appointment appointment = request.getAppointment()
+            .orElseThrow(() -> new IllegalStateException("Solo un appuntamento fissato genera una notifica."));
+        return create(request, Audience.RICHIEDENTE, request.getOrganizationId(), null, Kind.FISSATO, appointment, now);
     }
 
     /** Per l'erogatore che ha accettato: la sua OPT oppure il suo account di operatore, mai entrambi. */
@@ -67,18 +73,26 @@ public class AppointmentNotification {
         if ((organizationId == null) == (accountId == null)) {
             throw new IllegalArgumentException("Indicare l'OPT oppure l'account dell'erogatore.");
         }
-        return create(request, Audience.EROGATORE, organizationId, accountId, now);
+        Appointment appointment = request.getAppointment()
+            .orElseThrow(() -> new IllegalStateException("Solo un appuntamento fissato genera una notifica."));
+        return create(request, Audience.EROGATORE, organizationId, accountId, Kind.FISSATO, appointment, now);
+    }
+
+    /** Per l'OPT richiedente quando l'appuntamento risulta svolto (US-41). */
+    public static AppointmentNotification forCompleted(ServiceRequest request, Instant now) {
+        Appointment appointment = request.getAppointment().filter(Appointment::isHeld)
+            .orElseThrow(() -> new IllegalStateException("Solo un appuntamento svolto genera questa notifica."));
+        return create(request, Audience.RICHIEDENTE, request.getOrganizationId(), null, Kind.SVOLTO, appointment, now);
     }
 
     private static AppointmentNotification create(ServiceRequest request, Audience audience, UUID organizationId,
-                                                  UUID accountId, Instant now) {
-        Appointment appointment = request.getAppointment()
-            .orElseThrow(() -> new IllegalStateException("Solo un appuntamento fissato genera una notifica."));
+                                                  UUID accountId, Kind kind, Appointment appointment, Instant now) {
         var notification = new AppointmentNotification();
         notification.id = UUID.randomUUID();
         notification.requestId = Objects.requireNonNull(request.getId(), "Pratica salvata obbligatoria");
         notification.requestNumber = request.getNumber();
         notification.audience = audience;
+        notification.kind = Objects.requireNonNull(kind, "Tipo di notifica obbligatorio");
         notification.organizationId = organizationId;
         notification.accountId = accountId;
         notification.startsAt = appointment.getStartsAt();

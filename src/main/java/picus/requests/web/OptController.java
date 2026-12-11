@@ -92,6 +92,7 @@ public class OptController {
         var request = requests.findForOpt(id).orElseThrow(RequestNotFoundException::new);
         model.addAttribute("request", request);
         model.addAttribute("banco", false);
+        model.addAttribute("appointment", request.appointment());
         return "requests/detail";
     }
 

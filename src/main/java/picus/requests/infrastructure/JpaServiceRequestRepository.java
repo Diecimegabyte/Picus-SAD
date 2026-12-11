@@ -34,12 +34,15 @@ public interface JpaServiceRequestRepository extends JpaRepository<ServiceReques
 
     @Override
     @Query("select r from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
-        + "and r.appointments is empty order by r.resolvedAt, r.id")
+        + "and not exists (select 1 from r.appointments a where a.outcome is null "
+        + "or a.outcome = picus.requests.domain.AppointmentOutcome.SVOLTO) "
+        + "order by r.resolvedAt, r.id")
     List<ServiceRequest> findAcceptedWithoutAppointmentForBanco();
 
     @Override
     @Query("select count(r) from ServiceRequest r where r.status = picus.requests.domain.RequestStatus.ACCETTATA "
-        + "and r.appointments is empty")
+        + "and not exists (select 1 from r.appointments a where a.outcome is null "
+        + "or a.outcome = picus.requests.domain.AppointmentOutcome.SVOLTO)")
     long countAcceptedWithoutAppointmentForBanco();
 
     @Override

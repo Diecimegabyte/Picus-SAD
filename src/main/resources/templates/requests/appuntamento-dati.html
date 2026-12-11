@@ -1,7 +1,7 @@
 <!DOCTYPE html>
 <html lang="it" xmlns:th="http://www.thymeleaf.org">
 <body>
-<!-- Dati di un appuntamento fissato (US-36): dettaglio del Banco e della richiesta assegnata (US-39). -->
+<!-- Dati di un appuntamento fissato (US-36): dettaglio del Banco, dell'OPT richiedente (US-37) e della richiesta assegnata (US-39), più esito e tentativi precedenti non svolti (US-41). -->
 <dl th:fragment="dati(appointment)">
     <dt>Data e ora</dt><dd><time th:text="${@dates.format(appointment.startsAt)}"></time></dd>
     <dt>Modalità</dt><dd th:text="${appointment.mode.label}"></dd>
@@ -10,8 +10,32 @@
         <dt>Referente e recapito</dt><dd th:text="${appointment.contactPerson}"></dd>
     </th:block>
     <th:block th:if="${appointment.videoLink != null}">
-        <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer" th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></a></dd>
+        <dt>Collegamento</dt><dd><a th:href="${appointment.videoLink}" target="_blank" rel="noopener noreferrer"><span th:text="${'Apri la videochiamata (' + appointment.videoLink + ')'}"></span><span class="visually-hidden"> (si apre in una nuova scheda)</span></a></dd>
+    </th:block>
+    <th:block th:if="${appointment.outcome != null}">
+        <dt>Esito</dt>
+        <dd>
+            <span class="status-badge" th:classappend="${appointment.held ? 'status-badge--submitted' : 'status-badge--late'}" th:text="${appointment.outcome.label}">Svolto</span>
+            <span th:if="${appointment.outcomeRecordedAt != null}"> · registrato il <time th:text="${@dates.format(appointment.outcomeRecordedAt)}"></time></span>
+        </dd>
+        <th:block th:if="${appointment.reasonText != null}">
+            <dt>Motivo</dt><dd th:text="${appointment.reasonText}"></dd>
+        </th:block>
     </th:block>
 </dl>
+
+<div th:fragment="nonSvolti(pastAppointments)" th:unless="${#lists.isEmpty(pastAppointments)}">
+    <h3>Appuntamenti precedenti non svolti</h3>
+    <ul class="agenda-list">
+        <li th:each="p : ${pastAppointments}" class="agenda-item">
+            <span class="status-badge status-badge--late" th:text="${p.outcome.label}">Non svolto</span>
+            <div class="agenda-what">
+                <strong th:text="${@dates.format(p.startsAt) + ' · ' + p.mode.label}">10/12/2026 10:00 · In presenza</strong>
+                <span th:if="${p.reasonText != null}" th:text="${'Motivo: ' + p.reasonText}">Motivo: Persona non presentata</span>
+                <span th:if="${p.outcomeRecordedAt != null}">Esito registrato il <time th:text="${@dates.format(p.outcomeRecordedAt)}"></time></span>
+            </div>
+        </li>
+    </ul>
+</div>
 </body>
 </html>
