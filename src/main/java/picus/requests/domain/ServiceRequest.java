@@ -135,10 +135,10 @@ public class ServiceRequest {
     }
 
     /**
-     * Registra l'esito dell'appuntamento corrente (US-41). Se è «Non svolto», la richiesta resta accettata e torna
+     * Registra l'esito dell'appuntamento indicato (US-41). Se è «Non svolto», la richiesta resta accettata e torna
      * «Appuntamento da fissare» per il Banco.
      */
-    public void recordAppointmentOutcome(AppointmentOutcomeDetails details, UUID userId, Instant now) {
+    public void recordAppointmentOutcome(UUID appointmentId, AppointmentOutcomeDetails details, UUID userId, Instant now) {
         requireStatus(RequestStatus.ACCETTATA);
         Appointment active = appointments.stream().filter(appointment -> !appointment.hasOutcome()).findFirst()
             .orElseThrow(() -> {
@@ -147,6 +147,10 @@ public class ServiceRequest {
                 }
                 return new InvalidTransitionException("Non c'è un appuntamento in attesa di esito.");
             });
+        if (appointmentId == null || !active.getId().equals(appointmentId)) {
+            throw new InvalidTransitionException(
+                "L'appuntamento indicato non corrisponde a quello in attesa di esito. Aggiornare la pagina.");
+        }
         active.recordOutcome(details, userId, now);
     }
 

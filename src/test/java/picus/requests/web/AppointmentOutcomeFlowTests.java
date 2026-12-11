@@ -101,8 +101,11 @@ class AppointmentOutcomeFlowTests {
 
     ServiceRequest reload(UUID id) { return requests.findByIdForBanco(id).orElseThrow(); }
 
+    String currentAppointmentId(UUID id) { return reload(id).getAppointment().orElseThrow().getId().toString(); }
+
     @Test void providerCannotRecordOutcomeBeforeAppointmentTime() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(2, 10, 0));
+        String appointmentId = currentAppointmentId(id);
 
         mvc.perform(get("/opt/assigned/" + id).with(beta()))
             .andExpect(status().isOk())
@@ -110,6 +113,7 @@ class AppointmentOutcomeFlowTests {
             .andExpect(content().string(not(containsString("/outcome\""))));
 
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/opt/assigned/" + id))
@@ -123,6 +127,7 @@ class AppointmentOutcomeFlowTests {
     @Test void pastAppointmentWithoutOutcomeShowsToRecordInAgendaAndSvoltoNotifiesOnlyRequester() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-2, 10, 0));
         String reference = RequestReference.format(reload(id).getNumber());
+        String appointmentId = currentAppointmentId(id);
 
         mvc.perform(get("/opt/appointments?periodo=passati").with(beta()))
             .andExpect(status().isOk())
@@ -137,9 +142,11 @@ class AppointmentOutcomeFlowTests {
         mvc.perform(get("/opt/assigned/" + id).with(beta()))
             .andExpect(status().isOk())
             .andExpect(content().string(containsString("Registra esito appuntamento")))
+            .andExpect(content().string(containsString("name=\"appointmentId\" value=\"" + appointmentId + "\"")))
             .andExpect(content().string(containsString("/js/esito-appuntamento-form.js")));
 
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/opt/assigned/" + id))
@@ -181,11 +188,13 @@ class AppointmentOutcomeFlowTests {
 
     @Test void operatorRecordsOutcomeOnAssignedRoute() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPERATOR_PROVIDER, at(-1, 14, 0));
+        String appointmentId = currentAppointmentId(id);
 
         mvc.perform(get("/operatore/appointments?periodo=passati").with(operator()))
             .andExpect(content().string(containsString("Esito da registrare")));
 
         mvc.perform(post("/operatore/assigned/" + id + "/outcome").with(operator()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isFound())
             .andExpect(redirectedUrl("/operatore/assigned/" + id));
@@ -199,9 +208,11 @@ class AppointmentOutcomeFlowTests {
     @Test void notHeldReturnsToScheduleWithoutNotifyingRequesterAndSupportsMultipleRetries() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-5, 9, 30));
         String reference = RequestReference.format(reload(id).getNumber());
+        String firstAppointmentId = currentAppointmentId(id);
 
         // Primo appuntamento: Non svolto (Persona non presentata).
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", firstAppointmentId)
                 .param("outcome", "NON_SVOLTO")
                 .param("notHeldReason", "PERSONA_NON_PRESENTATA"))
             .andExpect(status().isFound())
@@ -256,7 +267,18 @@ class AppointmentOutcomeFlowTests {
             .setParameter(1, at(-1, 11, 15)).setParameter(2, second.getId()).executeUpdate();
         flushAndClear();
 
+        // Un invio stantio con l'ID del primo appuntamento viene respinto senza toccare il secondo.
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", firstAppointmentId)
+                .param("outcome", "SVOLTO"))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("/opt/assigned/" + id))
+            .andExpect(flash().attributeExists("error"));
+        flushAndClear();
+        assertThat(reload(id).getAppointment()).hasValueSatisfying(a -> assertThat(a.hasOutcome()).isFalse());
+
+        mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", second.getId().toString())
                 .param("outcome", "NON_SVOLTO")
                 .param("notHeldReason", "ALTRO"))
             .andExpect(status().isFound());
@@ -276,6 +298,7 @@ class AppointmentOutcomeFlowTests {
         flushAndClear();
 
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", third.getId().toString())
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isFound());
         flushAndClear();
@@ -294,9 +317,11 @@ class AppointmentOutcomeFlowTests {
 
     @Test void nonSvoltoRequiresReasonAndAltroIsAcceptedWithoutFreeText() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-1, 10, 0));
+        String appointmentId = currentAppointmentId(id);
 
         // Non svolto senza motivo -> errore accanto al campo e nulla salvato.
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "NON_SVOLTO"))
             .andExpect(status().isOk())
             .andExpect(model().attributeHasFieldErrors("outcomeForm", "notHeldReason"));
@@ -305,6 +330,7 @@ class AppointmentOutcomeFlowTests {
 
         // Altro viene accettato direttamente senza campo di testo libero (US-41, criterio 2).
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "NON_SVOLTO")
                 .param("notHeldReason", "ALTRO"))
             .andExpect(status().isFound())
@@ -316,21 +342,46 @@ class AppointmentOutcomeFlowTests {
             assertThat(a.getNotHeldReason()).isEqualTo(AppointmentNotHeldReason.ALTRO));
     }
 
+    @Test void missingOrUnknownAppointmentIdIsRejectedWithoutChangingState() throws Exception {
+        UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-1, 10, 0));
+
+        mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("outcome", "SVOLTO"))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("/opt/assigned/" + id))
+            .andExpect(flash().attributeExists("error"));
+
+        mvc.perform(post("/opt/assigned/" + id + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", UUID.randomUUID().toString())
+                .param("outcome", "SVOLTO"))
+            .andExpect(status().isFound())
+            .andExpect(redirectedUrl("/opt/assigned/" + id))
+            .andExpect(flash().attributeExists("error"));
+        flushAndClear();
+
+        assertThat(reload(id).getAppointment()).hasValueSatisfying(a -> assertThat(a.hasOutcome()).isFalse());
+    }
+
     @Test void centroPicusOutcomeIsRecordedByBancoOnlyAfterTimeAndNotForOtherProviders() throws Exception {
         UUID centroFuture = createAcceptedWithAppointment(ALPHA, CENTRO, at(2, 10, 0));
+        String futureApptId = currentAppointmentId(centroFuture);
         mvc.perform(get("/banco/requests/" + centroFuture).with(banco()))
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString("/appointment/outcome"))));
         mvc.perform(post("/banco/requests/" + centroFuture + "/appointment/outcome").with(banco()).with(csrf())
+                .param("appointmentId", futureApptId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isFound())
             .andExpect(flash().attributeExists("error"));
 
         UUID centroPast = createAcceptedWithAppointment(ALPHA, CENTRO, at(-1, 10, 0));
+        String pastApptId = currentAppointmentId(centroPast);
         mvc.perform(get("/banco/requests/" + centroPast).with(banco()))
             .andExpect(status().isOk())
-            .andExpect(content().string(containsString("Registra esito appuntamento")));
+            .andExpect(content().string(containsString("Registra esito appuntamento")))
+            .andExpect(content().string(containsString("name=\"appointmentId\" value=\"" + pastApptId + "\"")));
         mvc.perform(post("/banco/requests/" + centroPast + "/appointment/outcome").with(banco()).with(csrf())
+                .param("appointmentId", pastApptId)
                 .param("outcome", "NON_SVOLTO")
                 .param("notHeldReason", "EROGATORE_NON_DISPONIBILE"))
             .andExpect(status().isFound())
@@ -342,11 +393,13 @@ class AppointmentOutcomeFlowTests {
 
         // Il Banco NON può registrare l'esito per un erogatore con account (OPT Beta).
         UUID betaPast = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-1, 10, 0));
+        String betaApptId = currentAppointmentId(betaPast);
         mvc.perform(get("/banco/requests/" + betaPast).with(banco()))
             .andExpect(status().isOk())
             .andExpect(content().string(not(containsString("/appointment/outcome"))))
             .andExpect(content().string(containsString("viene registrato dall'erogatore")));
         mvc.perform(post("/banco/requests/" + betaPast + "/appointment/outcome").with(banco()).with(csrf())
+                .param("appointmentId", betaApptId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isFound())
             .andExpect(flash().attributeExists("error"));
@@ -357,17 +410,22 @@ class AppointmentOutcomeFlowTests {
     @Test void strangerGetsNotFoundEvenWithInvalidPayload() throws Exception {
         UUID id = createAcceptedWithAppointment(ALPHA, OPT_BETA_PROVIDER, at(-1, 10, 0));
         UUID centroId = createAcceptedWithAppointment(ALPHA, CENTRO, at(-1, 10, 0));
+        String appointmentId = currentAppointmentId(id);
+        String centroAppointmentId = currentAppointmentId(centroId);
 
         // OPT Alpha (richiedente, non erogatrice) e Operatore ottengono 404.
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(alpha()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isNotFound());
         mvc.perform(post("/opt/assigned/" + id + "/outcome").with(alpha()).with(csrf()))
             .andExpect(status().isNotFound());
         mvc.perform(post("/operatore/assigned/" + id + "/outcome").with(operator()).with(csrf())
+                .param("appointmentId", appointmentId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isNotFound());
         mvc.perform(post("/opt/assigned/" + centroId + "/outcome").with(beta()).with(csrf())
+                .param("appointmentId", centroAppointmentId)
                 .param("outcome", "SVOLTO"))
             .andExpect(status().isNotFound());
         flushAndClear();

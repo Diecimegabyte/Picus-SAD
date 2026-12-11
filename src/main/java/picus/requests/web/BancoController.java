@@ -87,7 +87,7 @@ public class BancoController {
     @GetMapping("/requests/{id}")
     String detail(@PathVariable UUID id, @RequestParam(required = false) String q,
                   @RequestParam(required = false) String tipo, @RequestParam(required = false) String comune, Model model, RedirectAttributes redirect) {
-        var details = populateDetailModel(id, q, tipo, comune, model, AppointmentOutcomeForm.empty());
+        var details = populateDetailModel(id, q, tipo, comune, model, null);
         if (details.actions().waitingInQueue()) {
             // Una Inviata in coda non mostra il dettaglio: si apre solo quando è la prima.
             redirect.addFlashAttribute("error", "Si apre solo la prima richiesta in coda.");
@@ -124,7 +124,9 @@ public class BancoController {
         model.addAttribute("comune", comune == null || comune.isBlank() ? null : comune.trim());
         model.addAttribute("actions", details.actions());
         model.addAttribute("appointment", details.appointment());
-        AppointmentOutcomeForm.prepareModel(model, outcomeForm, "/banco/requests/" + id + "/appointment/outcome");
+        AppointmentOutcomeForm initialForm = outcomeForm != null ? outcomeForm
+            : AppointmentOutcomeForm.empty(details.appointment() != null ? details.appointment().id() : null);
+        AppointmentOutcomeForm.prepareModel(model, initialForm, "/banco/requests/" + id + "/appointment/outcome");
         return details;
     }
 
@@ -270,7 +272,7 @@ public class BancoController {
         try {
             AppointmentOutcomeDetails details = form.toDetails(errors);
             if (details != null) {
-                appointments.recordOutcomeForCentro(id, details);
+                appointments.recordOutcomeForCentro(id, form.appointmentId(), details);
                 redirect.addFlashAttribute("success", details.outcome() == AppointmentOutcome.SVOLTO
                     ? "Esito registrato: appuntamento svolto. L'OPT richiedente riceve una notifica."
                     : "Esito registrato: appuntamento non svolto. La richiesta torna tra gli appuntamenti da fissare.");

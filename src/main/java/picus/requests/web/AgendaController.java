@@ -69,9 +69,11 @@ public class AgendaController {
     @GetMapping({"/opt/assigned/{requestId}", "/operatore/assigned/{requestId}"})
     String assigned(@PathVariable UUID requestId, HttpServletRequest http, Model model) {
         String base = base(http);
-        model.addAttribute("request", appointments.findAssigned(requestId));
+        var view = appointments.findAssigned(requestId);
+        model.addAttribute("request", view);
         model.addAttribute("base", base);
-        AppointmentOutcomeForm.prepareModel(model, AppointmentOutcomeForm.empty(),
+        AppointmentOutcomeForm.prepareModel(model,
+            AppointmentOutcomeForm.empty(view.appointment() != null ? view.appointment().id() : null),
             base + "/assigned/" + requestId + "/outcome");
         return "requests/assegnata";
     }
@@ -84,7 +86,7 @@ public class AgendaController {
         try {
             AppointmentOutcomeDetails details = form.toDetails(errors);
             if (details != null) {
-                appointments.recordOutcomeAsCandidate(requestId, details);
+                appointments.recordOutcomeAsCandidate(requestId, form.appointmentId(), details);
                 redirect.addFlashAttribute("success", details.outcome() == AppointmentOutcome.SVOLTO
                     ? "Esito registrato: appuntamento svolto. L'OPT richiedente riceve una notifica."
                     : "Esito registrato: appuntamento non svolto. La richiesta torna da fissare per il Banco.");

@@ -71,7 +71,7 @@ public class AppointmentService {
     @Transactional
     public void scheduleForBanco(UUID id, AppointmentDetails appointment) {
         CurrentUser user = access.requireRole(UserRole.OPERATORE_BANCO);
-        ServiceRequest request = acceptedForBanco(id);
+        ServiceRequest request = requests.findByIdForBanco(id).orElseThrow(RequestNotFoundException::new);
         requireMissingAppointment(request);
         Instant now = Instant.now();
         request.scheduleAppointment(appointment, user.userId(), now);
@@ -97,17 +97,17 @@ public class AppointmentService {
      * «Appuntamento da fissare» per il Banco.
      */
     @Transactional
-    public void recordOutcomeAsCandidate(UUID requestId, AppointmentOutcomeDetails outcome) {
+    public void recordOutcomeAsCandidate(UUID requestId, String appointmentId, AppointmentOutcomeDetails outcome) {
         CurrentUser user = access.currentCandidate();
         ServiceRequest request = acceptedByCandidate(user, requestId);
-        recordOutcome(request, outcome, user.userId());
+        recordOutcome(request, parseAppointmentId(appointmentId), outcome, user.userId());
     }
 
     /** Per il Centro PICUS (senza account), l'esito dell'appuntamento lo registra il Banco (US-41). */
     @Transactional
-    public void recordOutcomeForCentro(UUID requestId, AppointmentOutcomeDetails outcome) {
+    public void recordOutcomeForCentro(UUID requestId, String appointmentId, AppointmentOutcomeDetails outcome) {
         CurrentUser user = access.requireRole(UserRole.OPERATORE_BANCO);
-        ServiceRequest request = acceptedForBanco(requestId);
+        ServiceRequest request = requests.findByIdForBanco(requestId).orElseThrow(RequestNotFoundException::new);
         if (request.getStatus() != RequestStatus.ACCETTATA) {
             throw new InvalidTransitionException("La richiesta non è accettata.");
         }
@@ -116,12 +116,23 @@ public class AppointmentService {
         if (!access.isWithoutAccount(providerId)) {
             throw new InvalidTransitionException("L'esito di questo appuntamento lo registra l'erogatore dal proprio account.");
         }
-        recordOutcome(request, outcome, user.userId());
+        recordOutcome(request, parseAppointmentId(appointmentId), outcome, user.userId());
     }
 
-    private void recordOutcome(ServiceRequest request, AppointmentOutcomeDetails outcome, UUID userId) {
+    private static UUID parseAppointmentId(String appointmentId) {
+        if (appointmentId == null || appointmentId.isBlank()) {
+            throw new InvalidTransitionException("Appuntamento non indicato. Aggiornare la pagina.");
+        }
+        try {
+            return UUID.fromString(appointmentId.trim());
+        } catch (IllegalArgumentException e) {
+            throw new InvalidTransitionException("Appuntamento non valido. Aggiornare la pagina.");
+        }
+    }
+
+    private void recordOutcome(ServiceRequest request, UUID appointmentId, AppointmentOutcomeDetails outcome, UUID userId) {
         Instant now = Instant.now();
-        request.recordAppointmentOutcome(outcome, userId, now);
+        request.recordAppointmentOutcome(appointmentId, outcome, userId, now);
         requests.save(request);
         if (outcome.outcome() == AppointmentOutcome.SVOLTO) {
             notifications.notifyCompleted(request, now);

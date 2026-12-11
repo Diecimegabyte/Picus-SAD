@@ -50,7 +50,8 @@ class DemoRequestHistory {
     @Transactional
     void recordOutcome(UUID requestId, AppointmentOutcomeDetails outcome, Instant now) {
         var request = requests.findByIdForBanco(requestId).orElseThrow();
-        request.recordAppointmentOutcome(outcome, identity.currentUser().userId(), now);
+        UUID appointmentId = request.getAppointment().map(appointment -> appointment.getId()).orElse(null);
+        request.recordAppointmentOutcome(appointmentId, outcome, identity.currentUser().userId(), now);
         requests.save(request);
         if (outcome.outcome() == AppointmentOutcome.SVOLTO) {
             appointmentNotifications.save(AppointmentNotification.forCompleted(request, now));

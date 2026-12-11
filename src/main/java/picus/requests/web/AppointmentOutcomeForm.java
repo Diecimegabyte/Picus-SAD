@@ -1,5 +1,6 @@
 package picus.requests.web;
 
+import java.util.UUID;
 import org.springframework.ui.Model;
 import org.springframework.validation.Errors;
 import picus.requests.domain.AppointmentNotHeldReason;
@@ -11,10 +12,10 @@ import picus.requests.domain.InvalidAppointmentException;
  * Campi dell'esito dell'appuntamento come arrivano dalla pagina (US-41).
  * Un valore mancante o non valido produce un errore accanto al campo, senza pagine d'errore.
  */
-public record AppointmentOutcomeForm(String outcome, String notHeldReason) {
+public record AppointmentOutcomeForm(String appointmentId, String outcome, String notHeldReason) {
 
-    static AppointmentOutcomeForm empty() {
-        return new AppointmentOutcomeForm("", "");
+    static AppointmentOutcomeForm empty(UUID appointmentId) {
+        return new AppointmentOutcomeForm(appointmentId == null ? "" : appointmentId.toString(), "", "");
     }
 
     static void prepareModel(Model model, AppointmentOutcomeForm form, String action) {

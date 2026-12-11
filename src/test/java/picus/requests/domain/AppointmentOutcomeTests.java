@@ -47,20 +47,37 @@ class AppointmentOutcomeTests {
 
     @Test void cannotRecordOutcomeBeforeOrAtAppointmentTime() {
         var request = scheduledRequest();
+        UUID appointmentId = request.getAppointment().orElseThrow().getId();
         var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null);
 
-        assertThatThrownBy(() -> request.recordAppointmentOutcome(held, USER, NOW))
+        assertThatThrownBy(() -> request.recordAppointmentOutcome(appointmentId, held, USER, NOW))
             .isInstanceOf(InvalidTransitionException.class);
-        assertThatThrownBy(() -> request.recordAppointmentOutcome(held, USER, FUTURE))
+        assertThatThrownBy(() -> request.recordAppointmentOutcome(appointmentId, held, USER, FUTURE))
             .isInstanceOf(InvalidTransitionException.class);
         assertThat(request.getAppointment()).hasValueSatisfying(a -> assertThat(a.hasOutcome()).isFalse());
     }
 
-    @Test void heldAppointmentLocksFurtherOutcomesAndRescheduling() {
+    @Test void rejectsNullOrMismatchedAppointmentId() {
         var request = scheduledRequest();
+        UUID currentId = request.getAppointment().orElseThrow().getId();
         var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null);
 
-        request.recordAppointmentOutcome(held, USER, AFTER);
+        assertThatThrownBy(() -> request.recordAppointmentOutcome(null, held, USER, AFTER))
+            .isInstanceOf(InvalidTransitionException.class);
+        assertThatThrownBy(() -> request.recordAppointmentOutcome(UUID.randomUUID(), held, USER, AFTER))
+            .isInstanceOf(InvalidTransitionException.class);
+        assertThat(request.getAppointment()).hasValueSatisfying(a -> {
+            assertThat(a.getId()).isEqualTo(currentId);
+            assertThat(a.hasOutcome()).isFalse();
+        });
+    }
+
+    @Test void heldAppointmentLocksFurtherOutcomesAndRescheduling() {
+        var request = scheduledRequest();
+        UUID appointmentId = request.getAppointment().orElseThrow().getId();
+        var held = new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null);
+
+        request.recordAppointmentOutcome(appointmentId, held, USER, AFTER);
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         assertThat(request.getAppointment()).hasValueSatisfying(a -> {
@@ -68,7 +85,7 @@ class AppointmentOutcomeTests {
             assertThat(a.getOutcomeRecordedAt()).isEqualTo(AFTER);
             assertThat(a.getOutcomeRecordedBy()).isEqualTo(USER);
         });
-        assertThatThrownBy(() -> request.recordAppointmentOutcome(held, USER, AFTER.plusSeconds(60)))
+        assertThatThrownBy(() -> request.recordAppointmentOutcome(appointmentId, held, USER, AFTER.plusSeconds(60)))
             .isInstanceOf(InvalidTransitionException.class);
         assertThatThrownBy(() -> request.scheduleAppointment(AppointmentTests.inPerson(AFTER.plus(1, ChronoUnit.DAYS)), USER, AFTER))
             .isInstanceOf(InvalidTransitionException.class);
@@ -76,10 +93,11 @@ class AppointmentOutcomeTests {
 
     @Test void notHeldAppointmentReturnsRequestToScheduleAndKeepsHistory() {
         var request = scheduledRequest();
+        UUID firstId = request.getAppointment().orElseThrow().getId();
         var firstNotHeld = new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
             AppointmentNotHeldReason.PERSONA_NON_PRESENTATA);
 
-        request.recordAppointmentOutcome(firstNotHeld, USER, AFTER);
+        request.recordAppointmentOutcome(firstId, firstNotHeld, USER, AFTER);
 
         assertThat(request.getStatus()).isEqualTo(RequestStatus.ACCETTATA);
         assertThat(request.getAppointment()).isEmpty();
@@ -90,13 +108,19 @@ class AppointmentOutcomeTests {
 
         Instant secondTime = AFTER.plus(2, ChronoUnit.DAYS);
         request.scheduleAppointment(AppointmentTests.inPerson(secondTime), USER, AFTER);
+        UUID secondId = request.getAppointment().orElseThrow().getId();
         assertThat(request.getAppointment()).hasValueSatisfying(a -> {
             assertThat(a.getStartsAt()).isEqualTo(secondTime);
             assertThat(a.hasOutcome()).isFalse();
         });
 
+        // L'ID del primo appuntamento non può chiudere il secondo.
         Instant afterSecond = secondTime.plus(1, ChronoUnit.HOURS);
-        request.recordAppointmentOutcome(new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
+        assertThatThrownBy(() -> request.recordAppointmentOutcome(firstId,
+            new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null), USER, afterSecond))
+            .isInstanceOf(InvalidTransitionException.class);
+
+        request.recordAppointmentOutcome(secondId, new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
             AppointmentNotHeldReason.ALTRO), USER, afterSecond);
         assertThat(request.getAppointment()).isEmpty();
         assertThat(request.getNotHeldAppointments()).hasSize(2)
@@ -107,7 +131,8 @@ class AppointmentOutcomeTests {
 
         Instant thirdTime = afterSecond.plus(2, ChronoUnit.DAYS);
         request.scheduleAppointment(AppointmentTests.inPerson(thirdTime), USER, afterSecond);
-        request.recordAppointmentOutcome(new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null),
+        UUID thirdId = request.getAppointment().orElseThrow().getId();
+        request.recordAppointmentOutcome(thirdId, new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null),
             USER, thirdTime.plus(1, ChronoUnit.HOURS));
         assertThat(request.getAppointment()).hasValueSatisfying(a -> assertThat(a.isHeld()).isTrue());
         assertThat(request.getNotHeldAppointments()).hasSize(2);

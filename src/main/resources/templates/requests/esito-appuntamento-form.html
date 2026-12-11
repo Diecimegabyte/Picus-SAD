@@ -3,6 +3,7 @@
 <body>
 <!-- Modulo per registrare l'esito dell'appuntamento dopo il suo orario (US-41). -->
 <form th:fragment="form" th:action="@{${outcomeAction}}" method="post" th:object="${outcomeForm}" novalidate data-outcome-form>
+    <input type="hidden" th:field="*{appointmentId}">
     <h3>Registra esito appuntamento</h3>
     <ul class="error" th:if="${#fields.hasGlobalErrors()}"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
 
