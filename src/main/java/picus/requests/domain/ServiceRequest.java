@@ -52,9 +52,10 @@ public class ServiceRequest {
     @OrderColumn(name = "proposal_order")
     private List<RequestProposal> proposals = new ArrayList<>();
     @Column(length = 500) private String rejectionReason;
-    // Al più un appuntamento (US-36): la lista lascia spazio a quelli annullati (US-38) e non svolti (US-41).
+    // L'appuntamento corrente (senza esito o svolto) più gli eventuali precedenti «Non svolto» in ordine (US-41).
     @OneToMany(cascade = CascadeType.ALL)
     @JoinColumn(name = "request_id", nullable = false)
+    @OrderColumn(name = "appointment_order")
     @Getter(AccessLevel.NONE)
     private List<Appointment> appointments = new ArrayList<>();
 
@@ -115,13 +116,16 @@ public class ServiceRequest {
     }
 
     /**
-     * Appuntamento fissato dal Banco dopo l'accettazione (US-42), con qualunque erogatore.
+     * Appuntamento fissato dal Banco dopo l'accettazione (US-42) o dopo un appuntamento «Non svolto» (US-41).
      *
      * @param now istante di riferimento: l'appuntamento deve essere successivo
      */
     public void scheduleAppointment(AppointmentDetails details, UUID userId, Instant now) {
         requireStatus(RequestStatus.ACCETTATA);
-        if (!appointments.isEmpty()) {
+        if (appointments.stream().anyMatch(Appointment::isHeld)) {
+            throw new InvalidTransitionException("L'appuntamento di questa richiesta si è già svolto.");
+        }
+        if (appointments.stream().anyMatch(appointment -> !appointment.hasOutcome())) {
             throw new InvalidTransitionException("L'appuntamento di questa richiesta è già fissato.");
         }
         requireFuture(details, now);
@@ -130,9 +134,37 @@ public class ServiceRequest {
         appointments.add(new Appointment(providerId, details, userId, now));
     }
 
-    /** L'appuntamento della richiesta, se è stato fissato. */
+    /**
+     * Registra l'esito dell'appuntamento corrente (US-41). Se è «Non svolto», la richiesta resta accettata e torna
+     * «Appuntamento da fissare» per il Banco.
+     */
+    public void recordAppointmentOutcome(AppointmentOutcomeDetails details, UUID userId, Instant now) {
+        requireStatus(RequestStatus.ACCETTATA);
+        Appointment active = appointments.stream().filter(appointment -> !appointment.hasOutcome()).findFirst()
+            .orElseThrow(() -> {
+                if (appointments.stream().anyMatch(Appointment::isHeld)) {
+                    return new InvalidTransitionException("L'esito di questo appuntamento è già stato registrato.");
+                }
+                return new InvalidTransitionException("Non c'è un appuntamento in attesa di esito.");
+            });
+        active.recordOutcome(details, userId, now);
+    }
+
+    /** L'appuntamento corrente (in programma o svolto); vuoto se da fissare (anche dopo «Non svolto»). */
     public Optional<Appointment> getAppointment() {
-        return appointments.stream().findFirst();
+        return appointments.stream().filter(appointment -> !appointment.isNotHeld()).findFirst();
+    }
+
+    /** Tutti gli appuntamenti della richiesta, in ordine di registrazione. */
+    public List<Appointment> getAppointments() {
+        return List.copyOf(appointments);
+    }
+
+    /** Appuntamenti segnati «Non svolto», dal più recente. */
+    public List<Appointment> getNotHeldAppointments() {
+        return appointments.stream().filter(Appointment::isNotHeld)
+            .sorted((a, b) -> b.getStartsAt().compareTo(a.getStartsAt()))
+            .toList();
     }
 
     /** Erogatore della proposta accettata; vuoto se la richiesta non è accettata. */

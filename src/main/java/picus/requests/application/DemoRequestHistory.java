@@ -8,6 +8,10 @@ import org.springframework.stereotype.Component;
 import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.IdentityQueryService;
 import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.AppointmentNotification;
+import picus.requests.domain.AppointmentNotificationRepository;
+import picus.requests.domain.AppointmentOutcome;
+import picus.requests.domain.AppointmentOutcomeDetails;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.OutcomeNotificationRepository;
 import picus.requests.domain.ServiceRequestRepository;
@@ -23,6 +27,7 @@ import picus.requests.domain.ServiceRequestRepository;
 class DemoRequestHistory {
     private final ServiceRequestRepository requests;
     private final OutcomeNotificationRepository notifications;
+    private final AppointmentNotificationRepository appointmentNotifications;
     private final IdentityQueryService identity;
 
     /**
@@ -39,5 +44,16 @@ class DemoRequestHistory {
         }
         requests.save(request);
         notifications.save(OutcomeNotification.forRequest(request));
+    }
+
+    /** Registra l'esito di un appuntamento passato nei dati demo, inclusa l'eventuale notifica «Svolto». */
+    @Transactional
+    void recordOutcome(UUID requestId, AppointmentOutcomeDetails outcome, Instant now) {
+        var request = requests.findByIdForBanco(requestId).orElseThrow();
+        request.recordAppointmentOutcome(outcome, identity.currentUser().userId(), now);
+        requests.save(request);
+        if (outcome.outcome() == AppointmentOutcome.SVOLTO) {
+            appointmentNotifications.save(AppointmentNotification.forCompleted(request, now));
+        }
     }
 }

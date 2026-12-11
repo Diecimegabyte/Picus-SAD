@@ -51,6 +51,11 @@ public class AppointmentNotificationService {
         });
     }
 
+    /** Notifica all'OPT richiedente che l'appuntamento è stato registrato come svolto (US-41). */
+    void notifyCompleted(ServiceRequest request, Instant now) {
+        notifications.save(AppointmentNotification.forCompleted(request, now));
+    }
+
     /** Le notifiche dell'utente: prima le nuove, poi dalla più recente. */
     public List<AppointmentNotificationView> listForCurrentUser() {
         CurrentUser user = recipient();
@@ -113,7 +118,7 @@ public class AppointmentNotificationService {
         String path = n.getAudience() == Audience.RICHIEDENTE
             ? "/opt/requests/" + n.getRequestId() : base + "/assigned/" + n.getRequestId();
         return new AppointmentNotificationView(n.getId(), n.getRequestId(), RequestReference.format(n.getRequestNumber()),
-            n.getStartsAt(), n.getMode(), path, n.getCreatedAt(), n.isUnseenBy(user.userId()));
+            n.getKind(), n.getStartsAt(), n.getMode(), path, n.getCreatedAt(), n.isUnseenBy(user.userId()));
     }
 
     /** OPT con organizzazione oppure Operatore pagato dal Banco. */

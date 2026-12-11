@@ -8,15 +8,24 @@ import java.util.Map;
 import java.util.Optional;
 import java.util.UUID;
 import lombok.RequiredArgsConstructor;
+import org.springframework.orm.ObjectOptimisticLockingFailureException;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
+import org.springframework.validation.BindingResult;
 import org.springframework.web.bind.annotation.GetMapping;
+import org.springframework.web.bind.annotation.ModelAttribute;
 import org.springframework.web.bind.annotation.PathVariable;
+import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import org.springframework.web.util.UriComponentsBuilder;
 import picus.requests.application.AgendaService;
 import picus.requests.application.AgendaSide;
 import picus.requests.application.AppointmentService;
+import picus.requests.domain.AppointmentOutcome;
+import picus.requests.domain.AppointmentOutcomeDetails;
+import picus.requests.domain.InvalidAppointmentException;
+import picus.requests.domain.InvalidTransitionException;
 
 /**
  * Agenda degli appuntamenti (US-39) e dettaglio della richiesta assegnata a cui porta, per OPT e Operatori pagati
@@ -56,11 +65,44 @@ public class AgendaController {
         return "requests/agenda";
     }
 
-    /** Dettaglio della richiesta accettata per chi la eroga: dati della pratica e appuntamento completo. */
+    /** Dettaglio della richiesta accettata per chi la eroga: dati della pratica, appuntamento e registrazione esito. */
     @GetMapping({"/opt/assigned/{requestId}", "/operatore/assigned/{requestId}"})
     String assigned(@PathVariable UUID requestId, HttpServletRequest http, Model model) {
+        String base = base(http);
         model.addAttribute("request", appointments.findAssigned(requestId));
-        model.addAttribute("base", base(http));
+        model.addAttribute("base", base);
+        AppointmentOutcomeForm.prepareModel(model, AppointmentOutcomeForm.empty(),
+            base + "/assigned/" + requestId + "/outcome");
+        return "requests/assegnata";
+    }
+
+    /** L'erogatore registra se l'appuntamento si è svolto oppure no, solo dopo il suo orario (US-41). */
+    @PostMapping({"/opt/assigned/{requestId}/outcome", "/operatore/assigned/{requestId}/outcome"})
+    String recordOutcome(@PathVariable UUID requestId, @ModelAttribute("outcomeForm") AppointmentOutcomeForm form,
+                         BindingResult errors, HttpServletRequest http, Model model, RedirectAttributes redirect) {
+        String base = base(http);
+        try {
+            AppointmentOutcomeDetails details = form.toDetails(errors);
+            if (details != null) {
+                appointments.recordOutcomeAsCandidate(requestId, details);
+                redirect.addFlashAttribute("success", details.outcome() == AppointmentOutcome.SVOLTO
+                    ? "Esito registrato: appuntamento svolto. L'OPT richiedente riceve una notifica."
+                    : "Esito registrato: appuntamento non svolto. La richiesta torna da fissare per il Banco.");
+                return "redirect:" + base + "/assigned/" + requestId;
+            }
+        } catch (InvalidAppointmentException e) {
+            errors.rejectValue(e.getField(), "outcome.invalid", e.getMessage());
+        } catch (InvalidTransitionException | IllegalArgumentException e) {
+            redirect.addFlashAttribute("error", e.getMessage());
+            return "redirect:" + base + "/assigned/" + requestId;
+        } catch (ObjectOptimisticLockingFailureException e) {
+            redirect.addFlashAttribute("error",
+                "L'esito di questo appuntamento è già stato registrato. Aggiornare la pagina.");
+            return "redirect:" + base + "/assigned/" + requestId;
+        }
+        model.addAttribute("request", appointments.findAssigned(requestId));
+        model.addAttribute("base", base);
+        AppointmentOutcomeForm.prepareModel(model, form, base + "/assigned/" + requestId + "/outcome");
         return "requests/assegnata";
     }
 

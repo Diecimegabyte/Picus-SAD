@@ -11,6 +11,8 @@ import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.UserRole;
 import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.AppointmentOutcome;
+import picus.requests.domain.AppointmentOutcomeDetails;
 import picus.requests.domain.InvalidTransitionException;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequest;
@@ -89,6 +91,46 @@ public class AppointmentService {
         notifications.notifyScheduled(request, request.getAppointment().orElseThrow().getCreatedAt());
     }
 
+    /**
+     * L'erogatore con account (OPT erogatrice o Operatore pagato dal Banco) registra l'esito dopo l'orario
+     * dell'appuntamento (US-41). Se «Svolto», notifica l'OPT richiedente; se «Non svolto», la pratica torna
+     * «Appuntamento da fissare» per il Banco.
+     */
+    @Transactional
+    public void recordOutcomeAsCandidate(UUID requestId, AppointmentOutcomeDetails outcome) {
+        CurrentUser user = access.currentCandidate();
+        ServiceRequest request = acceptedByCandidate(user, requestId);
+        recordOutcome(request, outcome, user.userId());
+    }
+
+    /** Per il Centro PICUS (senza account), l'esito dell'appuntamento lo registra il Banco (US-41). */
+    @Transactional
+    public void recordOutcomeForCentro(UUID requestId, AppointmentOutcomeDetails outcome) {
+        CurrentUser user = access.requireRole(UserRole.OPERATORE_BANCO);
+        ServiceRequest request = acceptedForBanco(requestId);
+        if (request.getStatus() != RequestStatus.ACCETTATA) {
+            throw new InvalidTransitionException("La richiesta non è accettata.");
+        }
+        UUID providerId = request.acceptedProviderId()
+            .orElseThrow(() -> new InvalidTransitionException("La richiesta non ha un erogatore che ha accettato."));
+        if (!access.isWithoutAccount(providerId)) {
+            throw new InvalidTransitionException("L'esito di questo appuntamento lo registra l'erogatore dal proprio account.");
+        }
+        recordOutcome(request, outcome, user.userId());
+    }
+
+    private void recordOutcome(ServiceRequest request, AppointmentOutcomeDetails outcome, UUID userId) {
+        Instant now = Instant.now();
+        request.recordAppointmentOutcome(outcome, userId, now);
+        requests.save(request);
+        if (outcome.outcome() == AppointmentOutcome.SVOLTO) {
+            notifications.notifyCompleted(request, now);
+            access.audit("APPUNTAMENTO_SVOLTO", request.getId(), null);
+        } else {
+            access.audit("APPUNTAMENTO_NON_SVOLTO", request.getId(), null);
+        }
+    }
+
     /** Pratica accettata da un erogatore dell'utente; per tutte le altre 404, come le proposte altrui. */
     private ServiceRequest acceptedByCandidate(CurrentUser user, UUID requestId) {
         List<UUID> providerIds = access.answerableProviderIds(user);
@@ -112,6 +154,9 @@ public class AppointmentService {
             throw new InvalidTransitionException("La richiesta non è accettata.");
         }
         if (request.getAppointment().isPresent()) {
+            if (request.getAppointment().get().isHeld()) {
+                throw new InvalidTransitionException("L'appuntamento di questa richiesta si è già svolto.");
+            }
             throw new InvalidTransitionException("L'appuntamento di questa richiesta è già fissato.");
         }
         return request.acceptedProviderId()

@@ -5,6 +5,7 @@
 <header th:replace="~{fragments/layout :: header('Richiesta assegnata')}"></header>
 <main id="contenuto">
 <p><a th:href="@{${base + '/appointments'}}"><svg th:replace="~{fragments/icone :: icona('back')}"></svg> Torna agli appuntamenti</a></p>
+<div th:replace="~{fragments/layout :: flash}"></div>
 <h1 th:text="${request.reference}">Richiesta 00001</h1>
 <dl>
     <dt>Misura</dt><dd th:text="${request.measureName}"></dd>
@@ -15,13 +16,22 @@
 </dl>
 <section aria-labelledby="appointment-title">
     <h2 id="appointment-title">Appuntamento</h2>
-    <th:block th:if="${request.appointment != null}"><dl th:replace="~{requests/appuntamento-dati :: dati(${request.appointment})}"></dl></th:block>
+    <th:block th:if="${request.appointment != null}">
+        <dl th:replace="~{requests/appuntamento-dati :: dati(${request.appointment})}"></dl>
+        <th:block th:if="${request.canRecordOutcome}">
+            <th:block th:replace="~{requests/esito-appuntamento-form :: form}"></th:block>
+        </th:block>
+        <p th:if="${request.awaitingFutureOutcome}">L'esito potrà essere registrato dopo l'orario dell'appuntamento.</p>
+    </th:block>
     <th:block th:if="${request.appointment == null}">
         <p><span class="status-badge status-badge--draft">Appuntamento da fissare</span></p>
-        <p>Lo fissa il Banco: riceverai una notifica con data e ora.</p>
+        <p th:if="${#lists.isEmpty(request.pastNotHeldAppointments)}">Lo fissa il Banco: riceverai una notifica con data e ora.</p>
+        <p th:unless="${#lists.isEmpty(request.pastNotHeldAppointments)}">L'appuntamento precedente non si è svolto: il Banco fisserà un nuovo appuntamento e riceverai una notifica con data e ora.</p>
     </th:block>
+    <th:block th:replace="~{requests/appuntamento-dati :: nonSvolti(${request.pastNotHeldAppointments})}"></th:block>
 </section>
 </main>
 <footer th:replace="~{fragments/layout :: footer}"></footer>
+<script th:if="${request.canRecordOutcome}" th:src="@{/js/esito-appuntamento-form.js}"></script>
 </body>
 </html>

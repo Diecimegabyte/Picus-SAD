@@ -19,6 +19,8 @@
                 <td th:if="${r.appointment != null}">
                     <time th:text="${@dates.format(r.appointment.startsAt)}"></time><br>
                     <span th:text="${r.appointment.mode.label}">In presenza</span>
+                    <th:block th:if="${r.appointment.outcome != null}"><br><span class="status-badge" th:classappend="${r.appointment.held ? 'status-badge--submitted' : 'status-badge--late'}" th:text="${r.appointment.outcome.label}">Svolto</span></th:block>
+                    <th:block th:if="${r.canRecordOutcome}"><br><span class="status-badge status-badge--draft">Esito da registrare</span></th:block>
                 </td>
                 <td th:if="${r.appointment == null}">
                     <span class="status-badge status-badge--draft">Da fissare</span><br>

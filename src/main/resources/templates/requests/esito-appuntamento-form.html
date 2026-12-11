@@ -1,0 +1,42 @@
+<!DOCTYPE html>
+<html lang="it" xmlns:th="http://www.thymeleaf.org">
+<body>
+<!-- Modulo per registrare l'esito dell'appuntamento dopo il suo orario (US-41). -->
+<form th:fragment="form" th:action="@{${outcomeAction}}" method="post" th:object="${outcomeForm}" novalidate data-outcome-form>
+    <h3>Registra esito appuntamento</h3>
+    <ul class="error" th:if="${#fields.hasGlobalErrors()}"><li th:each="error : ${#fields.globalErrors()}" th:text="${error}"></li></ul>
+
+    <fieldset th:aria-describedby="${#fields.hasErrors('outcome') ? 'outcome-error' : null}">
+        <legend>L'appuntamento si è svolto?</legend>
+        <label th:each="o : ${outcomes}">
+            <input type="radio" th:field="*{outcome}" th:value="${o.name()}" data-outcome>
+            <span th:text="${o.label}">Svolto</span>
+        </label>
+        <p class="error" id="outcome-error" th:if="${#fields.hasErrors('outcome')}" th:errors="*{outcome}"></p>
+    </fieldset>
+
+    <fieldset data-outcome-fields="NON_SVOLTO" th:aria-describedby="${#fields.hasErrors('notHeldReason') ? 'notHeldReason-error' : null}">
+        <legend>Motivo del mancato svolgimento</legend>
+        <label th:each="r : ${notHeldReasons}">
+            <input type="radio" th:field="*{notHeldReason}" th:value="${r.name()}" data-not-held-reason>
+            <span th:text="${r.label}">Persona non presentata</span>
+        </label>
+        <p class="error" id="notHeldReason-error" th:if="${#fields.hasErrors('notHeldReason')}" th:errors="*{notHeldReason}"></p>
+
+        <div data-reason-fields="ALTRO">
+            <div class="privacy-alert" role="note"><strong>Privacy:</strong> nel motivo non inserire nomi, codici fiscali, indirizzi email o altri dati della persona assistita.</div>
+            <label for="otherReasonDetail">Specifica il motivo</label>
+            <textarea id="otherReasonDetail" th:field="*{otherReasonDetail}" maxlength="300" rows="3"
+                      th:aria-invalid="${#fields.hasErrors('otherReasonDetail')}"
+                      th:aria-describedby="${#fields.hasErrors('otherReasonDetail') ? 'otherReasonDetail-hint otherReasonDetail-error' : 'otherReasonDetail-hint'}"></textarea>
+            <p id="otherReasonDetail-hint" class="field-hint">Massimo 300 caratteri, solo indicazioni di servizio.</p>
+            <p class="error" id="otherReasonDetail-error" th:if="${#fields.hasErrors('otherReasonDetail')}" th:errors="*{otherReasonDetail}"></p>
+        </div>
+    </fieldset>
+
+    <div class="form-actions">
+        <button type="submit"><svg th:replace="~{fragments/icone :: icona('check')}"></svg> Registra esito</button>
+    </div>
+</form>
+</body>
+</html>

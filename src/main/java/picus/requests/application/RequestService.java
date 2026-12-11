@@ -37,6 +37,7 @@ import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
 import picus.providers.api.WeeklySlotView;
 import picus.requests.domain.AppointmentDetails;
+import picus.requests.domain.AppointmentOutcome;
 import picus.requests.domain.OutcomeNotification;
 import picus.requests.domain.ProviderLoad;
 import picus.requests.domain.ProposalStatus;
@@ -204,11 +205,19 @@ public class RequestService {
             List<ProviderView> candidates = rankCandidates(offering, accepted);
             // Il suggerito è il primo candidato della lista non filtrata: il filtro della pagina non lo sposta.
             UUID suggested = candidates.isEmpty() ? null : candidates.get(0).id();
-            // L'appuntamento lo fissa il Banco per qualunque erogatore (US-42).
+            // L'appuntamento lo fissa il Banco per qualunque erogatore (US-42), anche dopo «Non svolto» (US-41).
             boolean bancoSchedules = request.getStatus() == RequestStatus.ACCETTATA && request.getAppointment().isEmpty();
+            boolean centroAccepted = request.getStatus() == RequestStatus.ACCETTATA
+                && request.acceptedProviderId().map(this::isWithoutAccount).orElse(false);
+            Instant now = Instant.now();
+            boolean pendingAppointment = request.getAppointment().filter(a -> !a.hasOutcome()).isPresent();
+            boolean canRecordCentroOutcome = centroAccepted && pendingAppointment
+                && request.getAppointment().filter(a -> a.isAwaitingOutcomeAt(now)).isPresent();
+            boolean waitingCentroAppointmentTime = centroAccepted && pendingAppointment && !canRecordCentroOutcome;
             return new BancoRequestDetails(details(request), request.getNumber(), proposals, pending,
                 candidates, suggested, accepted, request.getOrganizationId(),
-                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules),
+                actionsFor(request, pending, nextInQueue, candidates, bancoRecordsAnswer(pending), bancoSchedules,
+                    canRecordCentroOutcome, waitingCentroAppointmentTime),
                 request.getAppointment().map(AppointmentView::of).orElse(null),
                 loadsOf(candidates, request.getMeasureId()));
         });
@@ -273,15 +282,16 @@ public class RequestService {
         return pending == null || isWithoutAccount(pending.providerId());
     }
 
-    /** Erogatore senza account (Centro PICUS): il Banco risponde al suo posto. */
-    private boolean isWithoutAccount(UUID providerId) {
+    /** Erogatore senza account (Centro PICUS): il Banco risponde e registra l'esito al suo posto. */
+    boolean isWithoutAccount(UUID providerId) {
         return providers.findById(providerId)
             .map(provider -> provider.organizationId() == null && provider.accountUserId() == null)
             .orElse(true);
     }
 
     private static BancoActions actionsFor(ServiceRequest request, ProposalDetails pending, UUID nextInQueue,
-            List<ProviderView> candidates, boolean bancoRecordsAnswer, boolean canScheduleAppointment) {
+            List<ProviderView> candidates, boolean bancoRecordsAnswer, boolean canScheduleAppointment,
+            boolean canRecordCentroOutcome, boolean waitingCentroAppointmentTime) {
         boolean submitted = request.getStatus() == RequestStatus.INVIATA;
         boolean inProgress = request.getStatus() == RequestStatus.IN_LAVORAZIONE;
         boolean first = Objects.equals(request.getId(), nextInQueue);
@@ -293,7 +303,9 @@ public class RequestService {
             inProgress && pending != null,
             bancoRecordsAnswer,
             inProgress,
-            canScheduleAppointment);
+            canScheduleAppointment,
+            canRecordCentroOutcome,
+            waitingCentroAppointmentTime);
     }
 
     /** La prima richiesta Inviata in ordine di arrivo: è la sola che la presa in carico accetta. */
@@ -625,10 +637,16 @@ public class RequestService {
             .filter(proposal -> proposal.getStatus() == ProposalStatus.ACCEPTED
                 && providerIds.contains(proposal.getProviderId()))
             .findFirst().orElseThrow();
+        Instant now = Instant.now();
+        AppointmentView current = request.getAppointment().map(AppointmentView::of).orElse(null);
+        List<AppointmentView> pastNotHeld = request.getNotHeldAppointments().stream()
+            .map(AppointmentView::of).toList();
+        boolean canRecordOutcome = current != null && current.isAwaitingOutcomeAt(now);
+        boolean awaitingFutureOutcome = current != null && current.isPendingOutcome() && !canRecordOutcome;
         return new AssignedRequestView(request.getId(), RequestReference.format(request.getNumber()),
             measureNameOf(request), request.getRecipientType().getLabel(), request.getNote().getValue(),
             providerNameOf(accepted.getProviderId()), accepted.getResolvedAt(),
-            request.getAppointment().map(AppointmentView::of).orElse(null));
+            current, pastNotHeld, canRecordOutcome, awaitingFutureOutcome);
     }
 
     CurrentUser currentCandidate() {
@@ -670,6 +688,8 @@ public class RequestService {
     private RequestDetails details(ServiceRequest request) {
         return new RequestDetails(request.getId(), request.getMeasureId(), measureNameOf(request),
             request.getRecipientType(), request.getNote().getValue(), request.getStatus(), request.getCreatedAt(),
-            request.getRejectionReason(), acceptedProvider(request), request.getNumber());
+            request.getRejectionReason(), acceptedProvider(request), request.getNumber(),
+            request.getAppointment().map(AppointmentView::of).orElse(null),
+            request.getNotHeldAppointments().stream().map(AppointmentView::of).toList());
     }
 }

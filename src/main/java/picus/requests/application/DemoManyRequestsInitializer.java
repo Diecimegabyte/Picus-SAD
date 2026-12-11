@@ -21,6 +21,9 @@ import picus.catalog.api.MeasureView;
 import picus.providers.api.ProviderQueryService;
 import picus.providers.api.ProviderType;
 import picus.providers.api.ProviderView;
+import picus.requests.domain.AppointmentNotHeldReason;
+import picus.requests.domain.AppointmentOutcome;
+import picus.requests.domain.AppointmentOutcomeDetails;
 import picus.requests.domain.RecipientType;
 import picus.requests.domain.RequestStatus;
 import picus.requests.domain.ServiceRequestRepository;
@@ -152,21 +155,26 @@ class DemoManyRequestsInitializer implements ApplicationRunner {
     private void answer(UUID requestId, UUID proposalId, ProviderView provider, boolean accept) {
         Optional<String> account = accountOf(provider);
         // Appuntamenti vari (US-36): futuri in presenza e a distanza, passati, e qualche pratica ancora da fissare.
-        DemoAppointments.Demo appointment = DemoAppointments.forIndex(answered++);
-        if (account.isPresent()) {
-            callAs(account.get(), () -> {
-                if (accept) {
-                    history.accept(requestId, proposalId, appointment.details(), appointment.now());
-                } else {
-                    requests.refuseAsCandidate(requestId, proposalId);
-                }
-                return null;
-            });
-            return;
-        }
-        callAs(BANCO, () -> {
+        int slot = answered++;
+        DemoAppointments.Demo appointment = DemoAppointments.forIndex(slot);
+        String actor = account.orElse(BANCO);
+        callAs(actor, () -> {
             if (accept) {
                 history.accept(requestId, proposalId, appointment.details(), appointment.now());
+                if (appointment.details() != null && !appointment.details().startsAt().isAfter(java.time.Instant.now())) {
+                    if (slot == 3) {
+                        history.recordOutcome(requestId,
+                            new AppointmentOutcomeDetails(AppointmentOutcome.SVOLTO, null, null),
+                            java.time.Instant.now());
+                    } else if (slot == 7) {
+                        history.recordOutcome(requestId,
+                            new AppointmentOutcomeDetails(AppointmentOutcome.NON_SVOLTO,
+                                AppointmentNotHeldReason.PERSONA_NON_PRESENTATA, null),
+                            java.time.Instant.now());
+                    }
+                }
+            } else if (account.isPresent()) {
+                requests.refuseAsCandidate(requestId, proposalId);
             } else {
                 requests.recordProviderRefusal(requestId, proposalId);
             }
