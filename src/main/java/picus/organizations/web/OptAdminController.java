@@ -70,7 +70,14 @@ class OptAdminController {
                 result.reject("invalid", e.getMessage());
             }
         }
-        model.addAttribute("details", optRegistry.details(id));
+        OptDetails current = optRegistry.details(id);
+        model.addAttribute("details", current);
+        if (form.version() == null) {
+            model.addAttribute("conflictError", "Versione del modulo mancante: ricarica il modulo e riprova.");
+            model.addAttribute("form", new OptForm(
+                    current.version(), current.name(), current.municipalityCode(), current.address(),
+                    current.taxCode(), current.contactPerson(), current.contacts(), current.category()));
+        }
         model.addAttribute("pendingProposal", proposalService.pendingProposalForOrganization(id).orElse(null));
         model.addAttribute("categories", OptForm.SUGGESTED_CATEGORIES);
         model.addAttribute("comuniPerProvincia", directory.byProvince());

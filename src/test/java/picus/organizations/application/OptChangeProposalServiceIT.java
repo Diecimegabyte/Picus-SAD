@@ -16,6 +16,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 import java.util.concurrent.Future;
 import java.util.concurrent.TimeUnit;
+import java.util.concurrent.atomic.AtomicBoolean;
 import org.junit.jupiter.api.AfterEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -34,6 +35,7 @@ import picus.audit.application.AuditQueryService;
 import picus.identity.api.AccountDataSection;
 import picus.identity.api.AccountPrivacyParticipant;
 import picus.organizations.api.OptActorContextProvider;
+import picus.organizations.api.OptActorContextProvider.LockedOptActor;
 import picus.organizations.domain.Organization;
 import picus.organizations.domain.OrganizationChangeProposal;
 import picus.organizations.domain.OrganizationChangeProposalRepository;
@@ -104,6 +106,12 @@ class OptChangeProposalServiceIT {
         when(actorContext.currentAccountId()).thenReturn(Optional.ofNullable(accountId));
         if (accountId != null) {
             when(actorContext.lockAccountIfActive(accountId)).thenReturn(activeAccount);
+        }
+        if (accountId != null && organizationId != null && activeAccount) {
+            when(actorContext.lockCurrentOptActorIfActive())
+                    .thenReturn(Optional.of(new LockedOptActor(accountId, organizationId)));
+        } else {
+            when(actorContext.lockCurrentOptActorIfActive()).thenReturn(Optional.empty());
         }
     }
 
@@ -187,6 +195,7 @@ class OptChangeProposalServiceIT {
                 .satisfies(event -> {
                     assertThat(event.targetLabel()).contains("campi aggiornati: indirizzo");
                     assertThat(event.targetLabel()).contains(proposalId.toString());
+                    assertThat(event.proposalId()).isEqualTo(proposalId.toString());
                     assertThat(event.targetLabel()).doesNotContain("referente");
                 });
     }
@@ -333,14 +342,25 @@ class OptChangeProposalServiceIT {
     }
 
     @Test
-    void invioConAccountRevocatoVieneRifiutato() {
-        Organization alpha = saveOptInNewTx("OPT Revocato", "Via Alpha", "Mario Rossi", null);
-        UUID revokedAccountId = UUID.randomUUID();
-        asUser("opt.revoked", "OPERATORE_OPT", alpha.getId(), revokedAccountId, false);
+    void revocaCompletataTraPrimaLetturaEAcquisizioneLockBloccaInvio() {
+        Organization alpha = saveOptInNewTx("OPT Revoca Race", "Via Alpha", "Mario Rossi", null);
+        UUID accountId = UUID.randomUUID();
+        AtomicBoolean accountStillActive = new AtomicBoolean(true);
+
+        setAuth("opt.revoked", "OPERATORE_OPT");
+        when(actorContext.lockCurrentOptActorIfActive()).thenAnswer(invocation -> {
+            // Simula il completamento della revoca dell'account subito prima dell'acquisizione del lock
+            accountStillActive.set(false);
+            return accountStillActive.get()
+                    ? Optional.of(new LockedOptActor(accountId, alpha.getId()))
+                    : Optional.empty();
+        });
 
         assertThatThrownBy(() ->
                 proposalService.proposeUpdate("Via Nuova", "Mario Rossi", null))
                 .isInstanceOf(AccessDeniedException.class);
+        assertThat(proposals.findFirstByOrganizationIdAndStatusOrderByRequestedAtDesc(alpha.getId(), ProposalStatus.IN_ATTESA))
+                .isEmpty();
     }
 
     @Test
@@ -416,9 +436,8 @@ class OptChangeProposalServiceIT {
     void dueInviiConcorrentiCreanoUnaSolaPropostaInAttesa() throws Exception {
         Organization alpha = saveOptInNewTx("OPT Double Submit", "Via Base 1", "Mario Rossi", null);
         UUID sharedAccountId = UUID.randomUUID();
-        when(actorContext.currentOptOrganizationId()).thenReturn(Optional.of(alpha.getId()));
-        when(actorContext.currentAccountId()).thenReturn(Optional.of(sharedAccountId));
-        when(actorContext.lockAccountIfActive(sharedAccountId)).thenReturn(true);
+        when(actorContext.lockCurrentOptActorIfActive())
+                .thenReturn(Optional.of(new LockedOptActor(sharedAccountId, alpha.getId())));
 
         CountDownLatch ready = new CountDownLatch(2);
         CountDownLatch start = new CountDownLatch(1);

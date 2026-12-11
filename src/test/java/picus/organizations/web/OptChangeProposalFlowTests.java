@@ -182,9 +182,8 @@ class OptChangeProposalFlowTests {
                         .with(csrf())
                         .with(admin()))
                 .andExpect(status().isOk())
-                .andExpect(content().string(containsString("Modifica anagrafica OPT")))
+                .andExpect(content().string(containsString("Versione del modulo mancante: ricarica il modulo e riprova.")))
                 .andExpect(content().string(containsString(current.address())));
-
         OptDetails after;
         try {
             authenticateAdmin();

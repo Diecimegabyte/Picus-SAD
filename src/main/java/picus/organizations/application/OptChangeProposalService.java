@@ -22,6 +22,7 @@ import picus.audit.api.AuditEventRecorder;
 import picus.audit.api.AuditEventType;
 import picus.audit.api.AuditTargetType;
 import picus.organizations.api.OptActorContextProvider;
+import picus.organizations.api.OptActorContextProvider.LockedOptActor;
 import picus.organizations.domain.Organization;
 import picus.organizations.domain.OrganizationChangeProposal;
 import picus.organizations.domain.OrganizationChangeProposalRepository;
@@ -82,9 +83,9 @@ public class OptChangeProposalService {
     @Transactional
     @PreAuthorize("hasRole('OPERATORE_OPT')")
     public UUID proposeUpdate(String address, String contactPerson, String contacts) {
-        UUID accountId = requireActiveAccountLocked();
-        Organization org = requireCurrentOptOrganizationForUpdate();
-        return submitProposal(org, accountId, address, contactPerson, contacts);
+        LockedOptActor actor = requireActiveOptActorLocked();
+        Organization org = requireOptForUpdate(actor.organizationId());
+        return submitProposal(org, actor.accountId(), address, contactPerson, contacts);
     }
 
     /**
@@ -94,12 +95,12 @@ public class OptChangeProposalService {
     @Transactional
     @PreAuthorize("hasRole('OPERATORE_OPT')")
     public UUID proposeUpdateFor(UUID targetOrganizationId, String address, String contactPerson, String contacts) {
-        UUID accountId = requireActiveAccountLocked();
-        Organization org = requireCurrentOptOrganizationForUpdate();
+        LockedOptActor actor = requireActiveOptActorLocked();
+        Organization org = requireOptForUpdate(actor.organizationId());
         if (!Objects.equals(org.getId(), targetOrganizationId)) {
             throw new AccessDeniedException("Non puoi proporre modifiche per un'altra organizzazione.");
         }
-        return submitProposal(org, accountId, address, contactPerson, contacts);
+        return submitProposal(org, actor.accountId(), address, contactPerson, contacts);
     }
 
     private UUID submitProposal(Organization org, UUID accountId, String address, String contactPerson, String contacts) {
@@ -228,14 +229,10 @@ public class OptChangeProposalService {
         log.info("Proposta anagrafica {} rifiutata per OPT {}", proposalId, org.getId());
     }
 
-    private UUID requireActiveAccountLocked() {
-        UUID accountId = actorContext.currentAccountId()
+    private LockedOptActor requireActiveOptActorLocked() {
+        return actorContext.lockCurrentOptActorIfActive()
                 .orElseThrow(() -> new AccessDeniedException(
-                        "Operazione riservata a un account operatore identificato."));
-        if (!actorContext.lockAccountIfActive(accountId)) {
-            throw new AccessDeniedException("L'account non è più attivo o è stato revocato.");
-        }
-        return accountId;
+                        "Operazione riservata a un account OPT attivo associato a un'organizzazione."));
     }
 
     private static void verifyNoFieldConflicts(OrganizationChangeProposal proposal, Organization org) {
@@ -284,13 +281,6 @@ public class OptChangeProposalService {
                 .orElseThrow(() -> new AccessDeniedException(
                         "Operazione riservata a un account OPT associato a un'organizzazione."));
         return requireOpt(orgId);
-    }
-
-    private Organization requireCurrentOptOrganizationForUpdate() {
-        UUID orgId = actorContext.currentOptOrganizationId()
-                .orElseThrow(() -> new AccessDeniedException(
-                        "Operazione riservata a un account OPT associato a un'organizzazione."));
-        return requireOptForUpdate(orgId);
     }
 
     private Organization requireOpt(UUID organizationId) {

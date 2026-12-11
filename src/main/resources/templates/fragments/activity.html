@@ -44,10 +44,17 @@
                 <td th:text="${event.type.label}"></td>
                 <td th:if="${showTargetType}" th:text="${event.targetType.label}"></td>
                 <td>
-                    <a th:if="${linkRequests}"
+                    <a th:if="${event.proposalId() != null and linkRequests}"
+                       th:href="@{/banco/organizations/proposals/{id}(id=${event.proposalId()})}"
+                       th:text="${event.displayTarget()}">Proposta</a>
+                    <a th:if="${event.proposalId() != null and !linkRequests}"
+                       th:href="@{/admin/organizations/proposals/{id}(id=${event.proposalId()})}"
+                       th:text="${event.displayTarget()}">Proposta</a>
+                    <a th:if="${event.proposalId() == null and linkRequests}"
                        th:href="@{/banco/requests/{id}(id=${event.targetId})}"
                        th:text="${event.displayTarget()}">Richiesta 00001</a>
-                    <span th:unless="${linkRequests}" th:text="${event.displayTarget()}"></span>
+                    <span th:if="${event.proposalId() == null and !linkRequests}"
+                          th:text="${event.displayTarget()}"></span>
                 </td>
                 <td th:text="${event.actor}"></td>
             </tr>

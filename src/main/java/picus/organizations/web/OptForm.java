@@ -1,13 +1,14 @@
 package picus.organizations.web;
 
 import jakarta.validation.constraints.NotBlank;
+import jakarta.validation.constraints.NotNull;
 import jakarta.validation.constraints.Size;
 
 /**
  * Dati dell'anagrafica di una OPT inviati dal form di modifica (US-01, criterio 1; US-34).
  */
 public record OptForm(
-        Long version,
+        @NotNull(message = "Versione del modulo mancante: ricarica il modulo e riprova.") Long version,
         @NotBlank(message = "Inserisci la ragione sociale") @Size(max = 255) String name,
         @NotBlank(message = "Scegli il comune") @Size(max = 6) String municipalityCode,
         @NotBlank(message = "Inserisci l'indirizzo") @Size(max = 255) String address,

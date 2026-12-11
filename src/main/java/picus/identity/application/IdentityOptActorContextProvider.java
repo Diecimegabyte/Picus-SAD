@@ -5,6 +5,8 @@ import java.util.UUID;
 import lombok.RequiredArgsConstructor;
 import org.springframework.security.authentication.AuthenticationCredentialsNotFoundException;
 import org.springframework.stereotype.Component;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 import picus.identity.api.CurrentUser;
 import picus.identity.api.IdentityQueryService;
 import picus.identity.api.UserRole;
@@ -45,5 +47,28 @@ class IdentityOptActorContextProvider implements OptActorContextProvider {
     @Override
     public boolean lockAccountIfActive(UUID accountId) {
         return identity.lockIfActive(accountId);
+    }
+
+    @Override
+    @Transactional(propagation = Propagation.MANDATORY)
+    public Optional<LockedOptActor> lockCurrentOptActorIfActive() {
+        CurrentUser snapshot = resolveUserInIsolatedReadTx();
+        if (snapshot == null || snapshot.role() != UserRole.OPERATORE_OPT
+                || snapshot.userId() == null || snapshot.organizationId() == null) {
+            return Optional.empty();
+        }
+        if (!identity.lockIfActive(snapshot.userId())) {
+            return Optional.empty();
+        }
+        return Optional.of(new LockedOptActor(snapshot.userId(), snapshot.organizationId()));
+    }
+
+    @Transactional(propagation = Propagation.REQUIRES_NEW, readOnly = true)
+    CurrentUser resolveUserInIsolatedReadTx() {
+        try {
+            return identity.currentUser();
+        } catch (AuthenticationCredentialsNotFoundException e) {
+            return null;
+        }
     }
 }
