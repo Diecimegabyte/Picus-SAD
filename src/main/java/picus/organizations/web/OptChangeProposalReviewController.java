@@ -59,9 +59,9 @@ class OptChangeProposalReviewController {
     }
 
     @PostMapping({"/banco/organizations/proposals/{id}/approve", "/admin/organizations/proposals/{id}/approve"})
-    String approve(@PathVariable UUID id, @ModelAttribute("basePath") String basePath) {
+    String approve(@PathVariable UUID id, HttpServletRequest request) {
         proposalService.approve(id);
-        return "redirect:" + basePath + "?approved";
+        return "redirect:" + basePath(request) + "?approved";
     }
 
     @PostMapping({"/banco/organizations/proposals/{id}/reject", "/admin/organizations/proposals/{id}/reject"})
@@ -69,21 +69,19 @@ class OptChangeProposalReviewController {
             @PathVariable UUID id,
             @Valid @ModelAttribute("rejectForm") ProposalRejectForm rejectForm,
             BindingResult result,
-            @ModelAttribute("basePath") String basePath,
+            HttpServletRequest request,
             Model model) {
         if (result.hasErrors()) {
             model.addAttribute("proposal", proposalService.proposalDetails(id));
             return "organizations/proposal-review";
         }
         proposalService.reject(id, rejectForm.reason());
-        return "redirect:" + basePath + "?rejected";
+        return "redirect:" + basePath(request) + "?rejected";
     }
 
     @ExceptionHandler({ProposalConflictException.class, ObjectOptimisticLockingFailureException.class})
     String conflict(HttpServletRequest request) {
-        String uri = request.getRequestURI().substring(request.getContextPath().length());
-        String base = uri.startsWith("/admin") ? "/admin/organizations/proposals" : "/banco/organizations/proposals";
-        return "redirect:" + base + "?conflict";
+        return "redirect:" + basePath(request) + "?conflict";
     }
 
     @ExceptionHandler({OrganizationNotFoundException.class, IllegalArgumentException.class})

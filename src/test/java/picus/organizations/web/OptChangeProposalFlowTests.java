@@ -136,7 +136,9 @@ class OptChangeProposalFlowTests {
                 .andExpect(content().string(containsString("Via Nuova HTTP 42")))
                 .andExpect(content().string(containsString("Giulia Bianchi")));
 
+        // Un basePath passato nella richiesta non deve guidare il redirect (open redirect, SonarCloud S5146)
         mvc.perform(post("/banco/organizations/proposals/{id}/approve", pending.getId())
+                        .param("basePath", "https://evil.example")
                         .with(csrf())
                         .with(banco()))
                 .andExpect(redirectedUrl("/banco/organizations/proposals?approved"));

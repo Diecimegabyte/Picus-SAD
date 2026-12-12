@@ -230,26 +230,31 @@ public final class EmailAddressDetector {
      * @return {@code true} se dopo la prima etichetta ce n'è una intera di sole lettere o in Punycode
      */
     private static boolean domainHasTopLevelLabel(String text, int start) {
-        int labelStart = start;
-        boolean firstLabel = true;
-        while (true) {
-            int labelEnd = labelStart;
-            while (labelEnd < text.length() && isLabelCodePoint(text.codePointAt(labelEnd))) {
-                labelEnd += Character.charCount(text.codePointAt(labelEnd));
-            }
+        int labelEnd = labelEnd(text, start);
+        if (labelEnd == start) {
+            return false;
+        }
+        while (labelEnd + 1 < text.length() && text.charAt(labelEnd) == '.') {
+            int labelStart = labelEnd + 1;
+            labelEnd = labelEnd(text, labelStart);
             if (labelEnd == labelStart) {
                 return false;
             }
-            if (!firstLabel && labelEnd - labelStart <= MAX_LABEL_LENGTH
+            if (labelEnd - labelStart <= MAX_LABEL_LENGTH
                     && TOP_LEVEL_LABEL.matcher(text.subSequence(labelStart, labelEnd)).matches()) {
                 return true;
             }
-            if (labelEnd + 1 >= text.length() || text.charAt(labelEnd) != '.') {
-                return false;
-            }
-            firstLabel = false;
-            labelStart = labelEnd + 1;
         }
+        return false;
+    }
+
+    /** @return la posizione subito dopo l'etichetta che inizia in {@code labelStart} */
+    private static int labelEnd(String text, int labelStart) {
+        int labelEnd = labelStart;
+        while (labelEnd < text.length() && isLabelCodePoint(text.codePointAt(labelEnd))) {
+            labelEnd += Character.charCount(text.codePointAt(labelEnd));
+        }
+        return labelEnd;
     }
 
     /** Lettera, segno, cifra Unicode, trattino o carattere contestuale IDNA. */
