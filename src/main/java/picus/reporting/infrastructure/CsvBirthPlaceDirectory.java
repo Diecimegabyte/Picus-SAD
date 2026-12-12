@@ -32,8 +32,9 @@ class CsvBirthPlaceDirectory implements BirthPlaceDirectory {
         Map<String, String> loaded = new HashMap<>();
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
-            if (reader.readLine() == null) {
-                throw new IllegalStateException("File dei codici catastali vuoto: " + PATH);
+            String header = reader.readLine();
+            if (header == null || header.split(";", -1).length != 4) {
+                throw new IllegalStateException("Intestazione dei codici catastali mancante o non valida: " + PATH);
             }
             String line;
             while ((line = reader.readLine()) != null) {
