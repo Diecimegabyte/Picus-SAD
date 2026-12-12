@@ -1,6 +1,6 @@
 # Burndown Sprint S4
 
-> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 11 dicembre 2026 · unità: story point
+> Iteration 4 · dal 4 dicembre 2026 al 17 dicembre 2026 · generato il 12 dicembre 2026 · unità: story point
 
 ![Burndown Sprint S4](burndown-S4.png)
 
@@ -8,7 +8,7 @@
 
 * Totale: **125 punti** su 38 issue.
 * Issue senza stima (contate 1 punto): 12.
-* Lavoro rimasto a oggi: **57 punti**.
+* Lavoro rimasto a oggi: **44 punti**.
 
 ## Lavoro rimasto per giorno
 
@@ -21,8 +21,8 @@
 | 08/12 | 74 | 86.54 |
 | 09/12 | 64 | 76.92 |
 | 10/12 | 57 | 67.31 |
-| 11/12 | 57 | 57.69 |
-| 12/12 | - | 48.08 |
+| 11/12 | 44 | 57.69 |
+| 12/12 | 44 | 48.08 |
 | 13/12 | - | 38.46 |
 | 14/12 | - | 28.85 |
 | 15/12 | - | 19.23 |
@@ -50,7 +50,7 @@
 | #193 | [USER STORY] US-31 Capacità e carico dei candidati nella scelta dell’erogatore | 2 | Done | 08/12 |
 | #194 | [USER STORY] US-32 Verifica in due passaggi per Banco e Amministratore | 8 | In Progress | - |
 | #195 | [USER STORY] US-33 Export CSV degli elenchi del Banco | 3 | Done | 05/12 |
-| #196 | [USER STORY] US-34 Modifica dell’anagrafica proposta dall’OPT con approvazione | 8 | In Progress | - |
+| #196 | [USER STORY] US-34 Modifica dell’anagrafica proposta dall’OPT con approvazione | 8 | Done | 11/12 |
 | #197 | [USER STORY] US-35 Pagina delle attività recenti per Banco e Amministratore | 5 | Done | 06/12 |
 | #213 | [TECHNICAL TASK] Spostare dal controller al service il confronto sugli invii concorrenti della Sezione 1 | 2 | Done | 09/12 |
 | #215 | [USER STORY] US-36 Appuntamento fissato all'accettazione della proposta | 8 | Done | 06/12 |
@@ -58,7 +58,7 @@
 | #217 | [USER STORY] US-38 Spostamento e annullamento di un appuntamento | 5 | Todo (Ready) | - |
 | #218 | [USER STORY] US-39 Agenda degli appuntamenti per erogatori e OPT | 3 | Done | 07/12 |
 | #219 | [USER STORY] US-40 Elenco degli appuntamenti della rete per il Banco | 3 | Todo (Ready) | - |
-| #220 | [USER STORY] US-41 Esito dell'appuntamento | 5 | Todo (Ready) | - |
+| #220 | [USER STORY] US-41 Esito dell'appuntamento | 5 | Done | 11/12 |
 | #221 | [TECHNICAL TASK] Allineare la scheda operatore e il riepilogo al modulo ufficiale della docente | 1 (senza stima) | Todo (Ready) | - |
 | #227 | [TECHNICAL TASK] Utilità CSV comune in picus.shared.csv con regola ArchUnit | 1 (senza stima) | Todo (Ready) | - |
 | #229 | [BUG] Il reset password rivela dai tempi di risposta quali account esistono | 1 (senza stima) | In Review | - |
