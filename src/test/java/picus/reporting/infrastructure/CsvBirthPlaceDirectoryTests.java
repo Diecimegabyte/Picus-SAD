@@ -1,8 +1,11 @@
 package picus.reporting.infrastructure;
 
 import static org.assertj.core.api.Assertions.assertThat;
+import static org.assertj.core.api.Assertions.assertThatThrownBy;
 
+import java.nio.charset.StandardCharsets;
 import org.junit.jupiter.api.Test;
+import org.springframework.core.io.ByteArrayResource;
 
 /** Elenco Istat SITUAS dei codici catastali usato per il luogo di nascita (#174). */
 class CsvBirthPlaceDirectoryTests {
@@ -40,5 +43,32 @@ class CsvBirthPlaceDirectoryTests {
         assertThat(directory.placeOf("Z404")).isEmpty();
         assertThat(directory.placeOf("X999")).isEmpty();
         assertThat(directory.placeOf(null)).isEmpty();
+    }
+
+    @Test
+    void fileStartingWithADataRowIsRejectedInsteadOfLosingTheFirstMunicipality() {
+        ByteArrayResource withoutHeader = csv("A001;Abano Terme;PD;\nF839;Napoli;NA;\n");
+
+        assertThatThrownBy(() -> new CsvBirthPlaceDirectory(withoutHeader))
+            .isInstanceOf(IllegalStateException.class)
+            .hasMessageContaining(CsvBirthPlaceDirectory.HEADER);
+    }
+
+    @Test
+    void emptyFileIsRejected() {
+        assertThatThrownBy(() -> new CsvBirthPlaceDirectory(csv("")))
+            .isInstanceOf(IllegalStateException.class);
+    }
+
+    @Test
+    void documentedHeaderKeepsEveryDataRow() {
+        CsvBirthPlaceDirectory small = new CsvBirthPlaceDirectory(
+            csv(CsvBirthPlaceDirectory.HEADER + "\nA001;Abano Terme;PD;\n"));
+
+        assertThat(small.placeOf("A001")).contains("Abano Terme (PD)");
+    }
+
+    private static ByteArrayResource csv(String content) {
+        return new ByteArrayResource(content.getBytes(StandardCharsets.UTF_8));
     }
 }

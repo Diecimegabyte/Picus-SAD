@@ -10,6 +10,7 @@ import java.util.Locale;
 import java.util.Map;
 import java.util.Optional;
 import org.springframework.core.io.ClassPathResource;
+import org.springframework.core.io.Resource;
 import org.springframework.stereotype.Component;
 import picus.reporting.domain.BirthPlaceDirectory;
 
@@ -25,16 +26,23 @@ class CsvBirthPlaceDirectory implements BirthPlaceDirectory {
 
     static final String PATH = "geo/codici-catastali.csv";
 
+    /** Intestazione documentata in {@code geo/codici-catastali.FONTE.md}: nomi e ordine delle colonne. */
+    static final String HEADER = "codice_catastale;comune;sigla;soppresso_nel";
+
     private final Map<String, String> places;
 
     CsvBirthPlaceDirectory() {
-        ClassPathResource resource = new ClassPathResource(PATH);
+        this(new ClassPathResource(PATH));
+    }
+
+    CsvBirthPlaceDirectory(Resource resource) {
         Map<String, String> loaded = new HashMap<>();
         try (BufferedReader reader = new BufferedReader(
                 new InputStreamReader(resource.getInputStream(), StandardCharsets.UTF_8))) {
-            String header = reader.readLine();
-            if (header == null || header.split(";", -1).length != 4) {
-                throw new IllegalStateException("Intestazione dei codici catastali mancante o non valida: " + PATH);
+            // Un file rigenerato senza intestazione perderebbe in silenzio il primo comune.
+            if (!HEADER.equals(reader.readLine())) {
+                throw new IllegalStateException("Intestazione dei codici catastali mancante o diversa da «"
+                    + HEADER + "»: " + PATH);
             }
             String line;
             while ((line = reader.readLine()) != null) {
